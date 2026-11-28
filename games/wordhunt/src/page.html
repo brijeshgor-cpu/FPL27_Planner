@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BG27 Wordhunt</title>
+<meta name="description" content="A daily UK-themed word search: a new theme every day, a 10x10 grid, a timer and a global leaderboard.">
+<meta name="theme-color" content="#141827">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141827'/%3E%3Crect x='5' y='13' width='22' height='7' rx='3.5' fill='%234DE8B8' opacity='.85'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='900' font-size='15' text-anchor='middle' fill='%23F1F3FA'%3EW%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Tokyo Sunset palette. Night: midnight navy and deep indigo. Day: moonlight with white panels.
+   Coral = primary buttons, mint = completed words, lavender = the word you're selecting. */
+:root {
+  --navy: #141827; --indigo: #232940; --coral: #FF785A; --mint: #4DE8B8; --lav: #B5A1FF; --moon: #F1F3FA;
+  --sky: #7CC7FF; --gold: #FFC861;
+  --bg: var(--moon); --surface: #FFFFFF; --fg: var(--navy); --muted: #59617F; --line: #DADEEB;
+  --ink-coral: #C8482A; --on-coral: var(--navy); --row: #EBEEF6; --row-me: #E3DCFF;
+  --cap-op: .55; --cell: var(--fg); --overlay: rgb(20 24 39 / .45);
+  --rank1: #A87400; --rank2: #6B7489; --rank3: #A2532E;
+  --display: "Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: var(--navy); --surface: var(--indigo); --fg: var(--moon); --muted: #9EA6C4; --line: #353C5A;
+  --ink-coral: var(--coral); --row: #1B2034; --row-me: #3A3468;
+  --cap-op: .5; --overlay: rgb(0 0 0 / .6);
+  --rank1: #FFC861; --rank2: #C3CAD9; --rank3: #F0956B;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--body); -webkit-text-size-adjust: 100%; transition: background .2s, color .2s; }
+.app { max-width: 540px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(env(safe-area-inset-top, 0px) + 12px) calc(env(safe-area-inset-bottom, 0px) + 20px); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+h1 { font: 800 clamp(1.1rem, 5.6vw, 1.7rem)/1 var(--display); margin: 0; letter-spacing: -.01em; white-space: nowrap; }
+h1 .bg { color: var(--ink-coral); } h1 .wh { color: var(--fg); }
+:root[data-theme="dark"] h1 .bg { text-shadow: 0 0 16px rgb(255 120 90 / .45); }
+.icons { display: flex; gap: 6px; }
+.icon-btn { background: var(--surface); border: 1px solid var(--line); color: var(--fg); border-radius: 10px; height: 38px; padding: 0 12px; font: 600 .85rem var(--body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.icon-btn.sq { width: 38px; padding: 0; }
+@media (max-width: 360px) { .icon-btn.sq { width: 32px; height: 32px; } .icons { gap: 4px; } } .icon-btn svg { width: 18px; height: 18px; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--lav); outline-offset: 2px; }
+
+.info { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.info .what { flex: 1; min-width: 0; }
+.info .kicker { font: 700 .68rem var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-coral); }
+.info b { display: block; font: 800 1.2rem/1.15 var(--display); margin: 2px 0; overflow-wrap: anywhere; }
+.info small { display: block; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.lv { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 700; font-size: .72rem; vertical-align: 1px; color: var(--navy); }
+.lv.easy { background: var(--mint); } .lv.medium { background: var(--lav); } .lv.hard { background: var(--coral); }
+.side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.timer { font: 800 1.45rem/1 var(--display); font-variant-numeric: tabular-nums; color: var(--muted); }
+.timer.running { color: var(--fg); }
+.btn { background: var(--coral); color: var(--on-coral); border: 0; border-radius: 10px; padding: 11px 18px; font: 700 .95rem var(--body); cursor: pointer; }
+.btn.sm { padding: 7px 12px; font-size: .8rem; }
+.btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.linkish { background: none; border: 0; padding: 0; color: var(--ink-coral); font: 600 .85rem var(--body); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+.sel-row { display: flex; justify-content: center; min-height: 46px; align-items: center; }
+.sel { min-width: 150px; max-width: 100%; text-align: center; padding: 8px 22px; border-radius: 999px; background: var(--lav); color: var(--navy);
+  font: 800 1.25rem/1.2 var(--display); letter-spacing: .06em; transition: background .15s, transform .15s; }
+.sel.idle { background: transparent; color: var(--muted); font: 500 .9rem var(--body); letter-spacing: 0; border: 1px dashed var(--line); }
+.sel.good { background: var(--mint); transform: scale(1.05); }
+.sel.bad { background: var(--coral); animation: shake .35s; }
+@keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 10px; }
+.board-wrap { position: relative; width: min(100%, 480px, calc(100svh - 330px)); min-width: min(100%, 300px); margin: 0 auto; aspect-ratio: 1; }
+.grid { position: absolute; inset: 0; display: grid; grid-template: repeat(10, 1fr) / repeat(10, 1fr); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; z-index: 1; }
+.grid span { display: grid; place-items: center; font: 600 clamp(1rem, 4.7vw, 1.45rem)/1 var(--body); color: var(--cell); }
+.grid.locked span { filter: blur(7px); opacity: .55; }
+svg.caps { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; overflow: visible; }
+svg.caps line { stroke-linecap: round; stroke-width: .8; }
+svg.caps .found { opacity: var(--cap-op); }
+svg.caps .live { stroke: var(--lav); opacity: .75; }
+svg.caps .reveal { stroke: var(--muted); opacity: .28; }
+svg.caps circle { fill: var(--lav); opacity: .75; }
+.start { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; text-align: center; padding: 16px; }
+.start .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; box-shadow: 0 10px 30px rgb(0 0 0 / .18); max-width: 320px; }
+.start h2 { font: 800 1.35rem/1.15 var(--display); margin: 4px 0 6px; }
+.start p { margin: 0 0 14px; color: var(--muted); font-size: .88rem; }
+
+.words-head { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 4px 8px; }
+.words-head b { font: 800 1rem var(--display); }
+.words-head span { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.words { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 6px; }
+.words span { text-align: center; padding: 5px 4px; border-radius: 999px; font: 700 .82rem var(--body); letter-spacing: .02em; overflow-wrap: anywhere; }
+.words span.got { color: var(--navy); }
+.words span.missed { color: var(--muted); text-decoration: line-through; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 0 4px; }
+.foot .muted { color: var(--muted); font-size: .8rem; }
+
+dialog { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--fg); width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 22px; overflow: auto; }
+dialog::backdrop { background: var(--overlay); }
+dialog h2 { font: 800 1.3rem/1.2 var(--display); margin: 0 0 12px; text-wrap: balance; }
+dialog h3 { font: 700 1rem var(--body); margin: 18px 0 6px; }
+dialog p { margin: 0 0 8px; }
+.muted { color: var(--muted); font-size: .88rem; }
+.close { float: right; margin-left: 8px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; margin: 6px 0 4px; }
+.stats b { display: block; font: 800 1.6rem var(--display); font-variant-numeric: tabular-nums; }
+.stats span { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile-stat { background: var(--row); border-radius: 12px; padding: 10px; }
+.tile-stat span { display: block; font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.tile-stat b { display: block; font: 800 1.35rem var(--display); font-variant-numeric: tabular-nums; }
+.tile-stat em { font-style: normal; font-size: .74rem; color: var(--muted); } .tile-stat em.up { color: #12A57A; } .tile-stat em.down { color: var(--ink-coral); }
+:root[data-theme="dark"] .tile-stat em.up { color: var(--mint); }
+.dist { display: flex; flex-direction: column; gap: 4px; }
+.bar { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.bar i { display: block; background: var(--row); color: var(--fg); font-style: normal; text-align: right; padding: 2px 8px; border-radius: 4px; min-width: 26px; font-weight: 700; }
+.bar i.now { background: var(--mint); color: var(--navy); }
+.end { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.next span { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.next b { display: block; font: 800 1.3rem var(--display); font-variant-numeric: tabular-nums; }
+input[type=text], textarea { width: 100%; font: .95rem var(--body); background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; }
+.post, .row2 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.post input, .row2 input { flex: 1; min-width: 0; }
+.dev { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.dev .code { font: 800 1.4rem var(--display); letter-spacing: .12em; }
+.dev input { text-transform: uppercase; letter-spacing: .08em; }
+
+.lb-head { text-align: center; margin: 4px 0 12px; }
+.lb-head h2 { margin: 0; }
+.lb-head p { margin: 4px 0 0; color: var(--ink-coral); font-weight: 600; font-size: .9rem; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--row); border-radius: 12px; padding: 4px; gap: 2px; margin-bottom: 8px; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 600 .82rem var(--body); padding: 8px 2px; border-radius: 9px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+.champ { background: var(--row); border-radius: 10px; padding: 8px 12px; margin-bottom: 4px; font-size: .85rem; }
+.champ b { color: var(--rank1); }
+.lb-tip { text-align: center; color: var(--muted); font-size: .8rem; margin: 0 0 6px; }
+.lb-wrap { max-height: 50vh; overflow: auto; }
+table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-variant-numeric: tabular-nums; }
+.lb th { text-align: left; font: 600 .66rem var(--body); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0 6px 2px; white-space: nowrap; }
+.lb td { padding: 10px 6px; background: var(--row); font-size: .93rem; }
+.lb td:first-child, .lb th:first-child { border-radius: 10px 0 0 10px; padding-left: 12px; }
+.lb td:last-child, .lb th:last-child { border-radius: 0 10px 10px 0; padding-right: 12px; }
+.lb .num { text-align: right; white-space: nowrap; width: 1%; }
+.lb .name { font-weight: 600; overflow-wrap: anywhere; }
+.lb .name small { display: block; color: var(--muted); font-weight: 500; font-size: .72rem; }
+.lb .name button { all: unset; cursor: pointer; } .lb .name button:hover, .lb .name button:focus-visible { text-decoration: underline; }
+.lb .rank { width: 1%; } .lb td.rank { font: 800 1.05rem var(--display); color: var(--muted); }
+.lb td.r1 { color: var(--rank1); } .lb td.r2 { color: var(--rank2); } .lb td.r3 { color: var(--rank3); }
+.lb .g { color: #12A57A; font-weight: 700; } :root[data-theme="dark"] .lb .g { color: var(--mint); }
+.lb .x { color: var(--ink-coral); font-weight: 700; }
+.lb .pts { font-weight: 800; }
+.lb tr.me td { background: var(--row-me); }
+.lb td.empty { text-align: center; color: var(--muted); font-size: .85rem; }
+.themes { display: flex; flex-direction: column; gap: 6px; }
+.themes div { display: flex; justify-content: space-between; gap: 10px; background: var(--row); border-radius: 10px; padding: 8px 12px; }
+.themes div.today { background: var(--row-me); font-weight: 700; }
+.themes small { color: var(--muted); white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: .8rem; }
+.chips span.on { background: var(--mint); color: var(--navy); border-color: var(--mint); font-weight: 700; }
+table.pts { border-collapse: collapse; width: 100%; font-size: .85rem; font-variant-numeric: tabular-nums; }
+table.pts th, table.pts td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+table.pts th:first-child, table.pts td:first-child { text-align: left; }
+.toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 70px); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; z-index: 50; max-width: calc(100% - 32px); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .sel { animation: none !important; transition: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><span class="bg">BG27</span> <span class="wh">WORDHUNT</span></h1>
+    <div class="icons">
+      <button class="icon-btn sq" id="themeBtn" aria-label="Switch to day mode"></button>
+      <button class="icon-btn sq" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button>
+      <button class="icon-btn sq" id="statsBtn" aria-label="Your stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></button>
+    </div>
+  </header>
+
+  <section class="info" aria-label="Today's hunt">
+    <div class="what">
+      <div class="kicker">Today's theme</div>
+      <b id="themeName">…</b>
+      <small id="sub">#1</small>
+      <button class="linkish" id="themesBtn" style="font-size:.78rem;margin-top:4px">All themes</button>
+    </div>
+    <div class="side">
+      <div class="timer" id="timer" aria-live="off">0:00</div>
+      <button class="btn sm" id="boardBtn">Leaderboard</button>
+    </div>
+  </section>
+
+  <div class="sel-row"><div class="sel idle" id="sel" aria-live="polite">Drag across a word, or tap its first and last letters</div></div>
+
+  <section class="panel">
+    <div class="board-wrap" id="wrap">
+      <svg class="caps" id="caps" viewBox="0 0 10 10" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="grid" id="grid" role="grid" aria-label="Letter grid"></div>
+      <div class="start" id="startBox" hidden>
+        <div class="card">
+          <div class="kicker" style="font:700 .68rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-coral)">Puzzle <span id="stNo"></span></div>
+          <h2 id="stTheme"></h2>
+          <p id="stInfo"></p>
+          <button class="btn" id="startBtn">Start the clock</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Words to find">
+    <div class="words-head"><b>Find these words</b><span id="progress">0 of 0</span></div>
+    <div class="words" id="words"></div>
+    <div class="foot">
+      <span class="muted" id="footNote">The clock runs from Start until you find the last word.</span>
+      <button class="linkish" id="giveUp">Give up</button>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<dialog id="helpDlg">
+  <button class="icon-btn close" data-close>Close</button>
+  <h2>How to play</h2>
+  <p>Every day there's a new UK theme and a new 10×10 grid. Find all the hidden words as fast as you can.</p>
+  <p class="muted">Drag across a word, or tap its first letter and then its last. Found words are highlighted on the grid and in the list.</p>
+  <h3>Daily difficulty</h3>
+  <p class="muted">The difficulty is picked at random each day, the same for everyone.</p>
+  <table class="pts"><tr><th>Level</th><th>Words</th><th>Directions</th></tr>
+    <tr><td><span class="lv easy">Easy</span></td><td>6</td><td>Across and down</td></tr>
+    <tr><td><span class="lv medium">Medium</span></td><td>8</td><td>Plus diagonals</td></tr>
+    <tr><td><span class="lv hard">Hard</span></td><td>10</td><td>Any way, even backwards</td></tr></table>
+  <h3>Points</h3>
+  <p class="muted">Find every word to score. Faster means more points, and the time bands are longer on harder days. Give up and you score 0.</p>
+  <table class="pts" id="ptsTable"></table>
+  <h3>Leaderboard</h3>
+  <p class="muted">Today ranks by most words found, then fastest time, and identical results share a place. Weekly (Monday to Sunday) and Monthly add up your points, then least total time. All-time shows the ten best single games.</p>
+  <h3>Your stats and devices</h3>
+  <p class="muted">There's no login. The first device to post with a nickname owns it, so nobody else can post as you. Tap <b>Stats</b> for your global rank, completion rate, streaks and points. To play on another device, open Stats, tap <b>Get a link code</b> and enter the code on the new device. Tap any name on the leaderboard to see their stats.</p>
+</dialog>
+
+<dialog id="themesDlg">
+  <button class="icon-btn close" data-close>Close</button>
+  <h2>Themes</h2>
+  <p class="muted">A new UK theme every day. Every theme is used once before any comes round again. The difficulty is only revealed on the day.</p>
+  <h3>Next 7 days</h3>
+  <div class="themes" id="themeWeek"></div>
+  <h3>All <span id="themeCount"></span> themes</h3>
+  <div class="chips" id="themeAll"></div>
+</dialog>
+
+<dialog id="statsDlg">
+  <button class="icon-btn close" data-close>Close</button>
+  <h2 id="statsTitle">Your stats</h2>
+  <div class="stats" id="statsGrid"></div>
+  <div id="dash" hidden></div>
+  <h3>Points per completed hunt</h3>
+  <div class="dist" id="dist"></div>
+  <p class="muted" id="dashNote" style="margin-top:10px"></p>
+  <div id="postBox" hidden>
+    <h3>Post to the leaderboard</h3>
+    <form class="post" id="postForm">
+      <input type="text" id="nick" maxlength="16" placeholder="Your nickname" autocomplete="nickname" required>
+      <button class="btn" type="submit">Post</button>
+    </form>
+    <p class="muted" id="postMsg" style="margin-top:6px"></p>
+  </div>
+  <div class="end" id="endBox" hidden>
+    <div class="next"><span>Next hunt in</span><b id="countdown">--:--:--</b></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost" id="seeBoard">Leaderboard</button>
+      <button class="btn" id="shareBtn">Copy result</button>
+    </div>
+    <textarea id="shareText" rows="5" readonly hidden></textarea>
+  </div>
+  <div class="dev" id="devBox">
+    <h3 style="margin-top:0">Your devices</h3>
+    <div id="devOwn" hidden>
+      <p class="muted">Play on another phone or computer as <b id="devName"></b>: get a code here and enter it there. It works once, within 15 minutes.</p>
+      <div class="row2"><button class="btn ghost" type="button" id="codeBtn">Get a link code</button><span class="code" id="codeOut"></span></div>
+    </div>
+    <form class="row2" id="linkForm" style="margin-top:10px">
+      <input type="text" id="linkCode" maxlength="9" placeholder="Code, e.g. K7QM-2XPA" autocomplete="off" aria-label="Link code">
+      <button class="btn" type="submit">Link</button>
+    </form>
+    <p class="muted" id="devMsg" style="margin-top:6px"></p>
+  </div>
+</dialog>
+
+<dialog id="playerDlg">
+  <button class="icon-btn close" data-close>Close</button>
+  <h2 id="pTitle">Stats</h2>
+  <div id="pDash"></div>
+  <h3>Points per completed hunt</h3>
+  <div class="dist" id="pDist"></div>
+  <p class="muted" id="pNote" style="margin-top:10px"></p>
+</dialog>
+
+<dialog id="boardDlg">
+  <button class="icon-btn close" data-close>Close</button>
+  <div class="lb-head"><h2>Daily Hunt leaderboard</h2><p id="lbSub">Puzzle #1</p></div>
+  <p class="lb-tip">Tap a player to see their stats</p>
+  <div class="seg" id="lbTabs" role="group" aria-label="Leaderboard period">
+    <button type="button" data-lb="today" aria-pressed="true">Today</button>
+    <button type="button" data-lb="week" aria-pressed="false">Weekly</button>
+    <button type="button" data-lb="month" aria-pressed="false">Monthly</button>
+    <button type="button" data-lb="alltime" aria-pressed="false">All-time</button>
+  </div>
+  <div class="champ" id="champ" hidden></div>
+  <div class="lb-wrap"><table class="lb"><thead id="lbHead"></thead><tbody id="lbBody"></tbody></table></div>
+  <p class="muted" id="lbNote" style="margin-top:8px"></p>
+</dialog>
+
+<script>
+/*LOGIC*/
+
+(() => {
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("bg27h:" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("bg27h:" + k, JSON.stringify(v)); } catch {} },
+};
+// The day follows the player's local calendar date (UK midnight for UK players).
+function today() { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }
+let dayNo = today();
+const puzzleNo = () => dayNo - LAUNCH + 1;
+const fmtDate = (d, o) => new Date(d * 864e5).toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
+function fmt(sec) { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// Day and night mode: night by default (the Tokyo Sunset look), remembered per device.
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("themeBtn").innerHTML = t === "dark" ? SUN : MOON;
+  $("themeBtn").setAttribute("aria-label", t === "dark" ? "Switch to day mode" : "Switch to night mode");
+  document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#141827" : "#F1F3FA";
+}
+$("themeBtn").addEventListener("click", () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; store.set("theme", t); applyTheme(t); });
+applyTheme(store.get("theme", "dark"));
+
+const CAP = ["var(--mint)", "var(--lav)", "var(--coral)", "var(--sky)", "var(--gold)"];
+let P, S, drag = null, anchor = null, tick = null;
+const total = () => P.words.length;
+function load() {
+  P = puzzleFor(dayNo);
+  const s = store.get("game", null);
+  S = s && s.day === dayNo ? s : { day: dayNo, found: [], status: "new" };
+}
+function save() { store.set("game", S); }
+function elapsed() { return S.start ? ((S.end || Date.now()) - S.start) / 1000 : 0; }
+const playing = () => S.status === "play";
+
+// ---------- Drawing ----------
+function paintHeader() {
+  const L = LEVELS[P.level];
+  $("themeName").textContent = P.theme.name;
+  $("sub").innerHTML = `#${puzzleNo()} · <span class="lv ${P.level}">${L.label}</span> · ${total()} words · ${fmtDate(dayNo, { day: "numeric", month: "short" })}`;
+  $("stNo").textContent = "#" + puzzleNo();
+  $("stTheme").textContent = P.theme.name;
+  $("stInfo").innerHTML = `${esc(P.theme.blurb)}.<br><span class="lv ${P.level}">${L.label}</span> · ${total()} words · ${L.note.toLowerCase()}.`;
+}
+function buildGrid() {
+  const g = $("grid"); g.innerHTML = "";
+  P.grid.forEach((row, r) => [...row].forEach((ch, c) => { const s = document.createElement("span"); s.textContent = ch; s.dataset.r = r; s.dataset.c = c; s.setAttribute("role", "gridcell"); g.appendChild(s); }));
+}
+const DV = { E: [0, 1], S: [1, 0], SE: [1, 1], NE: [-1, 1], W: [0, -1], N: [-1, 0], NW: [-1, -1], SW: [1, -1] };
+function line(a, b, cls, color) {
+  return `<line class="${cls}" x1="${a[1] + .5}" y1="${a[0] + .5}" x2="${b[1] + .5}" y2="${b[0] + .5}"${color ? ` stroke="${color}"` : ""}/>`;
+}
+function paintCaps() {
+  let h = "";
+  if (S.status === "lost") for (const x of P.words) if (!S.found.some(f => f.w === x.w)) { const [dr, dc] = DV[x.d]; h += line([x.r, x.c], [x.r + dr * (x.w.length - 1), x.c + dc * (x.w.length - 1)], "reveal"); }
+  S.found.forEach((f, i) => { h += line(f.a, f.b, "found", CAP[i % CAP.length]); });
+  if (drag && drag.moved) h += line(drag.a, drag.b, "live");
+  else if (anchor) h += `<circle cx="${anchor[1] + .5}" cy="${anchor[0] + .5}" r=".4"/>`;
+  $("caps").innerHTML = h;
+}
+function paintWords() {
+  $("words").innerHTML = P.words.map(x => {
+    const i = S.found.findIndex(f => f.w === x.w);
+    if (i >= 0) return `<span class="got" style="background:${CAP[i % CAP.length]}">${x.w}</span>`;
+    return `<span class="${S.status === "lost" ? "missed" : ""}">${x.w}</span>`;
+  }).join("");
+  $("progress").textContent = `${S.found.length} of ${total()} found`;
+  $("giveUp").hidden = !playing();
+  $("footNote").textContent = S.status === "won" ? `All found in ${fmt(elapsed())}: ${pointsFor(true, Math.round(elapsed()), P.level)} points.`
+    : S.status === "lost" ? `You found ${S.found.length} of ${total()}. The rest are shown in grey.`
+    : "The clock runs from Start until you find the last word.";
+}
+function paintTimer() { const t = $("timer"); t.textContent = fmt(elapsed()); t.classList.toggle("running", playing()); }
+function paintAll() {
+  paintHeader(); paintCaps(); paintWords(); paintTimer();
+  $("startBox").hidden = S.status !== "new";
+  $("grid").classList.toggle("locked", S.status === "new");
+  setSel(null);
+  clearInterval(tick); if (playing()) tick = setInterval(paintTimer, 250);
+}
+let selTimer = null;
+function setSel(text, kind) {
+  const el = $("sel"); clearTimeout(selTimer);
+  el.className = "sel" + (text ? (kind ? " " + kind : "") : " idle");
+  el.textContent = text || (S.status === "new" ? "Press Start to reveal the grid" : playing() ? "Drag across a word, or tap its first and last letters" : S.status === "won" ? "Hunt complete. See you tomorrow!" : "Better luck tomorrow!");
+  if (kind) selTimer = setTimeout(() => setSel(null), kind === "good" ? 900 : 700);
+}
+let toastT = null;
+function toast(msg, ms = 1800) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); if (ms) toastT = setTimeout(() => t.hidden = true, ms); }
+
+// ---------- Selecting ----------
+function cellAt(e) {
+  const r = $("grid").getBoundingClientRect();
+  const c = Math.floor((e.clientX - r.left) / r.width * SIZE), w = Math.floor((e.clientY - r.top) / r.height * SIZE);
+  return [Math.min(SIZE - 1, Math.max(0, w)), Math.min(SIZE - 1, Math.max(0, c))];
+}
+// Snap the drag to the nearest of the 8 straight-line directions, kept inside the grid.
+function snap(a, p) {
+  const dr = p[0] - a[0], dc = p[1] - a[1];
+  if (!dr && !dc) return a;
+  const k = Math.round(Math.atan2(dr, dc) / (Math.PI / 4)), ang = k * Math.PI / 4;
+  const sr = Math.round(Math.sin(ang)), sc = Math.round(Math.cos(ang));
+  let n = sr && sc ? Math.round((Math.abs(dr) + Math.abs(dc)) / 2) : Math.max(Math.abs(dr), Math.abs(dc));
+  while (n > 0 && (a[0] + sr * n < 0 || a[0] + sr * n >= SIZE || a[1] + sc * n < 0 || a[1] + sc * n >= SIZE)) n--;
+  return [a[0] + sr * n, a[1] + sc * n];
+}
+function lettersOf(a, b) {
+  const dr = Math.sign(b[0] - a[0]), dc = Math.sign(b[1] - a[1]), n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+  let s = ""; for (let i = 0; i <= n; i++) s += P.grid[a[0] + dr * i][a[1] + dc * i]; return s;
+}
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+function straight(a, b) { const dr = Math.abs(b[0] - a[0]), dc = Math.abs(b[1] - a[1]); return !dr || !dc || dr === dc; }
+function check(a, b) {
+  const s = lettersOf(a, b), rev = [...s].reverse().join("");
+  const hit = P.words.find(x => (x.w === s || x.w === rev) && !S.found.some(f => f.w === x.w));
+  if (hit) {
+    S.found.push({ w: hit.w, a, b });
+    if (S.found.length === total()) finish("won");
+    else { save(); setSel(hit.w, "good"); }
+  } else {
+    if (s.length > 1) setSel(S.found.some(f => f.w === s || f.w === rev) ? "Already found" : s, "bad");
+  }
+  paintCaps(); paintWords();
+}
+const grid = $("grid");
+grid.addEventListener("pointerdown", e => {
+  if (!playing()) return;
+  e.preventDefault();
+  try { grid.setPointerCapture(e.pointerId); } catch {}
+  const c = cellAt(e); drag = { a: c, b: c, moved: false };
+});
+grid.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const b = snap(drag.a, cellAt(e));
+  if (!same(b, drag.b) || !same(b, drag.a)) { drag.b = b; if (!same(b, drag.a)) { drag.moved = true; anchor = null; } }
+  if (drag.moved) { setSel(lettersOf(drag.a, drag.b)); $("sel").className = "sel"; paintCaps(); }
+});
+function endDrag() {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.moved) { anchor = null; if (!same(d.a, d.b)) check(d.a, d.b); else paintCaps(); return; }
+  // A tap: the first tap marks a letter, the second tap (in a straight line) checks the word.
+  if (anchor && !same(anchor, d.a)) {
+    if (straight(anchor, d.a)) { const a = anchor; anchor = null; check(a, d.a); }
+    else { anchor = d.a; setSel(P.grid[d.a[0]][d.a[1]]); $("sel").className = "sel"; paintCaps(); }
+  } else if (anchor) { anchor = null; setSel(null); paintCaps(); }
+  else { anchor = d.a; setSel(P.grid[d.a[0]][d.a[1]]); $("sel").className = "sel"; paintCaps(); }
+}
+grid.addEventListener("pointerup", endDrag);
+grid.addEventListener("pointercancel", () => { drag = null; paintCaps(); });
+
+// ---------- Game flow ----------
+$("startBtn").addEventListener("click", () => { S.status = "play"; S.start = Date.now(); save(); paintAll(); });
+$("giveUp").addEventListener("click", () => { if (playing() && confirm("Give up and reveal the words? You'll score 0 points today.")) finish("lost"); });
+function finish(st) {
+  S.status = st; S.end = Date.now(); anchor = null; save();
+  const s = Math.round(elapsed()), pts = pointsFor(st === "won", s, P.level);
+  const hist = store.get("hist", {}); hist[dayNo] = { won: st === "won", s, pts, f: S.found.length, w: total() }; store.set("hist", hist);
+  paintAll();
+  if (st === "won") { setSel("All found!", "good"); toast(`All ${total()} found in ${fmt(s)} · ${pts} pts`, 2200); }
+  setTimeout(() => { openStats(); const nick = store.get("nick", ""); if (nick && store.get("key", "")) postScore(nick); }, st === "won" ? 1300 : 300);
+}
+
+// ---------- Stats ----------
+function localStats() {
+  const h = store.get("hist", {}), days = Object.keys(h).map(Number).sort((a, b) => a - b), games = days.map(d => ({ d, ...h[d] }));
+  const wins = games.filter(g => g.won), won = new Set(wins.map(g => g.d));
+  let cur = 0, d = won.has(dayNo) ? dayNo : dayNo - 1; while (won.has(d)) { cur++; d--; }
+  const dist = [0, 0, 0, 0, 0, 0]; wins.forEach(g => { const i = BASE_POINTS.indexOf(g.pts); if (i >= 0) dist[i]++; });
+  return { played: games.length, pct: games.length ? Math.round(wins.length / games.length * 100) : 0, cur, best: wins.length ? fmt(Math.min(...wins.map(g => g.s))) : "–", dist };
+}
+function paintDist(el, dist, now) {
+  const max = Math.max(1, ...dist);
+  el.innerHTML = dist.map((n, i) => `<div class="bar"><span>${BASE_POINTS[i]}</span><i class="${now === BASE_POINTS[i] ? "now" : ""}" style="width:${Math.max(8, n / max * 100)}%">${n}</i></div>`).join("");
+}
+function dashTiles(st) {
+  const ch = st.rankChange;
+  const move = ch == null ? `<em>of ${st.players} players</em>` : ch > 0 ? `<em class="up">↑ ${ch} place${ch > 1 ? "s" : ""}</em>` : ch < 0 ? `<em class="down">↓ ${-ch} place${ch < -1 ? "s" : ""}</em>` : `<em>No change</em>`;
+  const t = (l, v, x = "") => `<div class="tile-stat"><span>${l}</span><b>${v}</b>${x}</div>`;
+  return `<div class="tiles">${t("Global rank", "#" + st.rank, move)}${t("Completed", st.winRate + "%", `<em>${st.wins} of ${st.played}</em>`)}${t("Average time", st.avgTime == null ? "–" : fmt(st.avgTime))}
+    ${t("Current streak", st.current)}${t("Longest streak", st.longest)}${t("Total points", st.points.toLocaleString("en-GB"))}</div>`;
+}
+const bestNote = b => b ? `Best hunt: ${b.pts} pts in ${fmt(b.s)} (${LEVELS[b.lv] ? LEVELS[b.lv].label : ""}) on ${fmtDate(b.d, { day: "numeric", month: "short" })}.` : "";
+function openStats() {
+  const st = localStats(), done = S.status === "won" || S.status === "lost";
+  $("statsGrid").innerHTML = [[st.played, "Played"], [st.pct, "Done %"], [st.cur, "Streak"], [st.best, "Best"]].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+  const nowPts = S.status === "won" ? pointsFor(true, Math.round(elapsed()), P.level) : 0;
+  paintDist($("dist"), st.dist, nowPts);
+  $("statsTitle").textContent = S.status === "won" ? `Found all ${total()} in ${fmt(elapsed())} · ${nowPts} pts` : S.status === "lost" ? `You found ${S.found.length} of ${total()} today` : "Your stats";
+  $("statsGrid").hidden = false; $("dash").hidden = true;
+  $("dashNote").textContent = "Post a score with a nickname to get your global rank, total points and stats on every device.";
+  $("endBox").hidden = !done; $("shareText").hidden = true;
+  $("postBox").hidden = !done;
+  if (done) {
+    $("nick").value = store.get("nick", "");
+    $("postForm").hidden = !!S.posted;
+    $("postMsg").textContent = S.posted ? `Posted as ${S.posted}.` : "Your nickname is saved on this device for next time.";
+  }
+  paintDevices();
+  if (!$("statsDlg").open) $("statsDlg").showModal();
+  const nick = store.get("nick", "");
+  if (nick) fetch(`/api/player?name=${encodeURIComponent(nick)}&day=${dayNo}`).then(r => r.ok ? r.json() : null).then(st => {
+    if (!st) return;
+    $("statsGrid").hidden = true; $("dash").hidden = false; $("dash").innerHTML = dashTiles(st);
+    paintDist($("dist"), st.dist, S.posted ? nowPts : 0);
+    $("dashNote").textContent = bestNote(st.best);
+  }).catch(() => {});
+}
+async function openPlayer(name) {
+  $("pTitle").textContent = `${name}'s stats`;
+  $("pDash").innerHTML = `<p class="muted">Loading…</p>`; $("pDist").innerHTML = ""; $("pNote").textContent = "";
+  if (!$("playerDlg").open) $("playerDlg").showModal();
+  try {
+    const r = await fetch(`/api/player?name=${encodeURIComponent(name)}&day=${dayNo}`);
+    if (!r.ok) { $("pDash").innerHTML = `<p class="muted">No stats for this player yet.</p>`; return; }
+    const st = await r.json();
+    $("pDash").innerHTML = dashTiles(st); paintDist($("pDist"), st.dist, 0); $("pNote").textContent = bestNote(st.best);
+  } catch { $("pDash").innerHTML = `<p class="muted">Couldn't load stats. Check your connection.</p>`; }
+}
+
+// Devices: the nickname belongs to the devices holding its key. A code links another device.
+function paintDevices() {
+  const nick = store.get("nick", ""), key = store.get("key", "");
+  $("devOwn").hidden = !(nick && key); $("devName").textContent = nick; $("codeOut").textContent = "";
+}
+$("codeBtn").addEventListener("click", async () => {
+  $("devMsg").textContent = "";
+  try {
+    const r = await fetch("/api/transfer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: store.get("nick", ""), key: store.get("key", "") }) });
+    const j = await r.json();
+    if (r.ok) { $("codeOut").textContent = j.code; $("devMsg").textContent = `Enter this code on your other device within ${j.minutes} minutes.`; }
+    else $("devMsg").textContent = j.error || "Couldn't make a code. Try again.";
+  } catch { $("devMsg").textContent = "No connection. Try again when you're back online."; }
+});
+$("linkForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const code = $("linkCode").value.trim(); if (!code) return;
+  $("devMsg").textContent = "Linking…";
+  try {
+    const r = await fetch("/api/link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+    const j = await r.json();
+    if (r.ok) { store.set("nick", j.name); store.set("key", j.key); $("linkCode").value = ""; $("devMsg").textContent = `Linked. This device now plays as ${j.name}.`; openStats(); if ((S.status === "won" || S.status === "lost") && !S.posted) postScore(j.name); }
+    else $("devMsg").textContent = j.error || "That code didn't work.";
+  } catch { $("devMsg").textContent = "No connection. Try again when you're back online."; }
+});
+async function postScore(name) {
+  name = name.trim().slice(0, 16);
+  if (!name || !(S.status === "won" || S.status === "lost") || S.posted) return;
+  $("postMsg").textContent = "Posting…";
+  try {
+    const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", found: S.found.map(f => f.w), seconds: Math.round(elapsed()) }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); $("postForm").hidden = true; $("postMsg").textContent = `Posted as ${S.posted}: ${j.pts} points, #${j.rank} of ${j.total} today.`; }
+    else if (j.already) { S.posted = name; save(); $("postForm").hidden = true; $("postMsg").textContent = j.error; }
+    else { $("postMsg").textContent = j.error || "That didn't post. Try again."; if (j.claimed) $("postForm").hidden = false; }
+  } catch { $("postMsg").textContent = "No connection. Try again when you're back online."; }
+}
+$("postForm").addEventListener("submit", e => { e.preventDefault(); postScore($("nick").value); });
+
+// ---------- Leaderboard: Today, Weekly (Mon-Sun), Monthly and All-time (ten best single games) ----------
+let lbView = "today";
+const LB_NOTES = {
+  today: "Most words found first, then fastest time. Identical results share a place.",
+  week: "Total points this week, then least total time. A new week starts on Monday.",
+  month: "Total points this month, then least total time.",
+  alltime: "The ten best single hunts ever: most points, then fastest time.",
+};
+function cell(tr, text, cls, sub) {
+  const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls;
+  if (sub) { const s = document.createElement("small"); s.textContent = sub; td.appendChild(s); }
+  tr.appendChild(td);
+}
+async function openBoard(view) {
+  lbView = view || lbView;
+  document.querySelectorAll("#lbTabs [data-lb]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lb === lbView)));
+  $("lbSub").textContent = {
+    today: `Puzzle #${puzzleNo()} · ${P.theme.name} · ${LEVELS[P.level].label}`,
+    week: `Week of ${fmtDate(weekStart(dayNo), { day: "numeric", month: "long" })}`,
+    month: fmtDate(dayNo, { month: "long", year: "numeric" }),
+    alltime: "Top 10 single hunts",
+  }[lbView];
+  const period = lbView === "week" || lbView === "month";
+  $("lbHead").innerHTML = `<tr><th class="rank">Rank</th><th>Player</th><th class="num">${period ? "Played" : "Found"}</th><th class="num">Time</th><th class="num">Points</th></tr>`;
+  $("lbBody").innerHTML = `<tr><td colspan="5" class="empty">Loading…</td></tr>`;
+  $("lbNote").textContent = LB_NOTES[lbView]; $("champ").hidden = true;
+  if (!$("boardDlg").open) $("boardDlg").showModal();
+  const me = (store.get("nick", "") || "").toLowerCase(), asked = lbView;
+  try {
+    const url = { today: `/api/board?day=${dayNo}`, week: `/api/week?day=${dayNo}`, month: `/api/month?day=${dayNo}`, alltime: "/api/alltime" }[lbView];
+    const j = await (await fetch(url)).json();
+    if (asked !== lbView) return;
+    const rows = j.entries || [], body = $("lbBody"), rk = ranks(rows, period ? periodCmp : lbView === "alltime" ? bestCmp : gameCmp);
+    body.innerHTML = "";
+    if (!rows.length) body.innerHTML = `<tr><td colspan="5" class="empty">${lbView === "today" ? "No scores yet. Finish today's hunt to be first." : "No scores yet."}</td></tr>`;
+    rows.forEach((e, i) => {
+      const tr = document.createElement("tr"), mine = me && e.name.toLowerCase() === me;
+      if (mine) tr.className = "me";
+      cell(tr, String(rk[i]), "rank" + (rk[i] <= 3 && e.pts > 0 ? " r" + rk[i] : ""));
+      cell(tr, "", "name", lbView === "alltime" && e.day ? `${fmtDate(e.day, { day: "2-digit", month: "2-digit", year: "2-digit" })} · ${LEVELS[e.lv] ? LEVELS[e.lv].label : ""}` : "");
+      const nb = document.createElement("button"); nb.type = "button"; nb.dataset.player = e.name; nb.textContent = e.name + (mine ? " (You)" : "");
+      tr.lastChild.prepend(nb);
+      if (period) cell(tr, String(e.played), "num");
+      else cell(tr, `${e.f}/${e.w}`, "num " + (e.won ? "g" : "x"));
+      cell(tr, fmt(e.s), "num");
+      cell(tr, String(e.pts), "num pts");
+      body.appendChild(tr);
+    });
+    if (period && j.lastWinner) {
+      const c = $("champ"); c.hidden = false; c.textContent = "";
+      const b = document.createElement("b"); b.textContent = j.lastWinner.name;
+      c.append(`Last ${lbView === "week" ? "week" : "month"}'s champion: `, b, ` (${j.lastWinner.pts} pts)`);
+    }
+  } catch { if (asked === lbView) $("lbBody").innerHTML = `<tr><td colspan="5" class="empty">Couldn't load the leaderboard. Check your connection.</td></tr>`; }
+}
+$("lbBody").addEventListener("click", e => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b.dataset.player); });
+$("lbTabs").addEventListener("click", e => { const b = e.target.closest("[data-lb]"); if (b) openBoard(b.dataset.lb); });
+$("boardBtn").addEventListener("click", () => openBoard());
+$("seeBoard").addEventListener("click", () => { $("statsDlg").close(); openBoard("today"); });
+
+// ---------- Sharing, themes, help ----------
+function shareString() {
+  const L = LEVELS[P.level], s = Math.round(elapsed());
+  const res = S.status === "won" ? `✅ ${total()}/${total()} in ${fmt(s)} · ${pointsFor(true, s, P.level)} pts` : `❌ ${S.found.length}/${total()}`;
+  return `BG27 Wordhunt #${puzzleNo()}\n${P.theme.name} (${L.label})\n${res}\n${location.origin}`;
+}
+$("shareBtn").addEventListener("click", async () => {
+  const text = shareString();
+  try { await navigator.clipboard.writeText(text); toast("Copied to clipboard"); }
+  catch { const t = $("shareText"); t.value = text; t.hidden = false; t.select(); }
+});
+function openThemes() {
+  let h = "";
+  for (let d = dayNo; d < dayNo + 7; d++) {
+    const label = d === dayNo ? "Today" : fmtDate(d, { weekday: "short", day: "numeric", month: "short" });
+    const lv = d === dayNo ? ` · ${LEVELS[levelFor(d)].label}` : "";
+    h += `<div class="${d === dayNo ? "today" : ""}"><span>${esc(themeFor(d).name)}</span><small>${label}${lv}</small></div>`;
+  }
+  $("themeWeek").innerHTML = h;
+  $("themeCount").textContent = THEMES.length;
+  $("themeAll").innerHTML = THEMES.map(t => `<span class="${t === P.theme ? "on" : ""}" title="${esc(t.blurb)}">${esc(t.name)}</span>`).join("");
+  $("themesDlg").showModal();
+}
+$("themesBtn").addEventListener("click", openThemes);
+$("helpBtn").addEventListener("click", () => {
+  const rows = BASE_POINTS.map((p, i) => `<tr><td>${p}</td>${Object.values(LEVELS).map(L => `<td>${i < 5 ? "≤ " + fmt(L.tiers[i]) : "slower"}</td>`).join("")}</tr>`).join("");
+  $("ptsTable").innerHTML = `<tr><th>Points</th>${Object.values(LEVELS).map(L => `<th>${L.label}</th>`).join("")}</tr>${rows}`;
+  $("helpDlg").showModal();
+});
+$("statsBtn").addEventListener("click", openStats);
+document.querySelectorAll("dialog").forEach(d => {
+  d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+});
+setInterval(() => {
+  if ($("statsDlg").open) { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); $("countdown").textContent = fmt((m - n) / 1000).padStart(8, "0"); }
+  if (today() !== dayNo && S.status !== "play") { dayNo = today(); load(); buildGrid(); paintAll(); }
+}, 1000);
+
+load(); buildGrid(); paintAll();
+if (!store.get("seenHelp", false)) { store.set("seenHelp", true); $("helpBtn").click(); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+// BG27 Wordhunt server: the page, plus the leaderboard API (same rules as BG27 WordRush).
+// logic.js and the page are prepended/inlined by build.mjs. KV binding: HUNT.
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+const utcDay = () => Math.floor(Date.now() / 864e5);
+const dayKey = d => `b:daily:${d}`;
+const ALT = "alltime:daily", TOP = 10;
+const gameSort = (a, b) => gameCmp(a, b) || ((a.t || 0) - (b.t || 0));
+const pub = e => ({ name: e.name, f: e.f, w: e.w, won: e.won, s: e.s, pts: e.pts, lv: e.lv, day: e.day });
+
+async function readDay(env, day) { return ((await env.HUNT.get(dayKey(day), "json")) || []).map(e => ({ ...e, day })); }
+async function periodTable(env, first, last) {
+  last = Math.min(last, utcDay() + 1);
+  const days = []; for (let d = Math.max(first, LAUNCH); d <= last; d++) days.push(d);
+  const games = (await Promise.all(days.map(d => readDay(env, d)))).flat(), by = new Map();
+  for (const e of games) {
+    const k = e.name.toLowerCase(), p = by.get(k) || { name: e.name, played: 0, wins: 0, pts: 0, s: 0 };
+    p.played++; if (e.won) p.wins++; p.pts += e.pts; p.s += e.s; by.set(k, p);
+  }
+  return [...by.values()].sort(periodCmp);
+}
+function monthRange(day) { const d = new Date(day * 864e5), y = d.getUTCFullYear(), m = d.getUTCMonth(); return [Date.UTC(y, m, 1) / 864e5, Date.UTC(y, m + 1, 0) / 864e5]; }
+async function allTime(env) { return (await env.HUNT.get(ALT, "json")) || []; }
+
+const nickKey = n => `nick:${n.toLowerCase()}`, pKey = n => `p:${n.toLowerCase()}`;
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const hex = a => [...a].map(x => x.toString(16).padStart(2, "0")).join("");
+async function sha(s) { return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))); }
+function newKey() { const a = new Uint8Array(16); crypto.getRandomValues(a); return hex(a); }
+function newCode() { const a = new Uint8Array(8); crypto.getRandomValues(a); const s = [...a].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(""); return s.slice(0, 4) + "-" + s.slice(4); }
+async function ownsNick(env, name, key) { const c = await env.HUNT.get(nickKey(name), "json"); return !!(c && key && c.hs.includes(await sha(String(key)))); }
+async function playerIndex(env) { return (await env.HUNT.get("players", "json")) || {}; }
+async function recordGame(env, idx, name, game) {
+  const id = name.toLowerCase(), doc = (await env.HUNT.get(pKey(id), "json")) || { name, games: [] };
+  if (!doc.games.some(g => g.d === game.d)) doc.games.push(game);
+  doc.games.sort((a, b) => a.d - b.d);
+  await env.HUNT.put(pKey(id), JSON.stringify(doc));
+  idx[id] = { name, pts: doc.games.reduce((t, g) => t + g.pts, 0), d: game.d, dp: game.pts };
+  await env.HUNT.put("players", JSON.stringify(idx));
+}
+function playerStats(doc, idx, today) {
+  const g = doc.games, wins = g.filter(x => x.won), dist = [0, 0, 0, 0, 0, 0];
+  wins.forEach(x => { const i = BASE_POINTS.indexOf(x.pts); if (i >= 0) dist[i]++; });
+  const won = new Set(wins.map(x => x.d));
+  let longest = 0, run = 0, prev = null;
+  for (const x of g) { if (x.won) { run = prev !== null && x.d === prev + 1 && run ? run + 1 : 1; prev = x.d; longest = Math.max(longest, run); } else { run = 0; prev = null; } }
+  let current = 0, d = won.has(today) ? today : today - 1;
+  while (won.has(d)) { current++; d--; }
+  const all = Object.values(idx), me = idx[doc.name.toLowerCase()], total = me ? me.pts : 0;
+  const rank = 1 + all.filter(p => p.pts > total).length;
+  const before = p => p.pts - (p.d === today ? p.dp : 0);
+  const playedBefore = g.some(x => x.d < today);
+  const prevPool = all.filter(p => before(p) > 0 || p === me);
+  const prevRank = 1 + prevPool.filter(p => before(p) > before(me || { pts: 0 })).length;
+  const best = wins.slice().sort(bestCmp)[0] || null;
+  return {
+    name: doc.name, played: g.length, wins: wins.length,
+    winRate: g.length ? Math.round(wins.length / g.length * 100) : 0,
+    avgTime: wins.length ? Math.round(wins.reduce((t, x) => t + x.s, 0) / wins.length) : null,
+    current, longest, points: total, rank, players: all.length,
+    rankChange: playedBefore ? prevRank - rank : null, dist,
+    best: best && { pts: best.pts, s: best.s, d: best.d, lv: best.lv },
+  };
+}
+async function body(req) { try { return await req.json(); } catch { return null; } }
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname === "/" || url.pathname === "/index.html")
+      return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+    const day = Number(url.searchParams.get("day"));
+    if (req.method === "GET" && url.pathname === "/api/board") {
+      if (!Number.isInteger(day)) return json({ error: "Unknown day." }, 400);
+      return json({ day, entries: (await readDay(env, day)).sort(gameSort).map(pub) });
+    }
+    if (req.method === "GET" && url.pathname === "/api/week") {
+      if (!Number.isInteger(day)) return json({ error: "Unknown week." }, 400);
+      const start = weekStart(day);
+      const [entries, prev] = await Promise.all([periodTable(env, start, start + 6), periodTable(env, start - 7, start - 1)]);
+      return json({ start, entries, lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
+    }
+    if (req.method === "GET" && url.pathname === "/api/month") {
+      if (!Number.isInteger(day)) return json({ error: "Unknown month." }, 400);
+      const [first, last] = monthRange(day), [pf, pl] = monthRange(first - 1);
+      const [entries, prev] = await Promise.all([periodTable(env, first, last), periodTable(env, pf, pl)]);
+      return json({ first, entries, lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
+    }
+    if (req.method === "GET" && url.pathname === "/api/alltime") return json({ entries: await allTime(env) });
+    if (req.method === "GET" && url.pathname === "/api/player") {
+      const name = String(url.searchParams.get("name") || "").slice(0, 32);
+      const doc = name && await env.HUNT.get(pKey(name), "json");
+      if (!doc) return json({ error: "No scores for that nickname yet." }, 404);
+      return json(playerStats(doc, await playerIndex(env), Number.isInteger(day) ? day : utcDay()));
+    }
+    if (req.method === "POST" && url.pathname === "/api/transfer") {
+      const b = await body(req); if (!b) return json({ error: "Bad request." }, 400);
+      if (!await ownsNick(env, String(b.name || ""), b.key)) return json({ error: "This device doesn't own that nickname." }, 403);
+      const code = newCode();
+      await env.HUNT.put(`xfer:${code}`, JSON.stringify({ name: (await env.HUNT.get(nickKey(b.name), "json")).name }), { expirationTtl: 900 });
+      return json({ code, minutes: 15 });
+    }
+    if (req.method === "POST" && url.pathname === "/api/link") {
+      const b = await body(req); if (!b) return json({ error: "Bad request." }, 400);
+      const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(.{4})(.{4})$/, "$1-$2");
+      const x = await env.HUNT.get(`xfer:${code}`, "json");
+      if (!x) return json({ error: "That code isn't valid or has expired. Make a new one on your other device." }, 404);
+      await env.HUNT.delete(`xfer:${code}`);
+      const c = await env.HUNT.get(nickKey(x.name), "json"), key = newKey();
+      c.hs = [...c.hs, await sha(key)].slice(-6);
+      await env.HUNT.put(nickKey(x.name), JSON.stringify(c));
+      return json({ name: c.name, key });
+    }
+    if (req.method === "POST" && url.pathname === "/api/score") {
+      const b = await body(req); if (!b) return json({ error: "Bad request." }, 400);
+      const d = b.day;
+      if (!Number.isInteger(d) || d < LAUNCH || Math.abs(d - utcDay()) > 1) return json({ error: "That puzzle isn't open for scores." }, 400);
+      const name = String(b.name || "").replace(/[^\p{L}\p{N} _.'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16);
+      if (!name) return json({ error: "Pick a nickname using letters and numbers." }, 400);
+      const P = puzzleFor(d), words = new Set(P.words.map(x => x.w));
+      const found = Array.isArray(b.found) ? [...new Set(b.found.map(String))] : null;
+      if (!found || found.some(w => !words.has(w))) return json({ error: "Bad result." }, 400);
+      const won = found.length === words.size;
+      const s = Math.min(86400, Math.max(1, Math.round(Number(b.seconds) || 0)));
+      if (won && s < words.size * 2) return json({ error: "That time is too quick to be real." }, 400);
+      const claim = await env.HUNT.get(nickKey(name), "json");
+      let issuedKey = null;
+      if (claim && (!b.key || !claim.hs.includes(await sha(String(b.key)))))
+        return json({ error: `"${name}" belongs to another player. Pick another nickname, or if it's yours, link this device with a code from your other device.`, claimed: true }, 403);
+      const raw = (await env.HUNT.get(dayKey(d), "json")) || [];
+      if (raw.some(e => e.name.toLowerCase() === name.toLowerCase())) return json({ error: `You've already posted today's score as "${name}".`, already: true }, 409);
+      if (raw.length >= 1000) return json({ error: "Today's board is full." }, 429);
+      const entry = { name, f: found.length, w: words.size, won, s, t: Date.now(), lv: P.level, pts: pointsFor(won, s, P.level) };
+      if (!claim) { issuedKey = newKey(); await env.HUNT.put(nickKey(name), JSON.stringify({ name, hs: [await sha(issuedKey)], at: Date.now() })); }
+      raw.push(entry);
+      await env.HUNT.put(dayKey(d), JSON.stringify(raw), { expirationTtl: 400 * 86400 });
+      const top = await allTime(env), full = pub({ ...entry, day: d });
+      if (won && (top.length < TOP || bestCmp(full, top[top.length - 1]) < 0)) {
+        top.push(full); top.sort(bestCmp);
+        await env.HUNT.put(ALT, JSON.stringify(top.slice(0, TOP)));
+      }
+      await recordGame(env, await playerIndex(env), name, { d, f: entry.f, w: entry.w, won, s, pts: entry.pts, lv: entry.lv });
+      const today = raw.slice().sort(gameSort), rk = ranks(today, gameCmp);
+      return json({ ok: true, name, key: issuedKey, pts: entry.pts, rank: rk[today.indexOf(entry)], total: today.length });
+    }
+    return new Response("Not found", { status: 404 });
+  },
+};

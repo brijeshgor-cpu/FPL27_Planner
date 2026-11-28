@@ -1,0 +1,7 @@
+name = "bg27-wordhunt"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-06-01"
+
+[[kv_namespaces]]
+binding = "HUNT"
+id = "5a19fdf4fe624427b6d354e4ace5c5b4"
