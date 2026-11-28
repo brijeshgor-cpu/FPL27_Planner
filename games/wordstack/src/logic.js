@@ -220,13 +220,13 @@ function puzzleFor(day) {
 // Which group a word belongs to on a given puzzle.
 function groupOf(P, w) { return P.groups.findIndex(g => g.words.includes(w)); }
 
-// Points: solve all four groups fast for more. 600 for 30 seconds or quicker, then 1:00, 1:30, 2:00 and 3:00.
-// Each mistake costs 50. Four mistakes ends the game with 0.
-const BASE_POINTS = [600, 500, 400, 300, 200, 100], TIERS = [30, 60, 90, 120, 180], MISS_COST = 50, MAX_MISS = 4;
+// Points: 10 for each group of four solved, plus a 10 bonus for solving all four (so 10, 20, 30, then 50).
+// Time doesn't change the points; it breaks ties. TIERS only bands solve times for the stats chart.
+const GROUP_PTS = 10, ALL_BONUS = 10, TIERS = [30, 60, 90, 120, 180], MAX_MISS = 4;
 function tierFor(s) { for (let i = 0; i < TIERS.length; i++) if (s <= TIERS[i]) return i; return TIERS.length; }
-function pointsFor(won, s, m) { return won ? Math.max(50, BASE_POINTS[tierFor(s)] - MISS_COST * (m || 0)) : 0; }
-// A day ranks by most groups solved, then fewest mistakes, then fastest time. Identical results share a place.
-function gameCmp(a, b) { return (b.f - a.f) || ((a.m || 0) - (b.m || 0)) || (a.s - b.s); }
+function pointsFor(f) { return f * GROUP_PTS + (f === GROUPS ? ALL_BONUS : 0); }
+// A day ranks by points, then quickest time. Identical results share a place.
+function gameCmp(a, b) { return (b.pts - a.pts) || (a.s - b.s); }
 // Weeks and months rank by total points, then least total time.
 function periodCmp(a, b) { return (b.pts - a.pts) || (a.s - b.s); }
 // All-time: the best single games, by points then fastest time.

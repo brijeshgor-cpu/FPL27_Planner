@@ -132,7 +132,7 @@ export default {
       const raw = (await env.STACK.get(dayKey(d), "json")) || [];
       if (raw.some(e => e.name.toLowerCase() === name.toLowerCase())) return json({ error: `You've already posted today's score as "${name}".`, already: true }, 409);
       if (raw.length >= 1000) return json({ error: "Today's board is full." }, 429);
-      const entry = { name, f: solved.length, w: P.groups.length, m, won, s, t: Date.now(), pts: pointsFor(won, s, m) };
+      const entry = { name, f: solved.length, w: P.groups.length, m, won, s, t: Date.now(), pts: pointsFor(solved.length) };
       if (!claim) { issuedKey = newKey(); await env.STACK.put(nickKey(name), JSON.stringify({ name, hs: [await sha(issuedKey)], at: Date.now() })); }
       raw.push(entry);
       await env.STACK.put(dayKey(d), JSON.stringify(raw), { expirationTtl: 400 * 86400 });

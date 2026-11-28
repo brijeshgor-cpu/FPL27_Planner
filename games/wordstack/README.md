@@ -9,9 +9,9 @@ Live: https://bg27-wordstack.pages.dev (Cloudflare Pages, advanced mode `_worker
 namespace `BG27_STACK` 3b1b9762aa1344b5bd47175553a51dcf).
 
 - Leaderboard: the same code and rules as BG27 Wordhunt (Today, Weekly, Monthly, All-time; nicknames owned by device,
-  link codes). Today ranks by groups solved, then fewest mistakes, then time.
-- Points: 600 for 30 seconds or quicker, then 500 (1:00), 400 (1:30), 300 (2:00), 200 (3:00), 100 slower; −50 per
-  mistake (a solve scores at least 50). Not solving scores 0.
+  link codes). Today ranks by points, then quickest time.
+- Points: 10 per group solved (also when you run out of mistakes), plus 10 bonus for all four: 10, 20, 30, 50.
+  Time only breaks ties.
 - Colours: BG27 WordRush "Retro Arcade" palette, light by default. Rules only open from the ? button.
 - `src/logic.js`: category bank, daily generator, points and ranking (shared by page and Worker, so the server
   re-creates the puzzle to check every score). `src/page.html`: the game. `src/worker.js`: page and `/api/*`.

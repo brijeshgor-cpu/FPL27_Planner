@@ -204,7 +204,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
         <div class="card">
           <div class="kicker" style="font:700 .68rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-coral)">Daily Stack <span id="stNo"></span></div>
           <h2>Find four groups of four</h2>
-          <p>The clock starts when you do. 30 seconds or quicker scores the most.</p>
+          <p>10 points for each group, plus 10 for getting all four. The clock starts when you do: quickest time wins ties.</p>
           <button class="btn" id="startBtn">Start the clock</button>
         </div>
       </div>
@@ -233,10 +233,10 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
   <h3>Mistakes</h3>
   <p class="muted">You have four. The fourth wrong guess ends the game and reveals the answers. Repeating a guess you've already made doesn't count.</p>
   <h3>Points</h3>
-  <p class="muted">Solve all four groups to score. Faster means more points, and each mistake costs 50.</p>
+  <p class="muted">10 points for every group you solve, even if you run out of mistakes, plus a 10-point bonus for solving all four. Ties go to the quickest time.</p>
   <table class="pts" id="ptsTable"></table>
   <h3>Leaderboard</h3>
-  <p class="muted">Today ranks by groups solved, then fewest mistakes, then fastest time, and identical results share a place. Weekly (Monday to Sunday) and Monthly add up your points, then least total time. All-time shows the ten best single games.</p>
+  <p class="muted">Today ranks by points, then quickest time, and identical results share a place. Weekly (Monday to Sunday) and Monthly add up your points, then least total time. All-time shows the ten best single games.</p>
   <h3>Your stats and devices</h3>
   <p class="muted">There's no login. The first device to post with a nickname owns it, so nobody else can post as you. Tap <b>Stats</b> for your global rank, completion rate, streaks and points. To play on another device, open Stats, tap <b>Get a link code</b> and enter the code on the new device. Tap any name on the leaderboard to see their stats.</p>
 </dialog>
@@ -347,7 +347,7 @@ function elapsed() { return S.start ? ((S.end || Date.now()) - S.start) / 1000 :
 const playing = () => S.status === "play";
 const done = () => S.status === "won" || S.status === "lost";
 const result = () => S.first || (done() ? { won: S.status === "won", s: Math.round(elapsed()), m: S.mistakes, f: S.solved.length } : null);
-const resPts = r => r ? pointsFor(r.won, r.s, r.m) : 0;
+const resPts = r => r ? pointsFor(r.f) : 0;
 
 // ---------- Drawing ----------
 function paintHeader() {
@@ -394,7 +394,7 @@ function idleMsg() {
   if (playing()) return "Find four groups of four.";
   const r = result(), p = resPts(r);
   if (S.status === "won") return S.first && S.practice ? "Solved again. Your first result still counts." : `Solved in ${fmt(elapsed())} with ${plural(S.mistakes, "mistake")}: ${p} points.`;
-  return `Out of mistakes: ${S.solved.length} of 4 groups. Better luck tomorrow!`;
+  return `Out of mistakes: ${S.solved.length} of 4 groups, ${pointsFor(S.solved.length)} points.`;
 }
 function paintAll() {
   paintHeader(); paintSolved(); paintTiles(); paintMisses(); paintButtons(); paintTimer(); say(null);
@@ -491,7 +491,7 @@ function openStats() {
   $("statsGrid").innerHTML = [[st.played, "Played"], [st.pct, "Solved %"], [st.cur, "Streak"], [st.best, "Best"]].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
   const nowTier = r && r.won ? tierFor(r.s) : -1;
   paintDist($("dist"), st.dist, nowTier);
-  $("statsTitle").textContent = r ? (r.won ? `Solved in ${fmt(r.s)} · ${resPts(r)} pts` : `You solved ${r.f} of 4 groups today`) : "Your stats";
+  $("statsTitle").textContent = r ? (r.won ? `Solved in ${fmt(r.s)} · ${resPts(r)} pts` : `${r.f} of 4 groups · ${resPts(r)} pts`) : "Your stats";
   $("statsGrid").hidden = false; $("dash").hidden = true;
   $("dashNote").textContent = "Post a score with a nickname to get your global rank, total points and stats on every device.";
   $("endBox").hidden = !r; $("shareText").hidden = true;
@@ -566,7 +566,7 @@ $("postForm").addEventListener("submit", e => { e.preventDefault(); postScore($(
 // ---------- Leaderboard: Today, Weekly (Mon-Sun), Monthly and All-time (ten best single games) ----------
 let lbView = "today";
 const LB_NOTES = {
-  today: "Most groups solved first, then fewest mistakes, then fastest time. Identical results share a place.",
+  today: "Most points first (10 a group, 50 for all four), then quickest time. Identical results share a place.",
   week: "Total points this week, then least total time. A new week starts on Monday.",
   month: "Total points this month, then least total time.",
   alltime: "The ten best single stacks ever: most points, then fastest time.",
@@ -628,7 +628,7 @@ const SQ = { 1: "🟨", 2: "🟦", 3: "🟥", 4: "🟪" };
 function shareString() {
   const r = result(); if (!r) return "";
   const rows = (r.guesses || S.guesses.map(g => g.g)).map(g => g.map(i => SQ[P.groups[i].tier]).join("")).join("\n");
-  const head = r.won ? `✅ ${fmt(r.s)} · ${plural(r.m, "mistake")} · ${resPts(r)} pts` : `❌ ${r.f}/4 groups`;
+  const head = r.won ? `✅ ${fmt(r.s)} · ${plural(r.m, "mistake")} · ${resPts(r)} pts` : `❌ ${r.f}/4 groups · ${resPts(r)} pts`;
   return `BG27 Wordstack #${pad3(puzzleNo())}\n${head}\n${rows}\n${location.origin}`;
 }
 $("shareBtn").addEventListener("click", async () => {
@@ -637,8 +637,7 @@ $("shareBtn").addEventListener("click", async () => {
   catch { const t = $("shareText"); t.value = text; t.hidden = false; t.select(); }
 });
 $("helpBtn").addEventListener("click", () => {
-  $("ptsTable").innerHTML = `<tr><th>Points</th><th>Solve time</th></tr>` + BASE_POINTS.map((p, i) => `<tr><td>${p}</td><td>${i < TIERS.length ? fmt(TIERS[i]) + " or quicker" : "Over " + fmt(TIERS[TIERS.length - 1])}</td></tr>`).join("")
-    + `<tr><td>−50</td><td>Each mistake (a solve always scores at least 50)</td></tr>`;
+  $("ptsTable").innerHTML = `<tr><th>Groups solved</th><th>Points</th></tr>` + [1, 2, 3, 4].map(f => `<tr><td>${f}</td><td>${pointsFor(f)}${f === GROUPS ? " (40 + 10 bonus)" : ""}</td></tr>`).join("");
   $("helpDlg").showModal();
 });
 $("statsBtn").addEventListener("click", openStats);
