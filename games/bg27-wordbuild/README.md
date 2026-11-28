@@ -1,4 +1,4 @@
-# BG27 Word Build
+# BG27 WordBuild
 
 A daily word builder: https://bg27-wordbuild.pages.dev
 

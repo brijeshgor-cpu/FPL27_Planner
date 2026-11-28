@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BG27 Word Build</title>
+<title>BG27 WordBuild</title>
 <meta name="description" content="A daily word builder: seven new letters every day, one compulsory letter, a three-minute round, speed bonuses and a global leaderboard.">
 <meta name="theme-color" content="#F7F3FF">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23180D2E'/%3E%3Crect x='9' y='8' width='14' height='16' rx='4' fill='%23FACC15'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='900' font-size='12' text-anchor='middle' fill='%23180D2E'%3EB%3C/text%3E%3C/svg%3E">
@@ -182,7 +182,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 <body>
 <div class="app">
   <header>
-    <h1><span class="bg">BG27</span> <span class="wh">Word Build</span></h1>
+    <h1><span class="bg">BG27</span> <span class="wh">WordBuild</span></h1>
     <div class="icons">
       <button class="icon-btn sq" id="themeBtn" aria-label="Switch to night mode"></button>
       <button class="icon-btn sq" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button>
@@ -655,7 +655,7 @@ $("seeBoard").addEventListener("click", () => { $("statsDlg").close(); openBoard
 function shareString() {
   const megas = S.found.filter(f => isMega(f.w)).length, byLen = [7, 6, 5, 4, 3].map(n => S.found.filter(f => f.w.length === n).length);
   const bar = byLen.map((n, i) => n ? ["🟨", "🟥", "🟪", "🟦", "⬜"][i].repeat(Math.min(n, 8)) : "").join("");
-  return `BG27 Word Build #${puzzleNo()}\n${points()} pts · ${S.found.length}/${P.answers.length} words${megas ? " · Mega Stack!" : ""}\n${bar}\n${location.origin}`;
+  return `BG27 WordBuild #${puzzleNo()}\n${points()} pts · ${S.found.length}/${P.answers.length} words${megas ? " · Mega Stack!" : ""}\n${bar}\n${location.origin}`;
 }
 $("shareBtn").addEventListener("click", async () => {
   const text = shareString();

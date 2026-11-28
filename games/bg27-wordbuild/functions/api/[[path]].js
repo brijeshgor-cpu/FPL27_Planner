@@ -1,4 +1,4 @@
-// BG27 Word Build leaderboard API (Cloudflare Pages Functions, KV binding WB).
+// BG27 WordBuild leaderboard API (Cloudflare Pages Functions, KV binding WB).
 // The same API as BG27 Wordhunt: board, week, month, alltime, player, score, transfer and link.
 // KV keys: day:{day} (that day's entries), owner:{name} (nickname and its key), player:{name} (games),
 // players (every player's total), alltime (the ten best single rounds), code:{CODE} (device link, 15 min).

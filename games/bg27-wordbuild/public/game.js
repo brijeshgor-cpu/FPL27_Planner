@@ -1,4 +1,4 @@
-// BG27 Word Build: shared puzzle and scoring logic. The page and the Pages Functions both import this
+// BG27 WordBuild: shared puzzle and scoring logic. The page and the Pages Functions both import this
 // file, so everyone (and the server's score check) gets the same letters and the same points.
 import { DICT, PUZZLES } from "./words.js";
 
