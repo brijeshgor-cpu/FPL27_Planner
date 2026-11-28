@@ -80,11 +80,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--lav); outli
 .word.good { background: var(--mint); color: var(--navy); } .word.bad { animation: shake .35s; }
 .word.mega { background: var(--gold); color: var(--navy); }
 @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
-.hive { display: grid; grid-template-columns: repeat(3, minmax(0, 92px)); gap: 10px; justify-content: center; margin: 16px 0 8px; }
-.hive .gap { visibility: hidden; }
-.tile { aspect-ratio: 1; border: 0; border-radius: 16px; background: var(--tile); color: var(--tile-fg); font: 800 clamp(1.7rem, 9vw, 2.4rem)/1 var(--display); text-transform: uppercase; cursor: pointer; touch-action: manipulation; transition: transform .08s, opacity .15s; user-select: none; -webkit-user-select: none; }
-.tile:active { transform: scale(.94); }
-.tile.centre { background: var(--gold); color: var(--navy); box-shadow: 0 0 0 3px rgb(250 204 21 / .35); }
+.hive { --w: min(104px, 27vw); --h: calc(var(--w) * .866); --g: 6px; position: relative; margin: 18px auto 10px;
+  width: calc(var(--w) * 2.5 + var(--g) * 2); height: calc(var(--h) * 3 + var(--g) * 2); }
+.tile { position: absolute; width: var(--w); height: var(--h); left: calc(50% - var(--w) / 2); top: calc(50% - var(--h) / 2);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); border: 0; background: var(--tile); color: var(--tile-fg); font: 800 clamp(1.7rem, 9vw, 2.4rem)/1 var(--display); text-transform: uppercase; cursor: pointer; touch-action: manipulation; transition: transform .08s, opacity .15s; user-select: none; -webkit-user-select: none; }
+.tile:active { transform: translate(var(--x, 0), var(--y, 0)) scale(.92); }
+.tile { transform: translate(var(--x, 0), var(--y, 0)); }
+.tile.centre { background: var(--gold); color: var(--navy); }
 .tile.used { opacity: .25; }
 .tile:disabled { cursor: default; }
 .locked .tile { color: transparent; text-shadow: 0 0 16px var(--tile-fg); }
@@ -171,7 +173,7 @@ table.pts th, table.pts td { padding: 5px 6px; border-bottom: 1px solid var(--li
 table.pts th:first-child, table.pts td:first-child { text-align: left; }
 .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 70px); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; z-index: 50; max-width: calc(100% - 32px); text-align: center; }
 @media (max-height: 700px) {
-  .app { gap: 7px; } .info { padding: 8px 12px; } .nums b { font-size: 1.4rem; } .hive { grid-template-columns: repeat(3, minmax(0, 74px)); gap: 8px; margin: 10px 0 4px; }
+  .app { gap: 7px; } .info { padding: 8px 12px; } .nums b { font-size: 1.4rem; } .hive { --w: min(88px, 25vw); margin: 10px auto 4px; }
   .word { min-height: 52px; } .panel { padding: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .word, .tile { animation: none !important; transition: none; } }
@@ -212,6 +214,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
       <button class="btn ghost shuffle" id="shufBtn" aria-label="Shuffle letters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
       <button class="btn" id="subBtn" disabled>Submit</button>
     </div>
+    <button class="btn ghost" id="finBtn" style="width:100%;margin-top:10px" hidden>Out of words? Finish &amp; post my score</button>
     <div class="start" id="startBox" hidden>
       <div class="card">
         <div class="kicker" id="stNo">Daily Build #1</div>
@@ -222,7 +225,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
   </section>
 
   <section class="panel" aria-label="Your word stack">
-    <div class="stack-head"><b>Your word stack</b><span><span id="progress"></span> <button class="linkish" id="endBtn" style="font-size:.8rem;margin-left:8px">End round</button></span></div>
+    <div class="stack-head"><b>Your word stack</b><span><span id="progress"></span></span></div>
     <div class="stack" id="stack"></div>
     <p class="empty-note" id="stackNote">Your discovered words will appear here.</p>
     <div class="foot" id="foot" hidden><span class="muted" id="footNote"></span><button class="btn sm" id="seeStats">Your result</button></div>
@@ -364,11 +367,12 @@ function paintHeader() {
 function paintHive() {
   const h = $("hive"), locked = S.status === "new";
   h.classList.toggle("locked", locked);
+  const X = "calc(var(--w) * .75 + var(--g))", Y = "calc(var(--h) / 2 + var(--g) / 2)", V = "calc(var(--h) + var(--g))";
+  const POS = [[`-${X}`, `-${Y}`], ["0px", `-${V}`], [X, `-${Y}`], ["0px", "0px"], [`-${X}`, Y], ["0px", V], [X, Y]];
+  const neg = v => v.startsWith("-") ? `calc(${v.slice(1)} * -1)` : v;
   const cells = [];
   for (let i = 0; i < 7; i++) {
-    if (i === 3) cells.push(`<span class="gap"></span>`);
-    cells.push(`<button class="tile${i === 3 ? " centre" : ""}${pick.includes(i) ? " used" : ""}" data-t="${i}" ${!playing() || pick.includes(i) ? "disabled" : ""} aria-label="${locked ? "Hidden letter" : tileLetter(i).toUpperCase()}${i === 3 ? ", compulsory" : ""}">${locked ? "?" : tileLetter(i)}</button>`);
-    if (i === 3) cells.push(`<span class="gap"></span>`);
+    cells.push(`<button class="tile${i === 3 ? " centre" : ""}${pick.includes(i) ? " used" : ""}" style="--x:${neg(POS[i][0])};--y:${neg(POS[i][1])}" data-t="${i}" ${!playing() || pick.includes(i) ? "disabled" : ""} aria-label="${locked ? "Hidden letter" : tileLetter(i).toUpperCase()}${i === 3 ? ", compulsory" : ""}">${locked ? "?" : tileLetter(i)}</button>`);
   }
   h.innerHTML = cells.join("");
 }
@@ -415,9 +419,10 @@ function paintStack() {
   $("stack").innerHTML = h;
   $("stackNote").hidden = !!h;
   $("progress").textContent = S.status === "new" ? `${P.answers.length} words to find` : `${S.found.length} of ${P.answers.length}${P.megas ? ` · ${P.megas} Mega Stack${P.megas > 1 ? "s" : ""}` : ""}`;
-  $("endBtn").hidden = !playing();
+  $("finBtn").hidden = !playing() || !S.found.length;
   $("foot").hidden = !done();
-  if (done()) $("footNote").textContent = `${points()} points · ${S.found.length} words. Missed words are dashed.`;
+  if (done()) $("footNote").textContent = `${points()} points · ${S.found.length} words${S.posted ? `, posted as ${S.posted}` : ", not posted yet"}. Missed words are dashed.`;
+  $("seeStats").textContent = done() && !S.posted ? "Post my score" : "Your result";
 }
 function paintAll() {
   paintHeader(); paintHive(); paintWord(); paintStack(); paintTimer();
@@ -476,7 +481,7 @@ document.addEventListener("keydown", e => {
 // ---------- Game flow ----------
 function start() { if (S.status !== "new") return; S.status = "play"; S.start = Date.now(); save(); paintAll(); }
 $("startBtn").addEventListener("click", start);
-$("endBtn").addEventListener("click", () => { if (playing() && confirm("End the round now? You keep the points you've scored.")) finish(); });
+$("finBtn").addEventListener("click", () => { if (playing() && confirm(`Finish now and post ${points()} points to the leaderboard?`)) finish(); });
 function finish() {
   if (!playing()) return;
   S.status = "done"; S.end = Math.min(Date.now(), S.start + ROUND * 1000); pick = []; save();
@@ -484,7 +489,7 @@ function finish() {
   const hist = store.get("hist", {}); hist[dayNo] = { pts: r.pts, f: r.f, w: r.w, s: r.s, mega: r.mega }; store.set("hist", hist);
   paintAll();
   toast(`Time! ${r.pts} points from ${r.f} word${r.f === 1 ? "" : "s"}`, 2200);
-  setTimeout(() => { openStats(); const nick = store.get("nick", ""); if (nick && store.get("key", "")) postScore(nick); }, 1200);
+  setTimeout(() => { openStats(); const nick = store.get("nick", ""); if (nick && store.get("key", "")) postScore(nick); else $("nick").focus(); }, 1200);
 }
 $("seeStats").addEventListener("click", () => openStats());
 
@@ -577,7 +582,7 @@ async function postScore(name) {
   try {
     const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", found: S.found }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); $("postForm").hidden = true; $("postMsg").textContent = `Posted as ${S.posted}: ${j.pts} points, #${j.rank} of ${j.total} today.`; }
+    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintStack(); $("postForm").hidden = true; $("postMsg").textContent = `Posted as ${S.posted}: ${j.pts} points, #${j.rank} of ${j.total} today.`; }
     else if (j.already) { S.posted = name; save(); $("postForm").hidden = true; $("postMsg").textContent = j.error; }
     else { $("postMsg").textContent = j.error || "That didn't post. Try again."; if (j.claimed) $("postForm").hidden = false; }
   } catch { $("postMsg").textContent = "No connection. Try again when you're back online."; }
