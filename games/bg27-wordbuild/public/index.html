@@ -321,6 +321,9 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem("bg27b:" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("bg27b:" + k, JSON.stringify(v)); } catch {} },
 };
+// Score reset: bumping RESET clears every device's saved round and stats once (the nickname is kept).
+const RESET = 1;
+if (store.get("reset", 0) !== RESET) { try { localStorage.removeItem("bg27b:game"); localStorage.removeItem("bg27b:hist"); } catch {} store.set("reset", RESET); }
 // The day follows the player's local calendar date (UK midnight for UK players).
 function today() { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }
 let dayNo = today();
