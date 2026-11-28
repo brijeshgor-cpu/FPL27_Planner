@@ -363,7 +363,10 @@ function paintSolved() {
 }
 function fitTile(el) {
   const w = el.clientWidth || 70, n = Math.max(4, el.textContent.length);
-  el.style.setProperty("--fs", Math.min(17, (w - 8) / (n * .72)).toFixed(1) + "px");
+  let fs = Math.min(17, (w - 8) / (n * .72));
+  el.style.setProperty("--fs", fs.toFixed(1) + "px");
+  // Wide letters (M, W) can still overflow: shrink to the measured width.
+  if (el.scrollWidth > el.clientWidth) { fs *= (el.clientWidth - 6) / el.scrollWidth; el.style.setProperty("--fs", fs.toFixed(1) + "px"); }
 }
 function paintTiles() {
   const left = S.status === "lost" ? [] : S.order.filter(w => !S.solved.some(i => P.groups[i].words.includes(w)));
