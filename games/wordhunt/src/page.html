@@ -668,7 +668,7 @@ function openThemes() {
 $("themesBtn").addEventListener("click", openThemes);
 $("helpBtn").addEventListener("click", () => {
   const T = LEVELS[P.level].tiers;
-  $("ptsTable").innerHTML = `<tr><th>Points</th><th>Finish within</th></tr>` + BASE_POINTS.map((p, i) => `<tr><td>${p}</td><td>${i < 5 ? fmt(T[i]) : "slower"}</td></tr>`).join("");
+  $("ptsTable").innerHTML = `<tr><th>Points</th><th>Finish time</th></tr>` + BASE_POINTS.map((p, i) => `<tr><td>${p}</td><td>${i < 5 ? "Under " + fmt(T[i]) : fmt(T[4]) + " or slower"}</td></tr>`).join("");
   $("helpDlg").showModal();
 });
 $("statsBtn").addEventListener("click", openStats);

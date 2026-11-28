@@ -48,7 +48,7 @@ const LEVELS = {
   medium: { label: "Medium", count: WORDS, dirs: ["E", "W", "S", "N", "SE", "NE"], note: "Left, right, up, down and diagonal",
             mix: { diag: 2, back: 2, maxSame: 3 }, decoys: 2, tiers: [75, 105, 150, 210, 300] },
   hard:   { label: "Hard",   count: WORDS, dirs: ["E", "W", "S", "N", "SE", "NE", "NW", "SW"], note: "Any direction, mostly diagonal and backwards",
-            mix: { diag: 4, back: 4, maxSame: 2 }, decoys: 4, tiers: [120, 150, 210, 300, 420] },
+            mix: { diag: 4, back: 4, maxSame: 2 }, decoys: 4, tiers: [60, 90, 150, 240, 360] },
 };
 const DIRS = { E: [0, 1], S: [1, 0], SE: [1, 1], NE: [-1, 1], W: [0, -1], N: [-1, 0], NW: [-1, -1], SW: [1, -1] };
 
@@ -150,7 +150,7 @@ const BASE_POINTS = [600, 500, 400, 300, 200, 100];
 function pointsFor(won, s, lv) {
   if (!won) return 0;
   const t = LEVELS[lv].tiers;
-  for (let i = 0; i < t.length; i++) if (s <= t[i]) return BASE_POINTS[i];
+  for (let i = 0; i < t.length; i++) if (s < t[i]) return BASE_POINTS[i];
   return 100;
 }
 // A day ranks by most words found (a full board first), then fastest time. Identical results share a place.
