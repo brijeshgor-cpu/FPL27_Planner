@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BG27 Wordhunt</title>
-<meta name="description" content="A daily UK-themed word search: a new theme every day, a 10x10 grid, a timer and a global leaderboard.">
+<meta name="description" content="A daily themed word search: a new theme every day, a 10x10 grid, a timer and a global leaderboard.">
 <meta name="theme-color" content="#141827">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141827'/%3E%3Crect x='5' y='13' width='22' height='7' rx='3.5' fill='%234DE8B8' opacity='.85'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='900' font-size='15' text-anchor='middle' fill='%23F1F3FA'%3EW%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -156,13 +156,6 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
 .lb .pts { font-weight: 800; }
 .lb tr.me td { background: var(--row-me); }
 .lb td.empty { text-align: center; color: var(--muted); font-size: .85rem; }
-.themes { display: flex; flex-direction: column; gap: 6px; }
-.themes div { display: flex; justify-content: space-between; gap: 10px; background: var(--row); border-radius: 10px; padding: 8px 12px; }
-.themes div.today { background: var(--row-me); font-weight: 700; }
-.themes small { color: var(--muted); white-space: nowrap; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: .8rem; }
-.chips span.on { background: var(--mint); color: var(--navy); border-color: var(--mint); font-weight: 700; }
 table.pts { border-collapse: collapse; width: 100%; font-size: .85rem; font-variant-numeric: tabular-nums; }
 table.pts th, table.pts td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: right; }
 table.pts th:first-child, table.pts td:first-child { text-align: left; }
@@ -191,7 +184,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
     <div class="what">
       <div class="kicker">Today's theme</div>
       <b id="themeName">…</b>
-      <small><span id="sub">#1</span> · <button class="linkish" id="themesBtn" style="font-size:.78rem">All themes</button></small>
+      <small id="sub">#1</small>
     </div>
     <div class="side">
       <div class="timer" id="timer" aria-live="off">0:00</div>
@@ -228,10 +221,10 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 <dialog id="helpDlg">
   <button class="icon-btn close" data-close>Close</button>
   <h2>How to play</h2>
-  <p>Every day there's a new UK theme and a new 8×8 grid. Find all the hidden words as fast as you can.</p>
+  <p>Every day there's a new surprise theme and a new 8×8 grid. Find all the hidden words as fast as you can.</p>
   <p class="muted">Drag across a word, or tap its first letter and then its last. Found words are highlighted on the grid and in the list.</p>
   <h3>Every day is Hard</h3>
-  <p class="muted">8 words in an 8×8 grid. Words can run left to right, right to left, up, down, and diagonally in all four directions. Which way each word runs is shuffled every day, and the grid hides decoys (theme words missing their last letter). The puzzle and theme change at midnight.</p>
+  <p class="muted">8 words in an 8×8 grid. Words can run left to right, right to left, up, down, and diagonally in all four directions. Which way each word runs is shuffled every day, and the grid hides decoys (theme words missing their last letter). The theme is picked at random each day and stays a surprise until the day. The puzzle and theme change at midnight.</p>
   <h3>Points</h3>
   <p class="muted">Find every word to score. Faster means more points. Give up and you score 0.</p>
   <table class="pts" id="ptsTable"></table>
@@ -241,15 +234,6 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
   <p class="muted">There's no login. The first device to post with a nickname owns it, so nobody else can post as you. Tap <b>Stats</b> for your global rank, completion rate, streaks and points. To play on another device, open Stats, tap <b>Get a link code</b> and enter the code on the new device. Tap any name on the leaderboard to see their stats.</p>
 </dialog>
 
-<dialog id="themesDlg">
-  <button class="icon-btn close" data-close>Close</button>
-  <h2>Themes</h2>
-  <p class="muted">A new UK theme every day. Every theme is used once before any comes round again. The difficulty is only revealed on the day.</p>
-  <h3>Next 7 days</h3>
-  <div class="themes" id="themeWeek"></div>
-  <h3>All <span id="themeCount"></span> themes</h3>
-  <div class="chips" id="themeAll"></div>
-</dialog>
 
 <dialog id="statsDlg">
   <button class="icon-btn close" data-close>Close</button>
@@ -653,19 +637,6 @@ $("shareBtn").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(text); toast("Copied to clipboard"); }
   catch { const t = $("shareText"); t.value = text; t.hidden = false; t.select(); }
 });
-function openThemes() {
-  let h = "";
-  for (let d = dayNo; d < dayNo + 7; d++) {
-    const label = d === dayNo ? "Today" : fmtDate(d, { weekday: "short", day: "numeric", month: "short" });
-    const lv = d === dayNo ? ` · ${LEVELS[levelFor(d)].label}` : "";
-    h += `<div class="${d === dayNo ? "today" : ""}"><span>${esc(themeFor(d).name)}</span><small>${label}${lv}</small></div>`;
-  }
-  $("themeWeek").innerHTML = h;
-  $("themeCount").textContent = THEMES.length;
-  $("themeAll").innerHTML = THEMES.map(t => `<span class="${t === P.theme ? "on" : ""}" title="${esc(t.blurb)}">${esc(t.name)}</span>`).join("");
-  $("themesDlg").showModal();
-}
-$("themesBtn").addEventListener("click", openThemes);
 $("helpBtn").addEventListener("click", () => {
   const T = LEVELS[P.level].tiers;
   $("ptsTable").innerHTML = `<tr><th>Points</th><th>Finish time</th></tr>` + BASE_POINTS.map((p, i) => `<tr><td>${p}</td><td>${i < 5 ? "Under " + fmt(T[i]) : fmt(T[4]) + " or slower"}</td></tr>`).join("");
