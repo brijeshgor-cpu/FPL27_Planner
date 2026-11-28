@@ -1,0 +1,8 @@
+name = "bg27-wordbuild"
+pages_build_output_dir = "public"
+compatibility_date = "2025-06-01"
+
+# Leaderboard storage (days, players, nicknames, all-time top 10, device link codes).
+[[kv_namespaces]]
+binding = "WB"
+id = "8fb2346c889c4761a1b948211488823e"
