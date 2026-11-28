@@ -67,7 +67,8 @@ function shuffle(list, seed) {
 }
 const THEME_ORDER = shuffle(THEMES.map((_, i) => i), 2027);
 function themeFor(day) { const n = THEME_ORDER.length; return THEMES[THEME_ORDER[((day - LAUNCH) % n + n) % n]]; }
-function levelFor(day) { const x = rng(day * 7919 + 27)(); return x < 0.35 ? "easy" : x < 0.75 ? "medium" : "hard"; }
+// Every Daily Hunt is Hard. (Easy and Medium stay defined in case a mode wants them later.)
+function levelFor(day) { return "hard"; }
 
 // Filler letters: rough English frequency on Easy; on Medium and Hard, mostly letters from the theme's own words,
 // plus decoys (a word missing its last letter), so the grid doesn't give words away.
@@ -91,6 +92,8 @@ function countIn(grid, w) {
   }
   return n;
 }
+// Change GRID_SALT to issue a fresh set of boards (same themes) for every day.
+const GRID_SALT = 3101;
 const PUZ = {};
 function puzzleFor(day) {
   if (PUZ[day]) return PUZ[day];
@@ -99,7 +102,7 @@ function puzzleFor(day) {
   return PUZ[day] = p;
 }
 function build(day, k) {
-  const theme = themeFor(day), lv = levelFor(day), L = LEVELS[lv], r = rng(day * 104729 + 2027 + k * 7919);
+  const theme = themeFor(day), lv = levelFor(day), L = LEVELS[lv], r = rng(day * 104729 + GRID_SALT + k * 7919);
   const cells = []; for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) cells.push([y, x]);
   let best = null;
   for (let attempt = 0; attempt < 200 && !(best && best.ok); attempt++) {
@@ -107,8 +110,8 @@ function build(day, k) {
     const pool = shuffle(theme.words, day * 31 + 7 + attempt * 977 + k * 131);
     for (const w of pool) {
       if (pl.length >= L.count) break;
-      // Least-used directions first, so the words spread across every allowed direction.
-      const dirs = shuffle(L.dirs, Math.floor(r() * 1e9)).sort((a, b) => (used[a] || 0) - (used[b] || 0));
+      // Each word tries the directions in a fresh random order, so the layout changes every day.
+      const dirs = shuffle(L.dirs, Math.floor(r() * 1e9));
       let done = false;
       for (const d of dirs) {
         if ((used[d] || 0) >= L.mix.maxSame) continue;

@@ -230,14 +230,10 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
   <h2>How to play</h2>
   <p>Every day there's a new UK theme and a new 8×8 grid. Find all the hidden words as fast as you can.</p>
   <p class="muted">Drag across a word, or tap its first letter and then its last. Found words are highlighted on the grid and in the list.</p>
-  <h3>Daily difficulty</h3>
-  <p class="muted">The difficulty is picked at random each day, the same for everyone.</p>
-  <table class="pts"><tr><th>Level</th><th>Words</th><th>Directions</th></tr>
-    <tr><td><span class="lv easy">Easy</span></td><td>8</td><td>Across, down and diagonal</td></tr>
-    <tr><td><span class="lv medium">Medium</span></td><td>8</td><td>Left, right, up, down and diagonal</td></tr>
-    <tr><td><span class="lv hard">Hard</span></td><td>8</td><td>All 8 directions, mostly diagonal and backwards, with decoy part-words</td></tr></table>
+  <h3>Every day is Hard</h3>
+  <p class="muted">8 words in an 8×8 grid. Words can run left to right, right to left, up, down, and diagonally in all four directions. Which way each word runs is shuffled every day, and the grid hides decoys (theme words missing their last letter). The puzzle and theme change at midnight.</p>
   <h3>Points</h3>
-  <p class="muted">Find every word to score. Faster means more points, and the time bands are longer on harder days. Give up and you score 0.</p>
+  <p class="muted">Find every word to score. Faster means more points. Give up and you score 0.</p>
   <table class="pts" id="ptsTable"></table>
   <h3>Leaderboard</h3>
   <p class="muted">Today ranks by most words found, then fastest time, and identical results share a place. Weekly (Monday to Sunday) and Monthly add up your points, then least total time. All-time shows the ten best single games.</p>
@@ -352,7 +348,8 @@ const total = () => P.words.length;
 function load() {
   P = puzzleFor(dayNo);
   const s = store.get("game", null);
-  S = s && s.day === dayNo ? s : { day: dayNo, found: [], status: "new" };
+  const sig = P.grid.join("");
+  S = s && s.day === dayNo && s.sig === sig ? s : { day: dayNo, sig, found: [], status: "new" };
 }
 function save() { store.set("game", S); }
 function elapsed() { return S.start ? ((S.end || Date.now()) - S.start) / 1000 : 0; }
@@ -670,8 +667,8 @@ function openThemes() {
 }
 $("themesBtn").addEventListener("click", openThemes);
 $("helpBtn").addEventListener("click", () => {
-  const rows = BASE_POINTS.map((p, i) => `<tr><td>${p}</td>${Object.values(LEVELS).map(L => `<td>${i < 5 ? "≤ " + fmt(L.tiers[i]) : "slower"}</td>`).join("")}</tr>`).join("");
-  $("ptsTable").innerHTML = `<tr><th>Points</th>${Object.values(LEVELS).map(L => `<th>${L.label}</th>`).join("")}</tr>${rows}`;
+  const T = LEVELS[P.level].tiers;
+  $("ptsTable").innerHTML = `<tr><th>Points</th><th>Finish within</th></tr>` + BASE_POINTS.map((p, i) => `<tr><td>${p}</td><td>${i < 5 ? fmt(T[i]) : "slower"}</td></tr>`).join("");
   $("helpDlg").showModal();
 });
 $("statsBtn").addEventListener("click", openStats);
