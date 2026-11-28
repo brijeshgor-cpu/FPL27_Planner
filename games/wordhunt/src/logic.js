@@ -40,14 +40,15 @@ const THEMES = [
   ["Rugby Union", "Scrum down", "SCRUM LINEOUT TRY CONVERSION RUCK MAUL HOOKER PROP FLANKER WINGER FULLBACK SIXNATIONS TWICKENHAM LIONS SINBIN"],
 ].map(([name, blurb, words]) => ({ name, blurb, words: words.split(" ").filter(w => w.length >= 3 && w.length <= SIZE) }));
 
-// Difficulty is drawn at random each day (the same for everyone).
+// Difficulty is drawn at random each day (the same for everyone). Every level mixes directions;
+// "mix" sets the minimum number of diagonal and backwards words and the most words allowed in one direction.
 const LEVELS = {
-  easy:   { label: "Easy",   count: WORDS, dirs: ["E", "S"],                                note: "Across and down only",
-            tiers: [45, 60, 90, 120, 180] },
-  medium: { label: "Medium", count: WORDS, dirs: ["E", "S", "SE", "NE"],                    note: "Across, down and diagonal",
-            tiers: [60, 90, 120, 180, 240] },
-  hard:   { label: "Hard",   count: WORDS, dirs: ["E", "S", "SE", "NE", "W", "N", "NW", "SW"], note: "Any direction, including backwards",
-            tiers: [90, 120, 180, 240, 360] },
+  easy:   { label: "Easy",   count: WORDS, dirs: ["E", "S", "SE"], note: "Across, down and diagonal",
+            mix: { diag: 2, back: 0, maxSame: 4 }, decoys: 0, tiers: [45, 60, 90, 120, 180] },
+  medium: { label: "Medium", count: WORDS, dirs: ["E", "W", "S", "N", "SE", "NE"], note: "Left, right, up, down and diagonal",
+            mix: { diag: 2, back: 2, maxSame: 3 }, decoys: 2, tiers: [75, 105, 150, 210, 300] },
+  hard:   { label: "Hard",   count: WORDS, dirs: ["E", "W", "S", "N", "SE", "NE", "NW", "SW"], note: "Any direction, mostly diagonal and backwards",
+            mix: { diag: 4, back: 4, maxSame: 2 }, decoys: 4, tiers: [120, 150, 210, 300, 420] },
 };
 const DIRS = { E: [0, 1], S: [1, 0], SE: [1, 1], NE: [-1, 1], W: [0, -1], N: [-1, 0], NW: [-1, -1], SW: [1, -1] };
 
@@ -68,38 +69,77 @@ const THEME_ORDER = shuffle(THEMES.map((_, i) => i), 2027);
 function themeFor(day) { const n = THEME_ORDER.length; return THEMES[THEME_ORDER[((day - LAUNCH) % n + n) % n]]; }
 function levelFor(day) { const x = rng(day * 7919 + 27)(); return x < 0.35 ? "easy" : x < 0.75 ? "medium" : "hard"; }
 
-// Filler letters follow rough English frequency, so the grid doesn't give words away.
+// Filler letters: rough English frequency on Easy; on Medium and Hard, mostly letters from the theme's own words,
+// plus decoys (a word missing its last letter), so the grid doesn't give words away.
 const FILL = "EEEEEEAAAAARRRRIIIIOOOOTTTTNNNNSSSSLLLCCCUUDDDPPMMHHGGBBFYWKVXZJQ";
+const DIAG = new Set(["SE", "NE", "NW", "SW"]), BACK = new Set(["W", "N", "NW", "SW"]);
+function cellsFree(G, w, r0, c0, d) {
+  const [dr, dc] = DIRS[d], r1 = r0 + dr * (w.length - 1), c1 = c0 + dc * (w.length - 1);
+  if (r1 < 0 || r1 >= SIZE || c1 < 0 || c1 >= SIZE) return -1;
+  let overlap = 0;
+  for (let i = 0; i < w.length; i++) { const ch = G[r0 + dr * i][c0 + dc * i]; if (ch && ch !== w[i]) return -1; if (ch) overlap++; }
+  return overlap === w.length ? -1 : overlap;
+}
+function put(G, w, r0, c0, d) { const [dr, dc] = DIRS[d]; for (let i = 0; i < w.length; i++) G[r0 + dr * i][c0 + dc * i] = w[i]; }
+// How many times a word can be read in the grid (any direction).
+function countIn(grid, w) {
+  let n = 0;
+  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) for (const d in DIRS) {
+    const [dr, dc] = DIRS[d]; let i = 0;
+    while (i < w.length) { const y = r + dr * i, x = c + dc * i; if (y < 0 || y >= SIZE || x < 0 || x >= SIZE || grid[y][x] !== w[i]) break; i++; }
+    if (i === w.length) n++;
+  }
+  return n;
+}
 const PUZ = {};
 function puzzleFor(day) {
   if (PUZ[day]) return PUZ[day];
-  const theme = themeFor(day), lv = levelFor(day), L = LEVELS[lv], r = rng(day * 104729 + 2027);
-  // Try a few layouts and keep the first that fits every word (or the fullest one).
-  let g, placed;
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const G = Array.from({ length: SIZE }, () => Array(SIZE).fill("")), pl = [];
-    const pool = shuffle(theme.words, day * 31 + 7 + attempt * 977);
+  let p;
+  for (let k = 0; k < 12; k++) { p = build(day, k); if (p.clean) break; }
+  return PUZ[day] = p;
+}
+function build(day, k) {
+  const theme = themeFor(day), lv = levelFor(day), L = LEVELS[lv], r = rng(day * 104729 + 2027 + k * 7919);
+  const cells = []; for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) cells.push([y, x]);
+  let best = null;
+  for (let attempt = 0; attempt < 200 && !(best && best.ok); attempt++) {
+    const G = Array.from({ length: SIZE }, () => Array(SIZE).fill("")), pl = [], used = {};
+    const pool = shuffle(theme.words, day * 31 + 7 + attempt * 977 + k * 131);
     for (const w of pool) {
       if (pl.length >= L.count) break;
-      for (let tries = 0; tries < 400; tries++) {
-        const d = L.dirs[Math.floor(r() * L.dirs.length)], [dr, dc] = DIRS[d];
-        const r0 = Math.floor(r() * SIZE), c0 = Math.floor(r() * SIZE);
-        const r1 = r0 + dr * (w.length - 1), c1 = c0 + dc * (w.length - 1);
-        if (r1 < 0 || r1 >= SIZE || c1 < 0 || c1 >= SIZE) continue;
-        let ok = true, overlap = 0;
-        for (let i = 0; i < w.length && ok; i++) { const ch = G[r0 + dr * i][c0 + dc * i]; if (ch && ch !== w[i]) ok = false; else if (ch) overlap++; }
-        if (!ok || overlap === w.length) continue;
-        for (let i = 0; i < w.length; i++) G[r0 + dr * i][c0 + dc * i] = w[i];
-        pl.push({ w, r: r0, c: c0, d });
-        break;
+      // Least-used directions first, so the words spread across every allowed direction.
+      const dirs = shuffle(L.dirs, Math.floor(r() * 1e9)).sort((a, b) => (used[a] || 0) - (used[b] || 0));
+      let done = false;
+      for (const d of dirs) {
+        if ((used[d] || 0) >= L.mix.maxSame) continue;
+        for (const [y, x] of shuffle(cells, Math.floor(r() * 1e9))) {
+          if (cellsFree(G, w, y, x, d) < 0) continue;
+          put(G, w, y, x, d); pl.push({ w, r: y, c: x, d }); used[d] = (used[d] || 0) + 1; done = true; break;
+        }
+        if (done) break;
       }
     }
-    if (!placed || pl.length > placed.length) { g = G; placed = pl; }
-    if (pl.length >= L.count) break;
+    const diag = pl.filter(p => DIAG.has(p.d)).length, back = pl.filter(p => BACK.has(p.d)).length;
+    const ok = pl.length >= L.count && diag >= L.mix.diag && back >= L.mix.back;
+    const score = pl.length * 10 + Math.min(diag, L.mix.diag) + Math.min(back, L.mix.back);
+    if (!best || ok || score > best.score) best = { G, pl, ok, score };
   }
-  for (const row of g) for (let c = 0; c < SIZE; c++) if (!row[c]) row[c] = FILL[Math.floor(r() * FILL.length)];
+  const { G, pl: placed } = best;
+  // Decoys: a theme word (not in today's list) minus its last letter, placed where it fits.
+  const spare = shuffle(theme.words.filter(w => !placed.some(p => p.w === w) && w.length >= 5), day * 13 + 5);
+  for (let k = 0, n = 0; k < spare.length && n < L.decoys; k++) {
+    const w = spare[k].slice(0, -1), d = L.dirs[Math.floor(r() * L.dirs.length)];
+    for (const [y, x] of shuffle(cells, Math.floor(r() * 1e9))) if (cellsFree(G, w, y, x, d) >= 0) { put(G, w, y, x, d); n++; break; }
+  }
+  // Fill the gaps, and make sure each of today's words can be read only once.
+  const bag = L.decoys ? placed.map(p => p.w).join("") + FILL.slice(0, 30) : FILL;
+  let grid, clean = false;
+  for (let t = 0; t < 50 && !clean; t++) {
+    grid = G.map(row => row.map(ch => ch || bag[Math.floor(r() * bag.length)]).join(""));
+    clean = placed.every(p => countIn(grid, p.w) === 1);
+  }
   placed.sort((a, b) => a.w.localeCompare(b.w));
-  return PUZ[day] = { day, theme, level: lv, grid: g.map(row => row.join("")), words: placed };
+  return { day, theme, level: lv, grid, words: placed, clean };
 }
 
 // Points: finish faster for more. The time bands stretch with the day's difficulty. Not finishing scores 0.
