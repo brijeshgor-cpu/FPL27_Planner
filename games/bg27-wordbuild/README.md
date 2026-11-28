@@ -3,7 +3,7 @@
 A daily word builder: https://bg27-wordbuild.pages.dev
 
 - Seven new letters every day (puzzle #1 = 28 Nov 2026), one compulsory gold letter, words of 3+ letters, each tile once.
-- Two-minute round. Points: 3 letters 2, 4 letters 5, 5 letters 10, 6 letters 20, 7 letters 50 (+25 Mega Stack bonus).
+- Three-minute round. Points: 3 letters 2, 4 letters 5, 5 letters 10, 6 letters 20, 7 letters 50 (+25 Mega Stack bonus).
   Speed: words in the first 30 seconds score ×2, by 60 seconds ×1.5.
 - Leaderboard: the same system as BG27 Wordhunt (Today, Weekly, Monthly, All-time, player stats, nickname ownership,
   device link codes), stored in its own KV namespace (`WB`). WordRush colour scheme with day and night mode.

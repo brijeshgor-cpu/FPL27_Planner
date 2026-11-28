@@ -3,7 +3,7 @@
 import { DICT, PUZZLES } from "./words.js";
 
 export const LAUNCH = Date.UTC(2026, 10, 28) / 864e5; // Puzzle #1 = Sat 28 Nov 2026
-export const ROUND = 120;                              // seconds in a round
+export const ROUND = 180;                              // seconds in a round
 export const BASE = { 3: 2, 4: 5, 5: 10, 6: 20, 7: 50 };
 export const MEGA_BONUS = 25;                         // extra for a Mega Stack (all seven letters)
 // Speed: a word found in the first 30 seconds scores double, by 60 seconds one and a half times.
