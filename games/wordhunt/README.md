@@ -1,6 +1,6 @@
 # BG27 Wordhunt
 
-Daily UK-themed word search: a 10x10 grid, a new theme every day, random daily difficulty, a timer, day/night
+Daily UK-themed word search: an 8x8 grid with 8 words, a new theme every day, random daily difficulty, a timer, day/night
 mode and a global leaderboard (same rules as BG27 WordRush: Today, Weekly, Monthly, All-time; nicknames owned by
 device, link codes for other devices).
 
