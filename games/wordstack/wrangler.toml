@@ -1,0 +1,7 @@
+name = "bg27-wordstack"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-06-01"
+
+[[kv_namespaces]]
+binding = "STACK"
+id = "3b1b9762aa1344b5bd47175553a51dcf"
