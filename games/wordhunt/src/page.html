@@ -704,7 +704,6 @@ function fit() {
 addEventListener("resize", fit); if (window.visualViewport) visualViewport.addEventListener("resize", fit);
 load(); buildGrid(); paintAll(); fit();
 if (document.fonts) document.fonts.ready.then(fit);
-if (!store.get("seenHelp", false)) { store.set("seenHelp", true); $("helpBtn").click(); }
 })();
 </script>
 </body>
