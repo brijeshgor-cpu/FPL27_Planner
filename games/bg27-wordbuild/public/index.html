@@ -47,7 +47,9 @@ h1 .bg { color: var(--title); } h1 .wh { color: var(--title2); }
 .icons { display: flex; gap: 6px; }
 .icon-btn { background: var(--surface); border: 1px solid var(--line); color: var(--fg); border-radius: 10px; height: 38px; padding: 0 12px; font: 600 .85rem var(--body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .icon-btn.sq { width: 38px; padding: 0; }
-@media (max-width: 360px) { .icon-btn.sq { width: 32px; height: 32px; } .icons { gap: 4px; } } .icon-btn svg { width: 18px; height: 18px; }
+a.icon-btn { text-decoration: none; }
+@media (max-width: 360px) { .icon-btn.sq { width: 32px; height: 32px; } .icons { gap: 4px; } }
+@media (max-width: 340px) { h1 { font-size: 1rem; } } .icon-btn svg { width: 18px; height: 18px; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--lav); outline-offset: 2px; }
 
 .info { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; }
@@ -192,6 +194,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
   <header>
     <h1><span class="bg">BG27</span> <span class="wh">WordBuild</span></h1>
     <div class="icons">
+      <a class="icon-btn sq" id="homeBtn" href="https://brijeshgor-cpu.github.io/bg27-claude-develops/" aria-label="All BG27 games and apps" title="All BG27 games and apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a>
       <button class="icon-btn sq" id="themeBtn" aria-label="Switch to night mode"></button>
       <button class="icon-btn sq" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button>
       <button class="icon-btn sq" id="statsBtn" aria-label="Your stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></button>
