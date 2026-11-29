@@ -185,6 +185,8 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
 a.icon-btn { text-decoration: none; }
 @media (max-width: 380px) { h1 { font-size: clamp(1rem, 5vw, 1.2rem); } header { gap: 6px; } }
+.bye { text-align: center; font: 800 1.5rem/1.1 var(--display); color: var(--title); letter-spacing: -.01em; margin-top: -4px; }
+:root[data-theme="dark"] .bye { text-shadow: 0 0 14px rgb(255 77 166 / .45); }
 </style>
 </head>
 <body>
@@ -228,6 +230,7 @@ a.icon-btn { text-decoration: none; }
     </div>
     <div class="misses" id="misses" aria-live="polite"></div>
     <div class="msg" id="msg" aria-live="polite">Find four groups of four.</div>
+    <div class="bye" id="bye" hidden>See you tomorrow!</div>
     <div class="actions">
       <button class="btn ghost" id="shuffleBtn">Shuffle</button>
       <button class="btn ghost" id="deselectBtn">Deselect</button>
@@ -409,6 +412,7 @@ function paintButtons() {
   $("deselectBtn").disabled = !(playing() && S.sel.length);
   $("shuffleBtn").disabled = !playing();
   $("restartBox").hidden = !done();
+  $("bye").hidden = !done();
 }
 function paintTimer() { const t = $("timer"); t.textContent = fmt(elapsed()); t.classList.toggle("running", playing()); }
 let msgT = null;

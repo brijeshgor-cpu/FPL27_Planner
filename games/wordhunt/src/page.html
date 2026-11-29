@@ -419,7 +419,7 @@ let selTimer = null;
 function setSel(text, kind) {
   const el = $("sel"); clearTimeout(selTimer);
   el.className = "sel" + (text ? (kind ? " " + kind : "") : " idle");
-  el.textContent = text || (S.status === "new" ? "Press Start to reveal the grid" : playing() ? "Drag across a word, or tap both ends" : S.status === "won" ? "Hunt complete. See you tomorrow!" : "Better luck tomorrow!");
+  el.textContent = text || (S.status === "new" ? "Press Start to reveal the grid" : playing() ? "Drag across a word, or tap both ends" : S.status === "won" ? "Hunt complete. See you tomorrow!" : "Hunt over. See you tomorrow!");
   if (kind) selTimer = setTimeout(() => setSel(null), kind === "good" ? 900 : 700);
 }
 let toastT = null;
