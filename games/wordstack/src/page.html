@@ -171,6 +171,17 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 @media (max-width: 360px) { .tiles4 { gap: 6px; } .tile { border-radius: 10px; } .actions .btn { font-size: .85rem; } }
 @media (max-height: 700px) { .tile { min-height: 46px; aspect-ratio: 1.6; } .grp { min-height: 46px; padding: 7px 8px; } .panel.board { gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .tile, .grp, .tiles4 { animation: none !important; transition: none; } }
+.postcard { background: var(--row-me); border: 2px solid var(--coral); border-radius: 14px; padding: 14px; margin: 2px 0 14px; }
+.postcard h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.postcard .muted { margin: 0 0 10px; font-size: .84rem; }
+.postcard input[type=text] { font-size: 16px; padding: 12px; background: var(--surface); border-color: var(--coral); }
+.postcard .btn { padding: 12px 16px; }
+.postcard.done { border-color: var(--mint); }
+.postcard.done .post, .postcard.done #postHint { display: none; }
+.postmsg { margin: 8px 0 0; font-weight: 600; font-size: .88rem; }
+.postmsg:empty { display: none; }
+.postcard.done .postmsg { margin: 0; }
+.name-cta { display: block; width: 100%; margin-top: 10px; padding: 13px 16px; font-size: 1rem; }
 </style>
 </head>
 <body>
@@ -216,6 +227,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
       <button class="btn ghost" id="deselectBtn">Deselect</button>
       <button class="btn" id="submitBtn" disabled>Submit</button>
     </div>
+    <button class="btn name-cta" id="nameBtn" hidden>Add your name to the leaderboard</button>
     <div class="restart" id="restartBox" hidden><button class="linkish" id="restartBtn">Restart puzzle</button><div class="muted" style="font-size:.76rem;margin-top:2px">Practice only: your first result is the one that counts.</div></div>
   </section>
 </div>
@@ -244,19 +256,20 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 <dialog id="statsDlg">
   <button class="icon-btn close" data-close>Close</button>
   <h2 id="statsTitle">Your stats</h2>
+  <div class="postcard" id="postBox" hidden>
+    <h3 id="postHead">Add your name to the leaderboard</h3>
+    <p class="muted" id="postHint">Type a nickname and tap <b>Post my score</b>. It's saved on this device, so next time your score goes on automatically.</p>
+    <form class="post" id="postForm">
+      <input type="text" id="nick" maxlength="16" placeholder="Type your nickname" autocomplete="nickname" aria-label="Your nickname" enterkeyhint="send" required>
+      <button class="btn" type="submit">Post my score</button>
+    </form>
+    <p class="postmsg" id="postMsg"></p>
+  </div>
   <div class="stats" id="statsGrid"></div>
   <div id="dash" hidden></div>
   <h3>Solve times</h3>
   <div class="dist" id="dist"></div>
   <p class="muted" id="dashNote" style="margin-top:10px"></p>
-  <div id="postBox" hidden>
-    <h3>Post to the leaderboard</h3>
-    <form class="post" id="postForm">
-      <input type="text" id="nick" maxlength="16" placeholder="Your nickname" autocomplete="nickname" required>
-      <button class="btn" type="submit">Post</button>
-    </form>
-    <p class="muted" id="postMsg" style="margin-top:6px"></p>
-  </div>
   <div class="end" id="endBox" hidden>
     <div class="next"><span>Next stack in</span><b id="countdown">--:--:--</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -342,6 +355,12 @@ function load() {
   const s = store.get("game", null);
   S = s && s.day === dayNo && s.sig === P.tiles.join(",") ? s : fresh();
 }
+function paintNameBtn() { const b = $("nameBtn"); if (b) b.hidden = !(!!S.first && !S.posted); }
+function paintPostCard() {
+  const done = !!S.posted;
+  $("postBox").classList.toggle("done", done);
+  $("postHead").textContent = done ? `You're on the leaderboard as ${S.posted}` : "Add your name to the leaderboard";
+}
 function save() { store.set("game", S); }
 function elapsed() { return S.start ? ((S.end || Date.now()) - S.start) / 1000 : 0; }
 const playing = () => S.status === "play";
@@ -400,6 +419,7 @@ function idleMsg() {
   return `Out of mistakes: ${S.solved.length} of 4 groups, ${pointsFor(S.solved.length)} points.`;
 }
 function paintAll() {
+  paintNameBtn();
   paintHeader(); paintSolved(); paintTiles(); paintMisses(); paintButtons(); paintTimer(); say(null);
   $("startBox").hidden = S.status !== "new";
   $("stack").classList.toggle("locked", S.status === "new");
@@ -501,8 +521,8 @@ function openStats() {
   $("postBox").hidden = !r;
   if (r) {
     $("nick").value = store.get("nick", "");
-    $("postForm").hidden = !!S.posted;
-    $("postMsg").textContent = S.posted ? `Posted as ${S.posted}.` : "Your nickname is saved on this device for next time.";
+    paintPostCard();
+    $("postMsg").textContent = "";
   }
   paintDevices();
   if (!$("statsDlg").open) $("statsDlg").showModal();
@@ -559,9 +579,9 @@ async function postScore(name) {
   try {
     const res = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", solved: r.solved || [], mistakes: r.m, seconds: r.s }) });
     const j = await res.json().catch(() => ({}));
-    if (res.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); $("postForm").hidden = true; $("postMsg").textContent = `Posted as ${S.posted}: ${j.pts} points, #${j.rank} of ${j.total} today.`; }
-    else if (j.already) { S.posted = name; save(); $("postForm").hidden = true; $("postMsg").textContent = j.error; }
-    else { $("postMsg").textContent = j.error || "That didn't post. Try again."; if (j.claimed) $("postForm").hidden = false; }
+    if (res.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintPostCard(); paintNameBtn(); $("postMsg").textContent = `${j.pts} points · #${j.rank} of ${j.total} today.`; }
+    else if (j.already) { S.posted = name; save(); paintPostCard(); paintNameBtn(); $("postMsg").textContent = j.error; }
+    else { $("postMsg").textContent = j.error || "That didn't post. Try again."; if (j.claimed) { S.posted = null; paintPostCard(); $("nick").focus(); } }
   } catch { $("postMsg").textContent = "No connection. Try again when you're back online."; }
 }
 $("postForm").addEventListener("submit", e => { e.preventDefault(); postScore($("nick").value); });
@@ -644,6 +664,7 @@ $("helpBtn").addEventListener("click", () => {
   $("helpDlg").showModal();
 });
 $("statsBtn").addEventListener("click", openStats);
+$("nameBtn").addEventListener("click", () => { openStats(); const n = $("nick"); n.focus(); n.select(); });
 document.querySelectorAll("dialog").forEach(d => {
   d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
 });
