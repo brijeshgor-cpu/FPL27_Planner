@@ -7,7 +7,7 @@ const ALT = "alltime:daily", TOP = 10;
 const gameSort = (a, b) => gameCmp(a, b) || ((a.t || 0) - (b.t || 0));
 const pub = e => ({ name: e.name, f: e.f, w: e.w, won: e.won, s: e.s, pts: e.pts, lv: e.lv, day: e.day });
 
-async function readDay(env, day) { return ((await env.HUNT.get(dayKey(day), "json")) || []).map(e => ({ ...e, day })); }
+async function readDay(env, day) { return ((await env.HUNT.get(dayKey(day), "json")) || []).map(e => rescore({ ...e, day })); }
 async function periodTable(env, first, last) {
   last = Math.min(last, utcDay() + 1);
   const days = []; for (let d = Math.max(first, LAUNCH); d <= last; d++) days.push(d);
@@ -19,7 +19,7 @@ async function periodTable(env, first, last) {
   return [...by.values()].sort(periodCmp);
 }
 function monthRange(day) { const d = new Date(day * 864e5), y = d.getUTCFullYear(), m = d.getUTCMonth(); return [Date.UTC(y, m, 1) / 864e5, Date.UTC(y, m + 1, 0) / 864e5]; }
-async function allTime(env) { return (await env.HUNT.get(ALT, "json")) || []; }
+async function allTime(env) { return ((await env.HUNT.get(ALT, "json")) || []).map(rescore).sort(bestCmp); }
 
 const nickKey = n => `nick:${n.toLowerCase()}`, pKey = n => `p:${n.toLowerCase()}`;
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -38,14 +38,15 @@ async function recordGame(env, idx, name, game) {
   await env.HUNT.put("players", JSON.stringify(idx));
 }
 function playerStats(doc, idx, today) {
-  const g = doc.games, wins = g.filter(x => x.won), dist = [0, 0, 0, 0, 0, 0];
+  const g = doc.games.map(rescore), wins = g.filter(x => x.won), dist = BASE_POINTS.map(() => 0);
   wins.forEach(x => { const i = BASE_POINTS.indexOf(x.pts); if (i >= 0) dist[i]++; });
   const won = new Set(wins.map(x => x.d));
   let longest = 0, run = 0, prev = null;
   for (const x of g) { if (x.won) { run = prev !== null && x.d === prev + 1 && run ? run + 1 : 1; prev = x.d; longest = Math.max(longest, run); } else { run = 0; prev = null; } }
   let current = 0, d = won.has(today) ? today : today - 1;
   while (won.has(d)) { current++; d--; }
-  const all = Object.values(idx), me = idx[doc.name.toLowerCase()], total = me ? me.pts : 0;
+  const all = Object.values(idx), me = idx[doc.name.toLowerCase()], total = g.reduce((t, x) => t + x.pts, 0);
+  if (me) me.pts = total;
   const rank = 1 + all.filter(p => p.pts > total).length;
   const before = p => p.pts - (p.d === today ? p.dp : 0);
   const playedBefore = g.some(x => x.d < today);

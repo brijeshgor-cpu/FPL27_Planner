@@ -73,11 +73,11 @@ const THEMES = [
 // "mix" sets the minimum number of diagonal and backwards words and the most words allowed in one direction.
 const LEVELS = {
   easy:   { label: "Easy",   count: WORDS, dirs: ["E", "S", "SE"], note: "Across, down and diagonal",
-            mix: { diag: 2, back: 0, maxSame: 4 }, decoys: 0, tiers: [45, 60, 90, 120, 180] },
+            mix: { diag: 2, back: 0, maxSame: 4 }, decoys: 0, tiers: [30, 40, 50, 60, 80, 100, 120, 160, 200, 240] },
   medium: { label: "Medium", count: WORDS, dirs: ["E", "W", "S", "N", "SE", "NE"], note: "Left, right, up, down and diagonal",
-            mix: { diag: 2, back: 2, maxSame: 3 }, decoys: 2, tiers: [75, 105, 150, 210, 300] },
+            mix: { diag: 2, back: 2, maxSame: 3 }, decoys: 2, tiers: [40, 50, 60, 75, 100, 125, 150, 200, 250, 300] },
   hard:   { label: "Hard",   count: WORDS, dirs: ["E", "W", "S", "N", "SE", "NE", "NW", "SW"], note: "Any direction, mostly diagonal and backwards",
-            mix: { diag: 4, back: 4, maxSame: 2 }, decoys: 4, tiers: [60, 90, 150, 240, 360] },
+            mix: { diag: 4, back: 4, maxSame: 2 }, decoys: 4, tiers: [45, 60, 75, 90, 120, 150, 180, 240, 300, 360] },
 };
 const DIRS = { E: [0, 1], S: [1, 0], SE: [1, 1], NE: [-1, 1], W: [0, -1], N: [-1, 0], NW: [-1, -1], SW: [1, -1] };
 
@@ -184,13 +184,16 @@ function build(day, k) {
 }
 
 // Points: finish faster for more. The time bands stretch with the day's difficulty. Not finishing scores 0.
-const BASE_POINTS = [600, 500, 400, 300, 200, 100];
+// Hard: under 0:45 = 600, then 50 fewer per band (1:00, 1:15, 1:30, 2:00, 2:30, 3:00, 4:00, 5:00, 6:00); 6:00+ = 100.
+const BASE_POINTS = [600, 550, 500, 450, 400, 350, 300, 250, 200, 150, 100];
 function pointsFor(won, s, lv) {
   if (!won) return 0;
   const t = LEVELS[lv].tiers;
   for (let i = 0; i < t.length; i++) if (s < t[i]) return BASE_POINTS[i];
-  return 100;
+  return BASE_POINTS[BASE_POINTS.length - 1];
 }
+// Stored results are always re-scored from their time, so a change to the bands applies to old scores too.
+const rescore = e => ({ ...e, pts: pointsFor(e.won, e.s, e.lv || "hard") });
 // A day ranks by most words found (a full board first), then fastest time. Identical results share a place.
 function gameCmp(a, b) { return (b.f - a.f) || (a.s - b.s); }
 // Weeks and months rank by total points, then least total time.

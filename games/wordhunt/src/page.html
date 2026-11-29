@@ -487,10 +487,10 @@ function finish(st) {
 
 // ---------- Stats ----------
 function localStats() {
-  const h = store.get("hist", {}), days = Object.keys(h).map(Number).sort((a, b) => a - b), games = days.map(d => ({ d, ...h[d] }));
+  const h = store.get("hist", {}), days = Object.keys(h).map(Number).sort((a, b) => a - b), games = days.map(d => rescore({ d, ...h[d] }));
   const wins = games.filter(g => g.won), won = new Set(wins.map(g => g.d));
   let cur = 0, d = won.has(dayNo) ? dayNo : dayNo - 1; while (won.has(d)) { cur++; d--; }
-  const dist = [0, 0, 0, 0, 0, 0]; wins.forEach(g => { const i = BASE_POINTS.indexOf(g.pts); if (i >= 0) dist[i]++; });
+  const dist = BASE_POINTS.map(() => 0); wins.forEach(g => { const i = BASE_POINTS.indexOf(g.pts); if (i >= 0) dist[i]++; });
   return { played: games.length, pct: games.length ? Math.round(wins.length / games.length * 100) : 0, cur, best: wins.length ? fmt(Math.min(...wins.map(g => g.s))) : "–", dist };
 }
 function paintDist(el, dist, now) {
@@ -673,7 +673,7 @@ $("shareBtn").addEventListener("click", async () => {
 });
 $("helpBtn").addEventListener("click", () => {
   const T = LEVELS[P.level].tiers;
-  $("ptsTable").innerHTML = `<tr><th>Points</th><th>Finish time</th></tr>` + BASE_POINTS.map((p, i) => `<tr><td>${p}</td><td>${i < 5 ? "Under " + fmt(T[i]) : fmt(T[4]) + " or slower"}</td></tr>`).join("");
+  $("ptsTable").innerHTML = `<tr><th>Finish time</th><th>Points</th></tr>` + BASE_POINTS.map((p, i) => `<tr><td>${i < T.length ? (i ? fmt(T[i - 1]) + " – " + fmt(T[i] - 1) : "Under " + fmt(T[0])) : fmt(T[T.length - 1]) + " or slower"}</td><td>${p}</td></tr>`).join("") + `<tr><td>Give up</td><td>0</td></tr>`;
   $("helpDlg").showModal();
 });
 $("statsBtn").addEventListener("click", openStats);
