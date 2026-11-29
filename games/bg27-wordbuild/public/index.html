@@ -143,6 +143,13 @@ input[type=text], textarea { width: 100%; font: .95rem var(--body); background: 
 .dev { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .dev .code { font: 800 1.4rem var(--display); letter-spacing: .12em; }
 .dev input { text-transform: uppercase; letter-spacing: .08em; }
+.post-card { background: var(--row-me); border: 2px solid var(--coral); border-radius: 14px; padding: 14px; margin: 4px 0 14px; }
+.post-card h3 { margin: 0 0 4px; font: 800 1.15rem var(--display); }
+.post-card .muted { margin: 0 0 10px; }
+.post-card input { font-size: 1.05rem; padding: 12px; background: var(--surface); border-width: 2px; border-color: var(--coral); }
+.post-card .btn { padding: 12px 16px; }
+#postMsg.ok { color: var(--good); font-weight: 700; } :root[data-theme="dark"] #postMsg.ok { color: var(--mint); }
+#postMsg.err { color: var(--lav); font-weight: 600; }
 
 .lb-head { text-align: center; margin: 4px 0 12px; }
 .lb-head h2 { margin: 0; }
@@ -253,19 +260,23 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 <dialog id="statsDlg">
   <button class="icon-btn close" data-close>Close</button>
   <h2 id="statsTitle">Your stats</h2>
+  <div id="postBox" class="post-card" hidden>
+    <div id="postAsk">
+      <h3>Put your name on the leaderboard</h3>
+      <p class="muted" id="postSub">Enter a name to see where you rank today.</p>
+      <form class="post" id="postForm">
+        <input type="text" id="nick" maxlength="16" placeholder="Your name" autocomplete="nickname" enterkeyhint="send" required aria-label="Your name for the leaderboard">
+        <button class="btn" type="submit" id="postBtn">Add my score</button>
+      </form>
+    </div>
+    <p id="postMsg" style="margin:8px 0 0"></p>
+    <button class="btn ghost" type="button" id="postSee" style="margin-top:10px" hidden>See the leaderboard</button>
+  </div>
   <div class="stats" id="statsGrid"></div>
   <div id="dash" hidden></div>
   <h3>Points per round</h3>
   <div class="dist" id="dist"></div>
   <p class="muted" id="dashNote" style="margin-top:10px"></p>
-  <div id="postBox" hidden>
-    <h3>Post to the leaderboard</h3>
-    <form class="post" id="postForm">
-      <input type="text" id="nick" maxlength="16" placeholder="Your nickname" autocomplete="nickname" required>
-      <button class="btn" type="submit">Post</button>
-    </form>
-    <p class="muted" id="postMsg" style="margin-top:6px"></p>
-  </div>
   <div class="end" id="endBox" hidden>
     <div class="next"><span>Next build in</span><b id="countdown">--:--:--</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -425,7 +436,7 @@ function paintStack() {
   $("finBtn").hidden = !playing() || !S.found.length;
   $("foot").hidden = !done();
   if (done()) $("footNote").textContent = `${points()} points · ${S.found.length} words${S.posted ? `, posted as ${S.posted}` : ", not posted yet"}. Missed words are dashed.`;
-  $("seeStats").textContent = done() && !S.posted ? "Post my score" : "Your result";
+  $("seeStats").textContent = done() && !S.posted ? "Put my name on the leaderboard" : "Your result";
 }
 function paintAll() {
   paintHeader(); paintHive(); paintWord(); paintStack(); paintTimer();
@@ -528,11 +539,13 @@ function openStats() {
   $("postBox").hidden = !fin;
   if (fin) {
     $("nick").value = store.get("nick", "");
-    $("postForm").hidden = !!S.posted;
-    $("postMsg").textContent = S.posted ? `Posted as ${S.posted}.` : "Your nickname is saved on this device for next time.";
+    $("postAsk").hidden = !!S.posted; $("postSee").hidden = !S.posted;
+    $("postSub").textContent = `You scored ${points()} points. Enter a name to see where you rank today.`;
+    $("postMsg").className = S.posted ? "ok" : ""; $("postMsg").textContent = S.posted ? `✓ On the leaderboard as ${S.posted}.` : "";
   }
   paintDevices();
   if (!$("statsDlg").open) $("statsDlg").showModal();
+  if (fin && !S.posted && !store.get("key", "")) $("nick").focus({ preventScroll: true });
   const nick = store.get("nick", "");
   if (nick) fetch(`/api/player?name=${encodeURIComponent(nick)}&day=${dayNo}`).then(r => r.ok ? r.json() : null).then(st => {
     if (!st) return;
@@ -581,16 +594,17 @@ $("linkForm").addEventListener("submit", async e => {
 async function postScore(name) {
   name = name.trim().slice(0, 16);
   if (!name || !done() || S.posted) return;
-  $("postMsg").textContent = "Posting…";
+  $("postMsg").className = ""; $("postMsg").textContent = "Adding your score…";
   try {
     const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", found: S.found }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintStack(); $("postForm").hidden = true; $("postMsg").textContent = `Posted as ${S.posted}: ${j.pts} points, #${j.rank} of ${j.total} today.`; }
-    else if (j.already) { S.posted = name; save(); $("postForm").hidden = true; $("postMsg").textContent = j.error; }
-    else { $("postMsg").textContent = j.error || "That didn't post. Try again."; if (j.claimed) $("postForm").hidden = false; }
-  } catch { $("postMsg").textContent = "No connection. Try again when you're back online."; }
+    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintStack(); $("postAsk").hidden = true; $("postSee").hidden = false; $("postMsg").className = "ok"; $("postMsg").textContent = `✓ You're #${j.rank} of ${j.total} today as ${S.posted}, with ${j.pts} points.`; }
+    else if (j.already) { S.posted = name; save(); $("postAsk").hidden = true; $("postSee").hidden = false; $("postMsg").className = "ok"; $("postMsg").textContent = j.error; }
+    else { $("postMsg").className = "err"; $("postMsg").textContent = j.error || "That didn't post. Try again."; $("postAsk").hidden = false; $("nick").focus(); }
+  } catch { $("postMsg").className = "err"; $("postMsg").textContent = "No connection. Try again when you're back online."; }
 }
 $("postForm").addEventListener("submit", e => { e.preventDefault(); postScore($("nick").value); });
+$("postSee").addEventListener("click", () => { $("statsDlg").close(); openBoard("today"); });
 
 // ---------- Leaderboard: Today, Weekly (Mon-Sun), Monthly and All-time (ten best single rounds) ----------
 let lbView = "today";
