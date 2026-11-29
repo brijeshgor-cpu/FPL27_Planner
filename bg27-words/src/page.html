@@ -149,6 +149,15 @@ dialog p { line-height: 1.5; margin: 0 0 10px; }
 .ex .tile { width: 36px; --tf: 1.1rem; border-radius: 8px 3px 8px 3px; }
 textarea, input[type=text] { width: 100%; font: 0.95rem var(--body); background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
 .post { display: flex; gap: 8px; }
+.post-card { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-radius: 14px; padding: 14px; margin: 4px 0 14px; display: grid; gap: 8px; }
+.post-card.done { border-color: var(--hit); background: color-mix(in srgb, var(--hit) 12%, var(--surface)); }
+.post-head { font: 800 1.1rem var(--display); }
+.post-sub { margin: 0; font-size: 0.88rem; color: var(--muted); }
+.post-card input { font-size: 1rem; padding: 11px 12px; }
+.post-msg { margin: 0; font-size: 0.88rem; font-weight: 600; }
+.post-msg:empty { display: none; }
+.post-msg .linkish { margin-left: 4px; }
+.post-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-radius: 12px; padding: 8px 8px 8px 12px; font-weight: 600; font-size: 0.88rem; }
 .post input { flex: 1; min-width: 0; }
 table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-variant-numeric: tabular-nums; }
 .lb th { text-align: left; font: 600 0.68rem var(--body); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 0 6px 2px; white-space: nowrap; }
@@ -203,6 +212,7 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
     <div class="timer" id="timer" aria-label="Time taken">0:00</div>
     <button class="act" id="boardBtn">Leaderboard</button>
   </div>
+  <div class="post-banner" id="postBanner" hidden><span>Add your name to the leaderboard</span><button class="act" type="button" id="postBannerBtn">Add name</button></div>
   <div class="hint" id="hintBox" hidden><span>Hint</span><b id="hintText"></b></div>
 
   <div class="board-wrap">
@@ -243,19 +253,20 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
 <dialog id="statsDlg">
   <button class="icon-btn close" data-close>Close</button>
   <h2 id="statsTitle">Your stats</h2>
+  <div class="post-card" id="postBox" hidden>
+    <b class="post-head" id="postHead">Add your name to the leaderboard</b>
+    <p class="post-sub" id="postSub">Enter a nickname to see where you rank today.</p>
+    <form class="post" id="postForm">
+      <input type="text" id="nick" maxlength="16" placeholder="Your nickname" autocomplete="nickname" aria-label="Your nickname" required>
+      <button class="btn" type="submit" id="postBtn">Add me</button>
+    </form>
+    <p class="post-msg" id="postMsg"></p>
+  </div>
   <div class="stats" id="statsGrid"></div>
   <div id="dash" hidden></div>
   <h3>Guess distribution</h3>
   <div class="dist" id="dist"></div>
   <p class="muted dash-note" id="dashNote" hidden></p>
-  <div id="postBox" hidden>
-    <h3>Post to the leaderboard</h3>
-    <form class="post" id="postForm">
-      <input type="text" id="nick" maxlength="16" placeholder="Your nickname" autocomplete="nickname" required>
-      <button class="btn" type="submit" id="postBtn">Post</button>
-    </form>
-    <p class="muted" id="postMsg" style="margin-top:6px"></p>
-  </div>
   <div class="end" id="endBox" hidden>
     <div class="next"><span>Next word in</span><b id="countdown">--:--:--</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -418,8 +429,21 @@ function paint() {
     if (res) res.forEach((v, c) => { const k = g[c]; if (!keyState[k] || rank[v] > rank[keyState[k]]) keyState[k] = v; });
   });
   kb.querySelectorAll(".key[id]").forEach(k => { k.className = "key" + (keyState[k.dataset.k] ? " " + keyState[k.dataset.k] : ""); });
-  paintTimer();
+  paintTimer(); paintBanner();
 }
+// Leaderboard entry: a highlighted card on the end screen, and a banner on the board until it's done.
+function paintPost() {
+  const posted = !!S.posted, pts = pointsFor(S.status === "won", S.guesses.length);
+  $("postBox").classList.toggle("done", posted);
+  $("postForm").hidden = posted;
+  $("postHead").textContent = posted ? `You're on the leaderboard as ${S.posted}` : "Add your name to the leaderboard";
+  $("postSub").textContent = posted
+    ? (S.rank ? `${pts} points · #${S.rank} of ${S.total} today.` : `${pts} points.`)
+    : `You scored ${pts} points. Enter a nickname to see where you rank${isKids() ? " in Kids zone" : ""} today. It's saved on this device for next time.`;
+  $("postMsg").textContent = "";
+}
+function paintBanner() { $("postBanner").hidden = !(isRanked() && S.status !== "play" && !S.posted); }
+$("postBannerBtn").addEventListener("click", () => openStats());
 function paintTimer() { const t = $("timer"); t.textContent = fmt(elapsed()); t.classList.toggle("running", !!S.start && !S.end); }
 
 let toastTimer;
@@ -503,14 +527,10 @@ function openStats() {
   $("endBox").hidden = !done;
   $("seeBoard").hidden = !isRanked();
   $("postBox").hidden = !(done && isRanked());
-  if (done && isRanked()) {
-    $("nick").value = store.get("nick", "");
-    $("postForm").hidden = !!S.posted;
-    $("postMsg").textContent = S.posted ? `Posted as ${S.posted}.` : "Your nickname is saved on this device for next time.";
-  }
+  if (done && isRanked()) { if (!$("nick").value) $("nick").value = store.get("nick", ""); paintPost(); }
   const label = isDaily() ? "" : MODE_NAMES[mode] + ": ";
   const time = isRanked() ? `, ${fmt(elapsed())} · ${pointsFor(true, S.guesses.length)} pts` : "";
-  $("statsTitle").innerHTML = done ? (S.status === "won" ? `${label}solved in ${S.guesses.length}${time}` : `${label}the word was <span class="answer">${answer()}</span>`) : (isDaily() ? "Your Daily stats" : `${MODE_NAMES[mode]} stats`);
+  $("statsTitle").innerHTML = done ? (S.status === "won" ? `${label}${label ? "solved" : "Solved"} in ${S.guesses.length}${time}` : `${label}${label ? "the" : "The"} word was <span class="answer">${answer()}</span>`) : (isDaily() ? "Your Daily stats" : `${MODE_NAMES[mode]} stats`);
   $("shareText").hidden = true;
   // Daily: the server dashboard for this device's nickname, or a prompt to get one.
   const daily = isDaily();
@@ -519,6 +539,8 @@ function openStats() {
   $("dashNote").textContent = daily ? "Post a Daily score with a nickname to get your global rank, total points and stats on every device." : "";
   paintDevices();
   if (!$("statsDlg").open) $("statsDlg").showModal();
+  // Unposted result: put the cursor straight in the name box.
+  if (done && isRanked() && !S.posted && !$("nick").value) setTimeout(() => $("nick").focus(), 50);
   const nick = store.get("nick", "");
   if (daily && nick) {
     fetch(`/api/player?name=${encodeURIComponent(nick)}&day=${dayNo}`).then(r => r.ok ? r.json() : null).then(st => {
@@ -591,8 +613,8 @@ async function postScore(name) {
   try {
     const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode, day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", guesses: S.guesses, seconds: Math.round(elapsed()) }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); $("postForm").hidden = true; $("postMsg").textContent = `Posted as ${S.posted}: ${j.pts} points, #${j.rank} of ${j.total} today.`; }
-    else if (j.already) { S.posted = name; save(); $("postForm").hidden = true; $("postMsg").textContent = j.error; }
+    if (r.ok) { S.posted = j.name || name; S.rank = j.rank; S.total = j.total; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintPost(); paint(); }
+    else if (j.already) { S.posted = name; save(); paintPost(); paint(); $("postMsg").textContent = j.error; }
     else { $("postMsg").textContent = j.error || "That didn't post. Try again."; if (j.claimed) $("postForm").hidden = false; }
   } catch { $("postMsg").textContent = "No connection. Try again when you're back online."; }
 }
