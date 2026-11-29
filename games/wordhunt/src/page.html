@@ -128,6 +128,15 @@ dialog p { margin: 0 0 8px; }
 input[type=text], textarea { width: 100%; font: .95rem var(--body); background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; }
 .post, .row2 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .post input, .row2 input { flex: 1; min-width: 0; }
+.post-card { background: var(--row-me); border: 2px solid var(--coral); border-radius: 14px; padding: 14px; margin: 4px 0 14px; }
+.post-card h3 { margin: 0 0 4px; font: 800 1.15rem var(--display); }
+.post-card .muted { margin: 0 0 10px; }
+.post-card input { font-size: 1.05rem; padding: 12px; background: var(--surface); border-width: 2px; border-color: var(--coral); }
+.post-card .btn { padding: 12px 16px; }
+.post-card.done { border-color: var(--mint); }
+#postMsg { font-weight: 600; } #postMsg:empty { display: none; }
+.cta { background: var(--coral); color: var(--on-coral); border: 0; border-radius: 999px; padding: 9px 18px; font: 700 .95rem var(--body); cursor: pointer; box-shadow: 0 4px 14px rgb(168 85 247 / .35); animation: pulse 1.6s ease-in-out 3; }
+@keyframes pulse { 50% { transform: scale(1.05); } }
 .dev { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .dev .code { font: 800 1.4rem var(--display); letter-spacing: .12em; }
 .dev input { text-transform: uppercase; letter-spacing: .08em; }
@@ -194,7 +203,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
     </div>
   </section>
 
-  <div class="sel-row"><div class="sel idle" id="sel" aria-live="polite">Drag across a word, or tap its first and last letters</div></div>
+  <div class="sel-row"><button class="cta" id="cta" hidden>🏆 Add your name to the leaderboard</button><div class="sel idle" id="sel" aria-live="polite">Drag across a word, or tap its first and last letters</div></div>
 
   <section class="panel">
     <div class="board-wrap" id="wrap">
@@ -240,19 +249,23 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 <dialog id="statsDlg">
   <button class="icon-btn close" data-close>Close</button>
   <h2 id="statsTitle">Your stats</h2>
+  <div id="postBox" class="post-card" hidden>
+    <div id="postAsk">
+      <h3>Put your name on the leaderboard</h3>
+      <p class="muted" id="postSub">Enter a name to see where you rank today.</p>
+      <form class="post" id="postForm">
+        <input type="text" id="nick" maxlength="16" placeholder="Your name" autocomplete="nickname" enterkeyhint="send" required aria-label="Your name for the leaderboard">
+        <button class="btn" type="submit" id="postBtn">Add my score</button>
+      </form>
+    </div>
+    <p id="postMsg" style="margin:8px 0 0"></p>
+    <button class="btn ghost" type="button" id="postSee" style="margin-top:10px" hidden>See the leaderboard</button>
+  </div>
   <div class="stats" id="statsGrid"></div>
   <div id="dash" hidden></div>
   <h3>Points per completed hunt</h3>
   <div class="dist" id="dist"></div>
   <p class="muted" id="dashNote" style="margin-top:10px"></p>
-  <div id="postBox" hidden>
-    <h3>Post to the leaderboard</h3>
-    <form class="post" id="postForm">
-      <input type="text" id="nick" maxlength="16" placeholder="Your nickname" autocomplete="nickname" required>
-      <button class="btn" type="submit">Post</button>
-    </form>
-    <p class="muted" id="postMsg" style="margin-top:6px"></p>
-  </div>
   <div class="end" id="endBox" hidden>
     <div class="next"><span>Next hunt in</span><b id="countdown">--:--:--</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -385,7 +398,7 @@ function paintAll() {
   paintHeader(); paintCaps(); paintWords(); paintTimer();
   $("startBox").hidden = S.status !== "new";
   $("grid").classList.toggle("locked", S.status === "new");
-  setSel(null);
+  setSel(null); paintCta();
   clearInterval(tick); if (playing()) tick = setInterval(paintTimer, 250);
   fit();
 }
@@ -393,7 +406,7 @@ let selTimer = null;
 function setSel(text, kind) {
   const el = $("sel"); clearTimeout(selTimer);
   el.className = "sel" + (text ? (kind ? " " + kind : "") : " idle");
-  el.textContent = text || (S.status === "new" ? "Press Start to reveal the grid" : playing() ? "Drag across a word, or tap both ends" : S.status === "won" ? "Hunt complete. See you tomorrow!" : "Better luck tomorrow!");
+  el.textContent = text || (S.status === "new" ? "Press Start to reveal the grid" : playing() ? "Drag across a word, or tap both ends" : S.status === "won" ? (S.posted ? `Posted as ${S.posted}. See you tomorrow!` : "Hunt complete. See you tomorrow!") : "Better luck tomorrow!");
   if (kind) selTimer = setTimeout(() => setSel(null), kind === "good" ? 900 : 700);
 }
 let toastT = null;
@@ -502,13 +515,11 @@ function openStats() {
   $("dashNote").textContent = "Post a score with a nickname to get your global rank, total points and stats on every device.";
   $("endBox").hidden = !done; $("shareText").hidden = true;
   $("postBox").hidden = !done;
-  if (done) {
-    $("nick").value = store.get("nick", "");
-    $("postForm").hidden = !!S.posted;
-    $("postMsg").textContent = S.posted ? `Posted as ${S.posted}.` : "Your nickname is saved on this device for next time.";
-  }
+  if (done) paintPost();
   paintDevices();
   if (!$("statsDlg").open) $("statsDlg").showModal();
+  $("statsDlg").scrollTop = 0;
+  if (done && !S.posted && !store.get("key", "") && !matchMedia("(pointer: coarse)").matches) $("nick").focus();
   const nick = store.get("nick", "");
   if (nick) fetch(`/api/player?name=${encodeURIComponent(nick)}&day=${dayNo}`).then(r => r.ok ? r.json() : null).then(st => {
     if (!st) return;
@@ -554,18 +565,39 @@ $("linkForm").addEventListener("submit", async e => {
     else $("devMsg").textContent = j.error || "That code didn't work.";
   } catch { $("devMsg").textContent = "No connection. Try again when you're back online."; }
 });
+// The leaderboard box at the top of Stats: ask for a name until the score is posted, then show the result.
+function paintPost(msg) {
+  const box = $("postBox"), posted = !!S.posted;
+  box.classList.toggle("done", posted);
+  $("postAsk").hidden = posted; $("postSee").hidden = !posted;
+  if (!posted) {
+    if (!$("nick").value) $("nick").value = store.get("nick", "");
+    const s = Math.round(elapsed());
+    $("postSub").textContent = S.status === "won" ? `You scored ${pointsFor(true, s, P.level)} points in ${fmt(s)}. Enter a name to see where you rank today.` : `You found ${S.found.length} of ${total()}. Enter a name to post your result.`;
+  }
+  $("postMsg").textContent = msg != null ? msg : posted ? (S.postInfo || `Posted as ${S.posted}.`) : "";
+  paintCta();
+}
+function paintCta() {
+  const done = S.status === "won" || S.status === "lost";
+  $("cta").hidden = !done || !!S.posted; $("sel").hidden = done && !S.posted;
+}
+$("cta").addEventListener("click", openStats);
+$("postSee").addEventListener("click", () => { $("statsDlg").close(); openBoard("today"); });
 async function postScore(name) {
   name = name.trim().slice(0, 16);
   if (!name || !(S.status === "won" || S.status === "lost") || S.posted) return;
-  $("postMsg").textContent = "Posting…";
+  paintPost("Posting…"); $("postBtn").disabled = true;
   try {
     const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", found: S.found.map(f => f.w), seconds: Math.round(elapsed()) }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); $("postForm").hidden = true; $("postMsg").textContent = `Posted as ${S.posted}: ${j.pts} points, #${j.rank} of ${j.total} today.`; }
-    else if (j.already) { S.posted = name; save(); $("postForm").hidden = true; $("postMsg").textContent = j.error; }
-    else { $("postMsg").textContent = j.error || "That didn't post. Try again."; if (j.claimed) $("postForm").hidden = false; }
-  } catch { $("postMsg").textContent = "No connection. Try again when you're back online."; }
+    if (r.ok) { S.posted = j.name || name; S.postInfo = `You're on the leaderboard as ${S.posted}: ${j.pts} points, #${j.rank} of ${j.total} today.`; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); openStats(); }
+    else if (j.already) { S.posted = name; S.postInfo = j.error; save(); paintPost(); }
+    else paintPost(j.error || "That didn't post. Try again.");
+  } catch { paintPost("No connection. Try again when you're back online."); }
+  $("postBtn").disabled = false; paintSelAfter();
 }
+function paintSelAfter() { if (S.status === "won" || S.status === "lost") setSel(null); }
 $("postForm").addEventListener("submit", e => { e.preventDefault(); postScore($("nick").value); });
 
 // ---------- Leaderboard: Today, Weekly (Mon-Sun), Monthly and All-time (ten best single games) ----------
