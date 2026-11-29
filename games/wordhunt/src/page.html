@@ -180,12 +180,18 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 .postmsg:empty { display: none; }
 .postcard.done .postmsg { margin: 0; }
 .name-cta { display: block; width: 100%; margin-top: 10px; padding: 13px 16px; font-size: 1rem; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+a.icon-btn { text-decoration: none; }
+@media (max-width: 380px) { h1 { font-size: clamp(1rem, 5vw, 1.2rem); } header { gap: 6px; } }
 </style>
 </head>
 <body>
 <div class="app">
   <header>
-    <h1><span class="bg">BG27</span> <span class="wh">WORDHUNT</span></h1>
+    <div class="brand">
+      <a class="icon-btn sq" id="homeBtn" href="https://brijeshgor-cpu.github.io/bg27-claude-develops/" aria-label="All BG27 games and apps" title="All BG27 games and apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a>
+      <h1><span class="bg">BG27</span> <span class="wh">WORDHUNT</span></h1>
+    </div>
     <div class="icons">
       <button class="icon-btn sq" id="themeBtn" aria-label="Switch to day mode"></button>
       <button class="icon-btn sq" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button>
