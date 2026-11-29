@@ -96,10 +96,10 @@ export async function onRequest({ request, env, params }) {
       const list = await dayEntries(env, day);
       if (list.some(e => low(e.name) === k)) return json({ error: "You've already posted today's round.", already: true }, 409);
       const r = scoreRound(puzzleFor(day), body.found);
-      const entry = { name: owner.name, pts: r.pts, f: r.f, w: r.w, s: r.s, mega: r.mega };
+      const entry = { name: owner.name, pts: r.pts, f: r.f, w: r.w, s: r.s, mega: r.mega, bonus: r.bonus };
       list.push(entry); list.sort(gameCmp); await put(env, "day:" + day, list);
       const p = await get(env, "player:" + k, { name: owner.name, g: {} });
-      p.g[day] = { pts: r.pts, f: r.f, w: r.w, s: r.s, mega: r.mega }; await put(env, "player:" + k, p);
+      p.g[day] = { pts: r.pts, f: r.f, w: r.w, s: r.s, mega: r.mega, bonus: r.bonus }; await put(env, "player:" + k, p);
       const all = await get(env, "players", {});
       all[k] = { name: owner.name, pts: (all[k]?.pts || 0) + r.pts }; await put(env, "players", all);
       const top = await get(env, "alltime", []);

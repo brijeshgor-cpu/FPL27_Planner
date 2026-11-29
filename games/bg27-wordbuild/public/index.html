@@ -112,6 +112,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--lav); outli
 .chip.l3 { background: var(--row); color: var(--fg); } .chip.l4 { background: var(--mint); } .chip.l5 { background: var(--sky); }
 .chip.l6 { background: var(--lav); } .chip.l7 { background: var(--gold); }
 .chip.missed { background: transparent; color: var(--muted); border: 1px dashed var(--line); font-weight: 600; }
+.bonus-line { margin: -4px 2px 10px; font-size: .82rem; color: var(--muted); }
 .empty-note { color: var(--muted); font-size: .88rem; margin: 0; }
 .foot { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .foot .muted { font-size: .8rem; }
@@ -237,6 +238,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 
   <section class="panel" aria-label="Your word stack">
     <div class="stack-head"><b>Your word stack</b><span><span id="progress"></span></span></div>
+    <p class="bonus-line" id="bonusLine"></p>
     <div class="stack" id="stack"></div>
     <p class="empty-note" id="stackNote">Your discovered words will appear here.</p>
     <div class="foot" id="foot" hidden><span class="muted" id="footNote"></span><button class="btn sm" id="seeStats">Your result</button></div>
@@ -253,6 +255,9 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
   <h3>Points</h3>
   <table class="pts" id="ptsTable"></table>
   <p class="muted" style="margin-top:8px">Using all seven letters is a <b>Mega Stack</b>: 50 points plus a 25-point bonus.</p>
+  <h3>Word count bonus</h3>
+  <p class="muted">The more words you find, the bigger the bonus. Your highest step counts:</p>
+  <table class="pts" id="bonusTable"></table>
   <h3>Speed bonus</h3>
   <p class="muted">The quicker the word, the more it's worth. Words found in the first <b>30 seconds score double</b>, and by 60 seconds one and a half times. After that they score their normal points.</p>
   <h3>Leaderboard</h3>
@@ -328,8 +333,8 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 </dialog>
 
 <script type="module">
-import { LAUNCH, ROUND, BASE, MEGA_BONUS, SPEED, speedMult, wordPoints, isMega, puzzleFor, scoreRound,
-  gameCmp, periodCmp, ranks, weekStart, BANDS, bandOf } from "./game.js?v=180";
+import { LAUNCH, ROUND, BASE, MEGA_BONUS, SPEED, COUNT_BONUS, countBonus, nextBonus, speedMult, wordPoints, isMega, puzzleFor, scoreRound,
+  gameCmp, periodCmp, ranks, weekStart, BANDS, bandOf } from "./game.js?v=181";
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -370,7 +375,7 @@ function save() { store.set("game", S); }
 function elapsed() { return S.start ? Math.min(ROUND, ((S.end || Date.now()) - S.start) / 1000) : 0; }
 const playing = () => S.status === "play";
 const done = () => S.status === "done";
-const points = () => S.found.reduce((s, f) => s + wordPoints(f.w, f.t), 0);
+const points = () => S.found.reduce((s, f) => s + wordPoints(f.w, f.t), 0) + countBonus(S.found.length);
 // Tiles: 0-2 top row, 3 = the compulsory letter (middle), 4-6 bottom row.
 const tileLetter = i => i === 3 ? P.centre : S.order[i < 3 ? i : i - 1];
 const current = () => pick.map(tileLetter).join("");
@@ -437,6 +442,8 @@ function paintStack() {
   $("stack").innerHTML = h;
   $("stackNote").hidden = !!h;
   $("progress").textContent = S.status === "new" ? `${P.answers.length} words to find` : `${S.found.length} of ${P.answers.length}${P.megas ? ` · ${P.megas} Mega Stack${P.megas > 1 ? "s" : ""}` : ""}`;
+  const n = S.found.length, cb = countBonus(n), nb = nextBonus(n);
+  $("bonusLine").innerHTML = (cb ? `<span class="mult">Word bonus +${cb}</span> ` : "") + (!nb ? "Top word bonus reached!" : done() ? (cb ? "" : "No word bonus this time.") : `${cb ? "" : "Word bonus: "}${nb[0] - n} more word${nb[0] - n === 1 ? "" : "s"} for +${nb[1]}`);
   $("finBtn").hidden = !playing() || !S.found.length;
   $("foot").hidden = !done();
   if (done()) $("footNote").textContent = `${points()} points · ${S.found.length} words${S.posted ? `, posted as ${S.posted}. WordBuild done. See you tomorrow!` : ", not posted yet. Missed words are dashed."}`;
@@ -477,6 +484,8 @@ function submit() {
   paintWord(w.toUpperCase(), isMega(w) ? "mega" : "good");
   msg(isMega(w) ? `Mega Stack! +${pts}` : `+${pts}${m > 1 ? ` (×${m} speed)` : ""}`);
   paintHeader(); paintStack();
+  const step = COUNT_BONUS.find(([k]) => k === S.found.length);
+  if (step) toast(`${step[0]} words! Word bonus +${step[1]}`, 1600);
   if (S.found.length === P.answers.length) finish();
 }
 $("hive").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) add(+b.dataset.t); });
@@ -506,7 +515,7 @@ function finish() {
   const r = scoreRound(P, S.found);
   const hist = store.get("hist", {}); hist[dayNo] = { pts: r.pts, f: r.f, w: r.w, s: r.s, mega: r.mega }; store.set("hist", hist);
   paintAll();
-  toast(`Time! ${r.pts} points from ${r.f} word${r.f === 1 ? "" : "s"}`, 2200);
+  toast(`Time! ${r.pts} points from ${r.f} word${r.f === 1 ? "" : "s"}${r.bonus ? ` (incl. +${r.bonus} word bonus)` : ""}`, 2400);
   setTimeout(() => { openStats(); const nick = store.get("nick", ""); if (nick && store.get("key", "")) postScore(nick); else $("nick").focus(); }, 1200);
 }
 $("seeStats").addEventListener("click", () => openStats());
@@ -683,6 +692,7 @@ $("shareBtn").addEventListener("click", async () => {
 $("helpBtn").addEventListener("click", () => {
   $("ptsTable").innerHTML = `<tr><th>Word length</th><th>Points</th><th>In 30s (×2)</th></tr>` +
     Object.entries(BASE).map(([n, p]) => { const b = p + (+n === 7 ? MEGA_BONUS : 0); return `<tr><td>${n} letters${+n === 7 ? " (Mega Stack)" : ""}</td><td>${b}</td><td>${b * 2}</td></tr>`; }).join("");
+  $("bonusTable").innerHTML = `<tr><th>Words found</th><th>Bonus</th></tr>` + COUNT_BONUS.map(([k, v]) => `<tr><td>${k}+</td><td>+${v}</td></tr>`).join("");
   $("helpDlg").showModal();
 });
 $("statsBtn").addEventListener("click", openStats);

@@ -23,6 +23,10 @@ function rng(seed) {
 const counts = w => { const c = {}; for (const ch of w) c[ch] = (c[ch] || 0) + 1; return c; };
 export const speedMult = t => { for (const [lim, m] of SPEED) if (t <= lim) return m; return 1; };
 export const isMega = w => w.length === 7;
+// Word count bonus: the more words you find, the bigger the bonus (the highest step reached counts).
+export const COUNT_BONUS = [[5, 10], [10, 25], [15, 50], [20, 80], [25, 120], [30, 160]];
+export const countBonus = n => COUNT_BONUS.reduce((b, [k, v]) => n >= k ? v : b, 0);
+export const nextBonus = n => COUNT_BONUS.find(([k]) => n < k) || null;
 export function wordPoints(w, t) {
   return Math.round(((BASE[w.length] || 0) + (isMega(w) ? MEGA_BONUS : 0)) * speedMult(t));
 }
@@ -51,7 +55,8 @@ export function scoreRound(P, found) {
     if (!P.set.has(w) || seen.has(w) || t < prev) continue;
     seen.add(w); prev = t; last = t; pts += wordPoints(w, t); ok.push({ w, t });
   }
-  return { pts, f: ok.length, w: P.answers.length, s: last, mega: ok.some(x => isMega(x.w)), words: ok };
+  const bonus = countBonus(ok.length); pts += bonus;
+  return { pts, bonus, f: ok.length, w: P.answers.length, s: last, mega: ok.some(x => isMega(x.w)), words: ok };
 }
 
 // A day ranks by points, then quickest to the final word. Weeks and months: total points, then least time.
