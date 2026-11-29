@@ -157,6 +157,10 @@ textarea, input[type=text] { width: 100%; font: 0.95rem var(--body); background:
 .post-msg { margin: 0; font-size: 0.88rem; font-weight: 600; }
 .post-msg:empty { display: none; }
 .post-msg .linkish { margin-left: 4px; }
+.bye { display: block; font: 800 1.15rem var(--display); color: var(--accent); margin-bottom: 4px; }
+.bye-strip { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-radius: 12px; padding: 9px 12px; background: color-mix(in srgb, var(--hit) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--hit) 50%, var(--line)); font-size: 0.85rem; color: var(--muted); }
+.bye-strip b { font: 800 1rem var(--display); color: var(--fg); }
+.bye-strip span span { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
 .post-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-radius: 12px; padding: 8px 8px 8px 12px; font-weight: 600; font-size: 0.88rem; }
 .post input { flex: 1; min-width: 0; }
 table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-variant-numeric: tabular-nums; }
@@ -212,6 +216,7 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
     <div class="timer" id="timer" aria-label="Time taken">0:00</div>
     <button class="act" id="boardBtn">Leaderboard</button>
   </div>
+  <div class="bye-strip" id="byeStrip" hidden><b>See you tomorrow!</b><span>New word in <span id="byeCd">--:--:--</span></span></div>
   <div class="post-banner" id="postBanner" hidden><span>Add your name to the leaderboard</span><button class="act" type="button" id="postBannerBtn">Add name</button></div>
   <div class="hint" id="hintBox" hidden><span>Hint</span><b id="hintText"></b></div>
 
@@ -268,7 +273,7 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
   <div class="dist" id="dist"></div>
   <p class="muted dash-note" id="dashNote" hidden></p>
   <div class="end" id="endBox" hidden>
-    <div class="next"><span>Next word in</span><b id="countdown">--:--:--</b></div>
+    <div class="next"><strong class="bye">See you tomorrow!</strong><span>Next word in</span><b id="countdown">--:--:--</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn ghost" id="seeBoard">Leaderboard</button>
       <button class="btn" id="shareBtn">Copy result</button>
@@ -442,7 +447,12 @@ function paintPost() {
     : `You scored ${pts} points. Enter a nickname to see where you rank${isKids() ? " in Kids zone" : ""} today. It's saved on this device for next time.`;
   $("postMsg").textContent = "";
 }
-function paintBanner() { $("postBanner").hidden = !(isRanked() && S.status !== "play" && !S.posted); }
+function paintBanner() {
+  const done = S.status !== "play", needsName = isRanked() && done && !S.posted;
+  $("postBanner").hidden = !needsName;
+  // Once today's puzzle in this mode is finished (and posted where there's a leaderboard), say goodbye until tomorrow.
+  $("byeStrip").hidden = !(done && !needsName);
+}
 $("postBannerBtn").addEventListener("click", () => openStats());
 function paintTimer() { const t = $("timer"); t.textContent = fmt(elapsed()); t.classList.toggle("running", !!S.start && !S.end); }
 
@@ -724,7 +734,7 @@ $("statsBtn").addEventListener("click", openStats);
 function tick() {
   const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const s = Math.floor((mid - now) / 1000);
-  $("countdown").textContent = [s / 3600, s / 60 % 60, s % 60].map(v => String(Math.floor(v)).padStart(2, "0")).join(":");
+  $("countdown").textContent = $("byeCd").textContent = [s / 3600, s / 60 % 60, s % 60].map(v => String(Math.floor(v)).padStart(2, "0")).join(":");
   if (isRanked() && S.start && !S.end) paintTimer();
   if (today() !== dayNo) { dayNo = today(); document.querySelectorAll("dialog[open]").forEach(d => d.close()); start(); toast("New words are ready"); }
 }
