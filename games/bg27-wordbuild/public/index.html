@@ -428,6 +428,13 @@ function paintTimer() {
   const left = ROUND - elapsed(), t = $("timer");
   t.textContent = fmt(Math.ceil(left)); t.classList.toggle("running", playing()); t.classList.toggle("low", playing() && left <= 15);
   paintSpeed();
+  // Reminders at 1 minute and 10 seconds left (once each, remembered across a reload).
+  if (playing() && left > 0) {
+    S.warned = S.warned || [];
+    for (const [at, text] of [[60, "⏱ 1 minute remaining!"], [10, "⏱ 10 seconds remaining!"]]) {
+      if (left <= at && left > at - 5 && !S.warned.includes(at)) { S.warned.push(at); save(); toast(text, 2200); }
+    }
+  }
   if (playing() && left <= 0) finish();
 }
 function chip(f, missed) {
