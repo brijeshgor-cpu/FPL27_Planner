@@ -149,6 +149,7 @@ input[type=text], textarea { width: 100%; font: .95rem var(--body); background: 
 .post-card input { font-size: 1.05rem; padding: 12px; background: var(--surface); border-width: 2px; border-color: var(--coral); }
 .post-card .btn { padding: 12px 16px; }
 #postMsg.ok { color: var(--good); font-weight: 700; } :root[data-theme="dark"] #postMsg.ok { color: var(--mint); }
+#postMsg .bye { display: block; margin-top: 10px; font: 800 1.25rem/1.2 var(--display); color: var(--fg); }
 #postMsg.err { color: var(--lav); font-weight: 600; }
 
 .lb-head { text-align: center; margin: 4px 0 12px; }
@@ -396,7 +397,7 @@ function paintWord(flash, kind) {
   if (flash) { el.className = "word " + kind; el.textContent = flash; wordT = setTimeout(() => paintWord(), 900); return; }
   const w = current();
   el.className = "word" + (w ? "" : " idle");
-  el.innerHTML = w ? [...w].map((ch, i) => pick[i] === 3 ? `<span class="c">${ch}</span>` : ch).join("") : (done() ? "ROUND OVER" : "BUILD A WORD");
+  el.innerHTML = w ? [...w].map((ch, i) => pick[i] === 3 ? `<span class="c">${ch}</span>` : ch).join("") : (done() ? (S.posted ? "SEE YOU TOMORROW" : "ROUND OVER") : "BUILD A WORD");
   $("subBtn").disabled = !playing() || w.length < 3;
   $("delBtn").disabled = !playing() || !w; $("shufBtn").disabled = !playing();
 }
@@ -435,7 +436,7 @@ function paintStack() {
   $("progress").textContent = S.status === "new" ? `${P.answers.length} words to find` : `${S.found.length} of ${P.answers.length}${P.megas ? ` · ${P.megas} Mega Stack${P.megas > 1 ? "s" : ""}` : ""}`;
   $("finBtn").hidden = !playing() || !S.found.length;
   $("foot").hidden = !done();
-  if (done()) $("footNote").textContent = `${points()} points · ${S.found.length} words${S.posted ? `, posted as ${S.posted}` : ", not posted yet"}. Missed words are dashed.`;
+  if (done()) $("footNote").textContent = `${points()} points · ${S.found.length} words${S.posted ? `, posted as ${S.posted}. WordBuild done. See you tomorrow!` : ", not posted yet. Missed words are dashed."}`;
   $("seeStats").textContent = done() && !S.posted ? "Put my name on the leaderboard" : "Your result";
 }
 function paintAll() {
@@ -541,7 +542,7 @@ function openStats() {
     $("nick").value = store.get("nick", "");
     $("postAsk").hidden = !!S.posted; $("postSee").hidden = !S.posted;
     $("postSub").textContent = `You scored ${points()} points. Enter a name to see where you rank today.`;
-    $("postMsg").className = S.posted ? "ok" : ""; $("postMsg").textContent = S.posted ? `✓ On the leaderboard as ${S.posted}.` : "";
+    $("postMsg").className = S.posted ? "ok" : ""; $("postMsg").innerHTML = S.posted ? `✓ On the leaderboard as ${esc(S.posted)}.<span class="bye">WordBuild done. See you tomorrow!</span>` : "";
   }
   paintDevices();
   if (!$("statsDlg").open) $("statsDlg").showModal();
@@ -598,7 +599,7 @@ async function postScore(name) {
   try {
     const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", found: S.found }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintStack(); $("postAsk").hidden = true; $("postSee").hidden = false; $("postMsg").className = "ok"; $("postMsg").textContent = `✓ You're #${j.rank} of ${j.total} today as ${S.posted}, with ${j.pts} points.`; }
+    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintStack(); $("postAsk").hidden = true; $("postSee").hidden = false; $("postMsg").className = "ok"; $("postMsg").innerHTML = `✓ You're #${j.rank} of ${j.total} today as ${esc(S.posted)}, with ${j.pts} points.<span class="bye">WordBuild done. See you tomorrow!</span>`; paintWord(); toast("WordBuild done. See you tomorrow!", 2600); }
     else if (j.already) { S.posted = name; save(); $("postAsk").hidden = true; $("postSee").hidden = false; $("postMsg").className = "ok"; $("postMsg").textContent = j.error; }
     else { $("postMsg").className = "err"; $("postMsg").textContent = j.error || "That didn't post. Try again."; $("postAsk").hidden = false; $("nick").focus(); }
   } catch { $("postMsg").className = "err"; $("postMsg").textContent = "No connection. Try again when you're back online."; }
