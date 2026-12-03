@@ -135,8 +135,8 @@ input[type=text], textarea { width: 100%; font: .95rem var(--body); background: 
 .lb-head { text-align: center; margin: 4px 0 12px; }
 .lb-head h2 { margin: 0; }
 .lb-head p { margin: 4px 0 0; color: var(--ink-coral); font-weight: 600; font-size: .9rem; }
-.seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--row); border-radius: 12px; padding: 4px; gap: 2px; margin-bottom: 8px; }
-.seg button { border: 0; background: transparent; color: var(--muted); font: 600 .82rem var(--body); padding: 8px 2px; border-radius: 9px; cursor: pointer; }
+.seg { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--row); border-radius: 12px; padding: 4px; gap: 2px; margin-bottom: 8px; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 600 .76rem var(--body); padding: 8px 1px; border-radius: 9px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 .champ { background: var(--row); border-radius: 10px; padding: 8px 12px; margin-bottom: 4px; font-size: .85rem; }
 .champ b { color: var(--rank1); }
@@ -183,6 +183,19 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
 a.icon-btn { text-decoration: none; }
 @media (max-width: 380px) { h1 { font-size: clamp(1rem, 5vw, 1.2rem); } header { gap: 6px; } }
+.stk { display: inline-block; margin-left: 6px; font-size: .78rem; font-weight: 700; color: var(--lav); white-space: nowrap; }
+.lb .bdg { font-size: 1.1rem; margin-right: 6px; }
+.ladder { display: grid; gap: 6px; }
+.rung { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; background: var(--row); }
+.rung .ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 1.3rem; background: var(--surface); filter: grayscale(1); opacity: .55; }
+.rung.got .ic { filter: none; opacity: 1; }
+.rung b { display: block; font: 800 .95rem var(--display); }
+.rung small { color: var(--muted); font-size: .75rem; }
+.rung .dd { font: 800 .95rem var(--display); color: var(--muted); text-align: right; }
+.rung.got .dd { color: var(--good); } :root[data-theme="dark"] .rung.got .dd { color: var(--mint); }
+.rung.upnext { outline: 2px solid var(--coral); }
+.rung .bar2 { grid-column: 2 / 4; height: 5px; border-radius: 3px; background: var(--surface); overflow: hidden; }
+.rung .bar2 i { display: block; height: 100%; background: var(--coral); }
 </style>
 </head>
 <body>
@@ -248,6 +261,8 @@ a.icon-btn { text-decoration: none; }
   <h3>Points</h3>
   <p class="muted">Find every word to score. Faster means more points. Give up and you score 0.</p>
   <table class="pts" id="ptsTable"></table>
+  <h3>Streaks and badges</h3>
+  <p class="muted">Post a result on consecutive days, solved or not, to build a streak. Badges: Getting Started (3 days), Bronze (7), Silver (14), Gold (30), Diamond (60), Elite (100) and Legend (365). Badges stay once earned. Your current streak shows beside your name on the leaderboard, and the Streaks tab ranks everyone.</p>
   <h3>Leaderboard</h3>
   <p class="muted">Today ranks by most words found, then fastest time, and identical results share a place. Weekly (Monday to Sunday) and Monthly add up your points, then least total time. All-time shows the ten best single games.</p>
   <h3>Your stats and devices</h3>
@@ -312,6 +327,7 @@ a.icon-btn { text-decoration: none; }
     <button type="button" data-lb="week" aria-pressed="false">Weekly</button>
     <button type="button" data-lb="month" aria-pressed="false">Monthly</button>
     <button type="button" data-lb="alltime" aria-pressed="false">All-time</button>
+    <button type="button" data-lb="streaks" aria-pressed="false">Streaks</button>
   </div>
   <div class="champ" id="champ" hidden></div>
   <div class="lb-wrap"><table class="lb"><thead id="lbHead"></thead><tbody id="lbBody"></tbody></table></div>
@@ -502,7 +518,7 @@ function finish(st) {
 function localStats() {
   const h = store.get("hist", {}), days = Object.keys(h).map(Number).sort((a, b) => a - b), games = days.map(d => ({ d, ...h[d] }));
   const wins = games.filter(g => g.won), won = new Set(wins.map(g => g.d));
-  let cur = 0, d = won.has(dayNo) ? dayNo : dayNo - 1; while (won.has(d)) { cur++; d--; }
+  const cur = liveStreak(streakOf(days), dayNo);
   const dist = [0, 0, 0, 0, 0, 0]; wins.forEach(g => { const i = BASE_POINTS.indexOf(g.pts); if (i >= 0) dist[i]++; });
   return { played: games.length, pct: games.length ? Math.round(wins.length / games.length * 100) : 0, cur, best: wins.length ? fmt(Math.min(...wins.map(g => g.s))) : "–", dist };
 }
@@ -515,7 +531,7 @@ function dashTiles(st) {
   const move = ch == null ? `<em>of ${st.players} players</em>` : ch > 0 ? `<em class="up">↑ ${ch} place${ch > 1 ? "s" : ""}</em>` : ch < 0 ? `<em class="down">↓ ${-ch} place${ch < -1 ? "s" : ""}</em>` : `<em>No change</em>`;
   const t = (l, v, x = "") => `<div class="tile-stat"><span>${l}</span><b>${v}</b>${x}</div>`;
   return `<div class="tiles">${t("Global rank", "#" + st.rank, move)}${t("Completed", st.winRate + "%", `<em>${st.wins} of ${st.played}</em>`)}${t("Average time", st.avgTime == null ? "–" : fmt(st.avgTime))}
-    ${t("Current streak", st.current)}${t("Longest streak", st.longest)}${t("Total points", st.points.toLocaleString("en-GB"))}</div>`;
+    ${t("Current streak", st.current ? "🔥 " + st.current : 0, "<em>days in a row</em>")}${t("Longest streak", st.longest)}${t("Total points", st.points.toLocaleString("en-GB"))}</div>${ladderHTML(st.current, st.longest)}`;
 }
 const bestNote = b => b ? `Best hunt: ${b.pts} pts in ${fmt(b.s)} (${LEVELS[b.lv] ? LEVELS[b.lv].label : ""}) on ${fmtDate(b.d, { day: "numeric", month: "short" })}.` : "";
 function openStats() {
@@ -542,6 +558,14 @@ function openStats() {
     paintDist($("dist"), st.dist, S.posted ? nowPts : 0);
     $("dashNote").textContent = bestNote(st.best);
   }).catch(() => {});
+}
+// Streak badges: earned ones in colour (by best streak), the next one outlined with progress from the current streak.
+function ladderHTML(current, best) {
+  const next = BADGES.find(b => best < b.n);
+  return `<h3>Streak badges</h3><div class="ladder">` + BADGES.map(b => {
+    const got = best >= b.n, isNext = b === next, left = b.n - current;
+    return `<div class="rung${got ? " got" : ""}${isNext ? " upnext" : ""}"><span class="ic">${b.icon}</span><span><b>${b.name}</b><small>${b.n} consecutive days${isNext && current ? ` · ${left} to go` : ""}</small></span><span class="dd">${got ? "Earned" : b.n + " days"}</span>${isNext ? `<span class="bar2"><i style="width:${Math.min(100, Math.round(current / b.n * 100))}%"></i></span>` : ""}</div>`;
+  }).join("") + `</div>`;
 }
 async function openPlayer(name) {
   $("pTitle").textContent = `${name}'s stats`;
@@ -587,7 +611,7 @@ async function postScore(name) {
   try {
     const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", found: S.found.map(f => f.w), seconds: Math.round(elapsed()) }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintPostCard(); paintNameBtn(); $("postMsg").textContent = `${j.pts} points · #${j.rank} of ${j.total} today.`; }
+    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintPostCard(); paintNameBtn(); $("postMsg").textContent = `${j.pts} points · #${j.rank} of ${j.total} today.` + (j.streak >= 2 ? ` 🔥 ${j.streak}-day streak.` : ""); if (j.milestone) toast(`${j.milestone.icon} ${j.milestone.name} badge! ${j.streak} days in a row`, 3500); }
     else if (j.already) { S.posted = name; save(); paintPostCard(); paintNameBtn(); $("postMsg").textContent = j.error; }
     else { $("postMsg").textContent = j.error || "That didn't post. Try again."; if (j.claimed) { S.posted = null; paintPostCard(); $("nick").focus(); } }
   } catch { $("postMsg").textContent = "No connection. Try again when you're back online."; }
@@ -600,6 +624,7 @@ const LB_NOTES = {
   today: "Most words found first, then fastest time. Identical results share a place.",
   week: "Total points this week, then least total time. A new week starts on Monday.",
   month: "Total points this month, then least total time.",
+  streaks: "Days in a row with a result posted, solved or not. Miss a day and the streak starts again; badges you've earned stay.",
   alltime: "The ten best single hunts ever: most points, then fastest time.",
 };
 function cell(tr, text, cls, sub) {
@@ -614,28 +639,40 @@ async function openBoard(view) {
     today: `Puzzle #${puzzleNo()} · ${P.theme.name} · ${LEVELS[P.level].label}`,
     week: `Week of ${fmtDate(weekStart(dayNo), { day: "numeric", month: "long" })}`,
     month: fmtDate(dayNo, { month: "long", year: "numeric" }),
+    streaks: "Days in a row playing the Daily Hunt",
     alltime: "Top 10 single hunts",
   }[lbView];
-  const period = lbView === "week" || lbView === "month";
-  $("lbHead").innerHTML = `<tr><th class="rank">Rank</th><th>Player</th><th class="num">${period ? "Played" : "Found"}</th><th class="num">Time</th><th class="num">Points</th></tr>`;
+  const period = lbView === "week" || lbView === "month", streaks = lbView === "streaks";
+  $("lbHead").innerHTML = streaks ? `<tr><th class="rank">Rank</th><th>Player</th><th class="num">Current</th><th class="num">Best</th></tr>` : `<tr><th class="rank">Rank</th><th>Player</th><th class="num">${period ? "Played" : "Found"}</th><th class="num">Time</th><th class="num">Points</th></tr>`;
   $("lbBody").innerHTML = `<tr><td colspan="5" class="empty">Loading…</td></tr>`;
   $("lbNote").textContent = LB_NOTES[lbView]; $("champ").hidden = true;
   if (!$("boardDlg").open) $("boardDlg").showModal();
   const me = (store.get("nick", "") || "").toLowerCase(), asked = lbView;
   try {
-    const url = { today: `/api/board?day=${dayNo}`, week: `/api/week?day=${dayNo}`, month: `/api/month?day=${dayNo}`, alltime: "/api/alltime" }[lbView];
+    const url = { today: `/api/board?day=${dayNo}`, week: `/api/week?day=${dayNo}`, month: `/api/month?day=${dayNo}`, alltime: `/api/alltime?day=${dayNo}`, streaks: `/api/streaks?day=${dayNo}` }[lbView];
     const j = await (await fetch(url)).json();
     if (asked !== lbView) return;
-    const rows = j.entries || [], body = $("lbBody"), rk = ranks(rows, period ? periodCmp : lbView === "alltime" ? bestCmp : gameCmp);
+    const rows = j.entries || [], body = $("lbBody"), rk = ranks(rows, streaks ? (a, b) => (b.st - a.st) || (b.bb - a.bb) : period ? periodCmp : lbView === "alltime" ? bestCmp : gameCmp);
     body.innerHTML = "";
-    if (!rows.length) body.innerHTML = `<tr><td colspan="5" class="empty">${lbView === "today" ? "No scores yet. Finish today's hunt to be first." : "No scores yet."}</td></tr>`;
+    if (!rows.length) body.innerHTML = `<tr><td colspan="${streaks ? 4 : 5}" class="empty">${lbView === "today" ? "No scores yet. Finish today's hunt to be first." : "No scores yet."}</td></tr>`;
     rows.forEach((e, i) => {
       const tr = document.createElement("tr"), mine = me && e.name.toLowerCase() === me;
       if (mine) tr.className = "me";
-      cell(tr, String(rk[i]), "rank" + (rk[i] <= 3 && e.pts > 0 ? " r" + rk[i] : ""));
+      cell(tr, String(rk[i]), "rank" + (rk[i] <= 3 && (streaks ? e.st > 0 : e.pts > 0) ? " r" + rk[i] : ""));
       cell(tr, "", "name", lbView === "alltime" && e.day ? `${fmtDate(e.day, { day: "2-digit", month: "2-digit", year: "2-digit" })} · ${LEVELS[e.lv] ? LEVELS[e.lv].label : ""}` : "");
       const nb = document.createElement("button"); nb.type = "button"; nb.dataset.player = e.name; nb.textContent = e.name + (mine ? " (You)" : "");
       tr.lastChild.prepend(nb);
+      const badge = badgeFor(e.bb || 0);
+      if (streaks) {
+        // Streaks tab: best badge before the name, badge name underneath.
+        if (badge) { const ic = document.createElement("span"); ic.className = "bdg"; ic.textContent = badge.icon; ic.title = badge.name; tr.lastChild.prepend(ic); }
+        const sm = tr.lastChild.querySelector("small") || tr.lastChild.appendChild(document.createElement("small"));
+        sm.textContent = badge ? badge.name : "No badge yet";
+        cell(tr, e.st ? `🔥 ${e.st}` : "0", "num pts"); cell(tr, String(e.bb || 0), "num");
+        body.appendChild(tr); return;
+      }
+      // Every other tab: the live streak beside the name, from 2 days.
+      if (e.st >= 2) { const sk = document.createElement("span"); sk.className = "stk"; sk.textContent = `🔥${e.st}`; sk.title = `${e.st}-day streak`; nb.after(sk); }
       if (period) cell(tr, String(e.played), "num");
       else cell(tr, `${e.f}/${e.w}`, "num " + (e.won ? "g" : "x"));
       cell(tr, fmt(e.s), "num");

@@ -28,23 +28,40 @@ async function sha(s) { return hex(new Uint8Array(await crypto.subtle.digest("SH
 function newKey() { const a = new Uint8Array(16); crypto.getRandomValues(a); return hex(a); }
 function newCode() { const a = new Uint8Array(8); crypto.getRandomValues(a); const s = [...a].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(""); return s.slice(0, 4) + "-" + s.slice(4); }
 async function ownsNick(env, name, key) { const c = await env.HUNT.get(nickKey(name), "json"); return !!(c && key && c.hs.includes(await sha(String(key)))); }
-async function playerIndex(env) { return (await env.HUNT.get("players", "json")) || {}; }
+// "players:v2" indexes every player: total points, latest day and its points (for yesterday's ranking) and their
+// play streak (sc: run ending on sl, their last day; sb: best run). Rebuilt from the p:<name> docs if missing.
+const PIDX = "players:v2";
+function indexEntry(doc) {
+  const last = doc.games[doc.games.length - 1];
+  return { name: doc.name, pts: doc.games.reduce((t, g) => t + g.pts, 0), d: last.d, dp: last.pts, ...streakOf(doc.games.map(g => g.d)) };
+}
+async function playerIndex(env) {
+  const saved = await env.HUNT.get(PIDX, "json");
+  if (saved) return saved;
+  const keys = []; let cursor;
+  do { const r = await env.HUNT.list({ prefix: "p:", cursor }); keys.push(...r.keys.map(k => k.name)); cursor = r.list_complete ? null : r.cursor; } while (cursor);
+  const idx = {};
+  for (const k of keys) { const doc = await env.HUNT.get(k, "json"); if (doc && doc.games && doc.games.length) { doc.games.sort((a, b) => a.d - b.d); idx[k.slice(2)] = indexEntry(doc); } }
+  await env.HUNT.put(PIDX, JSON.stringify(idx));
+  return idx;
+}
+// Adds each player's live streak (st) and best streak (bb) to leaderboard rows.
+function withStreaks(rows, idx, today) {
+  return rows.map(r => { const p = idx[r.name.toLowerCase()]; return { ...r, st: liveStreak(p, today), bb: p ? p.sb : 0 }; });
+}
 async function recordGame(env, idx, name, game) {
   const id = name.toLowerCase(), doc = (await env.HUNT.get(pKey(id), "json")) || { name, games: [] };
   if (!doc.games.some(g => g.d === game.d)) doc.games.push(game);
   doc.games.sort((a, b) => a.d - b.d);
   await env.HUNT.put(pKey(id), JSON.stringify(doc));
-  idx[id] = { name, pts: doc.games.reduce((t, g) => t + g.pts, 0), d: game.d, dp: game.pts };
-  await env.HUNT.put("players", JSON.stringify(idx));
+  idx[id] = indexEntry(doc);
+  await env.HUNT.put(PIDX, JSON.stringify(idx));
+  return idx[id];
 }
 function playerStats(doc, idx, today) {
   const g = doc.games, wins = g.filter(x => x.won), dist = [0, 0, 0, 0, 0, 0];
   wins.forEach(x => { const i = BASE_POINTS.indexOf(x.pts); if (i >= 0) dist[i]++; });
-  const won = new Set(wins.map(x => x.d));
-  let longest = 0, run = 0, prev = null;
-  for (const x of g) { if (x.won) { run = prev !== null && x.d === prev + 1 && run ? run + 1 : 1; prev = x.d; longest = Math.max(longest, run); } else { run = 0; prev = null; } }
-  let current = 0, d = won.has(today) ? today : today - 1;
-  while (won.has(d)) { current++; d--; }
+  const sk = streakOf(g.map(x => x.d)), current = liveStreak(sk, today), longest = sk.sb;
   const all = Object.values(idx), me = idx[doc.name.toLowerCase()], total = me ? me.pts : 0;
   const rank = 1 + all.filter(p => p.pts > total).length;
   const before = p => p.pts - (p.d === today ? p.dp : 0);
@@ -71,21 +88,31 @@ export default {
     const day = Number(url.searchParams.get("day"));
     if (req.method === "GET" && url.pathname === "/api/board") {
       if (!Number.isInteger(day)) return json({ error: "Unknown day." }, 400);
-      return json({ day, entries: (await readDay(env, day)).sort(gameSort).map(pub) });
+      const [rows, idx] = await Promise.all([readDay(env, day), playerIndex(env)]);
+      return json({ day, entries: withStreaks(rows.sort(gameSort).map(pub), idx, day) });
     }
     if (req.method === "GET" && url.pathname === "/api/week") {
       if (!Number.isInteger(day)) return json({ error: "Unknown week." }, 400);
       const start = weekStart(day);
-      const [entries, prev] = await Promise.all([periodTable(env, start, start + 6), periodTable(env, start - 7, start - 1)]);
-      return json({ start, entries, lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
+      const [entries, prev, idx] = await Promise.all([periodTable(env, start, start + 6), periodTable(env, start - 7, start - 1), playerIndex(env)]);
+      return json({ start, entries: withStreaks(entries, idx, day), lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
     }
     if (req.method === "GET" && url.pathname === "/api/month") {
       if (!Number.isInteger(day)) return json({ error: "Unknown month." }, 400);
       const [first, last] = monthRange(day), [pf, pl] = monthRange(first - 1);
-      const [entries, prev] = await Promise.all([periodTable(env, first, last), periodTable(env, pf, pl)]);
-      return json({ first, entries, lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
+      const [entries, prev, idx] = await Promise.all([periodTable(env, first, last), periodTable(env, pf, pl), playerIndex(env)]);
+      return json({ first, entries: withStreaks(entries, idx, day), lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
     }
-    if (req.method === "GET" && url.pathname === "/api/alltime") return json({ entries: await allTime(env) });
+    if (req.method === "GET" && url.pathname === "/api/alltime") {
+      const [top, idx] = await Promise.all([allTime(env), playerIndex(env)]);
+      return json({ entries: withStreaks(top, idx, Number.isInteger(day) ? day : utcDay()) });
+    }
+    if (req.method === "GET" && url.pathname === "/api/streaks") {
+      const today = Number.isInteger(day) ? day : utcDay(), idx = await playerIndex(env);
+      const rows = Object.values(idx).map(p => ({ name: p.name, st: liveStreak(p, today), bb: p.sb }))
+        .sort((a, b) => (b.st - a.st) || (b.bb - a.bb) || a.name.localeCompare(b.name));
+      return json({ entries: rows });
+    }
     if (req.method === "GET" && url.pathname === "/api/player") {
       const name = String(url.searchParams.get("name") || "").slice(0, 32);
       const doc = name && await env.HUNT.get(pKey(name), "json");
@@ -138,9 +165,11 @@ export default {
         top.push(full); top.sort(bestCmp);
         await env.HUNT.put(ALT, JSON.stringify(top.slice(0, TOP)));
       }
-      await recordGame(env, await playerIndex(env), name, { d, f: entry.f, w: entry.w, won, s, pts: entry.pts, lv: entry.lv });
+      const idx = await playerIndex(env), before = idx[name.toLowerCase()];
+      const pl = await recordGame(env, idx, name, { d, f: entry.f, w: entry.w, won, s, pts: entry.pts, lv: entry.lv });
+      const streak = liveStreak(pl, d), milestone = BADGES.filter(x => streak >= x.n && !(before && before.sb >= x.n)).pop() || null;
       const today = raw.slice().sort(gameSort), rk = ranks(today, gameCmp);
-      return json({ ok: true, name, key: issuedKey, pts: entry.pts, rank: rk[today.indexOf(entry)], total: today.length });
+      return json({ ok: true, name, key: issuedKey, pts: entry.pts, streak, milestone, rank: rk[today.indexOf(entry)], total: today.length });
     }
     return new Response("Not found", { status: 404 });
   },

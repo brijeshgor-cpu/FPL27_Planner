@@ -199,3 +199,25 @@ function periodCmp(a, b) { return (b.pts - a.pts) || (a.s - b.s); }
 function bestCmp(a, b) { return (b.pts - a.pts) || (a.s - b.s); }
 function ranks(list, cmp) { const r = []; list.forEach((e, i) => r.push(i && cmp(list[i - 1], e) === 0 ? r[i - 1] : i + 1)); return r; }
 function weekStart(day) { const dow = new Date(day * 864e5).getUTCDay(); return day - ((dow + 6) % 7); }
+
+// ---- Play streaks and badges (the same as BG27 WordRush) ----
+// A streak is days in a row with a posted Daily result, win or miss. Badges go by the best streak reached.
+const BADGES = [
+  { n: 3, name: "Getting Started", icon: "🔥" },
+  { n: 7, name: "Bronze", icon: "🥉" },
+  { n: 14, name: "Silver", icon: "🥈" },
+  { n: 30, name: "Gold", icon: "🥇" },
+  { n: 60, name: "Diamond", icon: "💎" },
+  { n: 100, name: "Elite", icon: "🏆" },
+  { n: 365, name: "Legend", icon: "👑" },
+];
+function badgeFor(days) { let b = null; for (const x of BADGES) if (days >= x.n) b = x; return b; }
+// From a player's played days: the run ending on their last day (sc), their best run (sb) and that last day (sl).
+function streakOf(days) {
+  const ds = [...new Set(days)].sort((a, b) => a - b);
+  let run = 0, best = 0, prev = null;
+  for (const d of ds) { run = prev !== null && d === prev + 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+  return { sc: run, sb: best, sl: prev };
+}
+// The streak still counts if they played today or yesterday.
+function liveStreak(p, today) { return p && p.sl != null && p.sl >= today - 1 ? p.sc : 0; }
