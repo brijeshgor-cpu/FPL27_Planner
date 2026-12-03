@@ -1,0 +1,112 @@
+# New categories for BG27 WordRush. Each group: (gentle hint shown during play, exact topic shown after, words).
+# Words are 4 to 7 letters, a to z only. build_catbank.py checks lengths and duplicates across categories.
+NEW = {
+ "music": ("Music", [
+  ("Name in lights", "Singer or band", "adele abba eminem madonna oasis queen drake beyonce rihanna shakira stormzy sting prince bjork elvis bowie lizzo usher seal muse pulp beatles kylie swift sheeran"),
+  ("You can play it", "Instrument", "guitar drums piano violin cello flute banjo harp trumpet sitar tabla ukulele organ bass"),
+  ("A sound of its own", "Music style", "rock jazz blues disco grime garage techno reggae opera punk indie soul funk bhangra country gospel"),
+  ("Heard in the studio", "Music term", "chorus verse tempo encore remix album single lyrics melody rhythm chart concert"),
+ ]),
+ "nineties": ("90s Nostalgia", [
+  ("Every kid wanted one", "90s toy or gadget", "furby pogs walkman discman pager gameboy tazos yoyo sega floppy polly mixtape"),
+  ("Big in the 90s", "90s craze or trend", "britpop rave grunge choker napster rugrats blobby"),
+  ("A 90s star", "90s name", "gazza spice nirvana"),
+ ]),
+ "people": ("Famous People", [
+  ("Led a nation", "World leader", "obama trump biden putin mandela blair"),
+  ("Royal connection", "Royal", "diana charles william harry kate meghan"),
+  ("Changed the world", "Inventor or scientist", "newton darwin edison curie hawking"),
+  ("Creative genius", "Artist or writer", "dickens austen picasso monet dali banksy freud"),
+  ("Big in business", "Business name", "musk gates jobs oprah bezos branson"),
+  ("Seen on TV", "TV personality", "corden ramsay oliver piers"),
+ ]),
+ "christmas": ("Christmas", [
+  ("From the North Pole", "Santa's world", "santa rudolph elves sleigh grotto"),
+  ("On the table", "Christmas dinner", "turkey sprouts cracker mince pudding gravy"),
+  ("Hung with care", "Decoration", "tinsel bauble wreath holly lights angel"),
+  ("The first Christmas", "Nativity", "manger jesus advent"),
+  ("Festive fun", "Christmas fun", "carols snowman panto scrooge grinch frosty chimney noel yule eggnog gifts"),
+ ]),
+ "heroes": ("Superheroes", [
+  ("Saves the day", "Hero", "batman robin thor hulk groot storm rogue logan flash aquaman cyborg shazam ironman vision falcon hawkeye gamora wanda batgirl blade"),
+  ("Up to no good", "Villain", "joker venom loki thanos bane riddler magneto penguin"),
+  ("Somewhere heroic", "Place", "gotham krypton asgard wakanda"),
+  ("Part of the look", "Hero gear", "cape mask shield"),
+ ]),
+ "bollywood": ("Bollywood", [
+  ("A big screen star", "Actor or actress", "salman aamir hrithik kajol rekha madhuri ranbir ranveer deepika katrina kareena amitabh akshay govinda alia"),
+  ("Showing at the cinema", "Film", "sholay lagaan devdas dangal pathaan jawan dhoom krrish barfi raees sultan fanaa taal swades omkara"),
+  ("Behind the music", "Music legend", "lata rahman kishore"),
+  ("Part of the scene", "Bollywood world", "masala filmi mumbai"),
+ ]),
+ "games": ("Video Games", [
+  ("A famous face", "Game character", "mario luigi zelda sonic pacman kirby yoshi peach bowser crash spyro lara"),
+  ("Press start", "Game", "tetris roblox halo doom fifa pokemon portal tekken sims skyrim warzone apex"),
+  ("Gaming kit", "Console or kit", "xbox switch console gamepad headset"),
+  ("Gamer talk", "Gaming term", "level boss respawn quest pixel arcade gamer steam twitch"),
+ ]),
+ "british": ("British Culture", [
+  ("Very British", "British habit", "queue cuppa brolly wellies bobby bunting fete morris maypole bonfire banter"),
+  ("On a British plate", "British food", "scone crumpet chippy trifle sarnie biscuit haggis"),
+  ("You might hear it", "British slang", "innit chuffed gutted skint quid fiver tenner mate cheeky telly"),
+  ("Around the country", "British icon", "corgi tube oyster cabbie tartan kilt bagpipe bulldog pint"),
+ ]),
+ "cuisine": ("World Cuisine", [
+  ("Taste of Asia", "Asian dish", "sushi ramen gyoza kimchi satay wasabi"),
+  ("Taste of Europe", "European dish", "pizza pasta paella risotto lasagne fondue crepe gelato goulash pierogi tapas"),
+  ("Taste of the Americas", "American dish", "tacos burrito nachos churros"),
+  ("Taste of the Middle East or Africa", "Middle East or African dish", "kebab falafel hummus tagine baklava"),
+  ("Taste of India", "Indian dish", "curry biryani samosa dosa tikka korma naan"),
+ ]),
+ "tech": ("Technology", [
+  ("In your pocket or bag", "Gadget", "iphone laptop tablet router drone kindle alexa siri airpods charger battery"),
+  ("Life online", "Online life", "email emoji selfie tiktok hashtag podcast website browser online stream upload update"),
+  ("Under the hood", "Computing", "cloud robot server android bitcoin crypto chatbot hacker virus malware coding mouse screen"),
+ ]),
+ "nature": ("Animals & Nature", [
+  ("Out in the wild", "Wild animal", "cheetah panther badger otter beaver walrus lemur sloth koala wombat meerkat"),
+  ("Under the sea", "Sea creature", "narwhal octopus dolphin orca coral"),
+  ("Takes flight", "Bird", "eagle heron puffin toucan"),
+  ("Growing outdoors", "Tree or plant", "acorn fern moss willow maple tulip daisy orchid cactus bamboo"),
+  ("Look up", "Weather and sky", "rainbow thunder breeze"),
+  ("Out walking", "Landscape", "forest meadow pebble"),
+ ]),
+ "cars": ("Cars", [
+  ("On UK roads", "Car model", "fiesta corsa focus polo qashqai civic prius beetle mustang"),
+  ("Made the car", "Car maker", "mclaren bugatti fiat seat lexus mazda subaru jeep"),
+  ("Under the bonnet", "Car part", "engine clutch gearbox brakes exhaust airbag"),
+  ("On the outside", "Car exterior", "tyre bonnet boot wipers sunroof"),
+  ("Keeps it going", "Fuel and power", "diesel petrol hybrid turbo satnav"),
+ ]),
+ "tv": ("Iconic TV Shows", [
+  ("A transatlantic hit", "US show", "friends lost dexter frasier dallas glee narcos ozark cheers dynasty suits monk house bones"),
+  ("A British classic", "British show", "luther taggart skins misfits derry fawlty minder lovejoy poldark spooks vera morse frost ghosts dragons corrie"),
+  ("Real people, real drama", "Reality TV", "xfactor"),
+  ("Hit the streaming charts", "Streaming hit", "crown peaky"),
+  ("Drawn that way", "Animated show", "bluey peppa"),
+ ]),
+ "sport": ("Sport", [
+  ("Game on", "Sport", "cricket tennis rugby golf boxing darts snooker netball hockey cycling rowing surfing skiing"),
+  ("Sporting great", "Sports star", "murray federer nadal bolt farah"),
+  ("Kit and gear", "Sports kit", "racket wicket medal"),
+  ("Sports talk", "Sports term", "sprint olympic innings scrum formula pitstop podium"),
+ ]),
+ "science": ("Space & Science", [
+  ("Look to the sky", "Space", "galaxy comet rocket nebula eclipse orbit meteor crater gravity"),
+  ("Round the sun", "Planet", "saturn jupiter neptune venus mars earth"),
+  ("In the lab", "Science", "atom proton neutron laser magnet oxygen carbon helium element gene cell fossil quantum physics"),
+ ]),
+ "fashion": ("Fashion", [
+  ("In the wardrobe", "Clothing", "hoodie jeans blazer jumper bikini kimono saree kurta"),
+  ("On your feet", "Footwear", "trainer loafers sandals heels"),
+  ("Finishing touch", "Accessory", "handbag earring bangle"),
+  ("Feel the fabric", "Fabric", "denim leather sequin velvet silk cotton linen"),
+  ("Strike a pose", "Fashion world", "vintage catwalk model vogue stylist outfit tailor"),
+ ]),
+ "travel": ("Travel & Holidays", [
+  ("Getting there", "Travel", "luggage airport flight ticket jetlag abroad cruise"),
+  ("Where you stay", "Accommodation", "hotel hostel resort caravan cabin chalet motel sunbed"),
+  ("Holiday hotspot", "Destination", "ibiza majorca algarve cancun bali crete corfu malta cyprus florida vegas orlando"),
+  ("Holiday mood", "Holiday", "beach safari hiking"),
+ ]),
+}

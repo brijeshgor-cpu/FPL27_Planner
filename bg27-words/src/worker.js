@@ -8,8 +8,8 @@ import PAGE from "./page.gen.js";
 const VALID = new Set([...ANSWERS, ...EXTRA]);
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const utcDay = () => Math.floor(Date.now() / 864e5);
-// Daily and Kids zone each have their own leaderboard.
-const RANKED = ["daily", "kids"];
+// Only Daily has a leaderboard (Kids zone was retired on 3 Dec 2026; its stored scores are no longer shown).
+const RANKED = ["daily"];
 const dayKey = (day, mode = "daily") => `b:${mode}:${day}`;
 const altKey = mode => `alltime:${mode}`;
 const TOP = 10;
@@ -196,7 +196,7 @@ export default {
     if (req.method === "POST" && url.pathname === "/api/score") {
       let b; try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
       const { mode, guesses } = b || {}, d = b && b.day;
-      if (!RANKED.includes(mode)) return json({ error: "Only Daily and Kids zone have leaderboards." }, 400);
+      if (!RANKED.includes(mode)) return json({ error: "Only the Daily word has a leaderboard." }, 400);
       if (!Number.isInteger(d) || d < LAUNCH || Math.abs(d - utcDay()) > 1) return json({ error: "That puzzle isn't open for scores." }, 400);
       const name = String(b.name || "").replace(/[^\p{L}\p{N} _.'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16);
       if (!name) return json({ error: "Pick a nickname using letters and numbers." }, 400);

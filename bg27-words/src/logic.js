@@ -1,10 +1,9 @@
-import { ANSWERS, CATS, HINTS } from "./words.js";
+import { ANSWERS, CATBANK } from "./words.js";
 // Shared by the page and the Worker: which word is the answer on a given day.
 export const LAUNCH = Date.UTC(2026, 10, 28) / 864e5; // 28 Nov 2026 is puzzle #1
 export const ROWS = 6;
-export const MODES = ["daily", "football", "movies", "geography", "brands", "kids"];
-export const CATEGORIES = MODES.slice(1);
-export const MODE_NAMES = { daily: "Daily", football: "Football", movies: "Movies", geography: "Geography", brands: "Brands", kids: "Kids zone" };
+export const MODES = ["daily", "category"];
+export const MODE_NAMES = { daily: "Daily", category: "Category" };
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function shuffle(list, seed) { const o = list.slice(), r = rng(seed); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; }
@@ -12,19 +11,62 @@ function shuffle(list, seed) { const o = list.slice(), r = rng(seed); for (let i
 const ORDERS = {};
 export function orderFor(mode) {
   if (ORDERS[mode]) return ORDERS[mode];
-  let o;
-  if (mode === "daily") {
-    o = shuffle(ANSWERS, 2027);
-    // Puzzle #1 went out before the UK word list; keep it so earlier games still score.
-    const i = o.indexOf("story"); if (i > 0) { o.splice(i, 1); o.unshift("story"); }
-  } else {
-    o = shuffle(CATS[mode].split(" "), 2027 + MODES.indexOf(mode) * 101);
-    // Kids zone puzzle #1 went out before the easier list; keep it so earlier games still score.
-    if (mode === "kids") { const i = o.indexOf("dragon"); if (i > 0) { o.splice(i, 1); o.unshift("dragon"); } }
-  }
+  const o = shuffle(ANSWERS, 2027);
+  // Puzzle #1 went out before the UK word list; keep it so earlier games still score.
+  const i = o.indexOf("story"); if (i > 0) { o.splice(i, 1); o.unshift("story"); }
   return ORDERS[mode] = o;
 }
-export function answerFor(mode, day) { const o = orderFor(mode); return o[((day - LAUNCH) % o.length + o.length) % o.length]; }
+export function answerFor(mode, day) {
+  if (mode === "category") return categoryFor(day).word;
+  const o = orderFor("daily"); return o[((day - LAUNCH) % o.length + o.length) % o.length];
+}
+
+// ---- One category a day ----
+// Each day picks one category from CATBANK and one word from it, the same for everyone, by these rules:
+//  - a category doesn't come back within 10 days, so never on consecutive days;
+//  - Christmas only appears in December: every few days, and always on Christmas Day;
+//  - each category works through its own shuffled list, and a word isn't used again within 365 days
+//    (about 18 days between a category's turns x 20 to 100 words = well over a year);
+//  - the answer length isn't the same more than three days running.
+// The schedule is worked out day by day from CAT_EPOCH, so it never changes for days already played.
+export const CAT_EPOCH = Date.UTC(2026, 11, 3) / 864e5; // 3 Dec 2026, the first one-category day
+const CAT_KEYS = Object.keys(CATBANK);
+const CAT_GAP = 10;
+const WORD_INFO = {};
+for (const k of CAT_KEYS) for (const [hint, topic, words] of CATBANK[k].groups) for (const w of words.split(" ")) WORD_INFO[k + ":" + w] = { hint, topic };
+const hashStr = s => [...s].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7);
+const SCHED = [], ST = { queues: {}, cycles: {}, recent: [], lens: [], used: {} };
+function buildTo(day) {
+  for (let d = CAT_EPOCH + SCHED.length; d <= day; d++) {
+    const december = new Date(d * 864e5).getUTCMonth() === 11;
+    const pool = CAT_KEYS.filter(k => k !== "christmas" || december);
+    const recent = ST.recent.slice(-Math.min(CAT_GAP, pool.length - 1));
+    const dom = new Date(d * 864e5).getUTCDate();
+    let cands = pool.filter(k => k === "christmas" ? !ST.recent.slice(-3).includes(k) : !recent.includes(k));
+    if (december && dom === 25) cands = ["christmas"];
+    const last = ST.lens.slice(-3);
+    const streak = last.length === 3 && last.every(l => l === last[0]) ? last[0] : 0;
+    const fresh = (k, w) => ST.used[k + ":" + w] == null || d - ST.used[k + ":" + w] >= 365;
+    const wordsOf = k => (ST.queues[k] && ST.queues[k].length ? ST.queues[k] : CATBANK[k].groups.flatMap(g => g[2].split(" ")));
+    const ok = cands.filter(k => wordsOf(k).some(w => fresh(k, w) && w.length !== streak));
+    if (ok.length) cands = ok;
+    const weights = cands.map(k => k === "christmas" ? 5 : 1);
+    let r = rng(d * 7919 + 17)() * weights.reduce((a, b) => a + b, 0), k = cands[0];
+    for (let i = 0; i < cands.length; i++) { r -= weights[i]; if (r < 0) { k = cands[i]; break; } }
+    if (!ST.queues[k] || !ST.queues[k].length) {
+      ST.cycles[k] = (ST.cycles[k] || 0) + 1;
+      ST.queues[k] = shuffle(CATBANK[k].groups.flatMap(g => g[2].split(" ")), hashStr(k) + ST.cycles[k] * 1009);
+    }
+    const q = ST.queues[k];
+    let i = q.findIndex(w => fresh(k, w) && w.length !== streak);
+    if (i < 0) i = q.findIndex(w => fresh(k, w));
+    if (i < 0) i = 0;
+    const word = q.splice(i, 1)[0];
+    ST.recent.push(k); ST.lens.push(word.length); ST.used[k + ":" + word] = d;
+    SCHED.push({ cat: k, name: CATBANK[k].name, word });
+  }
+}
+export function categoryFor(day) { day = Math.max(day, CAT_EPOCH); buildTo(day); return SCHED[day - CAT_EPOCH]; }
 
 export function score(guess, answer) {
   const n = answer.length, res = Array(n).fill("miss"), left = {};
@@ -33,59 +75,9 @@ export function score(guess, answer) {
   return res;
 }
 
-// Category hints are kept a little vague; Kids zone shows its plain topic name.
-const VAGUE = {
- "Football club": "A team",
- "Football player": "A famous name",
- "Football term": "You'd hear it during a match",
- "Football ground": "A famous place",
- "Football kit or fan gear": "Something you wear",
- "Film title": "One you might have seen",
- "Animated film": "A family favourite",
- "Film-making term": "In front of or behind the camera",
- "Film genre": "A kind of film",
- "Film award": "Winners take it home",
- "Cinema snack": "Something to munch on",
- "Capital city": "An important city",
- "World city": "A big city",
- "Country": "It has its own flag",
- "UK nation": "Close to home",
- "River": "It flows",
- "Mountain or mountain range": "Somewhere high up",
- "Desert": "Somewhere very dry",
- "Natural feature": "Shaped by nature",
- "Line on the globe": "An imaginary line",
- "Weather system": "Ask a weather forecaster",
- "English county": "Somewhere in England",
- "English city": "A historic place in England",
- "Sportswear brand": "Look at your trainers",
- "Luxury fashion house": "Very pricey",
- "Watch brand": "Worn on the wrist",
- "Clothing brand": "In your wardrobe",
- "Footwear brand": "Think feet",
- "Supermarket": "The weekly shop",
- "High-street shop": "On the high street",
- "Food and coffee chain": "Grab a bite",
- "Tech company": "On your phone or computer",
- "Toy brand": "Kids love it",
- "Furniture shop": "For your home",
- "Chocolate or biscuit": "A sweet treat",
- "Crisp brand": "A savoury snack",
- "Food brand": "In the kitchen cupboard",
- "Soft drink": "Something to sip",
- "Cleaning brand": "Under the sink",
- "Home appliance brand": "Plugs in at home",
- "Car maker": "On the road",
- "Fuel company": "At the pump",
- "Travel company": "Gets you places",
- "Bank or payments": "To do with money",
- "Toiletries brand": "In the bathroom"
-};
-export function topicFor(mode, word) {
-  for (const [topic, words] of Object.entries(HINTS[mode] || {})) if (words.split(" ").includes(word)) return topic;
-  return "";
-}
-export function hintFor(mode, word) { const t = topicFor(mode, word); return mode === "kids" ? t : (VAGUE[t] || t); }
+// Category hints are gentle; the exact topic is shown once the game ends.
+export function hintFor(mode, word, day) { const c = categoryFor(day); return (WORD_INFO[c.cat + ":" + word] || {}).hint || ""; }
+export function topicFor(mode, word, day) { const c = categoryFor(day); return (WORD_INFO[c.cat + ":" + word] || {}).topic || ""; }
 // Weeks run Monday to Sunday (UK). Day numbers are days since 1 Jan 1970.
 export function weekStart(day) { const dow = new Date(day * 864e5).getUTCDay(); return day - ((dow + 6) % 7); }
 

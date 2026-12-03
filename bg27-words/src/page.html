@@ -60,12 +60,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--near); outl
 .chip .dot.won { background: var(--hit); } .chip .dot.lost { background: var(--near); }
 .chip .caret { width: 10px; height: 10px; transition: transform .15s; }
 .chip[aria-expanded="true"] .caret { transform: rotate(180deg); }
-.cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.cats .chip { padding: 8px 4px; font-size: 0.78rem; }
-.cats .chip.kids { grid-column: 1 / -1; border-style: dashed; border-color: var(--near); font-size: 0.85rem; }
-.cats .chip.kids svg { width: 14px; height: 14px; color: var(--near); }
-.cats .chip.kids[aria-pressed="true"] { background: var(--near); border-color: var(--near); border-style: solid; }
-.cats .chip.kids[aria-pressed="true"] svg { color: var(--on-near); }
 .lb-modes { justify-content: center; }
 .lb-tip { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 0 0 6px; }
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2147483647; }
@@ -209,10 +203,8 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
 
   <nav class="modes" aria-label="Game mode">
     <button class="chip" type="button" id="dailyChip" aria-pressed="true">Daily<span class="dot" id="dailyDot"></span></button>
-    <button class="chip" type="button" id="catChip" aria-pressed="false" aria-expanded="false" aria-controls="cats">Categories
-      <svg class="caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span class="dot" id="catDot"></span></button>
+    <button class="chip" type="button" id="catChip" aria-pressed="false">Today's category<span class="dot" id="catDot"></span></button>
   </nav>
-  <div class="cats" id="cats" hidden></div>
 
   <div class="info">
     <div class="what"><b id="modeTitle">Daily word</b><small id="modeSub">Puzzle #1</small></div>
@@ -248,10 +240,8 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
   <p class="muted"><b>M</b> is not in the word.</p>
   <h3>Daily</h3>
   <p class="muted">A five-letter word in British English. Guesses must be real words. The clock starts at your first letter, and your result goes on the leaderboard.</p>
-  <h3>Categories</h3>
-  <p class="muted">Football, Movies, Geography and Brands. Words are 4 to 7 letters, shown by the grid. Any letters are allowed, because names aren't in the dictionary. Each word comes with a gentle hint, such as "A famous name". Once the game ends, you see exactly what kind of word it was. There's no clock and no leaderboard, so take your time (Kids zone is the exception).</p>
-  <h3>Kids zone</h3>
-  <p class="muted">Easy, fun words: Disney and Pixar, animals, countries, magical words, arts and crafts, fashion, school, space, hobbies and food. Words are 4 to 7 letters and the hint is always on. It has its own leaderboard with the same points as Daily, so the clock runs from the first letter.</p>
+  <h3>Today's category</h3>
+  <p class="muted">One surprise category a day, from about 20: Football, Movies, Music, Geography, Brands, 90s Nostalgia, Famous People, Superheroes, Bollywood, Video Games, British Culture, World Cuisine, Technology, Animals &amp; Nature, Cars, Iconic TV Shows, Sport, Space &amp; Science, Fashion, Travel and, in December, Christmas. Words are 4 to 7 letters, shown by the grid, with a gentle hint. Any letters are allowed, because names aren't in the dictionary. There's no clock and no leaderboard, so take your time. The same category won't come back for at least 10 days, and a word won't repeat within a year.</p>
   <h3>Daily leaderboard</h3>
   <p class="muted">Points: 1 guess 600, 2 guesses 500, 3 guesses 400, 4 guesses 300, 5 guesses 200, 6 guesses 100, a miss 0. Each day ranks by fewest guesses, then fastest time, and identical results share a place. Weekly and Monthly add up your points. All-time shows the ten best single games.</p>
   <h3>Your stats and devices</h3>
@@ -309,10 +299,6 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
 <dialog id="boardDlg">
   <button class="icon-btn close" data-close>Close</button>
   <div class="lb-head"><h2 id="lbName">Daily leaderboard</h2><p id="lbSub">Puzzle #1</p></div>
-  <div class="tabs lb-modes" style="justify-content:center" id="lbModes" role="group" aria-label="Which game">
-    <button class="chip" type="button" data-lbm="daily" aria-pressed="true">Daily</button>
-    <button class="chip" type="button" data-lbm="kids" aria-pressed="false">Kids zone</button>
-  </div>
   <p class="lb-tip" id="lbTip">Tap a player to see their stats</p>
   <div class="seg" id="lbTabs" role="group" aria-label="Leaderboard period">
     <button type="button" data-lb="today" aria-pressed="true">Today</button>
@@ -337,7 +323,7 @@ const store = {
 const VALID = new Set([...ANSWERS, ...EXTRA]);
 function today() { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }
 let dayNo = today();
-let mode = MODES.includes(store.get("mode", "daily")) ? store.get("mode", "daily") : "daily";
+let mode = store.get("mode", "daily") === "daily" ? "daily" : "category";
 const isDaily = () => mode === "daily";
 const puzzleNo = () => dayNo - LAUNCH + 1;
 const answer = () => answerFor(mode, dayNo);
@@ -366,30 +352,18 @@ function stateOf(m) { const s = store.get("game:" + m, null); return s && s.day 
 const dotClass = st => "dot" + (st === "won" ? " won" : st === "lost" ? " lost" : "");
 
 const board = $("board"), kb = $("keyboard");
-const isKids = () => mode === "kids";
-// Daily and Kids zone are timed and have leaderboards; the other categories don't.
-const isRanked = () => mode === "daily" || mode === "kids";
-const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.5l7.1-.6z"/></svg>';
+// Daily is timed and has the leaderboard; today's category doesn't.
+const isRanked = () => mode === "daily";
+const catToday = () => categoryFor(dayNo);
 function paintModes() {
   $("dailyChip").setAttribute("aria-pressed", String(isDaily()));
   $("catChip").setAttribute("aria-pressed", String(!isDaily()));
   $("dailyDot").className = dotClass(stateOf("daily"));
-  const done = CATEGORIES.filter(c => stateOf(c) !== "play").length;
-  $("catDot").className = "dot" + (done === CATEGORIES.length ? " won" : "");
-  $("cats").innerHTML = "";
-  for (const c of CATEGORIES) {
-    const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.dataset.mode = c;
-    b.setAttribute("aria-pressed", String(c === mode));
-    if (c === "kids") b.classList.add("kids");
-    b.innerHTML = (c === "kids" ? STAR : "") + `${MODE_NAMES[c]}<span class="${dotClass(stateOf(c))}"></span>`;
-    $("cats").appendChild(b);
-  }
+  $("catDot").className = dotClass(stateOf("category"));
 }
-function setCatsOpen(open) { $("cats").hidden = !open; $("catChip").setAttribute("aria-expanded", String(open)); }
 function switchTo(m) { if (busy || m === mode) return; mode = m; store.set("mode", mode); start(); }
-$("dailyChip").addEventListener("click", () => { setCatsOpen(false); switchTo("daily"); });
-$("catChip").addEventListener("click", () => setCatsOpen($("cats").hidden));
-$("cats").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (b) switchTo(b.dataset.mode); });
+$("dailyChip").addEventListener("click", () => switchTo("daily"));
+$("catChip").addEventListener("click", () => switchTo("category"));
 
 function buildBoard() {
   const n = LEN();
@@ -436,13 +410,13 @@ function elapsed() { if (!S.start) return 0; return ((S.end || Date.now()) - S.s
 
 function paint() {
   const ans = answer(), n = ans.length, rank = { miss: 1, near: 2, hit: 3 }, keyState = {};
-  $("modeTitle").textContent = isDaily() ? "Daily word" : isKids() ? "Kids zone" : MODE_NAMES[mode] + " challenge";
+  $("modeTitle").textContent = isDaily() ? "Daily word" : "Today's category: " + catToday().name;
   $("modeSub").textContent = `#${puzzleNo()} · ${n} letters · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
   $("timer").hidden = !isRanked(); $("boardBtn").hidden = !isRanked(); 
   // Every category shows its hint from the start; once the game is over, the exact topic is added.
   const showHint = !isDaily();
   $("hintBox").hidden = !showHint;
-  if (showHint) { const hn = hintFor(mode, ans), tp = topicFor(mode, ans); $("hintText").textContent = S.status !== "play" && !isKids() && tp !== hn ? `${hn} (${tp.toLowerCase()})` : hn; }
+  if (showHint) { const hn = hintFor(mode, ans, dayNo), tp = topicFor(mode, ans, dayNo); $("hintText").textContent = S.status !== "play" && tp !== hn ? `${hn} (${tp.toLowerCase()})` : hn; }
   [...board.children].forEach((row, r) => {
     const g = S.guesses[r], word = g || (r === S.guesses.length ? current : ""), res = g ? score(g, ans) : null;
     [...row.children].forEach((t, c) => { t.textContent = word[c] || ""; t.className = "tile" + (word[c] ? " filled" : "") + (res ? " " + res[c] : ""); });
@@ -459,7 +433,7 @@ function paintPost() {
   $("postHead").textContent = posted ? `You're on the leaderboard as ${S.posted}` : "Add your name to the leaderboard";
   $("postSub").textContent = posted
     ? (S.rank ? `${pts} points · #${S.rank} of ${S.total} today.` : `${pts} points.`)
-    : `You scored ${pts} points. Enter a nickname to see where you rank${isKids() ? " in Kids zone" : ""} today. It's saved on this device for next time.`;
+    : `You scored ${pts} points. Enter a nickname to see where you rank today. It's saved on this device for next time.`;
   $("postMsg").textContent = "";
 }
 function paintBanner() {
@@ -491,22 +465,11 @@ function submit() {
   setTimeout(() => {
     busy = false; paint();
     if (S.status !== "play") finish();
-    else if (isKids()) toast(encourage(res, ROWS - S.guesses.length), 2600);
   }, reduce ? 50 : n * 230 + 300);
 }
 
 const PRAISE = ["Genius", "Brilliant", "Superb", "Great", "Solid", "Phew"];
-const KID_PRAISE = ["Wow, first go! Superstar!", "Amazing! You got it!", "Brilliant work!", "Well done, you did it!", "Great job, you got there!", "Phew! You did it!"];
 const pick = a => a[Math.floor(Math.random() * a.length)];
-// Friendly words after a guess that isn't right, for the Kids zone.
-function encourage(res, left) {
-  const hits = res.filter(r => r === "hit").length, near = res.filter(r => r === "near").length;
-  const last = left === 1 ? " Last go, you can do it!" : "";
-  if (hits >= res.length - 1) return "So close! Just one more letter to find." + last;
-  if (hits) return pick([`Great thinking! ${hits} letter${hits > 1 ? "s are" : " is"} in the right spot.`, `Nice! You've got ${hits} in the right place.`]) + last;
-  if (near) return pick([`Good try! ${near} letter${near > 1 ? "s are" : " is"} in the word.`, "You're getting warmer! Try moving the pink letters."]) + last;
-  return pick(["Good try! Now you know those letters aren't in it.", "Keep going! Try some different letters.", "No luck that time. You've got this!"]) + last;
-}
 // A short burst of confetti in the board colours.
 function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -540,9 +503,7 @@ function finish() {
     row.classList.add("win");
     setTimeout(confetti, row.children.length * 90 + 250);
   }
-  if (isKids()) {
-    toast(won ? KID_PRAISE[S.guesses.length - 1] + " · " + fmt(elapsed()) : `Good effort! The word was ${answer().toUpperCase()}. Try again tomorrow!`, won ? 2400 : 0);
-  } else toast(won ? PRAISE[S.guesses.length - 1] + (isDaily() ? " · " + fmt(elapsed()) : "") : answer().toUpperCase(), won ? 1800 : 0);
+  toast(won ? PRAISE[S.guesses.length - 1] + (isDaily() ? " · " + fmt(elapsed()) : "") : answer().toUpperCase(), won ? 1800 : 0);
   if (isRanked() && store.get("nick", "")) postScore(store.get("nick", ""));
   setTimeout(openStats, 1400);
 }
@@ -559,9 +520,9 @@ function openStats() {
   $("seeBoard").hidden = !isRanked();
   $("postBox").hidden = !(done && isRanked());
   if (done && isRanked()) { if (!$("nick").value) $("nick").value = store.get("nick", ""); paintPost(); }
-  const label = isDaily() ? "" : MODE_NAMES[mode] + ": ";
+  const label = isDaily() ? "" : catToday().name + ": ";
   const time = isRanked() ? `, ${fmt(elapsed())} · ${pointsFor(true, S.guesses.length)} pts` : "";
-  $("statsTitle").innerHTML = done ? (S.status === "won" ? `${label}${label ? "solved" : "Solved"} in ${S.guesses.length}${time}` : `${label}${label ? "the" : "The"} word was <span class="answer">${answer()}</span>`) : (isDaily() ? "Your Daily stats" : `${MODE_NAMES[mode]} stats`);
+  $("statsTitle").innerHTML = done ? (S.status === "won" ? `${label}${label ? "solved" : "Solved"} in ${S.guesses.length}${time}` : `${label}${label ? "the" : "The"} word was <span class="answer">${answer()}</span>`) : (isDaily() ? "Your Daily stats" : "Your category stats");
   $("shareText").hidden = true;
   // Daily: the server dashboard for this device's nickname, or a prompt to get one.
   const daily = isDaily();
@@ -651,7 +612,7 @@ async function postScore(name) {
 }
 $("postForm").addEventListener("submit", e => { e.preventDefault(); postScore($("nick").value); });
 
-// Leaderboards for Daily and Kids zone: Today, Weekly (Mon-Sun), Monthly (calendar month) and All-time (ten best single games).
+// Daily leaderboard: Today, Weekly (Mon-Sun), Monthly (calendar month) and All-time (ten best single games).
 let lbView = "today", lbMode = "daily";
 const LB_NOTES = {
   today: "Fewest guesses first, then fastest time. Identical results share a place.",
@@ -667,9 +628,6 @@ function cell(tr, text, cls, sub) {
 }
 async function openBoard(view, which) {
   lbView = view || lbView; lbMode = which || lbMode;
-  document.querySelectorAll("#lbModes [data-lbm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lbm === lbMode)));
-  $("lbName").textContent = lbMode === "kids" ? "Kids zone leaderboard" : "Daily leaderboard";
-  $("lbTip").hidden = lbMode !== "daily";
   document.querySelectorAll("#lbTabs [data-lb]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lb === lbView)));
   const ws = weekStart(dayNo);
   $("lbSub").textContent = {
@@ -715,15 +673,14 @@ async function openBoard(view, which) {
 }
 $("lbBody").addEventListener("click", e => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b.dataset.player); });
 $("lbTabs").addEventListener("click", e => { const b = e.target.closest("[data-lb]"); if (b) openBoard(b.dataset.lb); });
-$("lbModes").addEventListener("click", e => { const b = e.target.closest("[data-lbm]"); if (b) openBoard(null, b.dataset.lbm); });
-$("boardBtn").addEventListener("click", () => openBoard(null, isKids() ? "kids" : "daily"));
-$("seeBoard").addEventListener("click", () => { $("statsDlg").close(); openBoard(null, isKids() ? "kids" : "daily"); });
+$("boardBtn").addEventListener("click", () => openBoard(null, "daily"));
+$("seeBoard").addEventListener("click", () => { $("statsDlg").close(); openBoard(null, "daily"); });
 
 function shareString() {
   const ans = answer(), sym = { hit: "🟦", near: "🟪", miss: "⬛" };
   const grid = S.guesses.map(g => score(g, ans).map(v => sym[v]).join("")).join("\n");
   const res = S.status === "won" ? S.guesses.length : "X";
-  const head = isRanked() ? `BG27 WordRush${isKids() ? " Kids zone" : ""} #${puzzleNo()} ${res}/6 · ${fmt(elapsed())} · ${pointsFor(S.status === "won", S.guesses.length)} pts` : `BG27 WordRush ${MODE_NAMES[mode]} #${puzzleNo()} ${res}/6`;
+  const head = isRanked() ? `BG27 WordRush #${puzzleNo()} ${res}/6 · ${fmt(elapsed())} · ${pointsFor(S.status === "won", S.guesses.length)} pts` : `BG27 WordRush ${catToday().name} #${puzzleNo()} ${res}/6`;
   return `${head}\n\n${grid}\n${location.origin}`;
 }
 $("shareBtn").addEventListener("click", () => {
@@ -761,7 +718,7 @@ function tick() {
 }
 function start() { load(); paintModes(); buildBoard(); paint(); }
 
-buildKeys(); setCatsOpen(!isDaily()); start(); setInterval(tick, 1000); tick();
+buildKeys(); start(); setInterval(tick, 1000); tick();
 })();
 </script>
 </body>
