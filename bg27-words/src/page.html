@@ -94,6 +94,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--near); outl
 :root[data-theme="dark"] .tile.miss { border-color: #4A3566; }
 .tile.reveal { animation: turn .45s ease-in-out both; }
 .row.shake { animation: shake .4s; }
+/* Solved: the winning row hops left to right with a glow, then the confetti. */
+.row.win .tile { animation: hop .55s cubic-bezier(.3,1.6,.5,1) both; animation-delay: calc(var(--i) * 90ms); }
+@keyframes hop { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-16px) scale(1.06); box-shadow: 0 10px 22px rgb(34 211 238 / .55); } 70% { transform: translateY(3px) scale(.98); } 100% { transform: none; } }
 @keyframes pop { 50% { transform: scale(1.08); } }
 @keyframes turn { 50% { transform: rotateX(90deg); } }
 @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
@@ -518,7 +521,13 @@ function finish() {
   }
   paintModes();
   const won = S.status === "won";
-  if (won) confetti();
+  if (won) {
+    // Completion animation on the solved row, then confetti as it lands.
+    const row = board.children[S.guesses.length - 1];
+    [...row.children].forEach((t, i) => t.style.setProperty("--i", i));
+    row.classList.add("win");
+    setTimeout(confetti, row.children.length * 90 + 250);
+  }
   if (isKids()) {
     toast(won ? KID_PRAISE[S.guesses.length - 1] + " · " + fmt(elapsed()) : `Good effort! The word was ${answer().toUpperCase()}. Try again tomorrow!`, won ? 2400 : 0);
   } else toast(won ? PRAISE[S.guesses.length - 1] + (isDaily() ? " · " + fmt(elapsed()) : "") : answer().toUpperCase(), won ? 1800 : 0);
