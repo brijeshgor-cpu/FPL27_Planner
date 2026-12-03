@@ -2,7 +2,7 @@
 // One key per day holds that day's games; weekly and monthly tables total them,
 // and "alltime:daily" keeps the ten best single games ever.
 import { ANSWERS, EXTRA } from "./words.js";
-import { ROWS, LAUNCH, answerFor, weekStart, pointsFor, gameCmp, periodCmp, ranks } from "./logic.js";
+import { ROWS, LAUNCH, answerFor, weekStart, pointsFor, gameCmp, periodCmp, ranks, streakOf, liveStreak, BADGES } from "./logic.js";
 import PAGE from "./page.gen.js";
 
 const VALID = new Set([...ANSWERS, ...EXTRA]);
@@ -77,10 +77,16 @@ async function ownsNick(env, name, key) {
 // p:<name> holds a player's posted Daily games; "players" indexes every player's total points
 // (plus the day and points of their latest game, so yesterday's ranking can be worked out).
 const pKey = n => `p:${n.toLowerCase()}`;
+// "players:v2" indexes every player: total points, latest day and its points (for yesterday's ranking),
+// and their play streak (sc: run ending on sl, their last day; sb: best run). Rebuilt from the daily boards if missing.
+const PIDX = "players:v2";
+function indexEntry(doc) {
+  const last = doc.games[doc.games.length - 1];
+  return { name: doc.name, pts: doc.games.reduce((t, g) => t + g.pts, 0), d: last.d, dp: last.pts, ...streakOf(doc.games.map(g => g.d)) };
+}
 async function playerIndex(env) {
-  const saved = await env.BG27_WORDS.get("players", "json");
+  const saved = await env.BG27_WORDS.get(PIDX, "json");
   if (saved) return saved;
-  // First use: build from every day already stored.
   const keys = [];
   let cursor;
   do { const r = await env.BG27_WORDS.list({ prefix: "b:daily:", cursor }); keys.push(...r.keys.map(k => k.name)); cursor = r.list_complete ? null : r.cursor; } while (cursor);
@@ -95,11 +101,10 @@ async function playerIndex(env) {
   const idx = {};
   for (const [id, doc] of Object.entries(docs)) {
     doc.games.sort((a, b) => a.d - b.d);
-    const last = doc.games[doc.games.length - 1];
-    idx[id] = { name: doc.name, pts: doc.games.reduce((t, g) => t + g.pts, 0), d: last.d, dp: last.pts };
+    idx[id] = indexEntry(doc);
     await env.BG27_WORDS.put(pKey(id), JSON.stringify(doc));
   }
-  await env.BG27_WORDS.put("players", JSON.stringify(idx));
+  await env.BG27_WORDS.put(PIDX, JSON.stringify(idx));
   return idx;
 }
 async function recordGame(env, idx, name, game) {
@@ -108,18 +113,19 @@ async function recordGame(env, idx, name, game) {
   if (!doc.games.some(g => g.d === game.d)) doc.games.push(game);
   doc.games.sort((a, b) => a.d - b.d);
   await env.BG27_WORDS.put(pKey(id), JSON.stringify(doc));
-  idx[id] = { name, pts: doc.games.reduce((t, g) => t + g.pts, 0), d: game.d, dp: game.pts };
-  await env.BG27_WORDS.put("players", JSON.stringify(idx));
+  idx[id] = indexEntry(doc);
+  await env.BG27_WORDS.put(PIDX, JSON.stringify(idx));
+  return idx[id];
+}
+// Adds each player's live streak (st) and best streak (bb) to leaderboard rows.
+function withStreaks(rows, idx, today) {
+  return rows.map(r => { const p = idx[r.name.toLowerCase()]; return { ...r, st: liveStreak(p, today), bb: p ? p.sb : 0 }; });
 }
 function playerStats(doc, idx, today) {
   const g = doc.games, wins = g.filter(x => x.won), dist = [0, 0, 0, 0, 0, 0];
   wins.forEach(x => dist[x.n - 1]++);
-  const won = new Set(wins.map(x => x.d));
-  let longest = 0, run = 0, prev = null;
-  for (const x of g) { if (x.won) { run = prev !== null && x.d === prev + 1 && run ? run + 1 : 1; prev = x.d; longest = Math.max(longest, run); } else { run = 0; prev = null; } }
-  let current = 0, d = won.has(today) ? today : today - 1;
-  while (won.has(d)) { current++; d--; }
   const id = doc.name.toLowerCase(), all = Object.values(idx), me = idx[id];
+  const sk = streakOf(g.map(x => x.d)), current = liveStreak(sk, today), longest = sk.sb;
   const total = me ? me.pts : 0;
   const rank = 1 + all.filter(p => p.pts > total).length;
   // Yesterday's ranking: take away points from games played today.
@@ -155,19 +161,20 @@ export default {
 
     if (req.method === "GET" && url.pathname === "/api/board") {
       if (!Number.isInteger(day)) return json({ error: "Unknown day." }, 400);
-      return json({ day, entries: (await readDay(env, day, lb)).sort(gameSort).map(pub) });
+      const [rows, idx] = await Promise.all([readDay(env, day, lb), playerIndex(env)]);
+      return json({ day, entries: withStreaks(rows.sort(gameSort).map(pub), idx, day) });
     }
     if (req.method === "GET" && url.pathname === "/api/week") {
       if (!Number.isInteger(day)) return json({ error: "Unknown week." }, 400);
       const start = weekStart(day);
-      const [entries, prev] = await Promise.all([periodTable(env, start, start + 6, lb), periodTable(env, start - 7, start - 1, lb)]);
-      return json({ start, entries, lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
+      const [entries, prev, idx] = await Promise.all([periodTable(env, start, start + 6, lb), periodTable(env, start - 7, start - 1, lb), playerIndex(env)]);
+      return json({ start, entries: withStreaks(entries, idx, day), lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
     }
     if (req.method === "GET" && url.pathname === "/api/month") {
       if (!Number.isInteger(day)) return json({ error: "Unknown month." }, 400);
       const [first, last] = monthRange(day), [pf, pl] = monthRange(first - 1);
-      const [entries, prev] = await Promise.all([periodTable(env, first, last, lb), periodTable(env, pf, pl, lb)]);
-      return json({ first, entries, lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
+      const [entries, prev, idx] = await Promise.all([periodTable(env, first, last, lb), periodTable(env, pf, pl, lb), playerIndex(env)]);
+      return json({ first, entries: withStreaks(entries, idx, day), lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
     }
     if (req.method === "GET" && url.pathname === "/api/player") {
       const name = String(url.searchParams.get("name") || "").slice(0, 32);
@@ -196,7 +203,14 @@ export default {
       return json({ name: c.name, key });
     }
     if (req.method === "GET" && url.pathname === "/api/alltime") {
-      return json({ entries: await allTime(env, lb) });
+      const [top, idx] = await Promise.all([allTime(env, lb), playerIndex(env)]);
+      return json({ entries: withStreaks(top, idx, Number.isInteger(day) ? day : utcDay()) });
+    }
+    if (req.method === "GET" && url.pathname === "/api/streaks") {
+      const today = Number.isInteger(day) ? day : utcDay(), idx = await playerIndex(env);
+      const rows = Object.values(idx).map(p => ({ name: p.name, st: liveStreak(p, today), bb: p.sb }))
+        .sort((a, b) => (b.st - a.st) || (b.bb - a.bb) || a.name.localeCompare(b.name));
+      return json({ entries: rows });
     }
 
     if (req.method === "POST" && url.pathname === "/api/score") {
@@ -234,9 +248,16 @@ export default {
         const next = bestPerPlayer([...top, pub(full)]).map(pub);
         if (JSON.stringify(next) !== JSON.stringify(top.map(pub))) await env.BG27_WORDS.put(altKey(mode), JSON.stringify({ v: 2, top: next }));
       }
-      if (idx) await recordGame(env, idx, name, { d, n: entry.n, won, s, pts: entry.pts });
+      let streak = null, milestone = null;
+      if (idx) {
+        const before = idx[name.toLowerCase()];
+        const p = await recordGame(env, idx, name, { d, n: entry.n, won, s, pts: entry.pts });
+        streak = liveStreak(p, d);
+        const reached = BADGES.filter(b => streak >= b.n && !(before && before.sb >= b.n)).pop();
+        if (reached) milestone = reached;
+      }
       const today = raw.map(withPts).sort(gameSort), rk = ranks(today, gameCmp);
-      return json({ ok: true, name, key: issuedKey, pts: entry.pts, rank: rk[today.findIndex(e => e.t === entry.t && e.name === name)], total: today.length });
+      return json({ ok: true, name, key: issuedKey, pts: entry.pts, streak, milestone, rank: rk[today.findIndex(e => e.t === entry.t && e.name === name)], total: today.length });
     }
     return new Response("Not found", { status: 404 });
   },
