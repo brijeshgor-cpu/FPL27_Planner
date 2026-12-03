@@ -41,16 +41,22 @@ function monthRange(day) {
   return [Date.UTC(y, m, 1) / 864e5, Date.UTC(y, m + 1, 0) / 864e5];
 }
 
+// All-time: each player once, with their best single game (fewest guesses, then fastest), top 10.
+function bestPerPlayer(games) {
+  const best = new Map();
+  for (const e of games.filter(g => g.won).sort(gameSort)) { const k = e.name.toLowerCase(); if (!best.has(k)) best.set(k, e); }
+  return [...best.values()].slice(0, TOP);
+}
 async function allTime(env, mode = "daily") {
   const saved = await env.BG27_WORDS.get(altKey(mode), "json");
-  if (saved) return saved.map(withPts);
+  if (saved && saved.v === 2) return saved.top.map(withPts);
   // First use: build it from every day already stored.
   const keys = [];
   let cursor;
   do { const r = await env.BG27_WORDS.list({ prefix: `b:${mode}:`, cursor }); keys.push(...r.keys.map(k => k.name)); cursor = r.list_complete ? null : r.cursor; } while (cursor);
   const games = (await Promise.all(keys.map(k => readDay(env, Number(k.split(":")[2]), mode)))).flat();
-  const top = games.filter(e => e.won).sort(gameSort).slice(0, TOP).map(pub);
-  await env.BG27_WORDS.put(altKey(mode), JSON.stringify(top));
+  const top = bestPerPlayer(games).map(pub);
+  await env.BG27_WORDS.put(altKey(mode), JSON.stringify({ v: 2, top }));
   return top;
 }
 
@@ -224,9 +230,9 @@ export default {
       await env.BG27_WORDS.put(dayKey(d, mode), JSON.stringify(raw), { expirationTtl: 400 * 864e2 });
 
       const full = { ...entry, day: d };
-      if (won && (top.length < TOP || gameSort(full, top[top.length - 1]) < 0)) {
-        top.push(pub(full)); top.sort(gameCmp);
-        await env.BG27_WORDS.put(altKey(mode), JSON.stringify(top.slice(0, TOP)));
+      if (won) {
+        const next = bestPerPlayer([...top, pub(full)]).map(pub);
+        if (JSON.stringify(next) !== JSON.stringify(top.map(pub))) await env.BG27_WORDS.put(altKey(mode), JSON.stringify({ v: 2, top: next }));
       }
       if (idx) await recordGame(env, idx, name, { d, n: entry.n, won, s, pts: entry.pts });
       const today = raw.map(withPts).sort(gameSort), rk = ranks(today, gameCmp);

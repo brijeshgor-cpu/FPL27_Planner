@@ -243,7 +243,7 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
   <h3>Today's category</h3>
   <p class="muted">One surprise category a day, from about 20: Football, Movies, Music, Geography, Brands, 90s Nostalgia, Famous People, Superheroes, Bollywood, Video Games, British Culture, World Cuisine, Technology, Animals &amp; Nature, Cars, Iconic TV Shows, Sport, Space &amp; Science, Fashion, Travel and, in December, Christmas. Words are 4 to 7 letters, shown by the grid, with a gentle hint. Any letters are allowed, because names aren't in the dictionary. There's no clock and no leaderboard, so take your time. The same category won't come back for at least 10 days, and a word won't repeat within a year.</p>
   <h3>Daily leaderboard</h3>
-  <p class="muted">Points: 1 guess 600, 2 guesses 500, 3 guesses 400, 4 guesses 300, 5 guesses 200, 6 guesses 100, a miss 0. Each day ranks by fewest guesses, then fastest time, and identical results share a place. Weekly and Monthly add up your points. All-time shows the ten best single games.</p>
+  <p class="muted">Points: 1 guess 600, 2 guesses 500, 3 guesses 400, 4 guesses 300, 5 guesses 200, 6 guesses 100, a miss 0. Each day ranks by fewest guesses, then fastest time, and identical results share a place. Weekly and Monthly add up your points. All-time shows each player's best single game, top 10.</p>
   <h3>Your stats and devices</h3>
   <p class="muted">There's no login. The first device to post with a nickname owns it, so nobody else can post as you. Tap <b>Stats</b> to see your global rank, win rate, streaks and points. To play on another device, open Stats, tap <b>Get a link code</b> and enter the code on the new device. Tap any name on the leaderboard to see their stats.</p>
 </dialog>
@@ -618,7 +618,7 @@ const LB_NOTES = {
   today: "Fewest guesses first, then fastest time. Identical results share a place.",
   week: "Total points this week, then least total time. A new week starts on Monday.",
   month: "Total points this month, then least total time.",
-  alltime: "The ten best single games ever: fewest guesses, then fastest time.",
+  alltime: "Each player's best single game, top 10: fewest guesses, then fastest time.",
 };
 const fmtDate = (d, o) => new Date(d * 864e5).toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
 function cell(tr, text, cls, sub) {
@@ -634,7 +634,7 @@ async function openBoard(view, which) {
     today: `Puzzle #${puzzleNo()} · ${fmtDate(dayNo, { day: "numeric", month: "long" })}`,
     week: `Week of ${fmtDate(ws, { day: "numeric", month: "long" })}`,
     month: fmtDate(dayNo, { month: "long", year: "numeric" }),
-    alltime: "Top 10 single games",
+    alltime: "Top 10 players' best games",
   }[lbView];
   const period = lbView === "week" || lbView === "month";
   $("lbHead").innerHTML = `<tr><th class="rank">Rank</th><th>Player</th><th class="num">${period ? "Played" : "Guesses"}</th><th class="num">Time</th><th class="num">Points</th></tr>`;
