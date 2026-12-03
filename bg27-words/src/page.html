@@ -83,8 +83,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--near); outl
 
 .board-wrap { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; min-height: 0; }
 .board { display: grid; gap: 6px; }
-.row { display: grid; gap: 6px; }
-.tile { aspect-ratio: 1; display: grid; place-items: center; font: 800 var(--tf, 1.9rem) var(--display); text-transform: uppercase;
+.row { display: grid; gap: 6px; min-width: 0; }
+.tile { aspect-ratio: 1; min-width: 0; min-height: 0; overflow: hidden; display: grid; place-items: center; font: 800 var(--tf, 1.9rem) var(--display); text-transform: uppercase;
   border: 2px solid var(--line); border-radius: 12px 4px 12px 4px; background: var(--surface); color: var(--fg); user-select: none; }
 .tile.filled { border-color: var(--muted); animation: pop .1s ease-out; }
 .tile.hit, .tile.near, .tile.miss { border-color: transparent; }
@@ -197,7 +197,7 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
 <div class="app">
   <header>
     <div class="brand">
-      <a class="icon-btn sq" id="homeBtn" href="https://brijeshgor-cpu.github.io/bg27-claude-develops/" aria-label="All BG27 games and apps" title="All BG27 games and apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a>
+      <a class="icon-btn sq" id="homeBtn" href="https://brijeshgor-cpu.github.io/bg27-claude-develops/word-arcade/" aria-label="BG27 Word Arcade: all word games" title="BG27 Word Arcade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a>
       <h1>BG27 <span>WordRush</span></h1>
     </div>
     <div class="icons">
@@ -394,14 +394,26 @@ $("cats").addEventListener("click", e => { const b = e.target.closest("[data-mod
 function buildBoard() {
   const n = LEN();
   board.innerHTML = "";
-  board.style.width = `min(${n * 64}px, 100%, calc((100dvh - 430px) * ${n} / 6.3))`;
-  board.style.setProperty("--tf", n <= 5 ? "1.9rem" : n === 6 ? "1.65rem" : "1.4rem");
   for (let r = 0; r < ROWS; r++) {
     const row = document.createElement("div"); row.className = "row"; row.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
     for (let c = 0; c < n; c++) { const t = document.createElement("div"); t.className = "tile"; row.appendChild(t); }
     board.appendChild(row);
   }
+  fitBoard();
 }
+// Size the tiles to the space actually left between the header, banners and keyboard (it changes with the
+// phone, the browser's toolbars and the "Add your name" banner), and scale the letters with the tiles.
+function fitBoard() {
+  const n = LEN(), gap = 6, wrap = board.parentElement;
+  board.style.width = "0px"; board.style.visibility = "hidden";
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  const tile = Math.max(26, Math.min(64, (w - gap * (n - 1)) / n, (h - gap * (ROWS - 1)) / ROWS));
+  board.style.width = Math.floor(tile * n + gap * (n - 1)) + "px"; board.style.visibility = "";
+  board.style.setProperty("--tf", (tile * (n <= 5 ? 0.5 : n === 6 ? 0.48 : 0.45)).toFixed(1) + "px");
+}
+addEventListener("resize", () => fitBoard());
+if (window.visualViewport) visualViewport.addEventListener("resize", () => fitBoard());
+if (document.fonts) document.fonts.ready.then(() => fitBoard());
 function buildKeys() {
   kb.innerHTML = "";
   ["qwertyuiop", "asdfghjkl", "+zxcvbnm-"].forEach((r, i) => {
@@ -452,7 +464,7 @@ function paintPost() {
 }
 function paintBanner() {
   const done = S.status !== "play", needsName = isRanked() && done && !S.posted;
-  $("postBanner").hidden = !needsName;
+  if ($("postBanner").hidden !== !needsName) { $("postBanner").hidden = !needsName; fitBoard(); }
   // Once today's puzzle in this mode is finished (and posted where there's a leaderboard), say goodbye until tomorrow.
   $("byeStrip").hidden = !(done && !needsName);
 }
