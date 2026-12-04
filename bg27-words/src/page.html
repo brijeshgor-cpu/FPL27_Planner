@@ -44,8 +44,9 @@ h1 span { color: var(--title2); }
 :root[data-theme="dark"] h1 { text-shadow: 0 0 14px rgb(255 77 166 / .45); }
 :root[data-theme="dark"] h1 span { text-shadow: 0 0 14px rgb(34 211 238 / .45); }
 .icons { display: flex; gap: 5px; }
-@media (max-width: 420px) { header .icon-btn.sq { width: 30px; height: 30px; border-radius: 9px; } header .icon-btn svg { width: 16px; height: 16px; } .icons { gap: 3px; } .brand { gap: 6px; } h1 { font-size: 3.9vw; } }
+@media (max-width: 480px) { header .icon-btn.sq { width: 30px; height: 30px; border-radius: 9px; } header .icon-btn svg { width: 16px; height: 16px; } .icons { gap: 3px; } .brand { gap: 6px; } h1 { font-size: 3.9vw; } }
 .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+header .icon-btn.sq { flex: 0 0 auto; }
 a.icon-btn { text-decoration: none; }
 .icon-btn { background: var(--surface); border: 1px solid var(--line); color: var(--fg); border-radius: 10px; height: 36px; padding: 0 11px; font: 600 0.85rem var(--body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .icon-btn.sq { width: 36px; padding: 0; }
@@ -92,7 +93,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--near); outl
 .board-wrap { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; min-height: 0; }
 .board { display: grid; gap: 6px; }
 .row { display: grid; gap: 6px; min-width: 0; }
-.tile { aspect-ratio: 1; min-width: 0; min-height: 0; overflow: hidden; display: grid; place-items: center; font: 800 var(--tf, 1.9rem) var(--display); text-transform: uppercase;
+.board .tile { width: var(--ts, 56px); height: var(--ts, 56px); aspect-ratio: auto; }
+.tile { aspect-ratio: 1; min-width: 0; min-height: 0; overflow: hidden; box-sizing: border-box; display: grid; place-items: center; font: 800 var(--tf, 1.9rem) var(--display); text-transform: uppercase;
   border: 2px solid var(--line); border-radius: 12px 4px 12px 4px; background: var(--surface); color: var(--fg); user-select: none; }
 .tile.filled { border-color: var(--muted); animation: pop .1s ease-out; }
 .tile.hit, .tile.near, .tile.miss { border-color: transparent; }
@@ -421,7 +423,7 @@ function buildBoard() {
   const n = LEN();
   board.innerHTML = "";
   for (let r = 0; r < ROWS; r++) {
-    const row = document.createElement("div"); row.className = "row"; row.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+    const row = document.createElement("div"); row.className = "row"; row.style.gridTemplateColumns = `repeat(${n}, var(--ts, 56px))`;
     for (let c = 0; c < n; c++) { const t = document.createElement("div"); t.className = "tile"; row.appendChild(t); }
     board.appendChild(row);
   }
@@ -431,10 +433,12 @@ function buildBoard() {
 // phone, the browser's toolbars and the "Add your name" banner), and scale the letters with the tiles.
 function fitBoard() {
   const n = LEN(), gap = 6, wrap = board.parentElement;
-  board.style.width = "0px"; board.style.visibility = "hidden";
+  board.style.width = "0px"; board.style.setProperty("--ts", "0px"); board.style.visibility = "hidden";
   const w = wrap.clientWidth, h = wrap.clientHeight;
   const tile = Math.max(26, Math.min(64, (w - gap * (n - 1)) / n, (h - gap * (ROWS - 1)) / ROWS));
-  board.style.width = Math.floor(tile * n + gap * (n - 1)) + "px"; board.style.visibility = "";
+  const ts = Math.floor(tile);
+  board.style.setProperty("--ts", ts + "px");
+  board.style.width = (ts * n + gap * (n - 1)) + "px"; board.style.visibility = "";
   board.style.setProperty("--tf", (tile * (n <= 5 ? 0.5 : n === 6 ? 0.48 : 0.45)).toFixed(1) + "px");
 }
 addEventListener("resize", () => fitBoard());
@@ -817,7 +821,7 @@ function tick() {
   if (isRanked() && S.start && !S.end) paintTimer();
   if (today() !== dayNo) { dayNo = today(); document.querySelectorAll("dialog[open]").forEach(d => d.close()); start(); toast("New words are ready"); }
 }
-function start() { load(); paintModes(); buildBoard(); paint(); }
+function start() { load(); paintModes(); buildBoard(); paint(); fitBoard(); } // fit again once the hint and strips are showing
 
 // ---- Puzzle archive ----
 let arcTab = "daily";
