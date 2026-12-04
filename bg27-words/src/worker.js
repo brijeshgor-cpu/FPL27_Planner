@@ -165,6 +165,8 @@ function playerStats(doc, idx, today) {
     firstTry: wins.filter(x => x.n === 1).length,
     days: Object.fromEntries(g.map(x => [x.d, [x.won ? x.n : 0, x.arc ? 1 : 0]])),
     recent: g.slice(-7).map(x => ({ d: x.d, n: x.n, won: x.won, pts: x.pts })),
+    // Every game, newest first; gs (the guesses) is kept for games posted from 4 Dec 2026.
+    history: g.slice().sort((a, b) => (b.pd ?? b.d) - (a.pd ?? a.d) || b.d - a.d).map(x => ({ d: x.d, pd: x.pd ?? x.d, n: x.n, won: x.won, s: x.s, pts: x.pts, arc: !!x.arc, gs: x.gs || null })),
   };
 }
 
@@ -268,7 +270,7 @@ export default {
         const pts = pointsFor(won, guesses.length);
         list.push({ name, n: guesses.length, won, s, t: Date.now(), pts, pz: d });
         await env.BG27_WORDS.put(arcKey(pday), JSON.stringify(list), { expirationTtl: 400 * 864e2 });
-        const p = await recordGame(env, idx, name, { d, pd: pday, arc: true, n: guesses.length, won, s, pts });
+        const p = await recordGame(env, idx, name, { d, pd: pday, arc: true, n: guesses.length, won, s, pts, gs: guesses });
         return json({ ok: true, archive: true, name, key: issuedKey, pts, streak: liveStreak(p, pday) });
       }
       const raw = (await env.BG27_WORDS.get(dayKey(d, mode), "json")) || [];
@@ -289,7 +291,7 @@ export default {
       let streak = null, milestone = null;
       if (idx) {
         const before = idx[name.toLowerCase()];
-        const p = await recordGame(env, idx, name, { d, n: entry.n, won, s, pts: entry.pts });
+        const p = await recordGame(env, idx, name, { d, n: entry.n, won, s, pts: entry.pts, gs: guesses });
         streak = liveStreak(p, d);
         const reached = BADGES.filter(b => streak >= b.n && !(before && before.sb >= b.n)).pop();
         if (reached) milestone = reached;
