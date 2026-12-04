@@ -19,6 +19,9 @@ const withPts = e => ({ ...e, pts: pointsFor(e.won, e.n) });
 const gameSort = (a, b) => gameCmp(a, b) || ((a.t || 0) - (b.t || 0));
 const pub = e => ({ name: e.name, n: e.n, won: e.won, s: e.s, pts: e.pts, day: e.day });
 
+// Archive games played on a day (they count for Weekly, Monthly and global rank, not that day's board).
+const arcKey = day => `a:daily:${day}`;
+async function readArc(env, day) { return ((await env.BG27_WORDS.get(arcKey(day), "json")) || []).map(e => withPts({ ...e, day })); }
 async function readDay(env, day, mode = "daily") { return ((await env.BG27_WORDS.get(dayKey(day, mode), "json")) || []).map(e => withPts({ ...e, day })); }
 
 // A week or month: total points, then least total time.
@@ -26,7 +29,7 @@ async function periodTable(env, first, last, mode = "daily") {
   last = Math.min(last, utcDay() + 1);
   const days = [];
   for (let d = Math.max(first, LAUNCH); d <= last; d++) days.push(d);
-  const games = (await Promise.all(days.map(d => readDay(env, d, mode)))).flat();
+  const games = (await Promise.all(days.flatMap(d => mode === "daily" ? [readDay(env, d, mode), readArc(env, d)] : [readDay(env, d, mode)]))).flat();
   const by = new Map();
   for (const e of games) {
     const k = e.name.toLowerCase();
@@ -81,8 +84,12 @@ const pKey = n => `p:${n.toLowerCase()}`;
 // and their play streak (sc: run ending on sl, their last day; sb: best run). Rebuilt from the daily boards if missing.
 const PIDX = "players:v2";
 function indexEntry(doc) {
-  const last = doc.games[doc.games.length - 1];
-  return { name: doc.name, pts: doc.games.reduce((t, g) => t + g.pts, 0), d: last.d, dp: last.pts, ...streakOf(doc.games.map(g => g.d)) };
+  const pdOf = g => g.pd ?? g.d, lastPd = Math.max(...doc.games.map(pdOf));
+  return {
+    name: doc.name, pts: doc.games.reduce((t, g) => t + g.pts, 0),
+    d: lastPd, dp: doc.games.filter(g => pdOf(g) === lastPd).reduce((t, g) => t + g.pts, 0),
+    ...streakOf(doc.games.filter(g => !g.arc).map(g => g.d)),
+  };
 }
 async function playerIndex(env) {
   const saved = await env.BG27_WORDS.get(PIDX, "json");
@@ -96,6 +103,16 @@ async function playerIndex(env) {
     for (const e of await readDay(env, d)) {
       const id = e.name.toLowerCase();
       (docs[id] ||= { name: e.name, games: [] }).games.push({ d, n: e.n, won: e.won, s: e.s, pts: e.pts });
+    }
+  }
+  const akeys = [];
+  cursor = undefined;
+  do { const r = await env.BG27_WORDS.list({ prefix: "a:daily:", cursor }); akeys.push(...r.keys.map(k => k.name)); cursor = r.list_complete ? null : r.cursor; } while (cursor);
+  for (const k of akeys) {
+    const pd = Number(k.split(":")[2]);
+    for (const e of await readArc(env, pd)) {
+      const id = e.name.toLowerCase();
+      (docs[id] ||= { name: e.name, games: [] }).games.push({ d: e.pz, pd, arc: true, n: e.n, won: e.won, s: e.s, pts: e.pts });
     }
   }
   const idx = {};
@@ -125,7 +142,7 @@ function playerStats(doc, idx, today) {
   const g = doc.games, wins = g.filter(x => x.won), dist = [0, 0, 0, 0, 0, 0];
   wins.forEach(x => dist[x.n - 1]++);
   const id = doc.name.toLowerCase(), all = Object.values(idx), me = idx[id];
-  const sk = streakOf(g.map(x => x.d)), current = liveStreak(sk, today), longest = sk.sb;
+  const sk = streakOf(g.filter(x => !x.arc).map(x => x.d)), current = liveStreak(sk, today), longest = sk.sb;
   const total = me ? me.pts : 0;
   const rank = 1 + all.filter(p => p.pts > total).length;
   // Yesterday's ranking: take away points from games played today.
@@ -141,6 +158,12 @@ function playerStats(doc, idx, today) {
     current, longest, points: total, rank, players: all.length,
     rankChange: playedBefore ? prevRank - rank : null, dist,
     best: best && { n: best.n, s: best.s, d: best.d },
+    avgTime: wins.length ? Math.round(wins.reduce((t, x) => t + x.s, 0) / wins.length) : null,
+    fastest: wins.length ? Math.min(...wins.map(x => x.s)) : null,
+    ppg: g.length ? Math.round(total / g.length) : 0,
+    archive: g.filter(x => x.arc).length, live: g.filter(x => !x.arc).length,
+    firstTry: wins.filter(x => x.n === 1).length,
+    days: Object.fromEntries(g.map(x => [x.d, [x.won ? x.n : 0, x.arc ? 1 : 0]])),
     recent: g.slice(-7).map(x => ({ d: x.d, n: x.n, won: x.won, pts: x.pts })),
   };
 }
@@ -216,8 +239,11 @@ export default {
     if (req.method === "POST" && url.pathname === "/api/score") {
       let b; try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
       const { mode, guesses } = b || {}, d = b && b.day;
+      // Archive: a past Daily puzzle played today. It counts for Weekly, Monthly and global rank, not that day's board.
+      const archive = !!(b && b.archive), pday = b && b.today;
       if (!RANKED.includes(mode)) return json({ error: "Only the Daily word has a leaderboard." }, 400);
-      if (!Number.isInteger(d) || d < LAUNCH || Math.abs(d - utcDay()) > 1) return json({ error: "That puzzle isn't open for scores." }, 400);
+      if (archive ? !(Number.isInteger(pday) && Math.abs(pday - utcDay()) <= 1 && Number.isInteger(d) && d >= LAUNCH && d < pday)
+                  : (!Number.isInteger(d) || d < LAUNCH || Math.abs(d - utcDay()) > 1)) return json({ error: "That puzzle isn't open for scores." }, 400);
       const name = String(b.name || "").replace(/[^\p{L}\p{N} _.'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16);
       if (!name) return json({ error: "Pick a nickname using letters and numbers." }, 400);
       const ans = answerFor(mode, d);
@@ -232,6 +258,18 @@ export default {
       let issuedKey = null;
       if (claim) {
         if (!b.key || !claim.hs.includes(await sha(String(b.key)))) return json({ error: `"${name}" belongs to another player. Pick another nickname, or if it's yours, link this device with a code from your other device.`, claimed: true }, 403);
+      }
+      if (archive) {
+        const doc = await env.BG27_WORDS.get(pKey(name), "json");
+        if (doc && doc.games.some(g => g.d === d)) return json({ error: `You've already played puzzle #${d - LAUNCH + 1} as "${name}".`, already: true }, 409);
+        if (!claim) { issuedKey = newKey(); await env.BG27_WORDS.put(nickKey(name), JSON.stringify({ name, hs: [await sha(issuedKey)], at: Date.now() })); }
+        const idx = await playerIndex(env);
+        const list = (await env.BG27_WORDS.get(arcKey(pday), "json")) || [];
+        const pts = pointsFor(won, guesses.length);
+        list.push({ name, n: guesses.length, won, s, t: Date.now(), pts, pz: d });
+        await env.BG27_WORDS.put(arcKey(pday), JSON.stringify(list), { expirationTtl: 400 * 864e2 });
+        const p = await recordGame(env, idx, name, { d, pd: pday, arc: true, n: guesses.length, won, s, pts });
+        return json({ ok: true, archive: true, name, key: issuedKey, pts, streak: liveStreak(p, pday) });
       }
       const raw = (await env.BG27_WORDS.get(dayKey(d, mode), "json")) || [];
       if (raw.some(e => e.name.toLowerCase() === name.toLowerCase())) return json({ error: `You've already posted today's score as "${name}".`, already: true }, 409);

@@ -43,7 +43,8 @@ h1 { font-family: var(--display); font-weight: 800; font-size: clamp(1.1rem, 5.2
 h1 span { color: var(--title2); }
 :root[data-theme="dark"] h1 { text-shadow: 0 0 14px rgb(255 77 166 / .45); }
 :root[data-theme="dark"] h1 span { text-shadow: 0 0 14px rgb(34 211 238 / .45); }
-.icons { display: flex; gap: 6px; }
+.icons { display: flex; gap: 5px; }
+@media (max-width: 420px) { header .icon-btn.sq { width: 30px; height: 30px; border-radius: 9px; } header .icon-btn svg { width: 16px; height: 16px; } .icons { gap: 3px; } .brand { gap: 6px; } h1 { font-size: 3.9vw; } }
 .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
 a.icon-btn { text-decoration: none; }
 .icon-btn { background: var(--surface); border: 1px solid var(--line); color: var(--fg); border-radius: 10px; height: 36px; padding: 0 11px; font: 600 0.85rem var(--body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
@@ -171,6 +172,20 @@ textarea, input[type=text] { width: 100%; font: 0.95rem var(--body); background:
 .bye-strip { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-radius: 12px; padding: 9px 12px; background: color-mix(in srgb, var(--hit) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--hit) 50%, var(--line)); font-size: 0.85rem; color: var(--muted); }
 .bye-strip b { font: 800 1rem var(--display); color: var(--fg); }
 .bye-strip span span { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+.arc-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 12px; padding: 8px 8px 8px 12px; background: color-mix(in srgb, var(--near) 12%, var(--surface)); border: 1px dashed var(--near); }
+.arc-strip b { display: block; font: 800 0.95rem var(--display); }
+.arc-strip small { display: block; font-size: 0.74rem; color: var(--muted); }
+.arc-list { display: grid; gap: 6px; max-height: 56vh; overflow: auto; }
+.arc-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--row); border: 0; color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
+.arc-row:disabled { cursor: default; opacity: .75; }
+.arc-row b { font: 800 0.95rem var(--display); }
+.arc-row small { display: block; color: var(--muted); font-size: 0.76rem; }
+.arc-row .st { font-weight: 700; font-size: 0.82rem; white-space: nowrap; }
+.arc-row .st.won { color: var(--good); } .arc-row .st.lost { color: var(--near); } .arc-row .st.new { color: var(--accent); }
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.metric { background: var(--row); border-radius: 10px; padding: 8px 10px; }
+.metric span { display: block; font-size: 0.7rem; color: var(--muted); }
+.metric b { font: 800 1.15rem var(--display); font-variant-numeric: tabular-nums; }
 .post-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-radius: 12px; padding: 8px 8px 8px 12px; font-weight: 600; font-size: 0.88rem; }
 .post input { flex: 1; min-width: 0; }
 table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-variant-numeric: tabular-nums; }
@@ -209,6 +224,8 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
     </div>
     <div class="icons">
       <button class="icon-btn sq" id="themeBtn" aria-label="Switch to dark mode"></button>
+      <button class="icon-btn sq" id="boardBtn" aria-label="Leaderboard" title="Leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8 21h8M9.5 17h5"/></svg></button>
+      <button class="icon-btn sq" id="arcBtn" aria-label="Puzzle archive" title="Puzzle archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
       <button class="icon-btn sq" id="helpBtn" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
       <button class="icon-btn sq" id="statsBtn" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
     </div>
@@ -222,8 +239,8 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
   <div class="info">
     <div class="what"><b id="modeTitle">Daily word</b><small id="modeSub">Puzzle #1</small></div>
     <div class="timer" id="timer" aria-label="Time taken">0:00</div>
-    <button class="act" id="boardBtn">Leaderboard</button>
   </div>
+  <div class="arc-strip" id="arcStrip" hidden><span><b id="arcLabel">Archive</b><small>Counts for Weekly, Monthly and your global rank</small></span><button class="act" type="button" id="arcBack">Back to today</button></div>
   <div class="bye-strip" id="byeStrip" hidden><b>See you tomorrow!</b><span>New word in <span id="byeCd">--:--:--</span></span></div>
   <div class="post-banner" id="postBanner" hidden><span>Add your name to the leaderboard</span><button class="act" type="button" id="postBannerBtn">Add name</button></div>
   <div class="hint" id="hintBox" hidden><span>Hint</span><b id="hintText"></b></div>
@@ -255,6 +272,8 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
   <p class="muted">A five-letter word in British English. Guesses must be real words. The clock starts at your first letter, and your result goes on the leaderboard.</p>
   <h3>Today's category</h3>
   <p class="muted">One surprise category a day, from about 20: Football, Movies, Music, Geography, Brands, 90s Nostalgia, Famous People, Superheroes, Bollywood, Video Games, British Culture, World Cuisine, Technology, Animals &amp; Nature, Cars, Iconic TV Shows, Sport, Space &amp; Science, Fashion, Travel and, in December, Christmas. Words are 4 to 7 letters, shown by the grid, with a gentle hint. Any letters are allowed, because names aren't in the dictionary. There's no clock and no leaderboard, so take your time. The same category won't come back for at least 10 days, and a word won't repeat within a year.</p>
+  <h3>Puzzle archive</h3>
+  <p class="muted">Tap the calendar to play any past Daily or category puzzle you missed. Daily archive games count for Weekly, Monthly and your global rank, but not that day's board, All-time or your streak. Each puzzle can only be played once.</p>
   <h3>Streaks and badges</h3>
   <p class="muted">Post a Daily result on consecutive days, win or miss, to build a streak. Badges: Getting Started (3 days), Bronze (7), Silver (14), Gold (30), Diamond (60), Elite (100) and Legend (365). Badges stay once earned. Your current streak shows beside your name on the leaderboard, and the Streaks tab ranks everyone.</p>
   <h3>Daily leaderboard</h3>
@@ -311,6 +330,17 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
   <p class="muted dash-note" id="pNote"></p>
 </dialog>
 
+<dialog id="arcDlg">
+  <button class="icon-btn close" data-close>Close</button>
+  <h2>Puzzle archive</h2>
+  <p class="muted">Play any past puzzle you missed. Daily archive games count for Weekly, Monthly and your global rank, but not that day's board or your streak.</p>
+  <div class="seg" id="arcTabs" role="group" aria-label="Which puzzles" style="grid-template-columns:repeat(2,1fr)">
+    <button type="button" data-arc="daily" aria-pressed="true">Daily</button>
+    <button type="button" data-arc="category" aria-pressed="false">Categories</button>
+  </div>
+  <div class="arc-list" id="arcList"></div>
+</dialog>
+
 <dialog id="boardDlg">
   <button class="icon-btn close" data-close>Close</button>
   <div class="lb-head"><h2 id="lbName">Daily leaderboard</h2><p id="lbSub">Puzzle #1</p></div>
@@ -341,8 +371,13 @@ function today() { const d = new Date(); return Date.UTC(d.getFullYear(), d.getM
 let dayNo = today();
 let mode = store.get("mode", "daily") === "daily" ? "daily" : "category";
 const isDaily = () => mode === "daily";
-const puzzleNo = () => dayNo - LAUNCH + 1;
-const answer = () => answerFor(mode, dayNo);
+// pDay is the puzzle on screen: null for today's, or a past day from the archive.
+let pDay = null;
+const pd = () => pDay ?? dayNo;
+const isArchive = () => pDay != null;
+const gameKey = () => "game:" + mode + (isArchive() ? "@" + pDay : "");
+const puzzleNo = () => pd() - LAUNCH + 1;
+const answer = () => answerFor(mode, pd());
 const LEN = () => answer().length;
 
 // Theme: light by default, remembered per device.
@@ -362,22 +397,22 @@ if (store.get("game", null) && !store.get("game:daily", null)) store.set("game:d
 if (store.get("stats", null) && !store.get("stats:daily", null)) store.set("stats:daily", store.get("stats", null));
 
 let S, current = "", busy = false;
-function load() { const s = store.get("game:" + mode, null); S = s && s.day === dayNo ? s : { day: dayNo, guesses: [], status: "play" }; current = ""; }
-function save() { store.set("game:" + mode, S); }
+function load() { const s = store.get(gameKey(), null); S = s && s.day === pd() ? s : { day: pd(), guesses: [], status: "play" }; current = ""; }
+function save() { store.set(gameKey(), S); }
 function stateOf(m) { const s = store.get("game:" + m, null); return s && s.day === dayNo ? s.status : "play"; }
 const dotClass = st => "dot" + (st === "won" ? " won" : st === "lost" ? " lost" : "");
 
 const board = $("board"), kb = $("keyboard");
 // Daily is timed and has the leaderboard; today's category doesn't.
 const isRanked = () => mode === "daily";
-const catToday = () => categoryFor(dayNo);
+const catToday = () => categoryFor(pd());
 function paintModes() {
   $("dailyChip").setAttribute("aria-pressed", String(isDaily()));
   $("catChip").setAttribute("aria-pressed", String(!isDaily()));
   $("dailyDot").className = dotClass(stateOf("daily"));
   $("catDot").className = dotClass(stateOf("category"));
 }
-function switchTo(m) { if (busy || m === mode) return; mode = m; store.set("mode", mode); start(); }
+function switchTo(m) { if (busy || (m === mode && !isArchive())) return; mode = m; pDay = null; store.set("mode", mode); start(); }
 $("dailyChip").addEventListener("click", () => switchTo("daily"));
 $("catChip").addEventListener("click", () => switchTo("category"));
 
@@ -427,12 +462,14 @@ function elapsed() { if (!S.start) return 0; return ((S.end || Date.now()) - S.s
 function paint() {
   const ans = answer(), n = ans.length, rank = { miss: 1, near: 2, hit: 3 }, keyState = {};
   $("modeTitle").textContent = isDaily() ? "Daily word" : "Today's category: " + catToday().name;
-  $("modeSub").textContent = `#${puzzleNo()} · ${n} letters · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
-  $("timer").hidden = !isRanked(); $("boardBtn").hidden = !isRanked(); 
+  $("modeSub").textContent = `#${puzzleNo()} · ${n} letters · ${fmtDate(pd(), { day: "numeric", month: "short" })}`;
+  if ($("arcStrip").hidden !== !isArchive()) { $("arcStrip").hidden = !isArchive(); if (typeof fitBoard === "function") fitBoard(); }
+  if (isArchive()) { $("arcLabel").textContent = `Archive · Puzzle #${puzzleNo()} · ${fmtDate(pd(), { weekday: "short", day: "numeric", month: "short" })}`; $("arcStrip").querySelector("small").hidden = !isDaily(); }
+  $("timer").hidden = !isRanked();
   // Every category shows its hint from the start; once the game is over, the exact topic is added.
   const showHint = !isDaily();
   $("hintBox").hidden = !showHint;
-  if (showHint) { const hn = hintFor(mode, ans, dayNo), tp = topicFor(mode, ans, dayNo); $("hintText").textContent = S.status !== "play" && tp !== hn ? `${hn} (${tp.toLowerCase()})` : hn; }
+  if (showHint) { const hn = hintFor(mode, ans, pd()), tp = topicFor(mode, ans, pd()); $("hintText").textContent = S.status !== "play" && tp !== hn ? `${hn} (${tp.toLowerCase()})` : hn; }
   [...board.children].forEach((row, r) => {
     const g = S.guesses[r], word = g || (r === S.guesses.length ? current : ""), res = g ? score(g, ans) : null;
     [...row.children].forEach((t, c) => { t.textContent = word[c] || ""; t.className = "tile" + (word[c] ? " filled" : "") + (res ? " " + res[c] : ""); });
@@ -448,15 +485,15 @@ function paintPost() {
   $("postForm").hidden = posted;
   $("postHead").textContent = posted ? `You're on the leaderboard as ${S.posted}` : "Add your name to the leaderboard";
   $("postSub").textContent = posted
-    ? (S.rank ? `${pts} points · #${S.rank} of ${S.total} today.` : `${pts} points.`) + (S.streak >= 2 ? ` 🔥 ${S.streak}-day streak.` : "")
-    : `You scored ${pts} points. Enter a nickname to see where you rank today. It's saved on this device for next time.`;
+    ? (S.rank ? `${pts} points · #${S.rank} of ${S.total} today.` : `${pts} points${isArchive() ? ", added to your weekly, monthly and global totals" : ""}.`) + (S.streak >= 2 ? ` 🔥 ${S.streak}-day streak.` : "")
+    : `You scored ${pts} points. Enter a nickname to ${isArchive() ? "add it to your weekly, monthly and global totals" : "see where you rank today"}. It's saved on this device for next time.`;
   $("postMsg").textContent = "";
 }
 function paintBanner() {
   const done = S.status !== "play", needsName = isRanked() && done && !S.posted;
   if ($("postBanner").hidden !== !needsName) { $("postBanner").hidden = !needsName; fitBoard(); }
   // Once today's puzzle in this mode is finished (and posted where there's a leaderboard), say goodbye until tomorrow.
-  $("byeStrip").hidden = !(done && !needsName);
+  $("byeStrip").hidden = !(done && !needsName && !isArchive());
 }
 $("postBannerBtn").addEventListener("click", () => openStats());
 function paintTimer() { const t = $("timer"); t.textContent = fmt(elapsed()); t.classList.toggle("running", !!S.start && !S.end); }
@@ -504,7 +541,7 @@ function confetti() {
 const blankStats = () => ({ played: 0, wins: 0, streak: 0, best: 0, dist: [0, 0, 0, 0, 0, 0] });
 function finish() {
   const st = store.get("stats:" + mode, blankStats());
-  if (st.lastDay !== dayNo) {
+  if (!isArchive() && st.lastDay !== dayNo) {
     st.played++;
     if (S.status === "won") { st.wins++; st.dist[S.guesses.length - 1]++; st.streak = st.lastWin === dayNo - 1 ? st.streak + 1 : 1; st.best = Math.max(st.best, st.streak); st.lastWin = dayNo; }
     else st.streak = 0;
@@ -570,7 +607,12 @@ function dashTiles(st) {
   const move = ch == null ? `<em>of ${st.players} players</em>` : ch > 0 ? `<em class="up">↑ ${ch} place${ch > 1 ? "s" : ""}</em>` : ch < 0 ? `<em class="down">↓ ${-ch} place${ch < -1 ? "s" : ""}</em>` : `<em>No change</em>`;
   const t = (label, value, extra = "") => `<div class="tile-stat"><span>${label}</span><b>${value}</b>${extra}</div>`;
   return `<div class="tiles">${t("Global rank", "#" + st.rank, move)}${t("Win rate", st.winRate + "%", `<em>${st.wins} of ${st.played}</em>`)}${t("Average guesses", st.avgGuesses == null ? "–" : st.avgGuesses.toFixed(1))}
-    ${t("Current streak", st.current ? "🔥 " + st.current : 0, "<em>days in a row</em>")}${t("Longest streak", st.longest)}${t("Total points", st.points.toLocaleString("en-GB"))}</div>${ladderHTML(st.current, st.longest)}<hr class="dash-sep">`;
+    ${t("Current streak", st.current ? "🔥 " + st.current : 0, "<em>days in a row</em>")}${t("Longest streak", st.longest)}${t("Total points", st.points.toLocaleString("en-GB"))}</div>${metricsHTML(st)}${ladderHTML(st.current, st.longest)}<hr class="dash-sep">`;
+}
+// Key metrics: speed, scoring and how you play.
+function metricsHTML(st) {
+  const m = (label, v) => `<div class="metric"><span>${label}</span><b>${v}</b></div>`;
+  return `<h3>Key metrics</h3><div class="metrics">${m("Avg solve time", st.avgTime == null ? "–" : fmt(st.avgTime))}${m("Fastest solve", st.fastest == null ? "–" : fmt(st.fastest))}${m("Points per game", st.ppg)}${m("First-guess wins", st.firstTry || 0)}${m("Played on the day", st.live ?? st.played)}${m("Archive games", st.archive || 0)}</div>`;
 }
 // Streak badges: earned ones in colour (by best streak), the next one outlined with progress from the current streak.
 function ladderHTML(current, best) {
@@ -628,10 +670,11 @@ async function postScore(name) {
   if (!name || !isRanked() || S.status === "play" || S.posted) return;
   $("postMsg").textContent = "Posting…";
   try {
-    const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode, day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", guesses: S.guesses, seconds: Math.round(elapsed()) }) });
+    const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode, day: pd(), archive: isArchive(), today: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", guesses: S.guesses, seconds: Math.round(elapsed()) }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok) {
       S.posted = j.name || name; S.rank = j.rank; S.total = j.total; S.streak = j.streak; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintPost(); paint();
+      if (j.archive) S.rank = null;
       if (j.milestone) { toast(`${j.milestone.icon} ${j.milestone.name} badge! ${j.streak} days in a row`, 3200); confetti(); }
       if ($("statsDlg").open) openStats(); // swap in the server stats, streak and badges
     }
@@ -725,7 +768,7 @@ function shareString() {
   const ans = answer(), sym = { hit: "🟦", near: "🟪", miss: "⬛" };
   const grid = S.guesses.map(g => score(g, ans).map(v => sym[v]).join("")).join("\n");
   const res = S.status === "won" ? S.guesses.length : "X";
-  const head = isRanked() ? `BG27 WordRush #${puzzleNo()} ${res}/6 · ${fmt(elapsed())} · ${pointsFor(S.status === "won", S.guesses.length)} pts` : `BG27 WordRush ${catToday().name} #${puzzleNo()} ${res}/6`;
+  const head = isRanked() ? `BG27 WordRush ${isArchive() ? "Archive " : ""}#${puzzleNo()} ${res}/6 · ${fmt(elapsed())} · ${pointsFor(S.status === "won", S.guesses.length)} pts` : `BG27 WordRush ${catToday().name} #${puzzleNo()} ${res}/6`;
   return `${head}\n\n${grid}\n${location.origin}`;
 }
 $("shareBtn").addEventListener("click", () => {
@@ -762,6 +805,41 @@ function tick() {
   if (today() !== dayNo) { dayNo = today(); document.querySelectorAll("dialog[open]").forEach(d => d.close()); start(); toast("New words are ready"); }
 }
 function start() { load(); paintModes(); buildBoard(); paint(); }
+
+// ---- Puzzle archive ----
+let arcTab = "daily";
+async function openArchive(tab) {
+  arcTab = tab || arcTab;
+  document.querySelectorAll("#arcTabs [data-arc]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.arc === arcTab)));
+  const list = $("arcList"); list.innerHTML = `<p class="muted">Loading…</p>`;
+  if (!$("arcDlg").open) $("arcDlg").showModal();
+  // Daily results this nickname has posted (live or archive), so played puzzles show as done.
+  let posted = {};
+  const nick = store.get("nick", "");
+  if (arcTab === "daily" && nick) { try { const r = await fetch(`/api/player?name=${encodeURIComponent(nick)}&day=${dayNo}`); if (r.ok) posted = (await r.json()).days || {}; } catch {} }
+  const first = arcTab === "daily" ? LAUNCH : CAT_EPOCH;
+  list.innerHTML = "";
+  if (dayNo - 1 < first) { list.innerHTML = `<p class="muted">No past puzzles yet. Come back tomorrow.</p>`; return; }
+  for (let d = dayNo - 1; d >= first; d--) {
+    const local = store.get(`game:${arcTab}@${d}`, null), srv = posted[d];
+    let status = "Play", cls = "new", disabled = false;
+    if (srv) { status = srv[0] ? `Played · ${srv[0]}/6` : "Played · X/6"; cls = srv[0] ? "won" : "lost"; disabled = !srv[1] && !local; }
+    else if (local && local.status !== "play") { status = local.status === "won" ? `Solved · ${local.guesses.length}/6` : "Missed"; cls = local.status === "won" ? "won" : "lost"; }
+    else if (local && local.guesses.length) status = "In progress";
+    const b = document.createElement("button"); b.type = "button"; b.className = "arc-row"; b.dataset.day = d; b.disabled = disabled;
+    const what = arcTab === "daily" ? `${answerFor("daily", d).length} letters` : categoryFor(d).name;
+    b.innerHTML = `<span><b>Puzzle #${d - LAUNCH + 1}</b><small></small></span><span class="st ${cls}">${status}</span>`;
+    b.querySelector("small").textContent = `${fmtDate(d, { weekday: "short", day: "numeric", month: "short" })} · ${what}${disabled ? " · played on the day" : ""}`;
+    list.appendChild(b);
+  }
+}
+$("arcBtn").addEventListener("click", () => openArchive(isDaily() ? "daily" : "category"));
+$("arcTabs").addEventListener("click", e => { const b = e.target.closest("[data-arc]"); if (b) openArchive(b.dataset.arc); });
+$("arcList").addEventListener("click", e => {
+  const b = e.target.closest("[data-day]"); if (!b || b.disabled || busy) return;
+  mode = arcTab; pDay = Number(b.dataset.day); $("arcDlg").close(); start();
+});
+$("arcBack").addEventListener("click", () => { pDay = null; start(); });
 
 buildKeys(); start(); setInterval(tick, 1000); tick();
 })();
