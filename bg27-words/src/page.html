@@ -544,7 +544,12 @@ function confetti() {
   })(t0);
 }
 const blankStats = () => ({ played: 0, wins: 0, streak: 0, best: 0, dist: [0, 0, 0, 0, 0, 0] });
+// Every finished puzzle on this device, so the archive never offers it again.
+function markDone(m, day, s) { if (!s || s.status === "play") return; const d = store.get("done:" + m, {}); if (d[day] == null) { d[day] = s.status === "won" ? s.guesses.length : 0; store.set("done:" + m, d); } }
+// Before today's state is replaced by a new day, remember yesterday's finished games.
+for (const m of MODES) { const s = store.get("game:" + m, null); if (s && s.day != null) markDone(m, s.day, s); }
 function finish() {
+  markDone(mode, pd(), S);
   const st = store.get("stats:" + mode, blankStats());
   if (!isArchive() && st.lastDay !== dayNo) {
     st.played++;
@@ -832,21 +837,23 @@ async function openArchive(tab) {
   if (!$("arcDlg").open) $("arcDlg").showModal();
   // Daily results this nickname has posted (live or archive), so played puzzles show as done.
   let posted = {};
+  const done = store.get("done:" + arcTab, {});
   const nick = store.get("nick", "");
   if (arcTab === "daily" && nick) { try { const r = await fetch(`/api/player?name=${encodeURIComponent(nick)}&day=${dayNo}`); if (r.ok) posted = (await r.json()).days || {}; } catch {} }
   const first = arcTab === "daily" ? LAUNCH : CAT_EPOCH;
   list.innerHTML = "";
   if (dayNo - 1 < first) { list.innerHTML = `<p class="muted">No past puzzles yet. Come back tomorrow.</p>`; return; }
   for (let d = dayNo - 1; d >= first; d--) {
-    const local = store.get(`game:${arcTab}@${d}`, null), srv = posted[d];
+    // Finished anywhere (this device on the day or from the archive, or posted under your nickname) means locked.
+    const local = store.get(`game:${arcTab}@${d}`, null), srv = posted[d], mine = done[d];
+    const result = srv ? srv[0] : mine != null ? mine : null;
     let status = "Play", cls = "new", disabled = false;
-    if (srv) { status = srv[0] ? `Played · ${srv[0]}/6` : "Played · X/6"; cls = srv[0] ? "won" : "lost"; disabled = !srv[1] && !local; }
-    else if (local && local.status !== "play") { status = local.status === "won" ? `Solved · ${local.guesses.length}/6` : "Missed"; cls = local.status === "won" ? "won" : "lost"; }
+    if (result != null) { status = result ? `Done · ${result}/6` : "Done · X/6"; cls = result ? "won" : "lost"; disabled = true; }
     else if (local && local.guesses.length) status = "In progress";
     const b = document.createElement("button"); b.type = "button"; b.className = "arc-row"; b.dataset.day = d; b.disabled = disabled;
     const what = arcTab === "daily" ? `${answerFor("daily", d).length} letters` : categoryFor(d).name;
     b.innerHTML = `<span><b>Puzzle #${d - LAUNCH + 1}</b><small></small></span><span class="st ${cls}">${status}</span>`;
-    b.querySelector("small").textContent = `${fmtDate(d, { weekday: "short", day: "numeric", month: "short" })} · ${what}${disabled ? " · played on the day" : ""}`;
+    b.querySelector("small").textContent = `${fmtDate(d, { weekday: "short", day: "numeric", month: "short" })} · ${what}`;
     list.appendChild(b);
   }
 }
