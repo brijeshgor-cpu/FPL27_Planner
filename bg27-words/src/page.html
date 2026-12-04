@@ -182,22 +182,6 @@ textarea, input[type=text] { width: 100%; font: 0.95rem var(--body); background:
 .arc-row small { display: block; color: var(--muted); font-size: 0.76rem; }
 .arc-row .st { font-weight: 700; font-size: 0.82rem; white-space: nowrap; }
 .arc-row .st.won { color: var(--good); } .arc-row .st.lost { color: var(--near); } .arc-row .st.new { color: var(--accent); }
-.hist { display: grid; gap: 6px; }
-.hist details { background: var(--row); border-radius: 10px; }
-.hist summary { list-style: none; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 9px 12px; cursor: pointer; }
-.hist summary::-webkit-details-marker { display: none; }
-.hist summary b { font: 800 0.92rem var(--display); }
-.hist summary small { display: block; color: var(--muted); font-size: 0.74rem; }
-.hist .res { text-align: right; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
-.hist .res.won { color: var(--good); } .hist .res.lost { color: var(--near); }
-.hist .res em { display: block; font-style: normal; font-weight: 500; color: var(--muted); font-size: 0.72rem; }
-.hist .tag { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--near); margin-left: 6px; }
-.hist .grid { display: grid; gap: 3px; padding: 0 12px 12px; justify-content: start; }
-.hist .grid div { display: flex; gap: 3px; }
-.hist .grid i { width: 24px; height: 24px; border-radius: 5px; display: grid; place-items: center; font: 800 0.72rem var(--display); font-style: normal; text-transform: uppercase; }
-.hist .grid i.hit { background: var(--hit); color: var(--on-hit); } .hist .grid i.near { background: var(--near); color: var(--on-near); } .hist .grid i.miss { background: var(--miss); color: var(--on-miss); }
-.hist .none { padding: 0 12px 12px; font-size: 0.8rem; color: var(--muted); }
-.hist-more { margin-top: 4px; }
 .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .metric { background: var(--row); border-radius: 10px; padding: 8px 10px; }
 .metric span { display: block; font-size: 0.7rem; color: var(--muted); }
@@ -315,7 +299,7 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
   <h3>Guess distribution</h3>
   <div class="dist" id="dist"></div>
   <p class="muted dash-note" id="dashNote" hidden></p>
-  <div id="histBox" hidden><h3>Your games</h3><div class="hist" id="hist"></div></div>
+  <p class="muted dash-note" id="catLine" hidden></p>
   <div class="end" id="endBox" hidden>
     <div class="next"><strong class="bye">See you tomorrow!</strong><span>Next word in</span><b id="countdown">--:--:--</b></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -345,7 +329,6 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
   <h3>Guess distribution</h3>
   <div class="dist" id="pDist"></div>
   <p class="muted dash-note" id="pNote"></p>
-  <div id="pHistBox" hidden><h3>Games</h3><div class="hist" id="pHist"></div></div>
 </dialog>
 
 <dialog id="arcDlg">
@@ -596,22 +579,23 @@ function openStats() {
   $("statsTitle").innerHTML = done ? (S.status === "won" ? `${label}${label ? "solved" : "Solved"} in ${S.guesses.length}${time}` : `${label}${label ? "the" : "The"} word was <span class="answer">${answer()}</span>`) : (isDaily() ? "Your Daily stats" : "Your category stats");
   $("shareText").hidden = true;
   // Daily: the server dashboard for this device's nickname, or a prompt to get one.
-  const daily = isDaily();
-  $("statsGrid").hidden = false; $("dash").hidden = true; $("histBox").hidden = true; $("devBox").hidden = !daily;
-  $("dashNote").hidden = !daily;
-  $("dashNote").textContent = daily ? "Post a Daily score with a nickname to get your global rank, total points and stats on every device." : "";
+  const daily = isDaily(), nick = store.get("nick", "");
+  $("statsGrid").hidden = false; $("dash").hidden = true; $("devBox").hidden = !(daily || nick);
+  $("dashNote").hidden = !(daily || nick);
+  $("dashNote").textContent = "Post a Daily score with a nickname to get your overall stats, global rank and points on every device.";
+  paintCatLine();
   paintDevices();
   if (!$("statsDlg").open) $("statsDlg").showModal();
   // Unposted result: put the cursor straight in the name box.
   if (done && isRanked() && !S.posted && !$("nick").value) setTimeout(() => $("nick").focus(), 50);
-  const nick = store.get("nick", "");
-  if (daily && nick) {
+  // Your overall stats across every Daily game you've posted (on the day and from the archive).
+  if (nick) {
     fetch(`/api/player?name=${encodeURIComponent(nick)}&day=${dayNo}`).then(r => r.ok ? r.json() : null).then(st => {
-      if (!st || mode !== "daily") return;
+      if (!st) return;
       $("statsGrid").hidden = true; $("dash").hidden = false; $("dashNote").hidden = false;
+      if (!done) $("statsTitle").textContent = "Your overall stats";
       $("dash").innerHTML = dashTiles(st);
-      paintHistory($("hist"), $("histBox"), st.history, true);
-      paintDist($("dist"), st.dist, S.status === "won" && S.posted ? S.guesses.length : 0);
+      paintDist($("dist"), st.dist, isDaily() && S.status === "won" && S.posted ? S.guesses.length : 0);
       $("dashNote").textContent = st.best ? `Best game: ${st.best.n}/6 in ${fmt(st.best.s)} on ${fmtDate(st.best.d, { day: "numeric", month: "short" })}.` : "";
     }).catch(() => {});
   }
@@ -631,7 +615,8 @@ function dashTiles(st) {
 // Key metrics: speed, scoring and how you play.
 function metricsHTML(st) {
   const m = (label, v) => `<div class="metric"><span>${label}</span><b>${v}</b></div>`;
-  return `<h3>Key metrics</h3><div class="metrics">${m("Avg solve time", st.avgTime == null ? "–" : fmt(st.avgTime))}${m("Fastest solve", st.fastest == null ? "–" : fmt(st.fastest))}${m("Points per game", st.ppg)}${m("First-guess wins", st.firstTry || 0)}${m("Played on the day", st.live ?? st.played)}${m("Archive games", st.archive || 0)}</div>`;
+  const t = st.totalTime || 0, tt = t >= 3600 ? `${Math.floor(t / 3600)}h ${Math.round(t % 3600 / 60)}m` : fmt(t);
+  return `<h3>Overall</h3><div class="metrics">${m("Games played", st.played)}${m("Wins", st.wins)}${m("Missed", st.played - st.wins)}${m("Avg solve time", st.avgTime == null ? "–" : fmt(st.avgTime))}${m("Fastest solve", st.fastest == null ? "–" : fmt(st.fastest))}${m("Time played", tt)}${m("Points per game", st.ppg)}${m("First-guess wins", st.firstTry || 0)}${m("Archive games", st.archive || 0)}</div>`;
 }
 // Streak badges: earned ones in colour (by best streak), the next one outlined with progress from the current streak.
 function ladderHTML(current, best) {
@@ -642,48 +627,23 @@ function ladderHTML(current, best) {
     return `<div class="rung${got ? " got" : ""}${isNext ? " upnext" : ""}"><span class="ic">${b.icon}</span><span><b>${b.name}</b><small>${b.n} consecutive days${isNext && current ? ` · ${left} to go` : ""}</small></span><span class="dd">${got ? "Earned" : b.n + " days"}</span>${isNext ? `<span class="bar2"><i style="width:${Math.min(100, Math.round(current / b.n * 100))}%"></i></span>` : ""}</div>`;
   }).join("") + `</div>`;
 }
-// Game history: one row per Daily game (newest first). Tap a row to see the grid.
-// Your own games show the letters; other players' show colours only, so nothing is spoiled.
-function paintHistory(list, box, hist, mine, limit = 15) {
-  box.hidden = !(hist && hist.length);
-  if (!hist || !hist.length) return;
-  list.innerHTML = "";
-  hist.slice(0, limit).forEach(g => {
-    const det = document.createElement("details"), sum = document.createElement("summary");
-    const when = fmtDate(g.d, { weekday: "short", day: "numeric", month: "short" });
-    sum.innerHTML = `<span><b></b><small></small></span><span class="res ${g.won ? "won" : "lost"}">${g.won ? g.n + "/6" : "X/6"}<em>${fmt(g.s)} · ${g.pts} pts</em></span>`;
-    sum.querySelector("b").textContent = `Puzzle #${g.d - LAUNCH + 1}`;
-    sum.querySelector("small").textContent = g.arc ? `${when} · played ${fmtDate(g.pd, { day: "numeric", month: "short" })}` : when;
-    if (g.arc) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "Archive"; sum.querySelector("b").after(t); }
-    det.appendChild(sum);
-    const body = document.createElement("div");
-    if (g.gs && g.gs.length) {
-      body.className = "grid";
-      const ans = answerFor("daily", g.d), showLetters = mine || g.d < dayNo;
-      g.gs.forEach(w => {
-        const row = document.createElement("div");
-        score(w, ans).forEach((r, i) => { const c = document.createElement("i"); c.className = r; c.textContent = showLetters ? w[i] : ""; row.appendChild(c); });
-        body.appendChild(row);
-      });
-    } else { body.className = "none"; body.textContent = "The grid isn't saved for games played before 4 December."; }
-    det.appendChild(body); list.appendChild(det);
-  });
-  if (hist.length > limit) {
-    const more = document.createElement("button"); more.type = "button"; more.className = "btn ghost hist-more"; more.textContent = `Show all ${hist.length} games`;
-    more.addEventListener("click", () => paintHistory(list, box, hist, mine, hist.length));
-    list.appendChild(more);
-  }
+// Categories aren't on the server, so their summary comes from this device.
+function paintCatLine() {
+  const c = store.get("stats:category", null), el = $("catLine");
+  if (!c || !c.played) { el.hidden = true; return; }
+  const streak = c.lastWin != null && c.lastWin >= dayNo - 1 ? c.streak : 0;
+  el.hidden = false;
+  el.textContent = `Today's category: ${c.played} played · ${Math.round(c.wins / c.played * 100)}% won · best run ${c.best}${streak ? ` · 🔥 ${streak} now` : ""} (this device).`;
 }
 async function openPlayer(name) {
   $("pTitle").textContent = `${name}'s Daily stats`;
-  $("pDash").innerHTML = `<p class="muted">Loading…</p>`; $("pDist").innerHTML = ""; $("pNote").textContent = ""; $("pHistBox").hidden = true;
+  $("pDash").innerHTML = `<p class="muted">Loading…</p>`; $("pDist").innerHTML = ""; $("pNote").textContent = "";
   if (!$("playerDlg").open) $("playerDlg").showModal();
   try {
     const r = await fetch(`/api/player?name=${encodeURIComponent(name)}&day=${dayNo}`);
     if (!r.ok) { $("pDash").innerHTML = `<p class="muted">No stats for this player yet.</p>`; return; }
     const st = await r.json();
     $("pDash").innerHTML = dashTiles(st); paintDist($("pDist"), st.dist, 0);
-    paintHistory($("pHist"), $("pHistBox"), st.history, (store.get("nick", "") || "").toLowerCase() === name.toLowerCase());
     $("pNote").textContent = st.best ? `Best game: ${st.best.n}/6 in ${fmt(st.best.s)}.` : "";
   } catch { $("pDash").innerHTML = `<p class="muted">Couldn't load stats. Check your connection.</p>`; }
 }
@@ -847,7 +807,8 @@ document.addEventListener("keydown", e => {
 });
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); }));
 $("helpBtn").addEventListener("click", () => $("helpDlg").showModal());
-$("statsBtn").addEventListener("click", openStats);
+// The stats icon always opens your overall stats; the end-of-game screen leads with that game's result.
+$("statsBtn").addEventListener("click", () => { openStats(); $("statsTitle").textContent = "Your overall stats"; });
 
 function tick() {
   const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);

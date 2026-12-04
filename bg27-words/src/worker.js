@@ -161,6 +161,7 @@ function playerStats(doc, idx, today) {
     avgTime: wins.length ? Math.round(wins.reduce((t, x) => t + x.s, 0) / wins.length) : null,
     fastest: wins.length ? Math.min(...wins.map(x => x.s)) : null,
     ppg: g.length ? Math.round(total / g.length) : 0,
+    totalTime: g.reduce((t, x) => t + x.s, 0),
     archive: g.filter(x => x.arc).length, live: g.filter(x => !x.arc).length,
     firstTry: wins.filter(x => x.n === 1).length,
     days: Object.fromEntries(g.map(x => [x.d, [x.won ? x.n : 0, x.arc ? 1 : 0]])),
