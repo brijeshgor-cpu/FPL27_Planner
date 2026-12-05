@@ -187,6 +187,13 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
   .app { gap: 7px; } .info { padding: 8px 12px; } .nums b { font-size: 1.4rem; } .hive { --w: min(88px, 25vw); margin: 10px auto 4px; }
   .word { min-height: 52px; } .panel { padding: 10px; }
 }
+/* Completion animation: tiles ripple and glow, confetti falls. */
+@keyframes tileWin { 0%,100% { transform: translate(var(--x, 0), var(--y, 0)) scale(1); } 45% { transform: translate(var(--x, 0), var(--y, 0)) scale(1.14); filter: drop-shadow(0 0 14px var(--gold)); } }
+.hive.win .tile { animation: tileWin .7s ease-in-out both; background: var(--gold); color: var(--navy); opacity: 1; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: fall var(--d, 1.8s) cubic-bezier(.25,.6,.4,1) var(--delay, 0s) forwards; }
+@keyframes fall { to { transform: translate(var(--dx, 0), 105vh) rotate(var(--r, 540deg)); opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .hive.win .tile { animation: none; } .confetti { display: none; } }
 @media (prefers-reduced-motion: reduce) { .word, .tile { animation: none !important; transition: none; } }
 </style>
 </head>
@@ -516,14 +523,31 @@ document.addEventListener("keydown", e => {
 function start() { if (S.status !== "new") return; S.status = "play"; S.start = Date.now(); save(); paintAll(); }
 $("startBtn").addEventListener("click", start);
 $("finBtn").addEventListener("click", () => { if (playing() && confirm(`Finish now and post ${points()} points to the leaderboard?`)) finish(); });
+// Every word found: the tiles ripple gold and confetti falls for about two seconds.
+function celebrate() {
+  const tiles = [...document.querySelectorAll("#hive .tile")];
+  $("hive").classList.add("win");
+  tiles.forEach((t, i) => t.style.animationDelay = (i === 3 ? 0 : 0.08 * (i + 1)) + "s");
+  const box = document.createElement("div"); box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+  const cols = ["#FACC15", "#22D3EE", "#FF4DA6", "#A855F7", "#C084FC"];
+  for (let k = 0; k < 60; k++) {
+    const c = document.createElement("i");
+    c.style.cssText = `left:${Math.random() * 100}%;background:${cols[k % cols.length]};--dx:${(Math.random() - .5) * 160}px;--r:${360 + Math.random() * 720}deg;--d:${1.4 + Math.random() * 1.1}s;--delay:${Math.random() * .35}s`;
+    box.appendChild(c);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => { box.remove(); $("hive").classList.remove("win"); tiles.forEach(t => t.style.animationDelay = ""); }, 3000);
+}
 function finish() {
   if (!playing()) return;
+  const cleared = S.found.length === P.answers.length;
   S.status = "done"; S.end = Math.min(Date.now(), S.start + ROUND * 1000); pick = []; save();
   const r = scoreRound(P, S.found);
   const hist = store.get("hist", {}); hist[dayNo] = { pts: r.pts, f: r.f, w: r.w, s: r.s, mega: r.mega }; store.set("hist", hist);
   paintAll();
-  toast(`Time! ${r.pts} points from ${r.f} word${r.f === 1 ? "" : "s"}${r.bonus ? ` (incl. +${r.bonus} word bonus)` : ""}`, 2400);
-  setTimeout(() => { openStats(); const nick = store.get("nick", ""); if (nick && store.get("key", "")) postScore(nick); else $("nick").focus(); }, 1200);
+  if (cleared) { celebrate(); toast(`Board cleared! All ${r.f} words · ${r.pts} points`, 2600); }
+  else toast(`Time! ${r.pts} points from ${r.f} word${r.f === 1 ? "" : "s"}${r.bonus ? ` (incl. +${r.bonus} word bonus)` : ""}`, 2400);
+  setTimeout(() => { openStats(); const nick = store.get("nick", ""); if (nick && store.get("key", "")) postScore(nick); else $("nick").focus(); }, cleared ? 2600 : 1200);
 }
 $("seeStats").addEventListener("click", () => openStats());
 
