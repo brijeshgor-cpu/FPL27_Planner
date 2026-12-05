@@ -2343,7 +2343,7 @@ td.fx2-c { padding: 4px 3px; }
     let picks, src;
     if (live && live.picks && live.picks.length === 15) {
       picks = live.picks.map((p) => [p.element, p.position, p.multiplier, p.is_captain, p.is_vice_captain, p.selling_price, p.purchase_price]);
-      src = stale ? `From your FPL Pick Team as of ${new Date(live.fetched).toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "short", timeStyle: "short" })} (FPL login needs renewing, see below)` : `Live from your FPL Pick Team, loaded at ${new Date(live.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+      src = stale ? `From your FPL Pick Team as of ${new Date(live.fetched).toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "short", timeStyle: "short" })} (${fplUpdating(mt) ? "FPL is updating after the deadline" : "FPL login needs renewing, see below"})` : `Live from your FPL Pick Team, loaded at ${new Date(live.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
     } else {
       const map = new Map(); (D.transfers || []).filter((t) => t[0] === gwNext).forEach((t) => map.set(t[3], t[1]));
       picks = old.map((p) => [map.get(p[0]) || p[0], p[1], p[1] <= 11 ? 1 : 0, p[3], p[4]]);
@@ -3303,9 +3303,18 @@ td.fx2-c { padding: 4px 3px; }
     }).join("") : `<p class="empty">No players match.</p>`;
     box.querySelectorAll(".pk-row:not([disabled])").forEach((b) => b.addEventListener("click", () => { gwTransfer(GWE.sel, Number(b.dataset.in)); drawGw(); }));
   }
+  // FPL takes the game offline for about an hour after each deadline while it moves to the new gameweek; a server error
+  // (5xx) in the 3 hours after a deadline is that, not an expired login.
+  function fplUpdating(mt) {
+    if (!mt || mt.ok || !/5\d\d/.test(String(mt.reason || ""))) return false;
+    const last = Math.max(0, ...D.events.map((e) => Date.parse(e.deadline)).filter((t) => t <= Date.now()));
+    return last > 0 && Date.now() - last < 3 * 3600e3;
+  }
+  const FPL_UPDATING = "FPL is offline while it moves to the new gameweek, as it always is for about an hour after a deadline. Your login is fine; the live team comes back by itself";
   function gwSetupHTML() {
     const B = GWE.base, mt = B.mt;
     if (B.live && !B.stale) return "";
+    if (fplUpdating(mt)) return `<p class="note">${FPL_UPDATING}. Reload after then.</p>`;
     const why = !mt ? "Logged-in data only loads on the live site." : mt.reason === "not_configured" ? "The site isn't signed in to your FPL account yet." : mt.reason === "expired" ? "Your saved FPL login has expired or you signed out of FPL." : `FPL login problem (${esc(mt.reason)}).`;
     return `<details class="panel setup" ${mt && mt.reason === "not_configured" ? "open" : ""}><summary><strong>Connect your FPL account</strong> <span class="note">${why}</span></summary>
         <ol>
@@ -3915,7 +3924,7 @@ td.fx2-c { padding: 4px 3px; }
     const tr = live.transfers || {};
     const sell = {}, buy = {};
     live.picks.forEach((p) => { if (p.selling_price != null) sell[p.element] = p.selling_price; if (p.purchase_price != null) buy[p.element] = p.purchase_price; });
-    return { picks: live.picks.map((p) => [p.element, p.position, p.multiplier, p.is_captain, p.is_vice_captain]).sort((a, b) => a[1] - b[1]), bank: tr.bank ?? null, ft: Math.max(0, (tr.limit || 0) - (tr.made || 0)), limit: tr.limit, made: tr.made || 0, unlimited: tr.status === "unlimited", sell, buy, fetched: live.fetched, stale: !mt.ok };
+    return { picks: live.picks.map((p) => [p.element, p.position, p.multiplier, p.is_captain, p.is_vice_captain]).sort((a, b) => a[1] - b[1]), bank: tr.bank ?? null, ft: Math.max(0, (tr.limit || 0) - (tr.made || 0)), limit: tr.limit, made: tr.made || 0, unlimited: tr.status === "unlimited", sell, buy, fetched: live.fetched, stale: !mt.ok, mt: mt.ok ? null : { ok: false, reason: mt.reason } };
   }
   async function loadOfficial() {
     if (OFF !== undefined) return OFF;
@@ -4037,7 +4046,7 @@ td.fx2-c { padding: 4px 3px; }
         <div><div class="k">Hit cost</div><div class="v ${hits ? "down" : ""}">${hits ? "−" + hits : "0"}</div></div>
         <div><div class="k">Projected gain</div><div class="v ${gain - hits >= 0 ? "up" : "down"}">${sign(Number((gain - hits).toFixed(1)))}</div></div>
       </div>
-      <p class="fresh">${OFF ? `Squad, bank, sale prices and free transfers from your FPL Pick Team${OFF.stale ? " (last saved copy: the FPL login needs renewing, see the Current gameweek tab)" : ""}, loaded at ${new Date(OFF.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. ${doneOut.length ? `Already made on FPL for GW${gwNext}: ${doneOut.map((o, i) => `${esc(E[o].web_name)} → ${doneIn[i] ? esc(E[doneIn[i]].web_name) : "?"}`).join(", ")} (${OFF.made} of ${OFF.limit} free transfers used, ${ft} left).` : `No transfers made on FPL for GW${gwNext} yet.`} <span class="lab lab-fact">Fact</span>` : `Rebuilt from public data (your GW${gwCur} team): FPL keeps GW${gwNext} transfers private until the deadline unless the site is signed in to your FPL account. Free transfers are an estimate. <span class="lab lab-asm">Assumption</span>`}</p>
+      <p class="fresh">${OFF ? `Squad, bank, sale prices and free transfers from your FPL Pick Team${OFF.stale ? (fplUpdating(OFF.mt) ? " (last saved copy: FPL is updating after the deadline)" : " (last saved copy: the FPL login needs renewing, see Gameweek → Decision & team)") : ""}, loaded at ${new Date(OFF.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. ${doneOut.length ? `Already made on FPL for GW${gwNext}: ${doneOut.map((o, i) => `${esc(E[o].web_name)} → ${doneIn[i] ? esc(E[doneIn[i]].web_name) : "?"}`).join(", ")} (${OFF.made} of ${OFF.limit} free transfers used, ${ft} left).` : `No transfers made on FPL for GW${gwNext} yet.`} <span class="lab lab-fact">Fact</span>` : `Rebuilt from public data (your GW${gwCur} team): FPL keeps GW${gwNext} transfers private until the deadline unless the site is signed in to your FPL account. Free transfers are an estimate. <span class="lab lab-asm">Assumption</span>`}</p>
       ${plan.length ? `<ul class="moves">${plan.map(({ out, inn }, i) => `<li><span><span class="down">${esc(E[out].web_name)}</span> → <span class="up">${esc(E[inn].web_name)}</span> <span class="note">sells £${price(sellPrice(out))}m → costs £${price(E[inn].now_cost)}m</span></span><button class="btn sm" data-undo="${i}">Undo</button></li>`).join("")}</ul><div class="controls"><button class="btn" id="reset">Clear plan</button></div>` : ""}
 
       <div class="panel" id="seqPlan"><p class="empty">Planning the next 3 gameweeks…</p></div>
