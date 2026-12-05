@@ -253,7 +253,7 @@
     const gp = teamPlayed(e.team) || 1;
     const sStart = Math.min(1, e.starts / gp), s70 = Math.min(sStart, sStart * Math.min(1, e.minutes / Math.max(1, e.starts * 80)));
     const s60 = (sStart + s70) / 2, sApp = Math.min(1, sStart + 0.12);
-    const h = (FA.summ[e.id] || []).slice().sort((x, y) => y[0] - x[0]).slice(0, 5);
+    const h = (histOf(e.id) || []).slice().sort((x, y) => y[0] - x[0]).slice(0, 5);
     const n = h.length, st = h.filter((x) => x[1] >= 50).length, f70 = h.filter((x) => x[1] >= 70).length, f60 = h.filter((x) => x[1] >= 60).length;
     const app = h.filter((x) => x[1] > 0).length;
     const cameo = h.filter((x) => x[1] > 0 && x[1] < 30).length, off = h.filter((x) => x[1] >= 50 && x[1] < 70).length, dnp = h.filter((x) => x[1] === 0).length;
@@ -272,13 +272,14 @@
     const label = !hasFx ? `No GW${gwNext} match` : pStart >= 0.85 ? "Nailed" : pStart >= 0.65 ? "Likely starter" : pStart >= 0.4 ? "Rotation risk" : "Unlikely to start";
     const gws = h.length ? `GW${h[h.length - 1][0]}–${h[0][0]}` : "";
     const pattern = n ? `Started ${st} of his last ${n} (${gws})${f70 < st ? `, ${st - f70 === 1 ? "once" : st - f70 + " times"} taken off before 70'` : ""}${cameo ? `, ${cameo} cameo${cameo > 1 ? "s" : ""} under 30'` : ""}${dnp ? `, ${dnp} unused` : ""}` : `${e.starts} starts in ${gp} team matches this season`;
-    return { pStart, p60, p70, pPlay, pCameo, pAbsent, xMinsIfStart, playable, rStart, hasFx, label, n, st, f70, cameo, off, dnp, pattern, mins: h.slice().reverse().map((x) => `GW${x[0]} ${x[1]}'`), a: aM, mw: mwE };
+    return { pStart, p60, p70, pPlay, pCameo, pAbsent, xMinsIfStart, playable, rStart, hasFx, label, n, st, f70, cameo, off, dnp, pattern, mins: h.slice().reverse().map((x) => `GW${x[0]} ${x[1]}'`), a: aM, mw: mwE,
+      rPlay, r60: Math.min(rPlay, blend(f60, s60)), xMins: rStart * xMinsIfStart + (rPlay - rStart) * 20 };
   }
   const confCls = (p) => (p >= 0.85 ? "ok" : p >= 0.65 ? "" : p >= 0.4 ? "sev2" : "sev3");
   // Momentum and fixture: a player who returned in his last match and has an easy next fixture is kept
   // this gameweek rather than sold; the sale is revisited after the gameweek (the owner's rule).
   function momentum(e) {
-    const h = FA.summ[e.id]; if (!h || !h.length) return { hold: false };
+    const h = histOf(e.id); if (!h || !h.length) return { hold: false };
     const r = Math.max(...h.map((x) => x[0])), last = h.filter((x) => x[0] === r);
     const sum = (k) => last.reduce((a, x) => a + (x[k] || 0), 0);
     const mins = sum(1), pts = sum(2), g = sum(3), a = sum(4), cs = sum(5);
@@ -291,7 +292,7 @@
   }
   // The case for selling: recent blanks, the next 3 fixtures and this gameweek's odds (a mirror of momentum()).
   function sellCase(e) {
-    const h = FA.summ[e.id] || [], rounds = [...new Set(h.map((x) => x[0]))].sort((a, b) => b - a).slice(0, 3);
+    const h = histOf(e.id) || [], rounds = [...new Set(h.map((x) => x[0]))].sort((a, b) => b - a).slice(0, 3);
     const byR = rounds.map((r) => { const l = h.filter((x) => x[0] === r); return { r, pts: l.reduce((a, x) => a + (x[2] || 0), 0), ret: l.reduce((a, x) => a + (x[3] || 0) + (x[4] || 0), 0), mins: l.reduce((a, x) => a + x[1], 0) }; });
     const played = byR.filter((x) => x.mins > 0), blanks = played.filter((x) => x.ret === 0 && x.pts <= 3);
     const fx3 = [0, 1, 2].map((k) => (teamFx[e.team][gwNext + k] || [])[0]).filter(Boolean);
@@ -305,7 +306,7 @@
     return { cold: blanks.length >= 2 && (hard >= 2 || avgF >= 3.7), txt: bits.join("; ") };
   }
   // Last match: spots a sudden change in role or minutes (a cameo, a benching) that an average hides.
-  const lastMatch = (e) => { const h = FA.summ[e.id]; if (!h || !h.length) return null; const r = Math.max(...h.map((x) => x[0])); return { gw: r, mins: h.filter((x) => x[0] === r).reduce((a, x) => a + x[1], 0) }; };
+  const lastMatch = (e) => { const h = histOf(e.id); if (!h || !h.length) return null; const r = Math.max(...h.map((x) => x[0])); return { gw: r, mins: h.filter((x) => x[0] === r).reduce((a, x) => a + x[1], 0) }; };
   // A player worth buying must be fit, an established starter, and not have dropped out of the side last time.
   function buySecure(e) {
     const mp = minutesProfile(e), lm = lastMatch(e);

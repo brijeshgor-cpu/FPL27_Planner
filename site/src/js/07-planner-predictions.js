@@ -610,7 +610,10 @@
     const PM = posMean(t), wM = e.minutes / (e.minutes + 900);
     const xg = shrink(+e.expected_goals_per_90 || 0, PM.xg, wM), xa = shrink(+e.expected_assists_per_90 || 0, PM.xa, wM), xgc = +e.expected_goals_conceded_per_90 || 1.3;
     const dc = +e.defensive_contribution_per_90 || 0, sv = +e.saves_per_90 || 0;
-    const share = Math.min(1, minutesInfo(e).avg / 90), full = share >= 0.66;
+    const share = Math.min(1, minutesInfo(e).avg / 90);
+    // Appearance and clean sheet points only come if he plays (60+ minutes for the second point and the clean sheet).
+    // Before GW15 every player got them in full, so 57 back-up keepers who never play were projected 27 points a week.
+    const mp = LAYER.noRisk ? null : minutesProfile(e), rPlay = mp ? mp.rPlay : 1, r60 = mp ? mp.r60 : 1;
     const bonus90 = shrink(e.minutes > 0 ? (e.bonus / e.minutes) * 90 : 0, PM.bonus, wM);
     const dcP = t === 1 ? 0 : poisAtLeast(dc, t === 2 ? 10 : 12);
     let tot = 0;
@@ -620,7 +623,7 @@
         const o = i === 0 && k === 0 ? TO[e.team] : null;
         const am = o ? oddsAttMult(e.team, o) : FDR_MULT[f.fdr];
         const conceded = o ? -Math.log(Math.max(0.01, o.cs)) : xgc * DEF_MULT[f.fdr];
-        pts += (full ? 2 : 1) + (xg * S.g + xa * 3) * am * share + (full ? S.cs * Math.exp(-conceded) : 0) + 2 * dcP * share + (t === 1 ? (sv / 3) * share : 0) + bonus90 * Math.sqrt(am) * share - (t <= 2 ? (conceded / 2) * 0.6 * share : 0);
+        pts += rPlay + r60 + (xg * S.g + xa * 3) * am * share + r60 * S.cs * Math.exp(-conceded) + 2 * dcP * share + (t === 1 ? (sv / 3) * share : 0) + bonus90 * Math.sqrt(am) * share - (t <= 2 ? (conceded / 2) * 0.6 * share : 0);
       });
       tot += pts * availFor(e, g, i) * (1 - banMiss(e, i)) * compFactor(e, i);
     }

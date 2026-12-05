@@ -110,7 +110,9 @@
     if (!ns.length) return "";
     return ns.map((id) => { const n = noteOf(id), im = noteImpact(E[id]), sg = noteSignals(n); return `<b>${esc(E[id].web_name)}</b>: ${noteLabel(n)}${n.text ? ` ("${esc(n.text.length > 120 ? n.text.slice(0, 117) + "…" : n.text)}")` : ""}${sg.read.length ? `; read as ${sg.read.join(", ")}` : ""}${im ? `; GW${gwNext} xP ${im.wo.toFixed(1)} → ${im.w.toFixed(1)}` : ""}`; }).join(" · ");
   }
-  const calFactor = (e) => (CAL && CAL.f && CAL.f[e.element_type] ? CAL.f[e.element_type] : 1);
+  // The learned position factor, trusted in proportion to how many finished gameweeks it rests on (k/(k+4)): two gameweeks
+  // had pulled every forward's projection down 15% (GW15 recalibration).
+  const calFactor = (e) => { const f = CAL && CAL.f && CAL.f[e.element_type]; if (!f) return 1; const k = (CAL.gws || []).length; return 1 + (f - 1) * (k / (k + 4)); };
   const noteTxt = (id) => { const n = noteOf(id); return n ? `Your note: ${noteLabel(n)}${n.text ? ` ("${esc(n.text)}")` : ""}${n.until ? ` until GW${n.until}` : ""}` : ""; };
   let NOTE_EDIT = null; // id of the note being edited
   function notesPanelHTML() {

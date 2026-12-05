@@ -1305,7 +1305,8 @@ td.fx2-c { padding: 4px 3px; }
   } catch (e) { /* ignore */ }
   loadLive()
     .catch((e) => loadSnapshot(e))
-    .then((d) => { D = d; prepare(); wireSearch(); wireTheme(); route(); window.addEventListener("hashchange", route); tick(); setInterval(tick, 1000); })
+    .then((d) => { D = d; prepare(); return Promise.race([loadRecent().catch(() => {}), new Promise((r) => setTimeout(r, 5000))]); })
+    .then(() => { wireSearch(); wireTheme(); route(); window.addEventListener("hashchange", route); tick(); setInterval(tick, 1000); })
     .catch((e) => { $("#app").innerHTML = `<div class="err"><strong>Couldn't load the FPL data.</strong><br>${esc(e.message)}. FPL may be updating (this happens between gameweeks); try reloading in a few minutes.</div>`; });
 
   // ---------- data prep ----------
@@ -2151,6 +2152,30 @@ td.fx2-c { padding: 4px 3px; }
     });
     XS.clear();
   }
+  // Recent match rows for every player from the Worker's gameweek stats (last 5 gameweeks, finished matches only), in
+  // the same shape as FA.summ: [round, minutes, points, goals, assists, clean sheets]. element-summary is only fetched
+  // for a few hundred players, so without this everyone else's start chance fell back to the season rate (a regular
+  // who'd started the last 5 could show 20–35%). FPL's gameweek data skips players with 0 minutes, so a match his club
+  // played without him is added as a 0-minute row. Doubles are summed into one row. (Added GW15.)
+  const RECENT = {};
+  const histOf = (id) => FA.summ[id] || RECENT[id] || null;
+  async function loadRecent() {
+    if (D.source !== "live") return;
+    const g1 = Math.max(1, gwCur), g0 = Math.max(1, g1 - 4), FIN = new Set(D.fixtures.filter((f) => f[7]).map((f) => f[0]));
+    const gs = await Promise.all(Array.from({ length: g1 - g0 + 1 }, (_, i) => g0 + i).map((g) => (OS.gw[g] ? Promise.resolve(OS.gw[g])
+      : fetch(`api/gwstats/${g}`).then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.els ? (OS.gw[g] = j) : null)).catch(() => null))));
+    gs.forEach((gd, i) => {
+      if (!gd) return; const g = g0 + i, done = {};
+      D.fixtures.forEach((f) => { if (f[1] === g && FIN.has(f[0])) { done[f[2]] = 1; done[f[3]] = 1; } });
+      Object.values(E).forEach((e) => {
+        if (!done[e.team]) return;
+        const rec = gd.els[e.id];
+        if (rec && !(rec[OI.FX] || []).every((x) => FIN.has(x))) return; // his match isn't finished yet
+        (RECENT[e.id] ||= []).push(rec ? [g, rec[OI.M], rec[OI.PTS], rec[OI.G], rec[OI.A], rec[OI.CS]] : [g, 0, 0, 0, 0, 0]);
+      });
+    });
+    XS.clear();
+  }
 
   // ---- Returning players: teammates back from injury (or due back) who can take minutes ----
   // A returnee is an established player (1,500+ league minutes last season, or priced well above the
@@ -2218,7 +2243,7 @@ td.fx2-c { padding: 4px 3px; }
 
   function minutesInfo(e) {
     if (LAYER.noRisk) return { avg: 90, last: 90, src: "season" };
-    const h = FA.summ[e.id];
+    const h = histOf(e.id);
     if (h && h.length) {
       const by = {}; h.forEach(([r, m]) => (by[r] = (by[r] || 0) + m));
       const rounds = Object.keys(by).map(Number).sort((a, b) => b - a).slice(0, 3);
@@ -2300,7 +2325,11 @@ td.fx2-c { padding: 4px 3px; }
     // points per game counts more than FPL's form (only the last few games), and both are pulled towards the position average
     const gpN = e.minutes ? Math.max(1, Math.round(e.minutes / 80)) : 0, raw = (0.3 * parseFloat(e.form) + 0.7 * parseFloat(e.points_per_game)) || 0;
     const base = shrink(raw, posMean(e.element_type).ppg, gpN / (gpN + 6));
-    const mi = minutesInfo(e), mf = Math.max(0.15, Math.min(1, mi.avg / 80));
+    const mi = minutesInfo(e), mp = LAYER.noRisk ? null : minutesProfile(e), mf0 = Math.max(mi.avg, mp ? mp.xMins : 90);
+    // Points per game is per appearance and already reflects his usual minutes, so scale by expected minutes against his
+    // own minutes per appearance (not against 80, which counted short appearances twice).
+    const ppg = parseFloat(e.points_per_game) || 0, apps = ppg > 0 ? Math.max(1, Math.round(e.total_points / ppg)) : Math.max(1, e.starts), mpa = Math.max(45, e.minutes / apps);
+    const mf = LAYER.noRisk ? 1 : Math.min(1, mf0 / mpa);
     const per = [];
     for (let g = gwNext, i = 0; i < n && g <= 38; g++, i++) {
       let p = 0;
@@ -2974,7 +3003,7 @@ td.fx2-c { padding: 4px 3px; }
     const gp = teamPlayed(e.team) || 1;
     const sStart = Math.min(1, e.starts / gp), s70 = Math.min(sStart, sStart * Math.min(1, e.minutes / Math.max(1, e.starts * 80)));
     const s60 = (sStart + s70) / 2, sApp = Math.min(1, sStart + 0.12);
-    const h = (FA.summ[e.id] || []).slice().sort((x, y) => y[0] - x[0]).slice(0, 5);
+    const h = (histOf(e.id) || []).slice().sort((x, y) => y[0] - x[0]).slice(0, 5);
     const n = h.length, st = h.filter((x) => x[1] >= 50).length, f70 = h.filter((x) => x[1] >= 70).length, f60 = h.filter((x) => x[1] >= 60).length;
     const app = h.filter((x) => x[1] > 0).length;
     const cameo = h.filter((x) => x[1] > 0 && x[1] < 30).length, off = h.filter((x) => x[1] >= 50 && x[1] < 70).length, dnp = h.filter((x) => x[1] === 0).length;
@@ -2993,13 +3022,14 @@ td.fx2-c { padding: 4px 3px; }
     const label = !hasFx ? `No GW${gwNext} match` : pStart >= 0.85 ? "Nailed" : pStart >= 0.65 ? "Likely starter" : pStart >= 0.4 ? "Rotation risk" : "Unlikely to start";
     const gws = h.length ? `GW${h[h.length - 1][0]}–${h[0][0]}` : "";
     const pattern = n ? `Started ${st} of his last ${n} (${gws})${f70 < st ? `, ${st - f70 === 1 ? "once" : st - f70 + " times"} taken off before 70'` : ""}${cameo ? `, ${cameo} cameo${cameo > 1 ? "s" : ""} under 30'` : ""}${dnp ? `, ${dnp} unused` : ""}` : `${e.starts} starts in ${gp} team matches this season`;
-    return { pStart, p60, p70, pPlay, pCameo, pAbsent, xMinsIfStart, playable, rStart, hasFx, label, n, st, f70, cameo, off, dnp, pattern, mins: h.slice().reverse().map((x) => `GW${x[0]} ${x[1]}'`), a: aM, mw: mwE };
+    return { pStart, p60, p70, pPlay, pCameo, pAbsent, xMinsIfStart, playable, rStart, hasFx, label, n, st, f70, cameo, off, dnp, pattern, mins: h.slice().reverse().map((x) => `GW${x[0]} ${x[1]}'`), a: aM, mw: mwE,
+      rPlay, r60: Math.min(rPlay, blend(f60, s60)), xMins: rStart * xMinsIfStart + (rPlay - rStart) * 20 };
   }
   const confCls = (p) => (p >= 0.85 ? "ok" : p >= 0.65 ? "" : p >= 0.4 ? "sev2" : "sev3");
   // Momentum and fixture: a player who returned in his last match and has an easy next fixture is kept
   // this gameweek rather than sold; the sale is revisited after the gameweek (the owner's rule).
   function momentum(e) {
-    const h = FA.summ[e.id]; if (!h || !h.length) return { hold: false };
+    const h = histOf(e.id); if (!h || !h.length) return { hold: false };
     const r = Math.max(...h.map((x) => x[0])), last = h.filter((x) => x[0] === r);
     const sum = (k) => last.reduce((a, x) => a + (x[k] || 0), 0);
     const mins = sum(1), pts = sum(2), g = sum(3), a = sum(4), cs = sum(5);
@@ -3012,7 +3042,7 @@ td.fx2-c { padding: 4px 3px; }
   }
   // The case for selling: recent blanks, the next 3 fixtures and this gameweek's odds (a mirror of momentum()).
   function sellCase(e) {
-    const h = FA.summ[e.id] || [], rounds = [...new Set(h.map((x) => x[0]))].sort((a, b) => b - a).slice(0, 3);
+    const h = histOf(e.id) || [], rounds = [...new Set(h.map((x) => x[0]))].sort((a, b) => b - a).slice(0, 3);
     const byR = rounds.map((r) => { const l = h.filter((x) => x[0] === r); return { r, pts: l.reduce((a, x) => a + (x[2] || 0), 0), ret: l.reduce((a, x) => a + (x[3] || 0) + (x[4] || 0), 0), mins: l.reduce((a, x) => a + x[1], 0) }; });
     const played = byR.filter((x) => x.mins > 0), blanks = played.filter((x) => x.ret === 0 && x.pts <= 3);
     const fx3 = [0, 1, 2].map((k) => (teamFx[e.team][gwNext + k] || [])[0]).filter(Boolean);
@@ -3026,7 +3056,7 @@ td.fx2-c { padding: 4px 3px; }
     return { cold: blanks.length >= 2 && (hard >= 2 || avgF >= 3.7), txt: bits.join("; ") };
   }
   // Last match: spots a sudden change in role or minutes (a cameo, a benching) that an average hides.
-  const lastMatch = (e) => { const h = FA.summ[e.id]; if (!h || !h.length) return null; const r = Math.max(...h.map((x) => x[0])); return { gw: r, mins: h.filter((x) => x[0] === r).reduce((a, x) => a + x[1], 0) }; };
+  const lastMatch = (e) => { const h = histOf(e.id); if (!h || !h.length) return null; const r = Math.max(...h.map((x) => x[0])); return { gw: r, mins: h.filter((x) => x[0] === r).reduce((a, x) => a + x[1], 0) }; };
   // A player worth buying must be fit, an established starter, and not have dropped out of the side last time.
   function buySecure(e) {
     const mp = minutesProfile(e), lm = lastMatch(e);
@@ -4935,7 +4965,10 @@ td.fx2-c { padding: 4px 3px; }
     const PM = posMean(t), wM = e.minutes / (e.minutes + 900);
     const xg = shrink(+e.expected_goals_per_90 || 0, PM.xg, wM), xa = shrink(+e.expected_assists_per_90 || 0, PM.xa, wM), xgc = +e.expected_goals_conceded_per_90 || 1.3;
     const dc = +e.defensive_contribution_per_90 || 0, sv = +e.saves_per_90 || 0;
-    const share = Math.min(1, minutesInfo(e).avg / 90), full = share >= 0.66;
+    const share = Math.min(1, minutesInfo(e).avg / 90);
+    // Appearance and clean sheet points only come if he plays (60+ minutes for the second point and the clean sheet).
+    // Before GW15 every player got them in full, so 57 back-up keepers who never play were projected 27 points a week.
+    const mp = LAYER.noRisk ? null : minutesProfile(e), rPlay = mp ? mp.rPlay : 1, r60 = mp ? mp.r60 : 1;
     const bonus90 = shrink(e.minutes > 0 ? (e.bonus / e.minutes) * 90 : 0, PM.bonus, wM);
     const dcP = t === 1 ? 0 : poisAtLeast(dc, t === 2 ? 10 : 12);
     let tot = 0;
@@ -4945,7 +4978,7 @@ td.fx2-c { padding: 4px 3px; }
         const o = i === 0 && k === 0 ? TO[e.team] : null;
         const am = o ? oddsAttMult(e.team, o) : FDR_MULT[f.fdr];
         const conceded = o ? -Math.log(Math.max(0.01, o.cs)) : xgc * DEF_MULT[f.fdr];
-        pts += (full ? 2 : 1) + (xg * S.g + xa * 3) * am * share + (full ? S.cs * Math.exp(-conceded) : 0) + 2 * dcP * share + (t === 1 ? (sv / 3) * share : 0) + bonus90 * Math.sqrt(am) * share - (t <= 2 ? (conceded / 2) * 0.6 * share : 0);
+        pts += rPlay + r60 + (xg * S.g + xa * 3) * am * share + r60 * S.cs * Math.exp(-conceded) + 2 * dcP * share + (t === 1 ? (sv / 3) * share : 0) + bonus90 * Math.sqrt(am) * share - (t <= 2 ? (conceded / 2) * 0.6 * share : 0);
       });
       tot += pts * availFor(e, g, i) * (1 - banMiss(e, i)) * compFactor(e, i);
     }
@@ -5308,7 +5341,7 @@ td.fx2-c { padding: 4px 3px; }
     fx.forEach((f, k) => { const o = k === 0 ? TO[e.team] : null; const tf = o ? Math.min(1.8, Math.max(0.5, o.lam / Math.max(0.6, teamXGpg(e.team)))) : FDR_MULT[f.fdr]; lam += xg90 * share * tf; });
     const games = e.minutes / 90;
     // Uncertainty: fewer matches, swinging minutes, a hot or cold finishing streak and fitness doubts all widen it.
-    const h = FA.summ[e.id]; let vol = 0.03;
+    const h = histOf(e.id); let vol = 0.03;
     if (h && h.length >= 3) { const by = {}; h.forEach(([r, m]) => (by[r] = (by[r] || 0) + m)); const ms = Object.keys(by).map(Number).sort((a, b) => b - a).slice(0, 5).map((r) => Math.min(90, by[r])); const mean = ms.reduce((a, b) => a + b, 0) / ms.length; vol = Math.sqrt(ms.reduce((a, b) => a + (b - mean) ** 2, 0) / ms.length) / 90 * 0.35; }
     const gap = Math.abs(e.goals_scored - (+e.expected_goals || 0));
     let cv = 0.04 + 0.25 / Math.sqrt(Math.max(1, games)) + vol + 0.03 * gap;
@@ -6045,7 +6078,9 @@ td.fx2-c { padding: 4px 3px; }
     if (!ns.length) return "";
     return ns.map((id) => { const n = noteOf(id), im = noteImpact(E[id]), sg = noteSignals(n); return `<b>${esc(E[id].web_name)}</b>: ${noteLabel(n)}${n.text ? ` ("${esc(n.text.length > 120 ? n.text.slice(0, 117) + "…" : n.text)}")` : ""}${sg.read.length ? `; read as ${sg.read.join(", ")}` : ""}${im ? `; GW${gwNext} xP ${im.wo.toFixed(1)} → ${im.w.toFixed(1)}` : ""}`; }).join(" · ");
   }
-  const calFactor = (e) => (CAL && CAL.f && CAL.f[e.element_type] ? CAL.f[e.element_type] : 1);
+  // The learned position factor, trusted in proportion to how many finished gameweeks it rests on (k/(k+4)): two gameweeks
+  // had pulled every forward's projection down 15% (GW15 recalibration).
+  const calFactor = (e) => { const f = CAL && CAL.f && CAL.f[e.element_type]; if (!f) return 1; const k = (CAL.gws || []).length; return 1 + (f - 1) * (k / (k + 4)); };
   const noteTxt = (id) => { const n = noteOf(id); return n ? `Your note: ${noteLabel(n)}${n.text ? ` ("${esc(n.text)}")` : ""}${n.until ? ` until GW${n.until}` : ""}` : ""; };
   let NOTE_EDIT = null; // id of the note being edited
   function notesPanelHTML() {

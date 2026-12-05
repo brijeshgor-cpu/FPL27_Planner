@@ -212,8 +212,24 @@ bench order, transfers or chip before the deadline?*
 - **Model check (Season → Learning, and before every deploy):** `renderModelCheck()` adds every player's GW projection
   (`gp1`) and compares it, per match, with what FPL players really scored over the last 3 finished gameweeks
   (`/api/gwstats`), by position too. 85–115% is healthy. `?debug` exposes `FC27.modelSum()`, `FC27.gwInfo()` and
-  `FC27.routes()` for the check script. It found the GW14 bug below; it also shows keepers projected well above what
-  they score (about 136%) and forwards well below (about 66%), which still needs recalibrating.
+  `FC27.routes()` for the check script. It found the GW14 bug below and the GW15 position skew (next item).
+- **Recalibration (GW15):** keepers were projected at 136% of what they scored and forwards at 66% (all players, 90% in
+  total after the minutes fix). Fixed causes, measured over the last 5 finished gameweeks for players available now:
+  - **Recent histories for everyone:** `loadRecent()` (at boot, before `route()`, 5-second cap) builds `RECENT` from
+    `/api/gwstats` for the last 5 gameweeks (finished matches only; a 0-minute row when his club played without him,
+    because FPL's live data skips 0-minute players). `histOf(id)` = `FA.summ[id] || RECENT[id]` is what
+    `minutesProfile`, `minutesInfo`, `momentum`, `sellCase`, `lastMatch` and the haul spread read. Before, players
+    outside the prefetched pool fell back to season rates (Muniz, Eze, Emegha: 60+ minutes a game, 15–36% to start).
+  - **Appearance and clean sheet points only if he plays:** `modelPts` gives `rPlay + r60` appearance points and
+    `r60` × clean sheet (raw play rates from `minutesProfile`, before availability, which `availFor` applies). It gave
+    every player them in full, so 57 back-up keepers were projected 27 points a week.
+  - **`proj` minutes scale:** expected minutes (`max(recent average, minutesProfile().xMins)`) against his own minutes
+    per appearance (apps = total points ÷ points per game), not against 80 with a 15% floor, which counted short
+    appearances twice and gave non-playing players about half a point.
+  - **Learned position factor shrunk by sample:** `calFactor` = 1 + (f − 1) × k/(k + 4) for k finished gameweeks learned.
+  - Result: GK 98%, DEF 95%, MID 94%, FWD 96% (available players, last 5 GWs); 90% over everyone in the model check (the
+    rest is suspended or injured players who scored recently). `modelPts` alone still runs GK 115% and DEF 110% over the
+    last 5 (but about 100% against season points per game): watch it before changing clean sheet odds.
 - **Minutes from finished matches only (fixed GW14):** `fetchSumm()` keeps a player's `element-summary` rows only for
   finished fixtures (or earlier rounds). FPL lists the live gameweek's unplayed fixture with 0 minutes, which had made
   every player whose match hadn't kicked off look dropped: lower start chances, lower xP (all projections summed to 76%

@@ -114,7 +114,8 @@
   } catch (e) { /* ignore */ }
   loadLive()
     .catch((e) => loadSnapshot(e))
-    .then((d) => { D = d; prepare(); wireSearch(); wireTheme(); route(); window.addEventListener("hashchange", route); tick(); setInterval(tick, 1000); })
+    .then((d) => { D = d; prepare(); return Promise.race([loadRecent().catch(() => {}), new Promise((r) => setTimeout(r, 5000))]); })
+    .then(() => { wireSearch(); wireTheme(); route(); window.addEventListener("hashchange", route); tick(); setInterval(tick, 1000); })
     .catch((e) => { $("#app").innerHTML = `<div class="err"><strong>Couldn't load the FPL data.</strong><br>${esc(e.message)}. FPL may be updating (this happens between gameweeks); try reloading in a few minutes.</div>`; });
 
   // ---------- data prep ----------

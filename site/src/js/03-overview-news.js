@@ -305,6 +305,30 @@
     });
     XS.clear();
   }
+  // Recent match rows for every player from the Worker's gameweek stats (last 5 gameweeks, finished matches only), in
+  // the same shape as FA.summ: [round, minutes, points, goals, assists, clean sheets]. element-summary is only fetched
+  // for a few hundred players, so without this everyone else's start chance fell back to the season rate (a regular
+  // who'd started the last 5 could show 20–35%). FPL's gameweek data skips players with 0 minutes, so a match his club
+  // played without him is added as a 0-minute row. Doubles are summed into one row. (Added GW15.)
+  const RECENT = {};
+  const histOf = (id) => FA.summ[id] || RECENT[id] || null;
+  async function loadRecent() {
+    if (D.source !== "live") return;
+    const g1 = Math.max(1, gwCur), g0 = Math.max(1, g1 - 4), FIN = new Set(D.fixtures.filter((f) => f[7]).map((f) => f[0]));
+    const gs = await Promise.all(Array.from({ length: g1 - g0 + 1 }, (_, i) => g0 + i).map((g) => (OS.gw[g] ? Promise.resolve(OS.gw[g])
+      : fetch(`api/gwstats/${g}`).then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.els ? (OS.gw[g] = j) : null)).catch(() => null))));
+    gs.forEach((gd, i) => {
+      if (!gd) return; const g = g0 + i, done = {};
+      D.fixtures.forEach((f) => { if (f[1] === g && FIN.has(f[0])) { done[f[2]] = 1; done[f[3]] = 1; } });
+      Object.values(E).forEach((e) => {
+        if (!done[e.team]) return;
+        const rec = gd.els[e.id];
+        if (rec && !(rec[OI.FX] || []).every((x) => FIN.has(x))) return; // his match isn't finished yet
+        (RECENT[e.id] ||= []).push(rec ? [g, rec[OI.M], rec[OI.PTS], rec[OI.G], rec[OI.A], rec[OI.CS]] : [g, 0, 0, 0, 0, 0]);
+      });
+    });
+    XS.clear();
+  }
 
   // ---- Returning players: teammates back from injury (or due back) who can take minutes ----
   // A returnee is an established player (1,500+ league minutes last season, or priced well above the
@@ -372,7 +396,7 @@
 
   function minutesInfo(e) {
     if (LAYER.noRisk) return { avg: 90, last: 90, src: "season" };
-    const h = FA.summ[e.id];
+    const h = histOf(e.id);
     if (h && h.length) {
       const by = {}; h.forEach(([r, m]) => (by[r] = (by[r] || 0) + m));
       const rounds = Object.keys(by).map(Number).sort((a, b) => b - a).slice(0, 3);
@@ -454,7 +478,11 @@
     // points per game counts more than FPL's form (only the last few games), and both are pulled towards the position average
     const gpN = e.minutes ? Math.max(1, Math.round(e.minutes / 80)) : 0, raw = (0.3 * parseFloat(e.form) + 0.7 * parseFloat(e.points_per_game)) || 0;
     const base = shrink(raw, posMean(e.element_type).ppg, gpN / (gpN + 6));
-    const mi = minutesInfo(e), mf = Math.max(0.15, Math.min(1, mi.avg / 80));
+    const mi = minutesInfo(e), mp = LAYER.noRisk ? null : minutesProfile(e), mf0 = Math.max(mi.avg, mp ? mp.xMins : 90);
+    // Points per game is per appearance and already reflects his usual minutes, so scale by expected minutes against his
+    // own minutes per appearance (not against 80, which counted short appearances twice).
+    const ppg = parseFloat(e.points_per_game) || 0, apps = ppg > 0 ? Math.max(1, Math.round(e.total_points / ppg)) : Math.max(1, e.starts), mpa = Math.max(45, e.minutes / apps);
+    const mf = LAYER.noRisk ? 1 : Math.min(1, mf0 / mpa);
     const per = [];
     for (let g = gwNext, i = 0; i < n && g <= 38; g++, i++) {
       let p = 0;
