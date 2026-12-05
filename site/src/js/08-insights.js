@@ -765,20 +765,24 @@
     const ownersOf = (id) => rivals.filter((x) => squadOf(x.m).some((p) => p[0] === id));
     const g90 = (e) => (e.minutes ? (+e.expected_goals_conceded || 0) / e.minutes * 90 : 9);
     const list = Object.values(E).filter((e) => e.element_type === 2 && e.minutes >= minMins())
-      .sort((a, b) => Math.round(g90(a) * 10) - Math.round(g90(b) * 10) || (+b.defensive_contribution_per_90) - (+a.defensive_contribution_per_90) || (+b.expected_goal_involvements) - (+a.expected_goal_involvements))
-      .slice(0, n);
+      .map((e) => ({ e, x5: gp5(e), st: minutesProfile(e).pStart })).sort((a, b) => b.x5 - a.x5).slice(0, n);
+    // Ranked by the model's 5-GW xP (owner, GW15): xGA per 90 is mostly a team number (every Arsenal defender shares it)
+    // and on few minutes put a part-time defender (White, 592 mins) first. xP already weighs clean sheets, defcons,
+    // attacking threat, minutes security and fixtures.
     return `
       <div class="panel-head"><h3>Defenders: xGA, clean sheets, defensive contributions and attacking threat</h3>
         <div class="seg" role="group" aria-label="How many">${[20, 40].map((v) => `<button data-defn="${v}" aria-pressed="${v === n}">Top ${v}</button>`).join("")}</div></div>
-      <p class="note">Defenders with ${minMins()}+ minutes (half the minutes possible so far, rising 45 a gameweek). Ranked by expected goals against per 90 (lower is better, in bands of 0.1), then defensive contributions per 90, then xGI. "Owned by" shows you and your top-10 rivals (${rivals.map((x) => esc(firstName(x))).join(", ")}).</p>
+      <p class="note">Defenders with ${minMins()}+ minutes (half the minutes possible so far, rising 45 a gameweek). Ranked by the model's projected points over the next 5 gameweeks (Projection), which weighs clean sheet chances, defensive contributions, attacking threat, the chance he starts and the fixtures. xGA per 90 is shown but not used for the order: it's mostly a team number. "Owned by" shows you and your top-10 rivals (${rivals.map((x) => esc(firstName(x))).join(", ")}).</p>
       <div class="tbl-wrap"><table class="cards-sm def-tbl">
-        <thead><tr><th class="n">#</th><th>Player</th><th class="n">xGA per 90</th><th class="n">xCS chance</th><th class="n">xCS / CS</th><th class="n">Defcons per 90</th><th class="n">xGI</th><th class="n">xA</th><th class="n">Mins</th><th class="n">Price</th><th>Next 3</th><th>Owned by</th></tr></thead>
-        <tbody>${list.map((e, i) => {
+        <thead><tr><th class="n">#</th><th>Player</th><th class="n">xP next 5</th><th class="n">Start chance</th><th class="n">xGA per 90</th><th class="n">xCS chance</th><th class="n">xCS / CS</th><th class="n">Defcons per 90</th><th class="n">xGI</th><th class="n">xA</th><th class="n">Mins</th><th class="n">Price</th><th>Next 3</th><th>Owned by</th></tr></thead>
+        <tbody>${list.map(({ e, x5, st }, i) => {
           const csP = Math.exp(-g90(e)), xcs = (e.minutes / 90) * csP, dc = +e.defensive_contribution_per_90 || 0, o = ownersOf(e.id);
           return `<tr class="${mine.has(e.id) ? "me" : ""}">
             <td class="n">${i + 1}</td>
             <td><span class="mgr"><span>${esc(e.web_name)} ${availability(e) < 1 ? statusPill(e) : ""}${ycBadge(e)}</span><small>${esc(T[e.team]?.name)} · ${e.selected_by_percent}% owned</small></span></td>
-            <td class="n"><strong>${g90(e).toFixed(2)}</strong> <small class="note">(${(+e.expected_goals_conceded).toFixed(1)} total)</small></td>
+            <td class="n"><strong>${x5.toFixed(1)}</strong></td>
+            <td class="n">${pct(st)}</td>
+            <td class="n">${g90(e).toFixed(2)} <small class="note">(${(+e.expected_goals_conceded).toFixed(1)} total)</small></td>
             <td class="n">${pct(csP)}</td>
             <td class="n">${xcs.toFixed(1)} / ${e.clean_sheets}</td>
             <td class="n"><strong>${dc.toFixed(1)}</strong> <small class="note">${pct(poisAtLeast(dc, 10))} of games hit 10+</small></td>

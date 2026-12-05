@@ -306,6 +306,8 @@ bench order, transfers or chip before the deadline?*
     (about 900–950). `?debug` exposes `window.FC27` (`gp1`, `modelPts`, `proj`, `scoreCore`, …) for this.
   It then adjusts for minutes, availability, bans, returning rivals and news. `gp1` and `gp5` are
   the 1- and 5-gameweek versions used in the Current gameweek tab.
+- **Stat leaders defenders (`defTopHTML`, GW15):** ranked by `gp5` (5-GW xP), with start chance; xGA per 90 is a column only.
+  It used to sort by xGA per 90 bands, a team number on few minutes, which put a part-time White (592 mins) first.
 - **Minutes threshold for shortlists (owner, GW15):** `minMins()` = max(450, 45 × finished gameweeks), half the minutes
   possible so far, so it rises each gameweek (585 after GW13). Used by Stat leaders (defenders, goals vs xG), Insights'
   buy picks and every buy pool (GW engine, planner, sequence search, price watch, advice prediction pool). Position
