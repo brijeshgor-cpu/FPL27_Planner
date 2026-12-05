@@ -252,9 +252,9 @@ bench order, transfers or chip before the deadline?*
 - **What the league tells you (Home, `insights()`):** compares you with the top 6, the paid places (`PAID`; owner, GW15),
   and gives the gap to 7th (first unpaid place) when you're in the money, or to 6th when you're not.
 - **Overall rank chart (Home):** `rankChartHTML()` from `myM.history` (overall rank, log scale, best and last move).
-- **Crest (owner, GW15):** an inline SVG in `body.html`'s `.brand` (shield, lime crown and glow, emerald stripes, a football; the
+- **Crest (owner, GW15):** an inline SVG in `body.html`'s `.brand` (shield, crown and glow in the dark-mode emerald #3FAE7D (the owner found lime too light), emerald stripes, a football; the
   owner's mock-up had the Premier League lion, a trademark, so it's left out), also the favicon in `head.html`. The team name's
-  digits are lime (`#teamName em`).
+  digits are emerald #3FAE7D (`#teamName em`).
 - **Palette (owner, GW15):** forest #142D24 (`--forest`: header bar, live scoreboard, safe-area strip), emerald #21865C
   (`--accent`/`--good`), off-white #F4F6F5 (`--bg`), amber #C38A29 (`--warn`) and muted red #D95353 (`--bad`), set as tokens in
   `:root` with dark-mode versions in both dark blocks; component rules are at the end of `styles.css`. During a gameweek

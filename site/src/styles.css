@@ -1384,5 +1384,5 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
 .brand { align-items: center; }
 .brand .crest { flex: none; width: 38px; height: 43px; display: block; }
 .brand h1 { font-style: italic; font-weight: 700; letter-spacing: .01em; }
-.brand h1 em { font-style: italic; color: var(--pop); }
+.brand h1 em { font-style: italic; color: #3FAE7D; /* the site's emerald on dark (owner, GW15: lime was too light) */ }
 @media (max-width: 700px) { .brand .crest { width: 34px; height: 38px; } .brand { gap: 8px; } }
