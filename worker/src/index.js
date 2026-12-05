@@ -432,8 +432,9 @@ async function gwData(env, gw) {
       els[e.id] = [st.minutes || 0, st.total_points || 0, +(+st.expected_goals || 0).toFixed(2), +(+st.expected_assists || 0).toFixed(2),
         +(+st.expected_goals_conceded || 0).toFixed(2), st.saves || 0, st.bonus || 0, st.defensive_contribution || 0, st.starts || 0];
     }
-    // Each fixture: [id, started, finished (provisional counts), bonus confirmed]; the live view uses it for automatic subs and provisional bonus.
-    const fxs = fx.map((f) => [f.id, f.started ? 1 : 0, f.finished || f.finished_provisional ? 1 : 0, (f.stats || []).some((s) => s.identifier === "bonus" && ((s.h || []).length || (s.a || []).length)) ? 1 : 0]);
+    // Each fixture: [id, started, finished (provisional counts), bonus added]. FPL fills a match's bonus stat in provisionally
+    // during play, but only adds it to players' points once the match is finished, so `finished` marks bonus as added.
+    const fxs = fx.map((f) => [f.id, f.started ? 1 : 0, f.finished || f.finished_provisional ? 1 : 0, f.finished ? 1 : 0]);
     const out = { gw, final, els, fxs };
     if (final && env.ODDS) await env.ODDS.put(key, JSON.stringify(out));
     return json(out, 200);
@@ -465,8 +466,9 @@ async function gwStats(env, gw) {
         st.penalties_saved || 0, st.penalties_missed || 0, n(st.influence, 1), n(st.creativity, 1), n(st.threat, 1), st.total_points || 0,
         [...new Set((e.explain || []).map((x) => x.fixture))]];
     }
-    // Each fixture: [id, started, finished (provisional counts), bonus confirmed]; the live view uses it for automatic subs and provisional bonus.
-    const fxs = fx.map((f) => [f.id, f.started ? 1 : 0, f.finished || f.finished_provisional ? 1 : 0, (f.stats || []).some((s) => s.identifier === "bonus" && ((s.h || []).length || (s.a || []).length)) ? 1 : 0]);
+    // Each fixture: [id, started, finished (provisional counts), bonus added]. FPL fills a match's bonus stat in provisionally
+    // during play, but only adds it to players' points once the match is finished, so `finished` marks bonus as added.
+    const fxs = fx.map((f) => [f.id, f.started ? 1 : 0, f.finished || f.finished_provisional ? 1 : 0, f.finished ? 1 : 0]);
     const out = { gw, final, els, fxs };
     if (final && env.ODDS) await env.ODDS.put(key, JSON.stringify(out));
     return json(out, 200);
