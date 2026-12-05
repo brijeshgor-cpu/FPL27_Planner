@@ -585,7 +585,7 @@
     const sellFor = (id) => (st.xf.some((t) => t.inn === id) ? E[id].now_cost : B.sell[id] ?? E[id].now_cost);
     // Rolling a free transfer keeps flexibility for next week (up to 5 can be saved). Valued at ~1.5 pts
     // while you hold fewer than 4, ~0.5 at 4 and nothing at 5 (an assumption, labelled as such).
-    const rollValue = (B.unlimited ? 0 : ftLeft >= 5 ? 0 : ftLeft === 4 ? 0.5 : 1.5) * stratRoll();
+    const rollValue = (B.unlimited ? 0 : ftLeft >= 5 ? 0 : ftLeft === 4 ? 0.5 : 1.5) * stratRoll() * xferRollF(); // learned from past transfer advice
     const sh0 = squadHealth(st.ids).n;
     let bank = c.bank, cur = [...st.ids]; const tc = {}; cur.forEach((id) => (tc[E[id].team] = (tc[E[id].team] || 0) + 1));
     const xi5 = (ids) => bestXI(ids, gp5).sum, xi1 = (ids) => bestXI(ids, gp1).sum;

@@ -1262,3 +1262,5 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pri-ic.xfer { background: #2b5a48; } }
 .pri-txt { flex: 1; min-width: 0; } .pri-txt b { font-weight: 650; } .pri-txt small { display: block; color: var(--muted); font-size: .82rem; margin-top: 2px; }
 .pri-go { flex: 0 0 auto; font-size: 1.6rem; line-height: 1; color: var(--muted); }
+.xr-h { margin: 18px 0 4px; font-family: var(--font-display); font-size: 1.1rem; }
+.xr-tbl td { vertical-align: top; }

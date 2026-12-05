@@ -81,6 +81,94 @@
     const mx = Math.max(...tot), raw = W.filter((w, i) => tot[i] === mx).sort((a, b) => Math.abs(a - 3) - Math.abs(b - 3))[0]; // ties stay nearest the default
     CAPL = { n: done.length, w: +(3 + (raw - 3) * Math.min(1, done.length / 8)).toFixed(2), raw, tot, W, log };
   }
+  // ---- Transfer advice: was it right, and what to learn (owner, GW15) ----
+  // Each advice record keeps the Model's pick moves (buys) and, from GW15, all four "Transfers to make" plans (xsp).
+  // xferLearn() scores every plan over the gameweeks since (up to 5, finished only): points of the players bought minus
+  // the players sold, less hits, against rolling (0), your own moves and the projection. Model moves that come in short
+  // of their projection make rolling worth more: xferRollF() scales the roll value in gwBuys (from 4 judged moves).
+  let XFL = null;
+  const xferRollF = () => (XFL && XFL.k >= 4 ? XFL.rollF : 1);
+  function mergeMoves(list) { // A→B then B→C in one gameweek is A→C; sold and bought back drops out
+    let L = list.map((t) => ({ ...t })), m = true;
+    while (m) { m = false; for (const p of L) { const q = L.find((x) => x !== p && x.o === p.i); if (q) { L = L.filter((x) => x !== p && x !== q); L.push({ o: p.o, i: q.i }); m = true; break; } } }
+    return L.filter((t) => t.o !== t.i);
+  }
+  async function xferLearn() {
+    if (D.source !== "live") return;
+    const recs = await fetch("api/recs", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (!recs) return;
+    const gws = Object.keys(recs).map(Number).filter((g) => recs[g] && g <= gwCur).sort((a, b) => a - b);
+    const need = new Set(); gws.forEach((g) => { for (let w = g; w <= Math.min(g + 4, gwCur); w++) need.add(w); });
+    await Promise.all([...need].filter((g) => !OS.gw[g] || !OS.gw[g].final).map((g) => fetch(`api/gwstats/${g}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.els) OS.gw[g] = j; }).catch(() => null)));
+    const fin = (g) => !!(OS.gw[g] && OS.gw[g].final), row = (id, g) => (OS.gw[g] && OS.gw[g].els[id]) || null;
+    const pts = (id, g) => (row(id, g) ? row(id, g)[OI.PTS] : 0), st = (id, g) => (row(id, g) ? row(id, g)[OI.ST] : 0);
+    const chipAt = {}; (myM.chips || []).forEach(([n, ev]) => (chipAt[ev] = n));
+    const hitAt = {}; (myM.history || []).forEach((h) => (hitAt[h[0]] = h[4] || 0));
+    const score = (moves, win) => { const hits = moves.filter((m) => m.f === 0).length;
+      const per = moves.map((m) => { const d = win.reduce((a, w) => a + pts(m.i, w) - pts(m.o, w), 0), r1 = win.length ? pts(m.i, win[0]) - pts(m.o, win[0]) : 0;
+        const why = !win.length ? "" : d > 0 ? "worked" : win.filter((w) => st(m.i, w) > 0).length < win.length / 2 ? "bench" : win.some((w) => pts(m.o, w) >= 10) ? "haul" : "blank";
+        return { ...m, d, r1, why, pred: (m.m5 || 0) * win.length / 5 }; });
+      return { per, hits, real: per.reduce((a, m) => a + m.d, 0) - 4 * hits, r1: per.reduce((a, m) => a + m.r1, 0) - 4 * hits, pred: per.reduce((a, m) => a + m.pred, 0) - 4 * hits }; };
+    const log = [], judged = [], tot = {}, totN = {};
+    gws.forEach((g) => {
+      const R = recs[g], win = []; for (let w = g; w <= Math.min(g + 4, gwCur) && fin(w); w++) win.push(w);
+      const plans = { model: (R.xsp && R.xsp.model) || (R.buys || []).map((b) => ({ o: b.out, i: b.inn, f: b.hit ? 0 : 1, m5: b.gain })) };
+      if (R.xsp) ["low", "high", "opt"].forEach((k) => { if (R.xsp[k]) plans[k] = R.xsp[k]; });
+      const sc = {}; Object.entries(plans).forEach(([k, mv]) => (sc[k] = score(mv, win)));
+      const mine = mergeMoves((D.transfers || []).filter((t) => t[0] === g).map((t) => ({ o: t[3], i: t[1], f: 1 })));
+      const chip = chipAt[g] === "wildcard" || chipAt[g] === "freehit" ? chipAt[g] : "";
+      const you = score(mine, win); you.real += you.hits * 4 - (hitAt[g] || 0); you.r1 += you.hits * 4 - (hitAt[g] || 0); you.hitPts = hitAt[g] || 0; you.chip = chip;
+      log.push({ g, n: win.length, sc, you, mine });
+      if (win.length) {
+        sc.model.per.forEach((m) => judged.push({ g, ...m, n: win.length }));
+        if (R.xsp) Object.entries(sc).forEach(([k, v]) => { tot[k] = (tot[k] || 0) + v.real; totN[k] = (totN[k] || 0) + 1; });
+        if (!chip) { tot.you = (tot.you || 0) + you.real; tot.model0 = (tot.model0 || 0) + sc.model.real; totN.you = (totN.you || 0) + 1; }
+      }
+    });
+    const full = judged.filter((m) => m.n >= 3), use = full.length >= 4 ? full : judged;
+    const P = use.reduce((a, m) => a + m.pred, 0), A = use.reduce((a, m) => a + m.d, 0), k = full.length;
+    const ratio = P > 0.5 ? A / P : null;
+    const rollF = ratio == null ? 1 : Math.max(0.7, Math.min(1.6, 1 + (1 - ratio) * (k / (k + 8))));
+    const why = {}; judged.forEach((m) => (why[m.why] = (why[m.why] || 0) + 1));
+    XFL = { log, judged, k, P, A, ratio, rollF: +rollF.toFixed(2), why, tot, totN, won: judged.filter((m) => m.d > 0).length };
+  }
+  // Section for "How the advice did": each gameweek's transfer advice judged, and what the model learns from it.
+  function xferReviewHTML() {
+    const X = XFL; if (!X || !X.log.length) return "";
+    const nm = (id) => `<span data-pid="${id}">${esc(E[id]?.web_name || "?")}</span>`, sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v * 10) / 10);
+    const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "note"), mv = (ms) => ms.map((m) => `${m.f === 0 ? "−4: " : ""}${nm(m.o)} → ${nm(m.i)}`).join(", ");
+    const SN = { model: "Model's pick", low: "Low risk", high: "High risk", opt: "Optimistic" };
+    const WHY = { worked: "worked", bench: "the player bought didn't start", haul: "the player sold hauled", blank: "the player bought blanked" };
+    const rows = [...X.log].reverse().map((L) => {
+      const M = L.sc.model, hasM = M.per.length;
+      const alt = Object.entries(L.sc).filter(([k]) => k !== "model");
+      const best = alt.length ? alt.sort((a, b) => b[1].real - a[1].real)[0] : null;
+      let verdict;
+      if (!L.n) verdict = `<span class="note">Judged once GW${L.g} finishes</span>`;
+      else if (hasM) verdict = M.real > 0 ? `<span class="up">Right call</span>` : M.real === 0 ? `<span class="note">No difference</span>` : `<span class="down">Wrong call</span>: rolling was ${Math.abs(M.real)} better (${[...new Set(M.per.filter((m) => m.d <= 0).map((m) => WHY[m.why]))].join("; ")})`;
+      else verdict = L.you.chip ? `<span class="note">Rolled; you played your ${L.you.chip === "freehit" ? "Free Hit" : "Wildcard"}</span>` : L.mine.length && L.you.real > 2 ? `<span class="down">Too cautious</span>: your moves gained ${sg(L.you.real)}` : `<span class="up">Rolling was right</span>`;
+      const yours = L.you.chip ? (L.you.chip === "freehit" ? "Free Hit" : "Wildcard") : L.mine.length ? `${mv(L.mine)}${L.you.hitPts ? ` (−${L.you.hitPts})` : ""}${L.n ? ` <strong class="${cls(L.you.real)}">${sg(L.you.real)}</strong>` : ""}` : "Rolled";
+      return `<tr><td>GW${L.g}${L.n ? ` <small class="note">${L.n} GW${L.n > 1 ? "s" : ""}</small>` : ""}</td>
+        <td>${hasM ? `${mv(M.per)}${L.n ? ` <strong class="${cls(M.real)}">${sg(M.real)}</strong> <small class="note">(projected ${sg(M.pred)})</small>` : ""}` : "Roll"}</td>
+        <td>${best ? `${SN[best[0]]}${best[1].per.length ? `: ${mv(best[1].per)}` : ": roll"}${L.n ? ` <strong class="${cls(best[1].real)}">${sg(best[1].real)}</strong>` : ""}` : `<small class="note">Not recorded before GW15</small>`}</td>
+        <td>${yours}</td><td>${verdict}</td></tr>`;
+    }).join("");
+    const items = [], card = (k, t, d, u) => `<li class="${k}"><div><div class="t"><strong>${t}</strong> <span class="lab lab-fact">Fact</span></div><div class="d">${d}</div>${u ? `<div class="unc"><strong>Main uncertainty:</strong> ${u}</div>` : ""}</div></li>`;
+    if (X.judged.length) {
+      const top = Object.entries(X.why).filter(([w]) => w !== "worked").sort((a, b) => b[1] - a[1])[0];
+      items.push(card(X.ratio != null && X.ratio < 0.7 ? "warn" : "good", `${X.won} of ${X.judged.length} suggested transfers have gained points: ${sg(X.A)} against ${sg(X.P)} projected${X.ratio != null ? ` (${Math.round(X.ratio * 100)}%)` : ""}`,
+        `${X.k >= 4 ? `Rolling a transfer is now valued ×${X.rollF} in the Model's pick (${X.rollF > 1 ? "transfers have under-delivered, so a move needs a bigger projected gain" : X.rollF < 1 ? "transfers have beaten their projection, so the bar is lower" : "on target"}).` : `With ${X.k} move${X.k === 1 ? "" : "s"} judged over 3+ gameweeks the model doesn't change yet; from 4 it adjusts how much rolling is worth.`}${top ? ` Most common miss: ${WHY[top[0]]} (${top[1]}).` : ""}`,
+        "a handful of moves is a small sample, and points of the player bought minus the player sold ignore bench and captaincy."));
+    }
+    if (X.totN.you) items.push(card("info", `Your own transfers: ${sg(X.tot.you)} against the Model's pick ${sg(X.tot.model0)} over the same ${X.totN.you} gameweek${X.totN.you > 1 ? "s" : ""}`,
+      `Hits included; Wildcard and Free Hit weeks left out. ${X.tot.you > X.tot.model0 + 2 ? "Your judgement has beaten the model: when you see something it doesn't, add a note so it learns." : X.tot.model0 > X.tot.you + 2 ? "The model has done better than your moves: when you disagree with it, write a note saying why." : "About level."}`, ""));
+    const sN = Object.keys(X.totN).filter((k) => SN[k]);
+    if (sN.length > 1) { const b = sN.sort((a, c) => X.tot[c] - X.tot[a])[0];
+      items.push(card("info", `Best strategy so far: ${SN[b]} ${sg(X.tot[b])}`, `${sN.map((k) => `${SN[k]} ${sg(X.tot[k])}`).join(" · ")}, over ${X.totN[b]} gameweek${X.totN[b] > 1 ? "s" : ""}.`, "it needs several gameweeks before it means much; the four strategies are only compared from GW15.")); }
+    return `<h4 class="xr-h">Transfer suggestions: were they right?</h4>
+      <p class="note">Each gameweek's suggestions from Gameweek → Transfers, judged over the gameweeks since (up to 5): points of the players bought minus the players sold, less hits, against rolling (0). Projected is the 5-gameweek gain scaled to the gameweeks played.</p>
+      <div class="tbl-wrap"><table class="cards-sm xr-tbl"><thead><tr><th>GW</th><th>Model's pick</th><th>Best other strategy</th><th>What you did</th><th>Verdict</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${items.length ? `<ul class="insights">${items.join("")}</ul>` : ""}`;
+  }
   // ---- News start calls: a learning loop ----
   // Before each deadline the News tab's calls (start chance, source, FPL flag) are saved to /api/newsrec/{gw}.
   // Once that gameweek is finished, loadNewsCal() checks each call against who actually started (/api/gwstats)

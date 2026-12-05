@@ -79,7 +79,7 @@
   function loadNotes() {
     if (notesP) return notesP;
     const get = (p) => (D.source === "live" ? fetch("api/" + p, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null));
-    return (notesP = Promise.all([get("notes"), get("calib"), get("strategy"), loadNewsCal().catch(() => null), capLearn().catch(() => null), loadMidweek().catch(() => null)]).then(([n, c, st]) => { NOTES = n || {}; CAL = c && (c.f || c.start || c.noteRel || c.ctx) ? c : null; STRAT = st || {}; XS.clear(); NF.clear(); }));
+    return (notesP = Promise.all([get("notes"), get("calib"), get("strategy"), loadNewsCal().catch(() => null), capLearn().catch(() => null), xferLearn().catch(() => null), loadMidweek().catch(() => null)]).then(([n, c, st]) => { NOTES = n || {}; CAL = c && (c.f || c.start || c.noteRel || c.ctx) ? c : null; STRAT = st || {}; XS.clear(); NF.clear(); }));
   }
   // A note holds any number of overall calls (tags) and what-you-saw categories (cats: {key: "+" | "-"}).
   // Older notes with a single `tag` still work.
@@ -216,8 +216,10 @@
         t: e.element_type, pen: e.penalties_order === 1 ? 1 : 0, oga: fx0 ? +recentConceded(fx0.opp).toFixed(2) : null, hc: +haulChance(e).toFixed(3), mw: mp.mw ? mp.mw.kind : null,
         xp: +gp1(e).toFixed(2), ps: +mp.pStart.toFixed(2), p70: +mp.p70.toFixed(2), xm: Math.round(mp.xMinsIfStart), lg: +(sc ? sc.lam : 0).toFixed(2), la: +((+e.expected_assists_per_90 || 0) * share * tf).toFixed(2), cs: o ? +o.cs.toFixed(2) : null, tf: o ? +o.lam.toFixed(2) : fixtureGoals(e.team, (teamFx[e.team][gwNext] || [])[0] || { opp: e.team, home: true }, gwNext + 1).for, nf: +noteFactor(e).toFixed(3), nk: noteOf(id) ? noteKeys(noteOf(id)) : [] };
     });
-    const body = { v: 2, gw: gwNext, at: Date.now(), cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, holds: adv.filter((x) => x.hold).map((x) => x.hold), preds };
-    const hash = JSON.stringify(["v2-ctx4", body.cap, body.vc, body.xi, body.buys, body.holds, Object.keys(NOTES).length, body.capC]);
+    let xsp = null;
+    try { gwXfersHTML({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }); if (GWE.xs) { xsp = {}; GWE.xs.plans.forEach((p) => (xsp[p.k] = p.moves.map((m) => ({ o: m.out.id, i: m.inn.id, f: m.free ? 1 : 0, m5: +m.m5.toFixed(2), m1: +m.m1.toFixed(2) })))); } } catch (e) { xsp = null; }
+    const body = { v: 2, gw: gwNext, at: Date.now(), cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, xsp, holds: adv.filter((x) => x.hold).map((x) => x.hold), preds };
+    const hash = JSON.stringify(["v2-ctx4", body.cap, body.vc, body.xi, body.buys, body.xsp, body.holds, Object.keys(NOTES).length, body.capC]);
     if (store.get("recHash:" + gwNext, "") === hash) return;
     try { await ownerPost(`rec/${gwNext}`, body); store.set("recHash:" + gwNext, hash); } catch (e) { /* tried; will retry on the next load */ }
   }
@@ -258,10 +260,13 @@
     const fin = new Set(rows.filter((r) => !r.live).map((r) => r.g));
     const f = {}; [1, 2, 3, 4].forEach((t) => { const xs = errs[t].filter((x) => fin.has(x[2])); if (fin.size >= 2 && xs.length >= 30) { const pa = xs.reduce((a, x) => a + x[0], 0), aa = xs.reduce((a, x) => a + x[1], 0); f[t] = Math.max(0.85, Math.min(1.15, aa / Math.max(1, pa))); } });
     // (recalibration now comes from the learning loop in Train the model)
+    if (!XFL) await xferLearn().catch(() => null);
+    if (!document.body.contains(box)) return;
     const nm = (id) => esc(E[id]?.web_name || "?");
     box.innerHTML = head + capLearnHTML() + `<div class="tbl-wrap"><table class="cards-sm"><thead><tr><th>GW</th><th>Recommended captain</th><th>Your captain</th><th>Best in XI</th><th>Recommended transfers</th></tr></thead><tbody>
       ${rows.map((r) => `<tr><td>GW${r.g}${r.live ? ' <span class="pill">Live</span>' : ""}</td><td>${r.cap ? `${nm(r.cap)} <strong>${r.capPts ?? "–"}</strong>` : "–"}</td><td>${r.myCap ? `${nm(r.myCap)} <strong>${r.myCapPts ?? "–"}</strong>${r.myCap !== r.cap && r.capPts != null && r.myCapPts != null ? ` <span class="${r.capPts > r.myCapPts ? "down" : r.capPts < r.myCapPts ? "up" : "note"}">(${r.capPts > r.myCapPts ? "advice +" + 2 * (r.capPts - r.myCapPts) : r.capPts < r.myCapPts ? "you +" + 2 * (r.myCapPts - r.capPts) : "same"})</span>` : ""}` : "–"}</td><td>${r.xiBest ?? "–"}</td><td>${r.buys.length ? r.buys.map((b) => `${nm(b.out)} → ${nm(b.inn)}`).join(", ") + ` <strong class="${r.bt >= 0 ? "up" : "down"}">${r.bt >= 0 ? "+" : ""}${r.bt}</strong>` : "Roll"}</td></tr>`).join("")}
       </tbody></table></div>
+      ${xferReviewHTML()}
       <p class="note">Projection accuracy over ${all.length} player-gameweeks: average miss ${mae.toFixed(1)} pts, ${bias >= 0 ? "under" : "over"}-projecting by ${Math.abs(bias).toFixed(2)} pts a player on average. ${Object.keys(f).length ? `Calibration applied: ${Object.entries(f).map(([t, v]) => `${D.positions[t]} ×${v.toFixed(2)}`).join(", ")}.` : "Calibration kicks in after two finished gameweeks."} Single gameweeks are noisy: judge the advice over several. <span class="lab lab-fact">Fact</span></p>`;
   }
 

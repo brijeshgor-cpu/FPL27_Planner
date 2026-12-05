@@ -490,6 +490,16 @@ bench order, transfers or chip before the deadline?*
   deadline. `renderAdviceScore()` (Insights) scores it afterwards. Once there are 2+ finished
   gameweeks and 30+ samples per position, it saves per-position calibration to `/api/calib`, which
   `calFactor` applies.
+- **Transfer advice review and learning (Season → Review, "How the advice did"):** `recordAdvice()` also saves the four
+  "Transfers to make" plans (`xsp`: model, low, high, opt; moves `{o, i, f (free), m5, m1}`), built by `gwXfersHTML()` on the
+  unedited team. `xferLearn()` (run with `loadNotes()`) judges each recorded gameweek over the finished gameweeks since (up
+  to 5): points of the players bought minus the players sold, less hits, against rolling (0), the projection (m5 scaled to
+  the gameweeks played), the best other strategy and your own moves (`D.transfers`, chains merged by `mergeMoves`, your
+  hits; Wildcard and Free Hit weeks left out). Each losing move is classed: bought player didn't start, sold player hauled
+  (10+), or bought player blanked. `xferReviewHTML()` shows the table (verdict: Right call, Wrong call, Too cautious,
+  Rolling was right) and cards: hit rate and realised vs projected, you vs the model, the best strategy so far.
+  Learning: `xferRollF()` = 1 + (1 − realised/projected) × k/(k + 8), capped 0.7–1.6, from 4 moves judged over 3+
+  gameweeks, scales the roll value in `gwBuys` (under-delivering transfers make rolling worth more).
 - **Transfers made analysis (Insights):** `renderTransfersMade()` (`#trMade`). Every transfer from `D.transfers`,
   plus pending ones for the next deadline from the Pick Team login (`latest`). Wildcard chains (A→B, B→C in one
   gameweek) are merged into A→C. Per transfer it shows sold vs bought points to date (from the transfer gameweek to
