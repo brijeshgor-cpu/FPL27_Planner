@@ -1,0 +1,219 @@
+{
+ "checked_at": "2026-12-05T22:27:00.760428Z",
+ "fails": [],
+ "files": 80,
+ "freshness": {
+  "backtest GW10 2026-11-06T15:30:00.000Z": {
+   "calib": false,
+   "missing_paths": 0,
+   "not_available": [
+    "news",
+    "notes",
+    "calib",
+    "strategy",
+    "newsrecs",
+    "recs",
+    "midweek",
+    "odds",
+    "my-team"
+   ],
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 282
+  },
+  "backtest GW11 2026-11-21T08:00:00.000Z": {
+   "calib": false,
+   "missing_paths": 0,
+   "not_available": [
+    "news",
+    "notes",
+    "calib",
+    "strategy",
+    "newsrecs",
+    "recs",
+    "midweek",
+    "odds",
+    "my-team"
+   ],
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 294
+  },
+  "backtest GW12 2026-11-27T15:30:00.000Z": {
+   "calib": false,
+   "missing_paths": 0,
+   "not_available": [
+    "news",
+    "notes",
+    "calib",
+    "strategy",
+    "newsrecs",
+    "recs",
+    "midweek",
+    "odds",
+    "my-team"
+   ],
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 302
+  },
+  "backtest GW13 2026-12-01T15:30:00.000Z": {
+   "calib": false,
+   "missing_paths": 0,
+   "not_available": [
+    "news",
+    "notes",
+    "calib",
+    "strategy",
+    "newsrecs",
+    "recs",
+    "midweek",
+    "odds",
+    "my-team"
+   ],
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 308
+  },
+  "backtest GW14 2026-12-05T08:00:00.000Z": {
+   "calib": false,
+   "missing_paths": 0,
+   "not_available": [
+    "news",
+    "notes",
+    "calib",
+    "strategy",
+    "newsrecs",
+    "recs",
+    "midweek",
+    "odds",
+    "my-team"
+   ],
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 314
+  },
+  "backtest GW5 2026-09-18T14:30:00.000Z": {
+   "calib": false,
+   "missing_paths": 0,
+   "not_available": [
+    "news",
+    "notes",
+    "calib",
+    "strategy",
+    "newsrecs",
+    "recs",
+    "midweek",
+    "odds",
+    "my-team"
+   ],
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 237
+  },
+  "backtest GW6 2026-10-10T07:00:00.000Z": {
+   "calib": false,
+   "missing_paths": 0,
+   "not_available": [
+    "news",
+    "notes",
+    "calib",
+    "strategy",
+    "newsrecs",
+    "recs",
+    "midweek",
+    "odds",
+    "my-team"
+   ],
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 242
+  },
+  "backtest GW7 2026-10-17T07:00:00.000Z": {
+   "calib": false,
+   "missing_paths": 0,
+   "not_available": [
+    "news",
+    "notes",
+    "calib",
+    "strategy",
+    "newsrecs",
+    "recs",
+    "midweek",
+    "odds",
+    "my-team"
+   ],
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 252
+  },
+  "backtest GW8 2026-10-23T14:30:00.000Z": {
+   "calib": false,
+   "missing_paths": 0,
+   "not_available": [
+    "news",
+    "notes",
+    "calib",
+    "strategy",
+    "newsrecs",
+    "recs",
+    "midweek",
+    "odds",
+    "my-team"
+   ],
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 263
+  },
+  "backtest GW9 2026-10-31T08:00:00.000Z": {
+   "calib": false,
+   "missing_paths": 0,
+   "not_available": [
+    "news",
+    "notes",
+    "calib",
+    "strategy",
+    "newsrecs",
+    "recs",
+    "midweek",
+    "odds",
+    "my-team"
+   ],
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 272
+  },
+  "live GW15 2026-12-05T22:12:09.205Z": {
+   "calib": true,
+   "missing_paths": 0,
+   "not_available": [],
+   "notes": 2,
+   "odds_age_h": 11.1,
+   "odds_gw": 15,
+   "recorded_paths": 315
+  },
+  "live GW15 2026-12-05T22:22:54.677Z": {
+   "calib": true,
+   "missing_paths": 0,
+   "not_available": [],
+   "notes": 2,
+   "odds_age_h": 11.3,
+   "odds_gw": 15,
+   "recorded_paths": 317
+  }
+ },
+ "ok": true,
+ "warnings": [
+  "80 data file(s) not committed yet (immutability checked once committed)"
+ ]
+}

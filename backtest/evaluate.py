@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""FC27 model evaluation (Phase 1 data foundation).
+
+Reads the frozen pre-deadline snapshots in perf/snapshots, freezes each finished gameweek's results in perf/results/outcomes
+(write-once, hashed), computes the same metrics for every model and benchmark on identical players and gameweeks, and writes
+perf/results/metrics.json. It also refreshes the evidence fields of perf/backlog.json and recommends the next improvement.
+It never changes a model, a weight or the site.
+
+    python3 backtest/evaluate.py            # everything available
+    python3 backtest/evaluate.py --no-fetch # use only files already on disk
+
+Uncertainty (docs/phase1-data-architecture.md, section 5):
+  * Players in the same gameweek share shocks (fixtures, weather, rotation, a team collapsing), so player-weeks are not
+    independent. The unit of resampling is the gameweek (cluster bootstrap); a nested gameweek -> club bootstrap is reported
+    as a sensitivity check.
+  * Comparisons are paired: both models are scored on the same players in the same gameweeks and the gameweek-level
+    differences are resampled together.
+  * 90% intervals, B = 5000, seed 20261205.
+"""
+import gzip, hashlib, json, math, os, random, sys, glob, urllib.request, datetime as dt
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PERF = os.path.join(ROOT, "perf")
+CACHE = os.environ.get("BT_CACHE", os.path.join(ROOT, "backtest", "cache"))
+UP = "https://fc27-planner.fc27-fpl.workers.dev/api/"
+LEAGUE, ME = 111899, 1965328
+SEED, B, LEVEL = 20261205, 5000, 0.90
+OI = {"M": 0, "ST": 1, "G": 2, "A": 3, "PTS": 24}
+# Practical thresholds: the smallest gain worth acting on. PROPOSED, for the owner to set (labelled as such everywhere).
+PRACTICAL = {"xp_mae": 0.05, "xp_rmse": 0.05, "xp_bias_abs": 0.10, "xp_spearman": 0.02, "start_brier": 0.005,
+             "top20_pts": 0.20, "cap_pts": 0.50, "cap_regret": 0.50}
+LOWER_BETTER = {"xp_mae", "xp_rmse", "xp_bias_abs", "start_brier", "cap_regret"}
+FETCH = "--no-fetch" not in sys.argv
+
+
+def now():
+    return dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def loadj(p):
+    return json.load(gzip.open(p)) if p.endswith(".gz") else json.load(open(p))
+
+
+def ts(x):
+    return dt.datetime.fromisoformat(x.replace("Z", "+00:00")).timestamp()
+
+
+def get(p):
+    req = urllib.request.Request(UP + p, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=90) as r:
+        return json.loads(r.read())
+
+
+def write_once(rel, buf, row):
+    ab = os.path.join(ROOT, rel)
+    if os.path.exists(ab):
+        return False
+    os.makedirs(os.path.dirname(ab), exist_ok=True)
+    with open(ab, "xb") as f:
+        f.write(buf)
+    row.update(path=rel, sha256=hashlib.sha256(buf).hexdigest(), written_at=now())
+    with open(os.path.join(PERF, "manifest.jsonl"), "a") as f:
+        f.write(json.dumps(row) + "\n")
+    return True
+
+
+# ---------- results (frozen once final) ----------
+def outcome(g):
+    rel = f"perf/results/outcomes/gw{g}.json.gz"
+    ab = os.path.join(ROOT, rel)
+    if os.path.exists(ab):
+        return json.load(gzip.open(ab))
+    gs = lp = None
+    for f, key in ((f"gs{g}.json", "gs"), (f"lp{g}.json", "lp")):
+        p = os.path.join(CACHE, f)
+        if os.path.exists(p):
+            if key == "gs":
+                gs = json.load(open(p))
+            else:
+                lp = json.load(open(p))
+    if FETCH:
+        try:
+            gs = gs if gs and gs.get("final") else get(f"gwstats/{g}")
+            lp = lp or get(f"league-picks/{LEAGUE}/{g}")
+        except Exception as e:  # network: try next run
+            print(f"GW{g}: results not reachable ({e})")
+    if not gs or not gs.get("final"):
+        return None
+    mine = next((m for m in (lp or {}).get("managers", []) if m["entry"] == ME), None)
+    o = {"gw": g, "final": True, "frozen_at": now(), "source": "/api/gwstats (FPL live data, bonus final)",
+         "els": {k: [v[OI["M"]], v[OI["ST"]], v[OI["G"]], v[OI["A"]], v[OI["PTS"]]] for k, v in gs["els"].items()},
+         "fielded": mine["picks"] if mine else None, "chip": mine.get("chip") if mine else None}
+    write_once(rel, gzip.compress(json.dumps(o, sort_keys=True).encode(), mtime=0),
+               {"type": "outcome", "gw": g, "final": True, "source": "/api/gwstats + /api/league-picks"})
+    return o
+
+
+def res(o, pid):
+    r = o["els"].get(str(pid))
+    return (r[0], r[1], r[4]) if r else (0, 0, 0)  # minutes, started, points (absent = didn't play)
+
+
+# ---------- snapshots ----------
+def snapshots():
+    """Latest pre-deadline snapshot per (source, gw, model). Backtest and live are kept apart."""
+    man = [json.loads(l) for l in open(os.path.join(PERF, "manifest.jsonl"))]
+    best = {}
+    for r in man:
+        if r.get("type") != "snapshot":
+            continue
+        if ts(r["captured_at"]) >= ts(r["deadline"]):
+            continue  # never use anything captured after the deadline
+        k = (r["kind"], r["gw"], r["model"])
+        if k not in best or r["captured_at"] > best[k]["captured_at"]:
+            best[k] = r
+    return best
+
+
+def pool_for(g, outs, team):
+    """Model-free evaluation pool, fixed before the deadline: every player with a fixture in g who started at least one of
+    the 4 finished gameweeks before it. The same players for every model, whichever models are compared."""
+    prev = [outs.get(h) for h in range(g - 4, g)]
+    if any(p is None for p in prev):
+        return None
+    return {i for i in team if any(res(p, i)[1] for p in prev)}
+
+
+def naive(g, outs):
+    """bench-naive-v1: last-4 average points and smoothed start share (starts + 0.5) / 5, from finished gameweeks before g only.
+    The smoothing keeps a 0-or-1 share from being punished without limit by the Brier score (same form as the GW13 evaluation)."""
+    prev = [outs.get(h) for h in range(g - 4, g)]
+    if any(p is None for p in prev):
+        return None
+    ids = set().union(*[set(p["els"]) for p in prev])
+    return {int(i): {"xp": sum(res(p, i)[2] for p in prev) / 4, "ps": (sum(res(p, i)[1] for p in prev) + 0.5) / 5} for i in ids}
+
+
+# ---------- metrics ----------
+def spearman(a, b):
+    def rk(x):
+        o = sorted(range(len(x)), key=lambda i: x[i])
+        r = [0.0] * len(x)
+        i = 0
+        while i < len(o):
+            j = i
+            while j + 1 < len(o) and x[o[j + 1]] == x[o[i]]:
+                j += 1
+            for k in range(i, j + 1):
+                r[o[k]] = (i + j) / 2
+            i = j + 1
+        return r
+    ra, rb = rk(a), rk(b)
+    ma, mb = sum(ra) / len(ra), sum(rb) / len(rb)
+    num = sum((x - ma) * (y - mb) for x, y in zip(ra, rb))
+    den = math.sqrt(sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb))
+    return num / den if den else 0.0
+
+
+def gw_stats(pred, o, pool, team):
+    """Per-gameweek sufficient statistics (sums), so a resample of gameweeks re-weights by players correctly."""
+    rows = [(pred[i]["xp"], pred[i].get("ps"), *res(o, i), team.get(i), i) for i in sorted(pool) if i in pred]
+    n = len(rows)
+    e = [r[0] - r[4] for r in rows]
+    s = {"n": n, "abs": sum(abs(x) for x in e), "sq": sum(x * x for x in e), "err": sum(e),
+         "rho": spearman([r[0] for r in rows], [r[4] for r in rows]) if n > 2 else 0.0,
+         "bri": sum((r[1] - r[3]) ** 2 for r in rows if r[1] is not None), "nb": sum(1 for r in rows if r[1] is not None)}
+    top = sorted(rows, key=lambda r: (-r[0], r[6]))[:20]
+    s["top"], s["nt"] = sum(r[4] for r in top), len(top)
+    s["by_team"] = {}
+    for r in rows:
+        t = s["by_team"].setdefault(r[5], {"n": 0, "abs": 0.0, "sq": 0.0, "err": 0.0, "bri": 0.0, "nb": 0})
+        d = r[0] - r[4]
+        t["n"] += 1; t["abs"] += abs(d); t["sq"] += d * d; t["err"] += d
+        if r[1] is not None:
+            t["bri"] += (r[1] - r[3]) ** 2; t["nb"] += 1
+    return s
+
+
+def agg(stats):
+    n = sum(s["n"] for s in stats) or 1
+    nb = sum(s["nb"] for s in stats) or 1
+    nt = sum(s.get("nt", 0) for s in stats) or 1
+    out = {"xp_mae": sum(s["abs"] for s in stats) / n, "xp_rmse": math.sqrt(sum(s["sq"] for s in stats) / n),
+           "xp_bias": sum(s["err"] for s in stats) / n, "xp_bias_abs": abs(sum(s["err"] for s in stats) / n),
+           "start_brier": sum(s["bri"] for s in stats) / nb}
+    if all("rho" in s for s in stats):
+        out["xp_spearman"] = sum(s["rho"] for s in stats) / len(stats)
+        out["top20_pts"] = sum(s["top"] for s in stats) / nt
+    caps = [s for s in stats if "cap" in s]
+    if caps:
+        out["cap_pts"] = sum(s["cap"] for s in caps) / len(caps)
+        out["cap_regret"] = sum(s["reg"] for s in caps) / len(caps)
+    return out
+
+
+def captain(xi_scores, o, cap, vc):
+    """Armband points on the XI actually fielded: captain's points, or the vice's if the captain didn't play."""
+    m, _, p = res(o, cap)
+    if m == 0 and vc is not None:
+        p = res(o, vc)[2]
+    best = max(res(o, i)[2] for i in xi_scores)
+    return p, best - p
+
+
+def boot(per_gw, nested=False, seed=SEED):
+    """Paired cluster bootstrap. per_gw: list of (statsA, statsB) per gameweek. Returns {metric: [lo, hi]} of A - B."""
+    rnd = random.Random(seed)
+    G = len(per_gw)
+    draws = {}
+    for _ in range(B):
+        idx = [rnd.randrange(G) for _ in range(G)]
+        A, Bb = [], []
+        for i in idx:
+            a, b = per_gw[i]
+            if nested and a.get("by_team"):
+                teams = sorted(set(a["by_team"]) & set(b["by_team"]), key=str)
+                pick = [teams[rnd.randrange(len(teams))] for _ in teams]
+                a = {**{k: sum(a["by_team"][t][k] for t in pick) for k in ("n", "abs", "sq", "err", "bri", "nb")}}
+                b = {**{k: sum(b["by_team"][t][k] for t in pick) for k in ("n", "abs", "sq", "err", "bri", "nb")}}
+            A.append(a); Bb.append(b)
+        ma, mb = agg(A), agg(Bb)
+        for k in ma:
+            if k in mb:
+                draws.setdefault(k, []).append(ma[k] - mb[k])
+    lo, hi = (1 - LEVEL) / 2, 1 - (1 - LEVEL) / 2
+    return {k: [sorted(v)[int(lo * len(v))], sorted(v)[min(len(v) - 1, int(hi * len(v)))]] for k, v in draws.items()}
+
+
+def verdict(metric, diff, ci):
+    """diff = model - comparator. Significant if the 90% interval excludes 0; practical if the gain beats the threshold."""
+    good = -diff if metric in LOWER_BETTER else diff
+    lo, hi = ci
+    sig = lo > 0 or hi < 0
+    thr = PRACTICAL.get(metric)
+    if metric == "xp_bias":
+        return "n/a (see |bias|)"
+    if not sig:
+        return "no detectable difference"
+    better = good > 0
+    if thr is not None and abs(diff) >= thr:
+        return ("better" if better else "worse") + ": significant and practical"
+    return ("better" if better else "worse") + ": significant but below the practical threshold"
+
+
+def main():
+    snaps = snapshots()
+    gws = sorted({k[1] for k in snaps})
+    outs = {}
+    for g in range(1, max(gws + [1]) + 1):
+        o = outcome(g)
+        if o:
+            outs[g] = o
+    models = sorted({k[2] for k in snaps})
+    result = {"generated_at": now(), "level": LEVEL, "bootstrap": {"B": B, "seed": SEED, "unit": "gameweek (paired)",
+              "sensitivity": "nested gameweek -> club"}, "practical_thresholds": {"values": PRACTICAL, "status": "Proposed; owner to set"},
+              "pool": "model-free: every player with a fixture who started at least one of the 4 finished gameweeks before the deadline (same players for every model)",
+              "sources": {}, "completeness": [], "pending": []}
+    for kind in ("backtest", "live"):
+        per_model = {m: {} for m in models + ["bench-naive-v1", "bench-fpl-ep"]}
+        for g in gws:
+            if (kind, g, models[0]) not in snaps:
+                continue
+            o = outs.get(g)
+            S = {m: loadj(os.path.join(ROOT, snaps[(kind, g, m)]["path"])) for m in models if (kind, g, m) in snaps}
+            for m, s in S.items():
+                result["completeness"].append({"source": kind, "gw": g, "model": m, "captured_at": s["captured_at"], "deadline": s["deadline"],
+                    "players": len(s["players"]), "errors": len(s.get("errors", [])), "odds": s["state"].get("odds"), "calib": s["state"].get("calib"),
+                    "notes": s["state"].get("notes"), "plan_source": s["plan"]["src"],
+                    "odds_fetched": (s.get("inputs", {}).get("freshness", {}).get("odds") or {}).get("fetched"),
+                    "missing_paths": s.get("inputs", {}).get("freshness", {}).get("missing_paths"), "outcome_final": bool(o)})
+            if not o:
+                result["pending"].append({"source": kind, "gw": g, "why": "gameweek not final yet"})
+                continue
+            preds = {m: {int(i): v for i, v in s["players"].items()} for m, s in S.items()}
+            nv = naive(g, outs)
+            if nv is not None:
+                preds["bench-naive-v1"] = nv
+            any_s = next(iter(S.values()))
+            if all(v.get("epn") is not None for v in list(any_s["players"].values())[:50]):
+                preds["bench-fpl-ep"] = {int(i): {"xp": v["epn"], "ps": None} for i, v in any_s["players"].items()}
+            team = {int(i): v["team"] for i, v in any_s["players"].items()}
+            pool = pool_for(g, outs, team)
+            if pool is None:
+                result["pending"].append({"source": kind, "gw": g, "why": "fewer than 4 finished gameweeks before it (no pool)"})
+                continue
+            fielded = o.get("fielded")
+            xi = [x[0] for x in fielded if x[1] > 0] if fielded else None
+            for m, p in preds.items():
+                st = gw_stats(p, o, pool, team)
+                if xi:
+                    if m in S:
+                        cf = S[m]["plan"].get("capFielded") or {}
+                        cap, vc = cf.get("id"), cf.get("vc")
+                    else:
+                        order = sorted(xi, key=lambda i: (-(p.get(i, {}).get("xp") or 0), i))
+                        cap, vc = order[0], order[1]
+                    if cap is not None:
+                        st["cap"], st["reg"] = captain(xi, o, cap, vc)
+                        st["cap_id"] = cap
+                per_model[m][g] = st
+        if not any(per_model.values()):
+            continue
+        src = {"gameweeks": sorted({g for v in per_model.values() for g in v}), "models": {}, "per_gw": {}, "compare": {}}
+        splits = {"all": None, "tuning": range(5, 10), "validation": range(10, 14), "shadow": range(14, 39)}
+        for m, d in per_model.items():
+            if not d:
+                continue
+            src["models"][m] = {}
+            for sp, rg in splits.items():
+                sel = [d[g] for g in sorted(d) if rg is None or g in rg]
+                if sel:
+                    src["models"][m][sp] = {**{k: round(v, 4) for k, v in agg(sel).items()}, "gameweeks": len(sel), "player_weeks": sum(s["n"] for s in sel)}
+            src["per_gw"][m] = {g: {**{k: round(v, 4) for k, v in agg([s]).items()}, "n": s["n"], "cap_id": s.get("cap_id")} for g, s in sorted(d.items())}
+        for a in models:
+            for bm in ["bench-naive-v1", "bench-fpl-ep"] + [x for x in models if x != a]:
+                common = sorted(set(per_model[a]) & set(per_model.get(bm, {})))
+                if len(common) < 2 or (bm in models and bm < a):
+                    continue
+                pairs = [(per_model[a][g], per_model[bm][g]) for g in common]
+                ci, ci2 = boot(pairs), boot(pairs, nested=True)
+                ma, mb = agg([p[0] for p in pairs]), agg([p[1] for p in pairs])
+                src["compare"][f"{a} vs {bm}"] = {"gameweeks": common, "metrics": {k: {"diff": round(ma[k] - mb[k], 4), "ci90": [round(x, 4) for x in ci[k]],
+                    "ci90_nested": [round(x, 4) for x in ci2[k]] if k in ci2 else None, "verdict": verdict(k, ma[k] - mb[k], ci[k])} for k in ci}}
+        result["sources"][kind] = src
+    os.makedirs(os.path.join(PERF, "results"), exist_ok=True)
+    with open(os.path.join(PERF, "results", "metrics.json"), "w") as f:
+        json.dump(result, f, indent=1, sort_keys=True)
+    review_backlog(result, outs)
+    bt = result["sources"].get("backtest", {})
+    for k, v in bt.get("compare", {}).items():
+        print(k, {m: (x["diff"], x["ci90"], x["verdict"]) for m, x in v["metrics"].items() if m in ("xp_mae", "xp_spearman", "start_brier", "top20_pts", "cap_pts")})
+    print("pending:", result["pending"])
+
+
+# ---------- backlog review: evidence only; never implements anything ----------
+def review_backlog(result, outs):
+    p = os.path.join(PERF, "backlog.json")
+    if not os.path.exists(p):
+        return
+    bl = json.load(open(p))
+    srcs = result["sources"]
+    latest = max(outs) if outs else None
+    for it in bl["items"]:
+        ev = it.get("evidence_metric")
+        if not ev:
+            continue
+        src = srcs.get(ev.get("source", "backtest"), {})
+        cmp_ = src.get("compare", {}).get(ev["compare"], {}).get("metrics", {}).get(ev["metric"]) if ev.get("compare") else None
+        val = src.get("models", {}).get(ev.get("model", "baseline-v1"), {}).get("all", {}).get(ev["metric"])
+        prev = it.get("auto", {})
+        it["auto"] = {"reviewed_after_gw": latest, "reviewed_at": result["generated_at"], "value": val,
+                      "vs": ({"diff": cmp_["diff"], "ci90": cmp_["ci90"], "verdict": cmp_["verdict"]} if cmp_ else None),
+                      "previous": {k: prev.get(k) for k in ("reviewed_after_gw", "value")} if prev else None}
+        if prev.get("value") is not None and val is not None:
+            worse = (val > prev["value"]) == (ev["metric"] in LOWER_BETTER)
+            it["auto"]["trend"] = "evidence strengthening" if worse else "evidence weakening"
+    score = lambda it: (it["impact"] * it["confidence"] * it["frequency"]) / max(1, it["complexity"])
+    open_items = [it for it in bl["items"] if it["status"] in ("Open", "Ready to test")]
+    open_items.sort(key=score, reverse=True)
+    if open_items:
+        top = open_items[0]
+        bl["recommendation"] = {"after_gw": latest, "at": result["generated_at"], "next": top["id"], "title": top["title"],
+            "score": round(score(top), 2), "why": "Highest impact x confidence x frequency / complexity among open items (" + ", ".join("%s %.2f" % (x["id"], score(x)) for x in open_items[:4]) + ").",
+            "note": "A recommendation only: nothing is implemented without the owner's approval."}
+    with open(p, "w") as f:
+        json.dump(bl, f, indent=1)
+
+
+if __name__ == "__main__":
+    main()

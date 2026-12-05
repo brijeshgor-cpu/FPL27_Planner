@@ -38,3 +38,8 @@ Some current values leak through: penalty order, FDR ratings, ownership and pric
 - **Tuning:** GW5–9 (GW2–9 for league parameters).
 - **Validation:** GW10–13, used once.
 - **Shadow:** GW14 onwards, live.
+
+## Phase 1 performance data (from GW15)
+`snapshot.cjs` replaces `replay.cjs` for new work: it runs every frozen build in `models/` on one recorded input bundle and
+writes write-once files listed in `perf/manifest.jsonl`. Then `evaluate.py`, `validate.py` and `transfer_audit.py`.
+See `docs/phase1-data-architecture.md`. The scheduled run is `weekly.sh`.

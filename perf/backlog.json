@@ -1,0 +1,166 @@
+{
+ "schema": 1,
+ "note": "Model Improvement Backlog. Human fields (description, impact, confidence, solution, complexity, priority, status, validation) change only with the owner's approval. backtest/evaluate.py refreshes each item's 'auto' evidence and the 'recommendation' after every finished gameweek; it never implements anything. Scales: frequency, impact, confidence 1-5 (5 = most); complexity 1-5 (5 = hardest).",
+ "items": [
+  {
+   "id": "BL-1",
+   "title": "League chances: the independent-rivals spread is too wide",
+   "description": "titleSim treats rivals' weekly scores as independent, and its spread is too wide (80% intervals cover 89% of outcomes). Exp-A's overlap model fixes the high-overlap pairs but hurts low-overlap ones, and its persistence parameter rho is poorly determined.",
+   "evidence": "Exp-A backtest GW5-13: pairwise log score gain is all reproduced by a flat spread refit; rho 0.070, 90% CI [0.013, 0.130]; season win chance moves about 4-10% across that interval (docs/exp-a-league-overlap.md).",
+   "frequency": 5,
+   "impact": 4,
+   "confidence": 3,
+   "complexity": 2,
+   "proposed_solution": "Refinements 1-6 of docs/exp-a-league-overlap.md section 9; first the flat spread refit as its own candidate, then k shared/unshared, rho uncertainty, a tested chase rule and significance-gated 'Best for the league' labels.",
+   "priority": "High",
+   "status": "In progress (Exp-A v0.1, REFINE)",
+   "validation": "Same origins GW5-13 plus the untouched GW14-17 shadow; pairwise log score, 50/80% coverage, top-6 Brier; parameters stable within +/-25%.",
+   "evidence_metric": null
+  },
+  {
+   "id": "BL-2",
+   "title": "Start chances overconfident at the top, underconfident at the bottom",
+   "description": "Players given 95%+ to start start about 92% of the time; players under 40% start about 59%. No-shows and cameos carry a large share of the xP error.",
+   "evidence": "Phase 1 replay GW5-13 (baseline top-200): 95%+ band n=926 predicted 99.6%, started 92.0%; under 40% n=95 predicted 28.9%, started 58.9%. Saved live predictions GW12-13: 99.5% vs 95.3% (n=105). Against the benchmark's smoothed start share the Brier difference is +0.0027 (90% CI -0.0005 to +0.0062) on the model-free pool (players with a start in the last 4 gameweeks): the GW13 evaluation's 'worse than naive' finding holds only on the baseline's own top-200 pool with a last-3 rate.",
+   "frequency": 5,
+   "impact": 4,
+   "confidence": 4,
+   "complexity": 2,
+   "proposed_solution": "Walk-forward recalibration of pStart (isotonic or 2-parameter logistic on the raw value), fitted only on finished gameweeks before each deadline; FPL flags and news kept as separate inputs.",
+   "priority": "High",
+   "status": "Open",
+   "validation": "Brier and reliability by band on GW5-13 (tuning GW5-9, validation GW10-13 once) and on live snapshots with flags; xP MAE must not get worse; practical threshold 0.005 Brier.",
+   "evidence_metric": {
+    "source": "backtest",
+    "model": "baseline-v1",
+    "metric": "start_brier",
+    "compare": "baseline-v1 vs bench-naive-v1"
+   },
+   "auto": {
+    "reviewed_after_gw": 13,
+    "reviewed_at": "2026-12-05T22:26:50.747844Z",
+    "value": 0.1846,
+    "vs": {
+     "diff": 0.0027,
+     "ci90": [
+      -0.0005,
+      0.0062
+     ],
+     "verdict": "no detectable difference"
+    },
+    "previous": {
+     "reviewed_after_gw": 13,
+     "value": 0.1846
+    },
+    "trend": "evidence weakening"
+   }
+  },
+  {
+   "id": "BL-3",
+   "title": "Top projections and haul chances too high (winner's curse)",
+   "description": "Players projected 6+ scored 4.9 on average; 10-25% haul chances hauled 0-8% of the time. Captain and transfer targets come from the top of the list.",
+   "evidence": "GW13 evaluation: xP 5-6 n=54 scored 4.35; 6+ n=15 scored 4.87; MID bias +0.44, FWD +0.30. Small samples in the top bands.",
+   "frequency": 4,
+   "impact": 3,
+   "confidence": 2,
+   "complexity": 1,
+   "proposed_solution": "Shrink top-end xP and haul chance with a fitted calibration by position (walk-forward), not a hand-set factor.",
+   "priority": "Medium",
+   "status": "Open",
+   "validation": "Calibration slope and top-20 bias by position on tuning/validation splits; top-20 points must not fall.",
+   "evidence_metric": {
+    "source": "backtest",
+    "model": "baseline-v1",
+    "metric": "xp_bias"
+   },
+   "auto": {
+    "reviewed_after_gw": 13,
+    "reviewed_at": "2026-12-05T22:26:50.747844Z",
+    "value": 0.2335,
+    "vs": null,
+    "previous": {
+     "reviewed_after_gw": 13,
+     "value": 0.2335
+    },
+    "trend": "evidence strengthening"
+   }
+  },
+  {
+   "id": "BL-4",
+   "title": "Captain league weight (0.8 x EO) is untested",
+   "description": "The chase stance adds 0.8 x (1 - league captaincy EO) to the captain score. In GW13 it moved the armband from Haaland (5.44 xP) to a 5.37 alternative, costing 8 points.",
+   "evidence": "Replay GW5-13 on the fielded XI: armband points vs the benchmark's highest-xP captain +1.11 a week, 90% CI -2.22 to +4.44 (9 gameweeks: far too few).",
+   "frequency": 3,
+   "impact": 3,
+   "confidence": 1,
+   "complexity": 3,
+   "proposed_solution": "Score captain options on league-win chance once BL-1 is accepted (option D), or drop the weight to 0 until it's tested.",
+   "priority": "Medium",
+   "status": "Open (waits for BL-1)",
+   "validation": "Armband points and league-chance change over 15+ gameweeks; paired against the highest-xP captain.",
+   "evidence_metric": {
+    "source": "backtest",
+    "model": "baseline-v1",
+    "metric": "cap_pts",
+    "compare": "baseline-v1 vs bench-naive-v1"
+   },
+   "auto": {
+    "reviewed_after_gw": 13,
+    "reviewed_at": "2026-12-05T22:26:50.747844Z",
+    "value": 5.4444,
+    "vs": {
+     "diff": 1.1111,
+     "ci90": [
+      -2.2222,
+      4.4444
+     ],
+     "verdict": "no detectable difference"
+    },
+    "previous": {
+     "reviewed_after_gw": 13,
+     "value": 5.4444
+    },
+    "trend": "evidence strengthening"
+   }
+  },
+  {
+   "id": "BL-5",
+   "title": "modelTune's form weight jumps between gameweeks",
+   "description": "The tuned form weight moved 0 -> 0.6 -> 0 -> 0.3 -> 0.6 between GW9 and GW13 snapshots: it chases noise from about 1,500 starts.",
+   "evidence": "Phase 1 snapshots state.tune.fw: GW8 0, GW9 0, GW10 0.6, GW11 0, GW12 0.3, GW13 0.6. Exp-S v0.2 (stability rule) backtest GW5-13: one move (defaults to the GW7 fit, gain 0.129, SE 0.020), then none; xP MAE +0.015 (90% CI +0.008 to +0.021) worse than the unstable baseline, below the 0.05 practical threshold; top-20 and captain points no detectable difference.",
+   "frequency": 5,
+   "impact": 2,
+   "confidence": 4,
+   "complexity": 1,
+   "proposed_solution": "Stability rule (experimental only): a weight moves only if the change also wins with the newest gameweek left out and the error gain is more than 2 standard errors; otherwise keep the last value.",
+   "priority": "Medium",
+   "status": "Tested (Exp-S v0.2): awaiting owner decision",
+   "validation": "Compare the experimental model with and without the rule on GW5-13 walk-forward: weight path, xP MAE, top-20 points; no live change until approved.",
+   "evidence_metric": null
+  },
+  {
+   "id": "BL-6",
+   "title": "Transfer decisions not yet judged as a sequence",
+   "description": "Transfer advice is judged move by move from GW12 (xferLearn). The full GW5-11 sequence (budget, sale prices, free transfers, hits, chips, bench) hasn't been replayed.",
+   "evidence": "Phase 1 audit (docs/phase1-data-architecture.md section 6).",
+   "frequency": 4,
+   "impact": 4,
+   "confidence": 2,
+   "complexity": 4,
+   "proposed_solution": "Phase 2 transfer replay over the reliable gameweeks with the model, the benchmark and the owner's actual moves from identical starting squads.",
+   "priority": "Medium",
+   "status": "Open (Phase 2)",
+   "validation": "Points over the horizon after hits, with gameweek-block bootstrap intervals.",
+   "evidence_metric": null
+  }
+ ],
+ "recommendation": {
+  "after_gw": 13,
+  "at": "2026-12-05T22:26:50.747844Z",
+  "next": "BL-2",
+  "title": "Start chances overconfident at the top, underconfident at the bottom",
+  "score": 40.0,
+  "why": "Highest impact x confidence x frequency / complexity among open items (BL-2 40.00, BL-3 24.00).",
+  "note": "A recommendation only: nothing is implemented without the owner's approval."
+ }
+}

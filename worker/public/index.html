@@ -8966,13 +8966,45 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     return 0.5 * DEF_MULT[f.fdr] + 0.5 * v;
   }
 
+  // ---- Experimental, not live: the stability rule for the tuned settings (Exp-S; flag ?exp=stab or store tuneRule = "stab").
+  // Walk-forward from the first gameweek with 400+ replayed starts, starting from the hand-set defaults the model used
+  // before tuning existed (form 0.3, pull 6 games, balance 0.45; v0.1 started from the first fit, the noisiest one, and
+  // then never moved). The settings move to the new best fit only if
+  // (1) the new fit still beats the current settings with the newest gameweek left out, and (2) its gain in squared error
+  // over all replayed starts is more than 2 standard errors, clustered by gameweek. Otherwise the current settings stay.
+  // Off by default: the live model is unchanged (docs/phase1-data-architecture.md, section 7).
+  const STAB_VER = "Exp-S v0.2";
+  const STABX = () => { try { return /[?&]exp=([^&#]*,)?stab\b/.test(location.search) || store.get("tuneRule", "") === "stab"; } catch (e) { return false; } };
+  const TGRID = []; [0, 0.15, 0.3, 0.45, 0.6].forEach((fw) => [2, 4, 6, 10, 16].forEach((k) => [0, 0.2, 0.35, 0.45, 0.55, 0.7, 1].forEach((a) => TGRID.push({ fw, k, a }))));
+  function stabRule(S, pred) {
+    const se = (s, p) => (pred(s, p.fw, p.k, p.a) - s.act) ** 2, pick = (p) => ({ fw: p.fw, k: p.k, a: p.a });
+    const err = (L, p) => L.reduce((t, s) => t + se(s, p), 0) / Math.max(1, L.length);
+    const argmin = (L) => { let b = null; TGRID.forEach((p) => { const v = err(L, p); if (!b || v < b.v) b = { ...p, v }; }); return b; };
+    const same = (x, y) => x.fw === y.fw && x.k === y.k && x.a === y.a;
+    const gws = [...new Set(S.map((s) => s.g))].sort((a, b) => a - b), path = [];
+    let cur = { fw: 0.3, k: 6, a: 0.45 };
+    for (const c of gws) {
+      const Sc = S.filter((s) => s.g <= c); if (Sc.length < 400) continue;
+      const full = argmin(Sc), row = { g: c, n: Sc.length, cand: pick(full) };
+      if (same(full, cur)) { path.push({ ...row, ...cur, moved: false, why: "best fit unchanged" }); continue; }
+      const old = Sc.filter((s) => s.g < c), holds = err(old, full) < err(old, cur);
+      const byG = {}; Sc.forEach((s) => { byG[s.g] = (byG[s.g] || 0) + se(s, cur) - se(s, full); });
+      const d = Object.values(byG), m = d.length, T = d.reduce((a, x) => a + x, 0), mu = T / m;
+      const gain = T / Sc.length, sE = m > 1 ? Math.sqrt((m / (m - 1)) * d.reduce((a, x) => a + (x - mu) ** 2, 0)) / Sc.length : Infinity;
+      const ok = holds && gain > 2 * sE;
+      if (ok) cur = pick(full);
+      path.push({ ...row, ...cur, moved: ok, gain: +gain.toFixed(4), se: +sE.toFixed(4), holds, why: ok ? "holds without the newest gameweek and gain > 2 SE" : !holds ? "doesn't hold without the newest gameweek" : "gain under 2 SE" });
+    }
+    return path.length ? { ver: STAB_VER, cur, path } : null;
+  }
+
   // Replays every finished gameweek with only the data available before it, and picks the settings that predicted
   // best: the form weight, the pull towards the position average, and the balance of points against underlying
   // numbers. Also measures how often the predicted clean sheets happened, and how easy each player's opponents were.
   async function modelTune() {
     if (D.source !== "live") return;
     const fin = D.events.filter((x) => x.finished).map((x) => x.id), last = fin.length ? Math.max(...fin) : 0;
-    if (last < 6 || (btOK() && BTP.g === last)) return;
+    if (last < 6 || (btOK() && BTP.g === last && !!BTP.stab === STABX())) return;
     await loadOptaGws();
     const G = []; for (let g = 1; g <= last; g++) if (OS.gw[g] && OS.gw[g].els) G.push(g);
     if (G.length < 6) return;
@@ -9009,13 +9041,15 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
       l.forEach((x) => { if (x.m < 60 || !x.f || x.g < G[0] + 4) return;
         const h = l.filter((y) => y.g < x.g); if (h.length < 3) return;
         const ppg = h.reduce((a, y) => a + y.pts, 0) / h.length, rec = h.filter((y) => y.g >= x.g - 4), form = rec.length ? rec.reduce((a, y) => a + y.pts, 0) / rec.length : ppg;
-        S.push({ ppg, form, dp: h.reduce((a, y) => a + y.dp, 0) / h.length, n: h.length, pm: PM[x.g + ":" + t], fac: FDR_MULT[x.fdr] || 1, act: x.pts }); }); });
+        S.push({ g: x.g, ppg, form, dp: h.reduce((a, y) => a + y.dp, 0) / h.length, n: h.length, pm: PM[x.g + ":" + t], fac: FDR_MULT[x.fdr] || 1, act: x.pts }); }); });
     if (S.length < 400) return;
     const pred = (s, fw, k, a) => { const w = s.n / (s.n + k), P = w * (fw * s.form + (1 - fw) * s.ppg) + (1 - w) * s.pm, U = w * s.dp + (1 - w) * s.pm, b = a * P + (1 - a) * U; return Math.min(b, 2) + Math.max(0, b - 2) * s.fac; };
     const mse = (fw, k, a) => S.reduce((acc, s) => acc + (pred(s, fw, k, a) - s.act) ** 2, 0) / S.length;
     let best = null;
     [0, 0.15, 0.3, 0.45, 0.6].forEach((fw) => [2, 4, 6, 10, 16].forEach((k) => [0, 0.2, 0.35, 0.45, 0.55, 0.7, 1].forEach((a) => { const v = mse(fw, k, a); if (!best || v < best.v) best = { fw, k, a, v }; })));
     const mse0 = mse(0.3, 6, 0.45);
+    let stab = null;
+    if (STABX()) { stab = stabRule(S, pred); if (stab) best = { ...stab.cur, v: mse(stab.cur.fw, stab.cur.k, stab.cur.a) }; }
     // Clean sheets: the model's chance (team's earlier xG conceded per match × fixture difficulty) against what happened.
     let csP = 0, csA = 0, csN = 0;
     Object.entries(TF).forEach(([t, fxs]) => { const l = Object.entries(fxs).map(([fid, x]) => ({ ...x, f: FX[fid] })).filter((x) => x.f && x.f[7]).sort((a, b) => a.g - b.g);
@@ -9026,6 +9060,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     BTP = { v: 1, g: last, fw: best.fw, k: best.k, a: best.a, conf: +(Math.min(1, S.length / 3000) * 0.7).toFixed(2), mse0: +mse0.toFixed(3), mse1: +best.v.toFixed(3), n: S.length,
       cs, csN, csP: +(csP / Math.max(1, csN)).toFixed(3), csA: +(csA / Math.max(1, csN)).toFixed(3), sos, tr, sosTop: sosRaw.sort((x, y) => y[1] - x[1]).filter(([id]) => E[id] && E[id].element_type >= 3 && E[id].minutes >= 450).map(([id, a]) => [id, a]) };
     BTP.sosTop = [...BTP.sosTop.slice(0, 5), ...BTP.sosTop.slice(-5)];
+    if (stab) BTP.stab = { ver: stab.ver, path: stab.path };
     store.set("bt1", BTP);
     if (!prev || JSON.stringify([prev.fw, prev.k, prev.a, prev.cs]) !== JSON.stringify([BTP.fw, BTP.k, BTP.a, BTP.cs])) { XS.clear(); Object.keys(PRC).forEach((x) => delete PRC[x]); GWE.buys = null; GWE.chipsAdv = null; GWE.fh = null; GWE.xs = null; }
   }

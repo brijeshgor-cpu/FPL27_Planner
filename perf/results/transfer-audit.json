@@ -1,0 +1,840 @@
+{
+ "entry": 1965328,
+ "free_transfer_anchors": {
+  "rule_matches": true,
+  "anchors": {
+   "12": 3,
+   "15": 1
+  },
+  "rule": {
+   "2": 1,
+   "3": 2,
+   "4": 2,
+   "5": 3,
+   "6": 4,
+   "7": 4,
+   "8": 4,
+   "9": 2,
+   "10": 2,
+   "11": 3,
+   "12": 3,
+   "13": 2,
+   "14": 2,
+   "15": 1
+  }
+ },
+ "sale_price_check": {
+  "gw": 15,
+  "bundle": "perf/inputs/live/gw15/2026-12-05T22-12-09-205Z.json.gz",
+  "players": 15,
+  "match": 15
+ },
+ "limitations": [
+  "Prices at the deadline are the price at the player's last match before it: an overnight change between that match and the deadline can be 0.1m off (checked against FPL's recorded team value).",
+  "Free transfers come from FPL's rule (1 a week, max 5, wildcard and free hit keep the count), checked against two facts: 3 before GW12 (owner) and 1 before GW15 (FPL Pick Team).",
+  "Pre-deadline injury flags, news, odds and Pick Team for GW5-11 were never stored, so a replay can use only the rebuilt inputs (as in the backtest snapshots).",
+  "Rivals' moves are known only after each deadline; they're outcomes, never inputs."
+ ],
+ "gameweeks": [
+  {
+   "gw": 5,
+   "reliable": true,
+   "issues": [],
+   "notes": [],
+   "state_before_deadline": {
+    "squad": [
+     109,
+     8,
+     449,
+     115,
+     40,
+     154,
+     368,
+     399,
+     165,
+     464,
+     411,
+     301,
+     565,
+     391,
+     277
+    ],
+    "bench_order": [
+     301,
+     565,
+     391,
+     277
+    ],
+    "bank": 6,
+    "ft": 3,
+    "ft_source": "rule (Estimate)",
+    "chip_played_in_G": null,
+    "chips_left_first_half": [
+     "freehit"
+    ],
+    "sale_prices": {
+     "109": 45,
+     "8": 56,
+     "449": 51,
+     "115": 47,
+     "40": 75,
+     "154": 96,
+     "368": 70,
+     "399": 76,
+     "165": 76,
+     "464": 61,
+     "411": 155,
+     "301": 40,
+     "565": 56,
+     "391": 55,
+     "277": 40
+    },
+    "prices": {
+     "109": 45,
+     "8": 58,
+     "449": 52,
+     "115": 48,
+     "40": 76,
+     "154": 97,
+     "368": 70,
+     "399": 78,
+     "165": 77,
+     "464": 62,
+     "411": 155,
+     "301": 40,
+     "565": 57,
+     "391": 56,
+     "277": 41
+    }
+   },
+   "checks": {
+    "value_rebuilt": 1018,
+    "value_fpl": 1018,
+    "value_diff": 0,
+    "moves_for_G": 0,
+    "hits": 0,
+    "hits_expected": 0
+   }
+  },
+  {
+   "gw": 6,
+   "reliable": true,
+   "issues": [],
+   "notes": [],
+   "state_before_deadline": {
+    "squad": [
+     109,
+     449,
+     8,
+     391,
+     399,
+     154,
+     368,
+     40,
+     565,
+     411,
+     464,
+     301,
+     165,
+     277,
+     115
+    ],
+    "bench_order": [
+     301,
+     165,
+     277,
+     115
+    ],
+    "bank": 6,
+    "ft": 4,
+    "ft_source": "rule (Estimate)",
+    "chip_played_in_G": null,
+    "chips_left_first_half": [
+     "freehit"
+    ],
+    "sale_prices": {
+     "109": 45,
+     "449": 51,
+     "8": 56,
+     "391": 56,
+     "399": 76,
+     "154": 96,
+     "368": 70,
+     "40": 76,
+     "565": 56,
+     "411": 155,
+     "464": 61,
+     "301": 40,
+     "165": 76,
+     "277": 40,
+     "115": 48
+    },
+    "prices": {
+     "109": 45,
+     "449": 52,
+     "8": 58,
+     "391": 57,
+     "399": 78,
+     "154": 97,
+     "368": 70,
+     "40": 77,
+     "565": 57,
+     "411": 156,
+     "464": 62,
+     "301": 40,
+     "165": 78,
+     "277": 41,
+     "115": 49
+    }
+   },
+   "checks": {
+    "value_rebuilt": 1023,
+    "value_fpl": 1023,
+    "value_diff": 0,
+    "moves_for_G": 1,
+    "hits": 0,
+    "hits_expected": 0
+   }
+  },
+  {
+   "gw": 7,
+   "reliable": true,
+   "issues": [],
+   "notes": [],
+   "state_before_deadline": {
+    "squad": [
+     109,
+     449,
+     8,
+     115,
+     154,
+     399,
+     124,
+     40,
+     411,
+     165,
+     464,
+     301,
+     368,
+     391,
+     277
+    ],
+    "bench_order": [
+     301,
+     368,
+     391,
+     277
+    ],
+    "bank": 3,
+    "ft": 4,
+    "ft_source": "rule (Estimate)",
+    "chip_played_in_G": null,
+    "chips_left_first_half": [
+     "freehit"
+    ],
+    "sale_prices": {
+     "109": 45,
+     "449": 51,
+     "8": 57,
+     "115": 48,
+     "154": 96,
+     "399": 76,
+     "124": 59,
+     "40": 76,
+     "411": 155,
+     "165": 76,
+     "464": 61,
+     "301": 40,
+     "368": 69,
+     "391": 56,
+     "277": 40
+    },
+    "prices": {
+     "109": 45,
+     "449": 53,
+     "8": 59,
+     "115": 50,
+     "154": 97,
+     "399": 78,
+     "124": 59,
+     "40": 78,
+     "411": 156,
+     "165": 77,
+     "464": 62,
+     "301": 40,
+     "368": 69,
+     "391": 57,
+     "277": 41
+    }
+   },
+   "checks": {
+    "value_rebuilt": 1024,
+    "value_fpl": 1024,
+    "value_diff": 0,
+    "moves_for_G": 1,
+    "hits": 0,
+    "hits_expected": 0
+   }
+  },
+  {
+   "gw": 8,
+   "reliable": true,
+   "issues": [],
+   "notes": [],
+   "state_before_deadline": {
+    "squad": [
+     109,
+     8,
+     115,
+     391,
+     368,
+     154,
+     124,
+     40,
+     411,
+     165,
+     346,
+     301,
+     399,
+     449,
+     277
+    ],
+    "bench_order": [
+     301,
+     399,
+     449,
+     277
+    ],
+    "bank": 4,
+    "ft": 4,
+    "ft_source": "rule (Estimate)",
+    "chip_played_in_G": null,
+    "chips_left_first_half": [
+     "freehit"
+    ],
+    "sale_prices": {
+     "109": 45,
+     "8": 57,
+     "115": 49,
+     "391": 56,
+     "368": 68,
+     "154": 96,
+     "124": 60,
+     "40": 77,
+     "411": 156,
+     "165": 76,
+     "346": 60,
+     "301": 40,
+     "399": 77,
+     "449": 51,
+     "277": 40
+    },
+    "prices": {
+     "109": 46,
+     "8": 59,
+     "115": 52,
+     "391": 58,
+     "368": 68,
+     "154": 97,
+     "124": 61,
+     "40": 79,
+     "411": 157,
+     "165": 78,
+     "346": 60,
+     "301": 40,
+     "399": 79,
+     "449": 53,
+     "277": 41
+    }
+   },
+   "checks": {
+    "value_rebuilt": 1032,
+    "value_fpl": 1032,
+    "value_diff": 0,
+    "moves_for_G": 3,
+    "hits": 0,
+    "hits_expected": 0
+   }
+  },
+  {
+   "gw": 9,
+   "reliable": true,
+   "issues": [],
+   "notes": [],
+   "state_before_deadline": {
+    "squad": [
+     109,
+     449,
+     8,
+     31,
+     480,
+     154,
+     68,
+     124,
+     40,
+     411,
+     346,
+     301,
+     165,
+     115,
+     277
+    ],
+    "bench_order": [
+     301,
+     165,
+     115,
+     277
+    ],
+    "bank": 18,
+    "ft": 2,
+    "ft_source": "rule (Estimate)",
+    "chip_played_in_G": null,
+    "chips_left_first_half": [
+     "freehit"
+    ],
+    "sale_prices": {
+     "109": 45,
+     "449": 51,
+     "8": 57,
+     "31": 46,
+     "480": 79,
+     "154": 96,
+     "68": 62,
+     "124": 60,
+     "40": 77,
+     "411": 156,
+     "346": 60,
+     "301": 40,
+     "165": 77,
+     "115": 50,
+     "277": 40
+    },
+    "prices": {
+     "109": 46,
+     "449": 53,
+     "8": 60,
+     "31": 46,
+     "480": 79,
+     "154": 98,
+     "68": 62,
+     "124": 62,
+     "40": 80,
+     "411": 157,
+     "346": 61,
+     "301": 40,
+     "165": 79,
+     "115": 53,
+     "277": 41
+    }
+   },
+   "checks": {
+    "value_rebuilt": 1035,
+    "value_fpl": 1035,
+    "value_diff": 0,
+    "moves_for_G": 1,
+    "hits": 0,
+    "hits_expected": 0
+   }
+  },
+  {
+   "gw": 10,
+   "reliable": true,
+   "issues": [],
+   "notes": [],
+   "state_before_deadline": {
+    "squad": [
+     109,
+     277,
+     449,
+     8,
+     40,
+     480,
+     154,
+     124,
+     68,
+     166,
+     411,
+     301,
+     346,
+     31,
+     115
+    ],
+    "bench_order": [
+     301,
+     346,
+     31,
+     115
+    ],
+    "bank": 28,
+    "ft": 2,
+    "ft_source": "rule (Estimate)",
+    "chip_played_in_G": null,
+    "chips_left_first_half": [
+     "freehit"
+    ],
+    "sale_prices": {
+     "109": 45,
+     "277": 40,
+     "449": 51,
+     "8": 57,
+     "40": 78,
+     "480": 79,
+     "154": 96,
+     "124": 60,
+     "68": 63,
+     "166": 68,
+     "411": 156,
+     "301": 40,
+     "346": 60,
+     "31": 46,
+     "115": 50
+    },
+    "prices": {
+     "109": 46,
+     "277": 41,
+     "449": 53,
+     "8": 59,
+     "40": 81,
+     "480": 79,
+     "154": 98,
+     "124": 62,
+     "68": 65,
+     "166": 69,
+     "411": 158,
+     "301": 40,
+     "346": 61,
+     "31": 47,
+     "115": 53
+    }
+   },
+   "checks": {
+    "value_rebuilt": 1040,
+    "value_fpl": 1040,
+    "value_diff": 0,
+    "moves_for_G": 0,
+    "hits": 0,
+    "hits_expected": 0
+   }
+  },
+  {
+   "gw": 11,
+   "reliable": true,
+   "issues": [],
+   "notes": [],
+   "state_before_deadline": {
+    "squad": [
+     109,
+     115,
+     31,
+     8,
+     40,
+     154,
+     124,
+     68,
+     346,
+     166,
+     411,
+     301,
+     480,
+     449,
+     277
+    ],
+    "bench_order": [
+     301,
+     480,
+     449,
+     277
+    ],
+    "bank": 28,
+    "ft": 3,
+    "ft_source": "rule (Estimate)",
+    "chip_played_in_G": null,
+    "chips_left_first_half": [
+     "freehit"
+    ],
+    "sale_prices": {
+     "109": 45,
+     "115": 50,
+     "31": 47,
+     "8": 57,
+     "40": 78,
+     "154": 96,
+     "124": 60,
+     "68": 64,
+     "346": 60,
+     "166": 68,
+     "411": 156,
+     "301": 40,
+     "480": 78,
+     "449": 51,
+     "277": 40
+    },
+    "prices": {
+     "109": 46,
+     "115": 54,
+     "31": 48,
+     "8": 59,
+     "40": 82,
+     "154": 98,
+     "124": 62,
+     "68": 66,
+     "346": 61,
+     "166": 70,
+     "411": 158,
+     "301": 40,
+     "480": 78,
+     "449": 53,
+     "277": 41
+    }
+   },
+   "checks": {
+    "value_rebuilt": 1044,
+    "value_fpl": 1044,
+    "value_diff": 0,
+    "moves_for_G": 1,
+    "hits": 0,
+    "hits_expected": 0
+   }
+  },
+  {
+   "gw": 12,
+   "reliable": true,
+   "issues": [],
+   "notes": [],
+   "state_before_deadline": {
+    "squad": [
+     109,
+     115,
+     112,
+     8,
+     40,
+     154,
+     124,
+     68,
+     480,
+     166,
+     411,
+     301,
+     346,
+     31,
+     277
+    ],
+    "bench_order": [
+     301,
+     346,
+     31,
+     277
+    ],
+    "bank": 28,
+    "ft": 3,
+    "ft_source": "rule (Estimate)",
+    "chip_played_in_G": null,
+    "chips_left_first_half": [
+     "freehit"
+    ],
+    "sale_prices": {
+     "109": 46,
+     "115": 51,
+     "112": 51,
+     "8": 57,
+     "40": 78,
+     "154": 96,
+     "124": 61,
+     "68": 64,
+     "480": 78,
+     "166": 69,
+     "411": 156,
+     "301": 40,
+     "346": 60,
+     "31": 47,
+     "277": 40
+    },
+    "prices": {
+     "109": 47,
+     "115": 55,
+     "112": 51,
+     "8": 59,
+     "40": 82,
+     "154": 98,
+     "124": 63,
+     "68": 67,
+     "480": 78,
+     "166": 72,
+     "411": 158,
+     "301": 40,
+     "346": 60,
+     "31": 49,
+     "277": 41
+    }
+   },
+   "checks": {
+    "value_rebuilt": 1048,
+    "value_fpl": 1048,
+    "value_diff": 0,
+    "moves_for_G": 2,
+    "hits": 0,
+    "hits_expected": 0
+   }
+  },
+  {
+   "gw": 13,
+   "reliable": true,
+   "issues": [],
+   "notes": [],
+   "state_before_deadline": {
+    "squad": [
+     109,
+     115,
+     112,
+     334,
+     480,
+     366,
+     124,
+     68,
+     411,
+     346,
+     166,
+     301,
+     40,
+     8,
+     31
+    ],
+    "bench_order": [
+     301,
+     40,
+     8,
+     31
+    ],
+    "bank": 40,
+    "ft": 2,
+    "ft_source": "rule (Estimate)",
+    "chip_played_in_G": null,
+    "chips_left_first_half": [
+     "freehit"
+    ],
+    "sale_prices": {
+     "109": 46,
+     "115": 51,
+     "112": 51,
+     "334": 51,
+     "480": 78,
+     "366": 74,
+     "124": 61,
+     "68": 65,
+     "411": 156,
+     "346": 60,
+     "166": 70,
+     "301": 39,
+     "40": 79,
+     "8": 57,
+     "31": 47
+    },
+    "prices": {
+     "109": 47,
+     "115": 56,
+     "112": 52,
+     "334": 52,
+     "480": 78,
+     "366": 75,
+     "124": 63,
+     "68": 68,
+     "411": 157,
+     "346": 60,
+     "166": 73,
+     "301": 39,
+     "40": 83,
+     "8": 59,
+     "31": 49
+    }
+   },
+   "checks": {
+    "value_rebuilt": 1051,
+    "value_fpl": 1051,
+    "value_diff": 0,
+    "moves_for_G": 1,
+    "hits": 0,
+    "hits_expected": 0
+   }
+  },
+  {
+   "gw": 14,
+   "reliable": true,
+   "issues": [],
+   "notes": [],
+   "state_before_deadline": {
+    "squad": [
+     109,
+     115,
+     112,
+     356,
+     480,
+     366,
+     124,
+     68,
+     40,
+     411,
+     166,
+     301,
+     346,
+     334,
+     31
+    ],
+    "bench_order": [
+     301,
+     346,
+     334,
+     31
+    ],
+    "bank": 33,
+    "ft": 2,
+    "ft_source": "rule (Estimate)",
+    "chip_played_in_G": null,
+    "chips_left_first_half": [
+     "freehit"
+    ],
+    "sale_prices": {
+     "109": 46,
+     "115": 51,
+     "112": 52,
+     "356": 64,
+     "480": 78,
+     "366": 75,
+     "124": 61,
+     "68": 65,
+     "40": 78,
+     "411": 156,
+     "166": 70,
+     "301": 39,
+     "346": 60,
+     "334": 51,
+     "31": 47
+    },
+    "prices": {
+     "109": 48,
+     "115": 56,
+     "112": 53,
+     "356": 64,
+     "480": 78,
+     "366": 77,
+     "124": 64,
+     "68": 69,
+     "40": 82,
+     "411": 157,
+     "166": 73,
+     "301": 39,
+     "346": 61,
+     "334": 52,
+     "31": 49
+    }
+   },
+   "checks": {
+    "value_rebuilt": 1055,
+    "value_fpl": 1055,
+    "value_diff": 0,
+    "moves_for_G": 2,
+    "hits": 0,
+    "hits_expected": 0
+   }
+  }
+ ]
+}

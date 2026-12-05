@@ -702,6 +702,19 @@ bench order, transfers or chip before the deadline?*
   Hooks (one line each, flag only): `titleSim`, `simMe`, `leagueForMoves`, `leagueForCaptains`; shadow panel `#ovShadow` in
   Season → Learning. Backtest (`backtest/replay-ov.cjs`, point-in-time, origins GW5–13): verdict REFINE, see
   `docs/exp-a-league-overlap.md`. Don't deploy it or make it the default without the owner's approval.
+- **Experimental, not live: Exp-S stability rule for `modelTune` (GW15; `13-model-plus.js`, `stabRule()`).** Behind a flag
+  (`?exp=stab` or store `tuneRule` = `stab`); off, the site runs as before. The settings move to a new best fit only if it
+  still beats the current ones without the newest gameweek and its gain is over 2 gameweek-clustered SEs (walk-forward
+  from the defaults 0.3/6/0.45). Backtest GW5–13: 0 setting changes after GW7 (baseline 5), xP MAE +0.015 (below the
+  practical threshold). Don't make it live without the owner's approval (`docs/phase1-data-architecture.md` §7).
+- **Model performance data (Phase 1, GW15; `docs/phase1-data-architecture.md`):** frozen model builds in `models/{id}/`,
+  registry `perf/versions.json`; `backtest/snapshot.cjs` (live / backtest / rerun / add) records each capture's inputs
+  once into `perf/inputs/` and every model's outputs into `perf/snapshots/` (write-once, sha256 in the append-only
+  `perf/manifest.jsonl`); `evaluate.py` (benchmark `bench-naive-v1`, model-free pool, paired gameweek-cluster bootstrap,
+  90% CIs, proposed practical thresholds) writes `perf/results/metrics.json` and refreshes `perf/backlog.json`'s evidence and
+  recommendation (never implements anything); `validate.py` checks integrity; `transfer_audit.py` checks the GW5–14 replay
+  state; `backtest/weekly.sh` is the scheduled run (twice a day; commits `perf/` only). Never edit or delete a file listed
+  in the manifest. A new model version gets a new `models/` folder and registry entry, then `snapshot.cjs add` on the saved bundles.
 - **Data you can't get for free:** penalty-box touches, shots, chances created, duels and manager
   comments aren't in FPL's free data, so say so instead of guessing. FPL's xG includes penalties;
   non-penalty xG is estimated by taking about 0.76 xG off per penalty for the first-choice taker.
