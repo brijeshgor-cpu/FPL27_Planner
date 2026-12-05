@@ -80,7 +80,44 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .deadline .cd { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; }
 .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .tabs a { text-decoration: none; color: var(--muted); font-weight: 600; padding: 8px 12px; border-bottom: 3px solid transparent; white-space: nowrap; }
-.subnav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 14px; }
+.subnav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-block: 8px 10px; border-top: 1px solid var(--line); }
+.psearch { position: relative; margin-left: auto; }
+.psearch input { width: 220px; font: inherit; font-size: .9rem; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.psearch + .deadline { margin-left: 0; }
+.psr { position: absolute; right: 0; top: calc(100% + 6px); width: min(340px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,.15); z-index: 20; overflow: hidden; }
+.psr button { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); padding: 9px 12px; font: inherit; cursor: pointer; }
+.psr button:first-child { border-top: 0; } .psr button:hover, .psr button.on { background: var(--surface-2); }
+.psr small { color: var(--muted); white-space: nowrap; } .psr .none { padding: 10px 12px; color: var(--muted); font-size: .9rem; }
+.crows { display: none; }
+@media (max-width: 700px) {
+  .cmpct:has(+ .crows) { display: none !important; }
+  .crows { display: block; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 6px 0 10px; }
+  .crow { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--line); border-left: 3px solid transparent; }
+  .crow:first-child { border-top: 0; }
+  .crow.mine { border-left-color: var(--good, #1a8f4c); background: color-mix(in srgb, var(--good, #1a8f4c) 6%, transparent); }
+  .crow-a { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .crow-a > b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crow-a > small { color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .cts { display: inline-flex; gap: 3px; }
+  .ct { font-size: 10px; font-weight: 600; padding: 1px 4px; border-radius: 4px; line-height: 1.4; }
+  .crow-v { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+  .crow-v > b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .crow-v > small { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .sdot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .sdot.g { background: #1a9e55; } .sdot.o { background: #e08a1e; } .sdot.r { background: #d0453a; }
+}
+[data-pid] { cursor: pointer; } [data-pid]:not(tr):hover { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.fold-btn { margin-left: auto; font: inherit; font-size: .8rem; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+.nv-fold:not(.open) > :not(.panel-head) { display: none !important; }
+.nv-fold:not(.open) > .panel-head { margin-bottom: 0; }
+@media (max-width: 700px) {
+  .bar-inner { flex-wrap: nowrap; padding-block: 6px; gap: 10px; }
+  .brand .who { display: none; }
+  .psearch { flex: 1; } .psearch input { width: 100%; padding: 6px 10px; }
+  .deadline { flex-direction: column; align-items: flex-end; gap: 0; } .deadline .lbl { font-size: .6rem; } .deadline .cd { font-size: 1.05rem; line-height: 1.1; }
+  .subnav { flex-wrap: nowrap; padding-block: 6px 8px; } .subnav .sn-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .subnav .sn-pills::-webkit-scrollbar { display: none; }
+  body.hdr-slim .bar-inner { display: none; }
+}
 .subnav:empty { display: none; }
 .subnav .sn-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .subnav .sn-pills a { text-decoration: none; font-weight: 600; font-size: .9rem; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); white-space: nowrap; }
@@ -88,6 +125,23 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .subnav .sn-pills a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .subnav .sn-q { color: var(--muted); font-size: .9rem; margin: 0; }
 .nv-off { display: none !important; }
+.hp-panel { margin-top: 14px; }
+.hp-head { display: flex; gap: 14px; align-items: center; } .hp-head h2 { margin: 0; } .hp-head .note { margin: 2px 0 0; }
+.hp-ring { width: 62px; height: 62px; flex: none; } .hp-ring text { font-family: var(--font-display); font-weight: 700; font-size: 17px; fill: var(--ink); }
+.hp-list { list-style: none; margin: 12px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hp-item { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); }
+.hp-item .t { font-weight: 600; line-height: 1.35; } .hp-item .d { font-size: .84rem; color: var(--muted); margin-top: 2px; } .hp-item.ok .t { color: var(--muted); }
+.hp-tick { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); background: none; padding: 0; cursor: pointer; color: transparent; font-weight: 700; display: grid; place-items: center; }
+.hp-item.ok .hp-tick { background: var(--good); border-color: var(--good); color: var(--accent-ink); } .hp-tick:disabled { cursor: default; }
+.hp-item.warn .hp-tick { border-color: var(--warn); } .hp-item.bad .hp-tick { border-color: var(--bad); } .hp-item.bad { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.lab.hp-chk { color: var(--warn); border-color: currentColor; } .lab.hp-fix { color: var(--bad); border-color: currentColor; }
+.hp-go { display: inline-block; margin-top: 4px; font-size: .84rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+.hp-live { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.hp-live .k { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); } .hp-live strong { font-family: var(--font-display); font-size: 2.6rem; line-height: 1; display: block; }
+.hp-tbl { width: 100%; } .hp-tbl tr.me td { font-weight: 700; }
+.deadline .cd.urgent { color: var(--bad); }
+@media (max-width: 760px) { .hp-list, .hp-live { grid-template-columns: minmax(0, 1fr); } }
+
 .grid-2:has(> .nv-off) { grid-template-columns: minmax(0, 1fr); }
 .home-jump { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
 .home-jump a { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
@@ -161,6 +215,15 @@ section.view { display: grid; gap: 28px; }
 .insights li::before { content: ""; border-radius: 4px; background: var(--line); }
 .insights li.warn::before { background: var(--warn); } .insights li.bad::before { background: var(--bad); } .insights li.good::before { background: var(--good); } .insights li.info::before { background: var(--rival); }
 .insights .t { font-weight: 600; }
+/* One look for every recommendation: a card with a coloured edge (good, warn, bad, info), the decision in bold,
+   the evidence in grey, the label pill, then "Main uncertainty" and the buttons. */
+.insights > li { grid-template-columns: 4px minmax(0, 1fr); gap: 0; }
+.insights > li::before { border-radius: 8px 0 0 8px; }
+.insights > li > div { background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); border: 1px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; padding: 9px 12px; min-width: 0; }
+.insights > li > div .t { line-height: 1.35; }
+.insights > li > div .d { margin-top: 2px; line-height: 1.45; }
+.xs-unc, .od-unc { font-size: .8rem; color: var(--muted); margin-top: 4px; padding-left: 8px; border-left: 2px solid var(--line); }
+.xs-unc strong { color: var(--ink); font-weight: 600; }
 .insights .d { color: var(--muted); font-size: .86rem; }
 
 /* Tables */
@@ -1073,6 +1136,7 @@ td.fx2-c { padding: 4px 3px; }
 <header class="bar">
   <div class="wrap bar-inner">
     <div class="brand"><h1 id="teamName">FC27</h1><span class="who" id="who">Bobby Gor · Bring It On!</span></div>
+    <div class="psearch"><input id="psq" type="search" placeholder="Find a player" autocomplete="off" aria-label="Find a player"><div id="psr" class="psr" hidden></div></div>
     <div class="deadline"><span class="lbl" id="dlLbl">Next deadline</span><span class="cd" id="countdown">–</span></div>
   </div>
   <nav class="wrap tabs" aria-label="Views">
@@ -1083,8 +1147,8 @@ td.fx2-c { padding: 4px 3px; }
     <a href="#league" data-t="league">League</a>
     <a href="#season" data-t="season">Season</a>
   </nav>
+  <div class="wrap subnav" id="subnav"></div>
 </header>
-<div class="wrap subnav" id="subnav"></div>
 
 <main class="wrap" id="app">
   <p class="empty">Loading the latest FPL data…</p>
@@ -1207,7 +1271,7 @@ td.fx2-c { padding: 4px 3px; }
   } catch (e) { /* ignore */ }
   loadLive()
     .catch((e) => loadSnapshot(e))
-    .then((d) => { D = d; prepare(); route(); window.addEventListener("hashchange", route); tick(); setInterval(tick, 1000); })
+    .then((d) => { D = d; prepare(); wireSearch(); route(); window.addEventListener("hashchange", route); tick(); setInterval(tick, 1000); })
     .catch((e) => { $("#app").innerHTML = `<div class="err"><strong>Couldn't load the FPL data.</strong><br>${esc(e.message)}. FPL may be updating (this happens between gameweeks); try reloading in a few minutes.</div>`; });
 
   // ---------- data prep ----------
@@ -1323,18 +1387,20 @@ td.fx2-c { padding: 4px 3px; }
   const NAV = [
     { id: "home", name: "Home", q: "What do I need to know right now?", subs: [
       { id: "week", name: "This week", src: "overview", hideIn: [["#future", /^(Best targets by position|What the top 6 have)/]],
-        inject: [{ id: "homeJump", after: ".kpis", html: () => homeJumpHTML() }] }] },
+        fold: ["#gwStats", /^Your squad risk check/],
+        inject: [{ id: "homePhase", before: ".kpis", html: () => `<div class="panel hp-panel" id="homePhase"><p class="empty">Checking where the gameweek is…</p></div>`, run: () => fillHomePhase() },
+          { id: "homeJump", after: ".kpis", html: () => homeJumpHTML() }] }] },
     { id: "gameweek", name: "Gameweek", q: "What should I do before the deadline?", subs: [
       { id: "decision", name: "Decision & team", src: "gw", hide: ["#gwXfers"],
         inject: [{ id: "capShort", after: ".adv", html: () => `<div class="panel" id="capShort"><div class="panel-head"><h3>GW${gwNext} captaincy shortlist</h3></div><p class="empty">Working out each player's chance of scoring…</p></div>`, run: () => renderCaptaincy() }] },
       { id: "transfers", name: "Transfers", src: "gw", show: [".ed-sum", "#gwXfers"], title: () => `GW${gwNext} transfers to make` },
-      { id: "planner", name: "Planner", src: "planner", hide: [/^Captain shortlist/, "#top10"] },
+      { id: "planner", name: "Planner", src: "planner", hide: [/^Captain shortlist/, "#top10"], fold: ["#cmpPanel"] },
       { id: "news", name: "Team news", src: "news", hide: ["#nwLearn"] }] },
     { id: "players", name: "Players", q: "Who's worth having?", subs: [
       { id: "predictions", name: "Predictions", src: "predict" },
       { id: "stats", name: "Opta stats", src: "opta" },
       { id: "leaders", name: "Stat leaders", src: "insights", show: ["#xgiTop", "#defTop", /^Goals vs expected/, /bonus points system/], title: "Stat leaders" },
-      { id: "targets", name: "Value & prices", src: "insights", show: ["#valueChart", "#setPieces", "#priceWatch", "#minSec"], title: "Value, prices and minutes" }] },
+      { id: "targets", name: "Value & prices", src: "insights", show: ["#valueChart", "#setPieces", "#priceWatch", "#minSec"], title: "Value, prices and minutes", fold: ["#minSec"] }] },
     { id: "fixtures", name: "Fixtures", q: "Which teams and matches should I target?", subs: [
       { id: "fixtures", name: "Fixtures", src: "fixtures", pre: () => { FXS.mode = "all"; }, hideSel: [".panel-head .pr-mode"] },
       { id: "compare", name: "Compare teams", src: "fixtures", pre: () => { FXS.mode = "compare"; }, hideSel: [".panel-head .pr-mode"], title: "Compare two teams" },
@@ -1342,12 +1408,12 @@ td.fx2-c { padding: 4px 3px; }
       { id: "odds", name: "Odds", src: "odds" },
       { id: "matches", name: "Matches", src: "matches" }] },
     { id: "league", name: "League", q: "How am I doing against my rivals?", subs: [
-      { id: "standings", name: "Standings", src: "league" },
-      { id: "rivals", name: "Rivals", src: "league" },
+      { id: "standings", name: "Standings", src: "league", fold: [/^Gameweek winners/] },
+      { id: "rivals", name: "Rivals", src: "league", fold: [/^Gameweek points/] },
       { id: "top", name: "Top managers", src: "insights", show: ["#t10moves"], title: "Top managers",
         inject: [{ id: "top10", after: "top", html: () => `<div class="panel" id="top10"><p class="empty">Loading the top 10's squads…</p></div>`, run: () => renderTop10(baseSquad().map((p) => p[0])) }] }] },
     { id: "season", name: "Season", q: "How are my decisions and the model doing?", subs: [
-      { id: "review", name: "Review", src: "insights", show: ["#insSummary", "#adviceScore", "#trMade", "#capCost", "#luck", ".tbl-wrap"], title: "Season review" },
+      { id: "review", name: "Review", src: "insights", show: ["#insSummary", "#adviceScore", "#trMade", "#capCost", "#luck", ".tbl-wrap"], title: "Season review", fold: ["#trMade", "#capCost", "#luck"] },
       { id: "train", name: "Train the model", src: "train", show: ["#stratPanel", "#notesPanel"] },
       { id: "learning", name: "Learning", src: "train", show: [".tr-top", "#learning"], title: "What the model has learned",
         inject: [{ id: "nwLearn", after: "#learning", html: () => `<div class="panel" id="nwLearn">${newsLearnHTML()}</div>`, run: () => (NCAL ? Promise.resolve() : loadNewsCal()).then(() => { const b = $("#nwLearn"); if (b) b.innerHTML = newsLearnHTML(); }).catch(() => {}) }] }] },
@@ -1358,15 +1424,53 @@ td.fx2-c { padding: 4px 3px; }
   const RENDER = () => ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, league: renderLeague, planner: renderPlanner,
     predict: renderPredict, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds });
   let CUR = null, CUR_TAB = null, navObs = null;
+  let OPEN_PID = null;
+  const FOLD = new Set(store.get("fold", []));
+  // One player page everywhere: anything with data-pid opens his Opta player page.
+  function openPlayer(id) { const h = `#players-stats-${id}`; if (location.hash === h) route(); else location.hash = h; }
+  document.addEventListener("click", (ev) => {
+    const t = ev.target.closest("[data-pid]"); if (!t || ev.target.closest("a[href], button, input, select, label") && !t.matches("button, a")) return;
+    ev.preventDefault(); openPlayer(+t.dataset.pid);
+  });
+  // Phones: the brand row hides while scrolling down and comes back on the way up, so tabs and sub-tabs stay in reach.
+  { let lastY = 0; addEventListener("scroll", () => { const y = scrollY; if (Math.abs(y - lastY) < 8) return; document.body.classList.toggle("hdr-slim", y > lastY && y > 140); lastY = y; }, { passive: true }); }
+  // Player search in the header.
+  function wireSearch() {
+    const q = $("#psq"), r = $("#psr"); if (!q || q.dataset.w) return; q.dataset.w = 1;
+    const nn = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    let hits = [], on = 0;
+    const draw = () => {
+      const v = nn(q.value.trim()); if (v.length < 2) { r.hidden = true; return; }
+      const mine = new Set(baseSquad().map((p) => p[0]));
+      hits = Object.values(E).map((e) => { const w = nn(e.web_name), f = nn(e.first_name + " " + e.second_name); const sc = w.startsWith(v) ? 3 : f.split(" ").some((x) => x.startsWith(v)) ? 2 : f.includes(v) || w.includes(v) ? 1 : 0; return { e, sc }; })
+        .filter((x) => x.sc).sort((a, b) => b.sc - a.sc || b.e.total_points - a.e.total_points).slice(0, 8).map((x) => x.e);
+      on = 0;
+      r.innerHTML = hits.length ? hits.map((e, i) => `<button type="button" data-hit="${e.id}" class="${i === on ? "on" : ""}"><span><strong>${esc(e.web_name)}</strong>${mine.has(e.id) ? ' <span class="pill acc">Yours</span>' : ""}</span><small>${esc(T[e.team]?.short)} ${POSN(e)} · £${price(e.now_cost)}m · ${e.total_points} pts</small></button>`).join("") : `<div class="none">No player matches “${esc(q.value)}”.</div>`;
+      r.hidden = false;
+      r.querySelectorAll("[data-hit]").forEach((b) => b.addEventListener("mousedown", (ev) => { ev.preventDefault(); go(+b.dataset.hit); }));
+    };
+    const go = (id) => { q.value = ""; r.hidden = true; q.blur(); openPlayer(id); };
+    q.addEventListener("input", draw);
+    q.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") { q.value = ""; r.hidden = true; return; }
+      if (!hits.length || r.hidden) return;
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); on = (on + (ev.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; r.querySelectorAll("[data-hit]").forEach((b, i) => b.classList.toggle("on", i === on)); }
+      if (ev.key === "Enter") { ev.preventDefault(); go(hits[on].id); }
+    });
+    q.addEventListener("blur", () => setTimeout(() => (r.hidden = true), 150));
+  }
   function route() {
     let h = (location.hash || "#home").slice(1); h = NAV_ALIAS[h] || h;
-    const [tid, sid] = h.split("-");
+    const [tid, sid, pid] = h.split("-");
+    OPEN_PID = tid === "players" && sid === "stats" && +pid ? +pid : null;
     const tab = NAV.find((t) => t.id === tid) || NAV[0];
     const sub = tab.subs.find((x) => x.id === sid) || tab.subs.find((x) => x.id === store.get("sub:" + tab.id, "")) || tab.subs[0];
     store.set("sub:" + tab.id, sub.id);
     CUR = sub; CUR_TAB = tab; view = sub.src;
     document.querySelectorAll(".tabs a").forEach((a) => { if (a.dataset.t === tab.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#subnav").innerHTML = tab.subs.length > 1 ? `<div class="sn-pills" role="navigation" aria-label="${esc(tab.name)} sections">${tab.subs.map((x) => `<a href="#${tab.id}-${x.id}" ${x === sub ? 'aria-current="page"' : ""}>${esc(x.name)}</a>`).join("")}</div><p class="sn-q">${esc(tab.q)}</p>` : `<p class="sn-q">${esc(tab.q)}</p>`;
+    const act = $("#subnav .sn-pills a[aria-current]"); if (act) { const box = act.parentElement; box.scrollLeft = act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2; }
+    document.body.classList.remove("hdr-slim");
     if (sub.pre) sub.pre();
     if (!navObs) { let q = false; navObs = new MutationObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; applyNav(); }); }); navObs.observe($("#app"), { childList: true, subtree: true }); }
     RENDER()[sub.src]();
@@ -1378,8 +1482,8 @@ td.fx2-c { padding: 4px 3px; }
     if (S.title) { const t = typeof S.title === "function" ? S.title() : S.title, h = sec.querySelector(":scope > .panel-head h2"); if (h && h.textContent !== t) h.textContent = t; }
     (S.inject || []).forEach((j) => {
       if (document.getElementById(j.id)) return;
-      const at = j.after === "top" ? sec.querySelector(":scope > .panel-head") : sec.querySelector(j.after); if (!at) return;
-      at.insertAdjacentHTML("afterend", j.html()); if (j.run) Promise.resolve().then(j.run).catch(() => {});
+      const at = j.before ? sec.querySelector(j.before) : j.after === "top" ? sec.querySelector(":scope > .panel-head") : sec.querySelector(j.after); if (!at) return;
+      at.insertAdjacentHTML(j.before ? "beforebegin" : "afterend", j.html()); if (j.run) Promise.resolve().then(j.run).catch(() => {});
     });
     const head = (el) => { const h = el.matches("h2, h3, summary") ? el : el.querySelector("h2, h3, summary"); return h ? h.textContent.trim() : ""; };
     const hit = (el, list) => list.some((r) => (typeof r === "string" ? el.matches(r) : r.test(head(el))));
@@ -1402,8 +1506,126 @@ td.fx2-c { padding: 4px 3px; }
       if (parts.length > 1 || parts[0] !== c) c.classList.toggle("nv-off", !any);
     });
     (S.hideSel || []).forEach((q) => sec.querySelectorAll(q).forEach((x) => x.classList.add("nv-off")));
+    // Long reference sections start folded to their heading; Show opens them (remembered on this device).
+    (S.fold || []).forEach((r) => {
+      const cands = typeof r === "string" ? [...sec.querySelectorAll(r)] : [...sec.querySelectorAll(".panel")].filter((pn) => { const h = pn.querySelector(":scope > .panel-head h2, :scope > .panel-head h3"); return h && r.test(h.textContent.trim()); });
+      cands.forEach((pn) => {
+        const hd = pn.querySelector(":scope > .panel-head"); if (!hd) return;
+        const key = S.id + ":" + (pn.id || (hd.querySelector("h2, h3") || hd).textContent.trim().slice(0, 40)), open = FOLD.has(key);
+        pn.classList.add("nv-fold"); pn.classList.toggle("open", open);
+        let b = hd.querySelector(":scope > .fold-btn");
+        if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "fold-btn"; hd.appendChild(b);
+          b.addEventListener("click", () => { if (FOLD.has(key)) FOLD.delete(key); else FOLD.add(key); store.set("fold", [...FOLD]); applyNav(); }); }
+        const txt = open ? "Hide" : "Show"; if (b.textContent !== txt) b.textContent = txt;
+      });
+    });
     (S.hideIn || []).forEach(([scope, re]) => { const sc = sec.querySelector(scope); if (!sc) return;
       sc.querySelectorAll("h2, h3").forEach((h) => { if (!re.test(h.textContent.trim())) return; const pnl = h.closest(".panel"); if (pnl && pnl !== sc && sc.contains(pnl)) pnl.classList.add("nv-off"); }); });
+    compactRows(sec);
+  }
+  // Phones: big tables become two-line rows (name; team, position, price, next 3 fixtures; the sorted value and a
+  // start-chance dot). A table opts in with class "cmpct" and data-cl (the value's label); each row carries
+  // data-pid and data-cv. Tapping a row opens the player page. Desktop and iPad keep the full table.
+  const PHONE = window.matchMedia("(max-width: 700px)");
+  PHONE.addEventListener?.("change", () => applyNav());
+  function compactRows(root) {
+    if (!PHONE.matches) return;
+    root.querySelectorAll(".cmpct").forEach((c) => {
+      const pidOf = (x) => x.dataset.cid || x.dataset.pid, items = [...c.querySelectorAll("[data-cv]")].filter(pidOf), sig = items.map((x) => pidOf(x) + ":" + x.dataset.cv).join(",");
+      const nx = c.nextElementSibling;
+      if (nx && nx.classList.contains("crows") && nx.dataset.sig === sig) return;
+      if (nx && nx.classList.contains("crows")) nx.remove();
+      const lbl = c.dataset.cl || "";
+      const html = items.map((x) => {
+        const e = E[+pidOf(x)]; if (!e) return "";
+        const mine = x.matches(".mine, .me") || x.dataset.mine === "1";
+        let dot = ""; try { const p = minutesProfile(e).pStart; dot = `<i class="sdot ${p >= 0.75 ? "g" : p >= 0.45 ? "o" : "r"}" title="Start chance ${pct(p)}"></i>`; } catch (er) { /* no profile */ }
+        const tiles = [0, 1, 2].map((k) => { const fx = (teamFx[e.team] || {})[gwNext + k] || []; return fx.length ? `<span class="ct fdr${Math.max(...fx.map((f) => f.fdr))}">${fx.map((f) => (f.home ? tShort(f.opp).toUpperCase() : tShort(f.opp).toLowerCase()).slice(0, 3)).join("+")}</span>` : `<span class="ct x-bl">–</span>`; }).join("");
+        return `<div class="crow ${mine ? "mine" : ""}" data-pid="${e.id}" role="link" tabindex="0"><span class="crow-a"><b>${esc(e.web_name)}${x.dataset.rk ? ` <small class="note">#${x.dataset.rk}</small>` : ""}</b><small>${tShort(e.team)} · ${POSN(e)} · £${price(e.now_cost)}m <span class="cts" title="Next 3 fixtures: capitals at home, lower case away">${tiles}</span></small></span><span class="crow-v"><b>${esc(x.dataset.cv)}</b><small>${dot}${esc(x.dataset.cl || lbl)}</small></span></div>`;
+      }).join("");
+      c.insertAdjacentHTML("afterend", `<div class="crows" data-sig="${esc(sig)}">${html}</div>`);
+    });
+  }
+  // ---------- Home changes with the gameweek: deadline checklist, live gameweek, or planning ----------
+  function gwPhase() {
+    const now = Date.now(), nx = D.events.find((e) => e.id === gwNext), cur = D.events.find((e) => e.id === gwCur);
+    const dl = nx ? Date.parse(nx.deadline) : 0;
+    if (dl > now && dl - now <= 24 * 3600e3) return "deadline";
+    if (cur && Date.parse(cur.deadline) <= now && !cur.finished) return "live";
+    return "plan";
+  }
+  async function fillHomePhase() {
+    const box = $("#homePhase"); if (!box) return;
+    const ph = gwPhase();
+    if (ph === "live") { const lp = await leaguePicksFor(gwCur).catch(() => null); if (document.body.contains(box)) box.innerHTML = homeLiveHTML(lp); return; }
+    if (ph === "plan") { box.innerHTML = homePlanHTML(); return; }
+    box.innerHTML = `<p class="empty">Checking your FPL team against the advice for GW${gwNext}…</p>`;
+    if (OFF === undefined) await loadOfficial().catch(() => null);
+    if (!GWE.eng) GWE.eng = await gwEngine().catch(() => null);
+    if (!document.body.contains(box)) return;
+    drawChecklist(box);
+  }
+  // The checklist ticks itself from your FPL Pick Team (via the GW engine's advice) where it can; you tick the rest.
+  function drawChecklist(box) {
+    const eng = GWE.eng, A = eng ? eng.adv : [], key = "chk:" + gwNext, mine = store.get(key, {});
+    const R = { bad: 3, warn: 2, "": 1, info: 1, good: 0 }, by = (sec) => A.filter((x) => x.sec === sec).sort((a, b) => (R[b.k] ?? 1) - (R[a.k] ?? 1));
+    const strip = (h) => String(h || "").replace(/<[^>]+>/g, "");
+    const rows = [];
+    if (eng) {
+      const risk = by("risk"), bad = risk.filter((x) => x.k === "bad" || x.k === "warn");
+      rows.push(bad.length ? { id: "risk", st: bad[0].k === "bad" ? "bad" : "warn", t: bad[0].t + (bad.length > 1 ? ` (+${bad.length - 1} more)` : ""), d: bad[0].d, lab: bad[0].lab, href: "#gameweek-news", go: "Team news" }
+        : { id: "risk", st: "ok", t: "Your XI is fit and starting", d: risk[0] ? risk[0].d : "", lab: "Projection" });
+      const xi = by("xi")[0]; if (xi) rows.push({ id: "xi", st: xi.k === "good" ? "ok" : "warn", t: xi.t, d: xi.d, lab: xi.lab, href: "#gameweek-decision", go: "Decision & team" });
+      const cap = A.find((x) => x.sec === "cap" && x.capId); if (cap) rows.push({ id: "cap", st: cap.k === "good" ? "ok" : "warn", t: cap.t, d: cap.d, lab: cap.lab, href: "#gameweek-decision", go: "Decision & team" });
+      const bw = by("bench").filter((x) => x.k === "warn");
+      rows.push(bw.length ? { id: "bench", st: "warn", t: bw[0].t, d: bw[0].d, lab: bw[0].lab, href: "#gameweek-decision", go: "Decision & team" } : { id: "bench", st: "ok", t: "Bench order is right", d: (by("bench")[0] || {}).d || "", lab: "Projection" });
+      const made = OFF ? OFF.made || 0 : 0, acts = A.filter((x) => x.sec === "buy" && x.act), roll = A.find((x) => x.sec === "buy" && !x.act && !x.hold);
+      rows.push(made ? { id: "xfer", st: "ok", t: `${made} transfer${made > 1 ? "s" : ""} made on FPL`, d: acts.length ? `The model would still add: ${strip(acts[0].t)}.` : "No further move adds enough to be worth it.", lab: "Fact" }
+        : acts.length ? { id: "xfer", st: "warn", t: acts[0].t, d: acts[0].d, lab: acts[0].lab, href: "#gameweek-transfers", go: "Transfers" }
+        : { id: "xfer", st: "ok", t: roll ? roll.t : "No transfer needed", d: roll ? roll.d : "", lab: roll ? roll.lab : "Projection" });
+      const chip = by("chip"), use = chip.find((x) => x.k === "warn");
+      rows.push(use ? { id: "chip", st: "warn", t: use.t, d: use.d, lab: use.lab, href: "#gameweek-decision", go: "Chips" } : { id: "chip", st: "ok", t: "No chip this week", d: chip.map((x) => strip(x.t)).join(" · "), lab: "Projection" });
+    }
+    rows.unshift({ id: "news", st: "warn", manual: true, t: "Team news checked", d: "Read the press conferences and check \"Your players: will they start?\" for late doubts.", lab: "Assumption", href: "#gameweek-news", go: "Team news" });
+    rows.forEach((r) => { if (r.st !== "ok" && mine[r.id]) { r.st = "ok"; r.you = true; } });
+    const done = rows.filter((r) => r.st === "ok").length, n = rows.length, left = n - done, C = 2 * Math.PI * 26;
+    const ev = D.events.find((e) => e.id === gwNext), dl = ev ? new Date(ev.deadline).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }) : "";
+    const tag = (r) => r.you ? `<span class="lab lab-fact">You checked</span>` : r.st === "bad" ? `<span class="lab hp-fix">Fix</span>` : r.st === "warn" ? `<span class="lab hp-chk">Check</span>` : `<span class="lab ${{ Fact: "lab-fact", Projection: "lab-proj", Assumption: "lab-asm" }[r.lab] || "lab-proj"}">${r.lab}</span>`;
+    box.innerHTML = `<div class="hp-head"><svg class="hp-ring" viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="26" fill="none" stroke="var(--surface-2)" stroke-width="7"/><circle cx="31" cy="31" r="26" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" transform="rotate(-90 31 31)" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - done / n)).toFixed(1)}"/><text x="31" y="36" text-anchor="middle">${done}/${n}</text></svg>
+      <div><h2>${left ? `Ready for GW${gwNext}?` : `All set for GW${gwNext}`}</h2><p class="note">${left ? `${left} thing${left > 1 ? "s" : ""} to check before the ${dl} deadline` : "Nothing left to check. Good luck!"}</p></div></div>
+      <ul class="hp-list">${rows.map((r) => `<li class="hp-item ${r.st}"><button type="button" class="hp-tick" data-chk="${r.id}" aria-label="${r.st === "ok" ? "Done" : "Mark as checked"}" ${r.st === "ok" && !r.you ? "disabled" : ""}>✓</button>
+        <div><div class="t">${r.t} ${tag(r)}</div>${r.d ? `<div class="d">${r.d}</div>` : ""}${r.st !== "ok" && r.href ? `<a class="hp-go" href="${r.href}">${r.go} →</a>` : ""}</div></li>`).join("")}</ul>
+      <p class="note">${eng ? `Checked against your FPL Pick Team${OFF && OFF.fetched ? ` from ${new Date(OFF.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}. Items tick themselves when your FPL team matches the advice; tick the rest once you've looked.` : "Your FPL team couldn't be loaded, so only the manual checks are shown."}</p>`;
+    box.querySelectorAll("[data-chk]").forEach((b) => b.addEventListener("click", () => { const m = store.get(key, {}); m[b.dataset.chk] = !m[b.dataset.chk]; store.set(key, m); drawChecklist(box); }));
+  }
+  // During a gameweek: your points against the league, as FPL reports them.
+  // FPL's league table only updates its gameweek points now and then, so live points are added up from each
+  // manager's picks and FPL's live player points (before automatic substitutions and hits).
+  function homeLiveHTML(lp) {
+    const meRow0 = members.find((x) => x.entry === me); if (!meRow0) return "";
+    const live = {}; (lp && lp.managers || []).forEach((m) => { if (m.picks && m.picks.length) live[m.entry] = m.picks.reduce((a, [el, mult]) => a + (E[el]?.event_points || 0) * mult, 0); });
+    const has = Object.keys(live).length > members.length / 2;
+    const ms = members.map((x) => { const gw = has && live[x.entry] != null ? live[x.entry] : x.event_total; return { ...x, event_total: gw, total: x.total - x.event_total + gw }; });
+    const meRow = ms.find((x) => x.entry === me), members_ = ms;
+    const byGw = [...ms].sort((a, b) => b.event_total - a.event_total), gwRank = byGw.findIndex((x) => x.entry === me) + 1;
+    const avg = ms.reduce((a, x) => a + x.event_total, 0) / ms.length;
+    const sorted = [...members_].sort((a, b) => b.total - a.total), i = sorted.findIndex((x) => x.entry === me);
+    sorted.forEach((x, k) => (x.rank = k + 1));
+    const near = [...new Set([sorted[0], ...sorted.slice(Math.max(0, i - 2), i + 3)])].filter(Boolean);
+    return `<div class="panel-head"><h2>GW${gwCur} live</h2><span class="note">${has ? "Live points from FPL, before automatic subs and hits; the order is the live league table" : "As FPL's league table reports it"}. Reload for the latest</span></div>
+      <div class="hp-live"><div><span class="k">Your GW${gwCur} points</span><strong>${meRow.event_total}</strong><span class="note">${avg === 0 && meRow.event_total === 0 ? "No points yet: the first match hasn't finished scoring" : `${ordinal(gwRank)} of ${ms.length} this gameweek · league average ${avg.toFixed(0)}`}</span></div>
+      <div class="tbl-wrap"><table class="hp-tbl"><thead><tr><th>Manager</th><th class="n">GW${gwCur}</th><th class="n">Total</th><th class="n">vs you</th></tr></thead><tbody>${near.map((x) => `<tr class="${x.entry === me ? "me" : ""}"><td>${x.rank}. ${esc(x.player_name)}</td><td class="n"><strong>${x.event_total}</strong></td><td class="n">${fmt(x.total)}</td><td class="n ${x.total > meRow.total ? "down" : x.total < meRow.total ? "up" : ""}">${x.entry === me ? "–" : sign(x.total - meRow.total)}</td></tr>`).join("")}</tbody></table></div></div>
+      <p class="note"><a href="#fixtures-matches">Your players' minutes and points, match by match →</a> · <a href="#league-rivals">Rivals →</a></p>`;
+  }
+  // Between gameweeks: how the last one went and when to plan the next.
+  function homePlanHTML() {
+    const meRow = members.find((x) => x.entry === me); if (!meRow) return "";
+    const avg = members.reduce((a, x) => a + x.event_total, 0) / members.length, gwRank = 1 + members.filter((x) => x.event_total > meRow.event_total).length;
+    const ev = D.events.find((e) => e.id === gwNext), dl = ev ? new Date(ev.deadline).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    const d = meRow.event_total - avg;
+    return `<div class="panel-head"><h2>GW${gwCur} done: ${meRow.event_total} points</h2><span class="note">GW${gwNext} deadline ${dl}</span></div>
+      <p>${d >= 0 ? `${d.toFixed(0)} above` : `${(-d).toFixed(0)} below`} the league average, ${ordinal(gwRank)} of ${members.length} this gameweek. The deadline checklist appears here 24 hours before the GW${gwNext} deadline.</p>
+      <p class="note"><a href="#season-review">How the advice did →</a> · <a href="#gameweek-transfers">Plan GW${gwNext} transfers →</a></p>`;
   }
   // Home: quick links to the places you act from, with a live fact on each.
   function homeJumpHTML() {
@@ -1428,6 +1650,7 @@ td.fx2-c { padding: 4px 3px; }
     $("#dlLbl").textContent = `GW${ev.id} deadline`;
     if (ms <= 0) { $("#countdown").textContent = "passed"; return; }
     const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), mi = Math.floor((ms % 36e5) / 6e4);
+    $("#countdown").classList.toggle("urgent", ms < 3 * 3600e3);
     $("#countdown").textContent = d > 0 ? `${d}d ${h}h ${mi}m` : `${h}h ${mi}m ${Math.floor((ms % 6e4) / 1000)}s`;
   }
   function freshness() {
@@ -3341,7 +3564,7 @@ td.fx2-c { padding: 4px 3px; }
       return `<div class="pc" title="${esc(e.first_name + " " + e.second_name)} · ${esc(T[e.team]?.name)} · £${price(e.now_cost)}m${e.news ? " · " + esc(e.news) : ""}">
         <span class="kit">${cap ? '<span class="badge">C</span>' : vc ? '<span class="badge vc">V</span>' : ""}${flag}${code != null ? `<img src="kit/${code}${e.element_type === 1 ? "_1" : ""}.png" alt="${esc(T[e.team]?.name)} ${e.element_type === 1 ? "goalkeeper " : ""}kit" width="56" height="56" decoding="async" onerror="this.parentNode.classList.add('nokit');this.remove()">` : ""}</span>
         <span class="plate">
-          <span class="nm">${esc(e.web_name)}</span>
+          <span class="nm" data-pid="${e.id}">${esc(e.web_name)}</span>
           <span class="pts">${proj ? (proj[el] || 0).toFixed(1) : mult === 0 && p[1] <= 11 ? "–" : pts}</span>
           <span class="fx fdr${f ? f.fdr : 0}">${f ? fxLabel(f) + (nf.list.length > 1 ? " +1" : "") : "No fixture"}</span>
           <span class="meta">${Math.round((own[el] || 0) * 100)}% league</span>
@@ -4485,10 +4708,10 @@ td.fx2-c { padding: 4px 3px; }
     const key = { pred: (e) => -pred(e), pps: (e) => -pps(e), ownD: (e) => -(+e.selected_by_percent || 0), t10D: (e) => -((t10own[e.id] || []).length), t10A: (e) => (t10own[e.id] || []).length, ownA: (e) => +e.selected_by_percent || 0, priceD: (e) => -e.now_cost, priceA: (e) => e.now_cost, value: (e) => -pred(e) / (e.now_cost / 10) }[PR.sort];
     const sorted = list.map((e) => ({ e, k: key(e) })).sort((a, b) => a.k - b.k || b.e.total_points - a.e.total_points).map((x) => x.e);
     const show = sorted.slice(0, PR.shown);
-    box.innerHTML = `<p class="note pr-count">${sorted.length} player${sorted.length === 1 ? "" : "s"} · GW${PR.g0}${PR.g1 > PR.g0 ? `–${PR.g1}` : ""} · £${price(PR.p0)}m–£${price(PR.p1)}m</p>` + (show.length ? show.map((e) => {
+    box.innerHTML = `<p class="note pr-count">${sorted.length} player${sorted.length === 1 ? "" : "s"} · GW${PR.g0}${PR.g1 > PR.g0 ? `–${PR.g1}` : ""} · £${price(PR.p0)}m–£${price(PR.p1)}m</p>` + (show.length ? `<div class="cmpct" data-cl="Predicted">` + show.map((e) => {
       const code = T[e.team]?.code, tot = pred(e);
-      return `<div class="pr-card ${mine.has(e.id) ? "mine" : ""}">
-        <div class="pr-who">${code != null ? `<img src="kit/${code}${e.element_type === 1 ? "_1" : ""}.png" alt="" width="44" height="44" loading="lazy" onerror="this.remove()">` : ""}<span><strong>${esc(e.web_name)}${mine.has(e.id) ? ' <span class="star" title="In your team">★</span>' : ""}${noteOf(e.id) ? ` <span class="pill acc" title="${esc(noteTxt(e.id))}">✎ Note</span>` : ""}${availability(e) < 1 ? ` <span class="flag-i ${availability(e) === 0 ? "out" : ""}" title="${esc(e.news)}">!</span>` : ""}</strong><small>${esc(T[e.team]?.name)} · ${({ 1: "Goalkeeper", 2: "Defender", 3: "Midfielder", 4: "Forward" })[e.element_type]}</small></span></div>
+      return `<div class="pr-card ${mine.has(e.id) ? "mine" : ""}" data-cid="${e.id}" data-cv="${tot.toFixed(1)}">
+        <div class="pr-who" data-pid="${e.id}">${code != null ? `<img src="kit/${code}${e.element_type === 1 ? "_1" : ""}.png" alt="" width="44" height="44" loading="lazy" onerror="this.remove()">` : ""}<span><strong>${esc(e.web_name)}${mine.has(e.id) ? ' <span class="star" title="In your team">★</span>' : ""}${noteOf(e.id) ? ` <span class="pill acc" title="${esc(noteTxt(e.id))}">✎ Note</span>` : ""}${availability(e) < 1 ? ` <span class="flag-i ${availability(e) === 0 ? "out" : ""}" title="${esc(e.news)}">!</span>` : ""}</strong><small>${esc(T[e.team]?.name)} · ${({ 1: "Goalkeeper", 2: "Defender", 3: "Midfielder", 4: "Forward" })[e.element_type]}</small></span></div>
         <div class="pr-stat"><span class="k">Price</span><strong>£${price(e.now_cost)}m</strong></div>
         <div class="pr-stat"><span class="k">Ownership</span><strong>${(+e.selected_by_percent || 0).toFixed(1)}%</strong></div>
         <div class="pr-stat" title="${(t10own[e.id] || []).length ? "Owned by " + esc((t10own[e.id] || []).join(", ")) : "None of the top 10 own him"}"><span class="k">Top 10 own</span><strong class="${(t10own[e.id] || []).length >= 5 ? "" : (t10own[e.id] || []).length === 0 ? "note" : ""}">${(t10own[e.id] || []).length}/${t10.length}</strong></div>
@@ -4496,7 +4719,7 @@ td.fx2-c { padding: 4px 3px; }
         <div class="pr-stat pr-tot"><span class="k">Predicted</span><strong>${tot.toFixed(1)}</strong></div>
         <div class="pr-gws" style="--n:${ks.length}">${ks.map((k) => { const g = gwNext + k, fx = teamFx[e.team][g] || [], v = predPer(e, k); return `<div class="pr-gw"><span class="pr-gl">GW ${g}</span>${fx.length ? `<span class="pr-t fdr${Math.max(...fx.map((f) => f.fdr))}" title="GW${g}: ${fx.map((f) => `${fxLabel(f)}, FDR ${f.fdr}`).join("; ")}"><b>${v.toFixed(1)}</b><small>${fx.map((f) => `${tShort(f.opp).toUpperCase()}(${f.home ? "H" : "A"})`).join(" ")}</small><small>${predMins(e, k)}'</small></span>` : `<span class="pr-t x-bl"><b>0.0</b><small>Blank</small></span>`}</div>`; }).join("")}</div>
       </div>`;
-    }).join("") : `<p class="empty">No players match these filters.</p>`) + (sorted.length > show.length ? `<div class="controls pr-more"><button class="btn" id="prMore">Show ${Math.min(30, sorted.length - show.length)} more</button></div>` : "");
+    }).join("") + `</div>` : `<p class="empty">No players match these filters.</p>`) + (sorted.length > show.length ? `<div class="controls pr-more"><button class="btn" id="prMore">Show ${Math.min(30, sorted.length - show.length)} more</button></div>` : "");
     $("#prMore")?.addEventListener("click", () => { PR.shown += 30; drawPredList(); });
   }
 
@@ -4573,14 +4796,14 @@ td.fx2-c { padding: 4px 3px; }
         if (t >= 3 && TO[e.team] && TO[e.team].score >= 0.75) why.push(`${tShort(e.team)} ${pct(TO[e.team].score)} to score in GW${gwNext}`);
         why.push(`${(c.score / (e.now_cost / 10)).toFixed(1)} projected pts per £m`);
         const aff = e.now_cost <= budget;
-        return `<tr><td><span class="mgr"><span>${esc(e.web_name)}${ycBadge(e)}</span><small>${tShort(e.team)} · £${price(e.now_cost)}m · ${e.selected_by_percent}% owned${leadOwns.has(e.id) ? ` · ${esc(firstName(lead))} owns` : ""}</small></span></td>
+        return `<tr data-pid="${e.id}" data-cv="${c.score.toFixed(1)}"><td><span class="mgr"><span>${esc(e.web_name)}${ycBadge(e)}</span><small>${tShort(e.team)} · £${price(e.now_cost)}m · ${e.selected_by_percent}% owned${leadOwns.has(e.id) ? ` · ${esc(firstName(lead))} owns` : ""}</small></span></td>
           <td>${fxStrip(e.team, gwNext, n)}</td><td class="n">${avgBadge(c.fdr)}</td>
           ${t === 1 ? `<td class="n note">–</td><td class="n note">–</td><td class="n note">–</td>` : `<td class="n">${(+e.expected_goals_per_90).toFixed(2)}</td><td class="n">${(+e.expected_assists_per_90).toFixed(2)}</td><td class="n"><strong>${(+e.expected_goal_involvements_per_90).toFixed(2)}</strong></td>`}
           <td class="n">${t === 1 ? (+e.saves_per_90).toFixed(1) : (+e.defensive_contribution_per_90).toFixed(1)}</td>
           <td class="n">${Math.round(minutesInfo(e).avg)}</td><td class="n"><strong>${c.score.toFixed(1)}</strong></td>
           <td class="why"><span class="pill ${aff ? "ok" : ""}">${aff ? "Affordable now" : `Needs £${price(e.now_cost - budget)}m more`}</span> ${why.slice(0, 3).join("; ")}.</td></tr>`;
       }).join("");
-      return `<div class="tgt"><h3>${POSNAME[t]}</h3><div class="tbl-wrap"><table class="fx-tbl cards-sm">
+      return `<div class="tgt"><h3>${POSNAME[t]}</h3><div class="tbl-wrap cmpct" data-cl="Proj ${n} GW"><table class="fx-tbl cards-sm">
         <thead><tr><th>Player</th><th>Next ${n}</th><th class="n">Avg FDR</th><th class="n">xG/90</th><th class="n">xA/90</th><th class="n">xGI/90</th><th class="n">${t === 1 ? "Saves/90" : "Defcon/90"}</th><th class="n">Mins</th><th class="n">Proj ${n} GW</th><th>Why</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="10" class="empty">No fit, nailed-on players found.</td></tr>`}</tbody></table></div></div>`;
     }).join("");
@@ -4818,6 +5041,19 @@ td.fx2-c { padding: 4px 3px; }
       loadOfficial().then(() => gwEngine().catch(() => null)).then((eng) => { GWE.eng = eng; if (view === "insights") renderInsights(); });
       return;
     }
+    // Sub-tabs that don't need the league's gameweek-by-gameweek squads build only their own sections (fast).
+    const part = CUR && CUR.src === "insights" ? CUR.id : "review";
+    const P = (id, t, msg = "Loading…") => `<div class="panel" id="${id}"><div class="panel-head"><h3>${t}</h3></div><p class="empty">${msg}</p></div>`;
+    const quick = { leaders: () => `<div class="panel" id="xgiTop">${xgiTopHTML()}</div><div class="panel" id="defTop">${defTopHTML()}</div><div class="panel">${goalsVsXgHTML()}</div><div class="panel">${bpsTopHTML()}</div>`,
+      targets: () => P("valueChart", "Best Value: Price vs Projected Points", "Projecting the next 4 gameweeks…") + `<div class="panel" id="setPieces"></div><div class="panel" id="priceWatch"></div>` + P("minSec", "Minutes security"),
+      form: () => P("teamForm", "Team form: expected goals over the last 6") + P("csGrid", "Clean sheet chances, next 5 gameweeks") }[part];
+    if (quick) {
+      $("#app").innerHTML = `<section class="view"><div class="panel-head"><h2>Insights</h2></div>${quick()}${freshness()}</section>`;
+      if (part === "leaders") { wireXgiTop(); wireDefTop(); return; }
+      if (part === "targets") renderValue().catch(() => {});
+      renderDeep().catch(() => {});
+      return;
+    }
     $("#app").innerHTML = `<section class="view"><div class="panel-head"><h2>Insights</h2></div><p class="empty">Loading each gameweek's captains, top scorers and your league's squads… The first load of a past gameweek takes a few seconds; after that it's instant.</p></section>`;
     const H = await leagueHistory();
     if (view !== "insights") return;
@@ -4921,7 +5157,7 @@ td.fx2-c { padding: 4px 3px; }
         <div class="cap-row cap-head"><span></span><span></span><span class="cap-axis">${ticks.map((t) => `<i style="left:${x(t)}">${Math.round(t * 100)}%</i>`).join("")}</span><span class="cap-pts-h">Captain pts</span></div>
         ${list.map((r, i) => `<div class="cap-row ${mine.has(r.e.id) ? "mine" : ""}" title="${esc(r.e.web_name)}: ${pct(r.c.p)} chance of scoring (likely range ${pct(r.c.lo)}–${pct(r.c.hi)}), about ${r.c.lam.toFixed(2)} expected goals, projected ${r.pts.toFixed(1)} captain points">
           <span class="cap-rank">${i + 1}</span>
-          <span class="cap-name"><span><strong>${esc(r.e.web_name)}</strong>${mine.has(r.e.id) ? ' <span class="pill acc">Yours</span>' : ""}</span><small>${esc(fixTxt(r.e, r.c))} · <span class="cap-kind k-${r.c.kind}">${KIND[r.c.kind]}</span></small></span>
+          <span class="cap-name"><span><strong data-pid="${r.e.id}">${esc(r.e.web_name)}</strong>${mine.has(r.e.id) ? ' <span class="pill acc">Yours</span>' : ""}</span><small>${esc(fixTxt(r.e, r.c))} · <span class="cap-kind k-${r.c.kind}">${KIND[r.c.kind]}</span></small></span>
           <span class="cap-track">${ticks.map((t) => `<i class="cap-grid" style="left:${x(t)}"></i>`).join("")}
             <span class="cap-range k-${r.c.kind}" style="left:${x(r.c.lo)};width:calc(${x(r.c.hi)} - ${x(r.c.lo)})"></span>
             <span class="cap-dot k-${r.c.kind}" style="left:${x(r.c.p)}"></span>
@@ -5129,7 +5365,7 @@ td.fx2-c { padding: 4px 3px; }
     const all = Object.values(E).map((e) => ({ e, pm: priceMove(e) }));
     const risers = all.filter((x) => x.pm.cls === "up").sort((a, b) => b.pm.pct - a.pm.pct).slice(0, 10);
     const fallers = all.filter((x) => x.pm.cls === "down").sort((a, b) => a.pm.pct - b.pm.pct).slice(0, 10);
-    const row = (x) => { const net = (x.e.transfers_in_event || 0) - (x.e.transfers_out_event || 0); return `<li><span><strong>${esc(x.e.web_name)}</strong>${mine.has(x.e.id) ? ' <span class="pill acc">Yours</span>' : ""} <small class="note">${POSN(x.e)} · ${tShort(x.e.team)} · £${price(x.e.now_cost)}m · ${own10[x.e.id] || 0} of ${top.length} top-10 own</small></span><span class="pmove"><span><strong class="${x.pm.cls}">${x.pm.pct > 0 ? "+" : ""}${x.pm.pct.toFixed(0)}%</strong> ${pbar(x.pm.pct)}</span><small class="${x.pm.cls}">${x.pm.txt} · net ${net > 0 ? "+" : ""}${kfmt(net)}</small></span></li>`; };
+    const row = (x) => { const net = (x.e.transfers_in_event || 0) - (x.e.transfers_out_event || 0); return `<li data-pid="${x.e.id}"><span><strong>${esc(x.e.web_name)}</strong>${mine.has(x.e.id) ? ' <span class="pill acc">Yours</span>' : ""} <small class="note">${POSN(x.e)} · ${tShort(x.e.team)} · £${price(x.e.now_cost)}m · ${own10[x.e.id] || 0} of ${top.length} top-10 own</small></span><span class="pmove"><span><strong class="${x.pm.cls}">${x.pm.pct > 0 ? "+" : ""}${x.pm.pct.toFixed(0)}%</strong> ${pbar(x.pm.pct)}</span><small class="${x.pm.cls}">${x.pm.txt} · net ${net > 0 ? "+" : ""}${kfmt(net)}</small></span></li>`; };
     const myFall = fallers.filter((x) => mine.has(x.e.id)), myRise = risers.filter((x) => mine.has(x.e.id));
     INS.priceWatch = { myFall, myRise };
     box.innerHTML = `
@@ -5163,8 +5399,8 @@ td.fx2-c { padding: 4px 3px; }
     INS.minSec = rows.filter((r) => r.mine && r.s.idx < 60 && baseSquad().find((p) => p[0] === r.id)[1] <= 11);
     box.innerHTML = `
       <div class="panel-head"><h3>Minutes security</h3><span class="note">Your outfield players and those owned by 3+ of the top 10, riskiest first</span></div>
-      <div class="tbl-wrap"><table class="cards-sm ms-tbl"><thead><tr><th>Player</th><th>Security</th><th class="n">Index</th><th class="n">Starts</th><th class="n">Subbed off early</th><th class="n">Avg mins</th><th class="n">Last 3</th></tr></thead>
-      <tbody>${rows.map((r) => `<tr class="${r.mine ? "me" : ""}"><td><span class="mgr"><span>${esc(r.e.web_name)}${r.mine ? ' <span class="pill acc">Yours</span>' : ` <small class="note">${own10[r.id]} of ${top.length} top-10 own</small>`}</span><small>${POSN(r.e)} · ${tShort(r.e.team)}</small></span></td><td>${pill(r.s.idx)}</td><td class="n"><strong>${r.s.idx}</strong></td><td class="n">${r.s.starts} of ${r.s.games}</td><td class="n">${r.s.early}</td><td class="n">${Math.round(r.s.avgM)}</td><td class="n">${r.s.last3.join(", ")}</td></tr>`).join("")}</tbody></table></div>
+      <div class="tbl-wrap cmpct" data-cl="Security"><table class="cards-sm ms-tbl"><thead><tr><th>Player</th><th>Security</th><th class="n">Index</th><th class="n">Starts</th><th class="n">Subbed off early</th><th class="n">Avg mins</th><th class="n">Last 3</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr class="${r.mine ? "me" : ""}" data-pid="${r.id}" data-cv="${r.s.idx}"><td><span class="mgr"><span>${esc(r.e.web_name)}${r.mine ? ' <span class="pill acc">Yours</span>' : ` <small class="note">${own10[r.id]} of ${top.length} top-10 own</small>`}</span><small>${POSN(r.e)} · ${tShort(r.e.team)}</small></span></td><td>${pill(r.s.idx)}</td><td class="n"><strong>${r.s.idx}</strong></td><td class="n">${r.s.starts} of ${r.s.games}</td><td class="n">${r.s.early}</td><td class="n">${Math.round(r.s.avgM)}</td><td class="n">${r.s.last3.join(", ")}</td></tr>`).join("")}</tbody></table></div>
       <p class="note">Index out of 100: 55% share of games started, 25% how often he lasts 60 minutes once started, 20% average minutes. Secure 80+, watch 60–79, risk under 60. A player who doesn't start doesn't score.</p>`;
   }
 
@@ -5363,7 +5599,7 @@ td.fx2-c { padding: 4px 3px; }
       g += `<text class="v-lbl ${mine.has(d.e.id) ? "mine" : ""}" x="${c.x + 3}" y="${c.y + 12}">${esc(d.e.web_name)}</text>`;
     });
 
-    const list = (arr, cls) => `<ol class="v-list ${cls}">${arr.map((d) => `<li><span><strong>${esc(d.e.web_name)}</strong>${mine.has(d.e.id) ? ' <span class="pill acc">Yours</span>' : ""} <small class="note">${POSN(d.e)} · ${tShort(d.e.team)}</small></span><span class="note">£${d.x.toFixed(1)}m · ${d.y.toFixed(1)} pts · ${d.res >= 0 ? "+" : ""}${d.res.toFixed(1)} vs line</span></li>`).join("")}</ol>`;
+    const list = (arr, cls) => `<ol class="v-list ${cls}">${arr.map((d) => `<li data-pid="${d.e.id}"><span><strong>${esc(d.e.web_name)}</strong>${mine.has(d.e.id) ? ' <span class="pill acc">Yours</span>' : ""} <small class="note">${POSN(d.e)} · ${tShort(d.e.team)}</small></span><span class="note">£${d.x.toFixed(1)}m · ${d.y.toFixed(1)} pts · ${d.res >= 0 ? "+" : ""}${d.res.toFixed(1)} vs line</span></li>`).join("")}</ol>`;
     box.innerHTML = `
       <div class="panel-head"><h3>Best Value: Price vs Projected Points</h3><span class="note">Next ${H} gameweeks · top ${pts.length} by projected points and price · 300+ minutes · DEF, MID, FWD</span></div>
       <p class="note"><strong>How to read:</strong> further right costs more, higher scores more over the next ${H} gameweeks. Top-left is the sweet spot (cheap and productive); bottom-right means paying a premium for less. Your players have a green ring and an underlined name; hover or tap a dot for details.</p>
@@ -5388,9 +5624,9 @@ td.fx2-c { padding: 4px 3px; }
       <div class="panel-head"><h3>Top 20 for expected goal involvements (xGI)</h3>
         <div class="seg" role="group" aria-label="Position">${[[0, "All"], [2, "DEF"], [3, "MID"], [4, "FWD"]].map(([v, l]) => `<button data-xpos="${v}" aria-pressed="${v === pos}">${l}</button>`).join("")}</div></div>
       <p class="note">Season totals from Opta's expected goals (xG) and expected assists (xA), as published by FPL. You own ${ownedCount} of these ${list.length}.</p>
-      <div class="tbl-wrap"><table class="cards-sm xgi-tbl">
+      <div class="tbl-wrap cmpct" data-cl="xGI"><table class="cards-sm xgi-tbl">
         <thead><tr><th class="n">#</th><th>Player</th><th class="n">xGI</th><th class="n">xG</th><th class="n">xA</th><th class="n">xGI per 90</th><th class="n">Goals + assists</th><th class="n">vs xGI</th><th class="n">Mins</th><th>Next 3</th><th class="n">Price</th><th>You own</th></tr></thead>
-        <tbody>${list.map((e, i) => `<tr class="${mine.has(e.id) ? "me" : ""}">
+        <tbody>${list.map((e, i) => `<tr class="${mine.has(e.id) ? "me" : ""}" data-pid="${e.id}" data-cv="${(+e.expected_goal_involvements).toFixed(1)}" data-rk="${i + 1}">
           <td class="n">${i + 1}</td>
           <td><span class="mgr"><span>${esc(e.web_name)} ${availability(e) < 1 ? statusPill(e) : ""}</span><small>${POSN(e)} · ${esc(T[e.team]?.name)} · ${e.selected_by_percent}% owned</small></span></td>
           <td class="n"><strong>${(+e.expected_goal_involvements).toFixed(2)}</strong></td>
@@ -6595,10 +6831,10 @@ td.fx2-c { padding: 4px 3px; }
       ? `<td class="os-name"><span class="os-pl">${T[r.team]?.code != null ? `<img src="kit/${T[r.team].code}.png" alt="" width="26" height="26" loading="lazy" onerror="this.remove()">` : ""}<span><strong>${esc(r.name)}</strong><small>${esc(r.short)}</small></span></span></td>`
       : `<td class="os-name"><span class="os-pl"><span class="os-pos p${r.e.element_type}">${POSN(r.e)}</span><span><strong>${esc(r.e.web_name)}</strong>${r.mine ? ` <span class="pill acc">Yours</span>` : ""}<small>${tShort(r.e.team)}</small></span></span></td>`;
     box.innerHTML = `${OS.unit === "players" ? optaInsights(all) : ""}
-      <div class="tbl-wrap os-wrap"><table class="os-tbl">
+      <div class="tbl-wrap os-wrap ${OS.unit === "players" ? "cmpct" : ""}" data-cl="${esc(sc ? sc[1] : "")}"><table class="os-tbl">
         <thead><tr class="os-grp"><th class="os-name"></th>${groups.map((g, i) => `<th colspan="${g.n}" class="${gcls[i]} ${g.g ? "g-start" : ""}">${esc(g.g)}</th>`).join("")}</tr>
         <tr><th class="os-name">${OS.unit === "teams" ? "Team" : "Player"}</th>${cols.map((c, i) => `<th class="n ${colCls[i]} ${OS.sort === c[0] ? "on" : ""}" title="${esc(c[6])}"><button data-ossort="${c[0]}">${OS.unit === "teams" && c[0] === "apps" ? "Games" : c[1]}<span class="ar">${OS.sort === c[0] ? (OS.dir < 0 ? "▼" : "▲") : "↕"}</span></button></th>`).join("")}</tr></thead>
-        <tbody>${shown.map((r) => `<tr class="${r.mine ? "mine" : ""} ${OS.unit === "players" ? "os-click" : ""}" ${OS.unit === "players" ? `data-opid="${r.e.id}" tabindex="0" title="Open ${esc(r.e.web_name)}'s page"` : ""}>${nameCell(r)}${cols.map((c, i) => `<td class="n ${colCls[i]} ${OS.sort === c[0] ? "on" : ""}">${c[0] === "price" ? `£${r.price.toFixed(1)}m` : fmt(optaVal(r, c), c)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cols.length + 1}" class="note">No ${OS.unit} match these filters.</td></tr>`}</tbody>
+        <tbody>${shown.map((r) => `<tr class="${r.mine ? "mine" : ""} ${OS.unit === "players" ? "os-click" : ""}" ${OS.unit === "players" ? `data-opid="${r.e.id}" data-cid="${r.e.id}" data-cv="${esc(sc[0] === "price" ? "£" + r.price.toFixed(1) + "m" : fmt(optaVal(r, sc), sc))}" tabindex="0" title="Open ${esc(r.e.web_name)}'s page"` : ""}>${nameCell(r)}${cols.map((c, i) => `<td class="n ${colCls[i]} ${OS.sort === c[0] ? "on" : ""}">${c[0] === "price" ? `£${r.price.toFixed(1)}m` : fmt(optaVal(r, c), c)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cols.length + 1}" class="note">No ${OS.unit} match these filters.</td></tr>`}</tbody>
       </table></div>
       <div class="os-foot"><span class="note">Showing ${shown.length} of ${list.length} ${OS.unit}</span>${list.length > shown.length ? `<button class="btn sm" id="osMore">Show 50 more</button>` : ""}</div>`;
     box.querySelectorAll("[data-ossort]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.ossort; if (OS.sort === k) OS.dir *= -1; else { OS.sort = k; OS.dir = ["gc", "xgc", "yc", "rc", "og", "pm", "price"].includes(k) ? 1 : -1; } drawOptaTable(); }));
@@ -6739,6 +6975,7 @@ td.fx2-c { padding: 4px 3px; }
     if (OFF === undefined) await loadOfficial().catch(() => null);
     const last = await loadOptaGws();
     if (view !== "opta") return;
+    if (OPEN_PID && E[OPEN_PID]) { const id = OPEN_PID; OPEN_PID = null; return renderOptaPlayer(id); }
     if (!Object.keys(OS.gw).length) { $("#app").innerHTML = `<section class="view"><div class="panel-head"><h2>Opta stats</h2></div><div class="err">Couldn't load the gameweek stats. Try again later.</div></section>`; return; }
     if (OS.g1 == null) OS.g1 = last;
     const prices = Object.values(E).map((e) => e.now_cost), pMin = Math.min(...prices), pMax = Math.max(...prices);
@@ -7057,12 +7294,12 @@ td.fx2-c { padding: 4px 3px; }
     const squadRows = squadOut.map((o) => { const slot = slots.indexOf(o.e.id), starter = slot < 11, cover = starter && o.p < 0.75 ? autoSub({ ids: slots }, o.e.id) : null; return { o, slot, starter, cover }; })
       .sort((a, b) => (a.slot === 11) - (b.slot === 11) || (a.o.p >= 0.75) - (b.o.p >= 0.75) || a.o.p - b.o.p);
     const squadHTML = `<div class="panel"><div class="panel-head"><h3>Your players: will they start?</h3><span class="note">All 15, for GW${gwNext}: flags, midweek games, rotation swaps and the model's start chance</span></div>
-      <ul class="nw-ol nw-sq">${squadRows.map(({ o, starter, cover, slot }) => (slot === 11 && o.e.element_type === 1 && o.e.status === "a" ? { ...o, v: ["", "Back-up keeper"], p: 1, what: "", why: "Only plays if your first-choice keeper misses out", lab: "Fact" } : o)).map((o, i) => [o, squadRows[i]]).map(([o, { starter, cover, slot }]) => `<li class="${starter ? "" : "bench"}"><div class="nw-ol-h"><strong>${esc(o.e.web_name)}</strong> <span class="note">${tShort(o.e.team)} · ${POSN(o.e)} · ${starter ? "starting XI" : slot === 11 ? "bench (GK)" : `bench ${slot - 10}`}</span><span class="pill ${o.v[0]} nw-v">${o.v[1]}${o.p > 0 && o.p < 1 ? ` · ${pct(o.p)}` : ""}</span></div>
+      <ul class="nw-ol nw-sq">${squadRows.map(({ o, starter, cover, slot }) => (slot === 11 && o.e.element_type === 1 && o.e.status === "a" ? { ...o, v: ["", "Back-up keeper"], p: 1, what: "", why: "Only plays if your first-choice keeper misses out", lab: "Fact" } : o)).map((o, i) => [o, squadRows[i]]).map(([o, { starter, cover, slot }]) => `<li class="${starter ? "" : "bench"}"><div class="nw-ol-h"><strong data-pid="${o.e.id}">${esc(o.e.web_name)}</strong> <span class="note">${tShort(o.e.team)} · ${POSN(o.e)} · ${starter ? "starting XI" : slot === 11 ? "bench (GK)" : `bench ${slot - 10}`}</span><span class="pill ${o.v[0]} nw-v">${o.v[1]}${o.p > 0 && o.p < 1 ? ` · ${pct(o.p)}` : ""}</span></div>
         <div class="note">${o.what ? `${o.what.charAt(0).toUpperCase() + o.what.slice(1)}. ` : ""}${o.why ? o.why.charAt(0).toUpperCase() + o.why.slice(1) : ""}${cover ? ` If he misses out, ${esc(E[cover].web_name)} comes in from your bench.` : starter && o.p < 0.5 ? " Your bench has no playing cover for him." : ""} <span class="lab ${LABC[o.lab]}">${o.lab}</span></div></li>`).join("")}</ul></div>`;
     const card = (tid) => {
       const list = allOut[tid];
       return `<div class="cmp-card nw-card" id="nw-${tid}"><div class="nw-h">${T[tid]?.code != null ? `<img src="kit/${T[tid].code}.png" alt="" width="34" height="34" loading="lazy" onerror="this.remove()">` : ""}<div><h3>${esc(T[tid].name)}${myCount(tid) ? ` <span class="pill acc">${myCount(tid)} yours</span>` : ""}</h3><span class="note">${nextFx(tid)}${presser(tid) ? ` · ${presser(tid).charAt(0).toLowerCase() + presser(tid).slice(1)}` : ""}</span></div></div>
-        ${list.length ? `<ul class="nw-ol">${list.map((o) => `<li class="${mine.has(o.e.id) ? "mine" : ""}"><div class="nw-ol-h"><strong>${esc(o.e.web_name)}</strong> <span class="note">${POSN(o.e)}</span>${mine.has(o.e.id) ? ` <span class="pill acc">Yours</span>` : ""}<span class="pill ${o.v[0]} nw-v">${o.v[1]}${o.p > 0 && o.p < 1 ? ` · ${pct(o.p)}` : ""}</span></div>
+        ${list.length ? `<ul class="nw-ol">${list.map((o) => `<li class="${mine.has(o.e.id) ? "mine" : ""}"><div class="nw-ol-h"><strong data-pid="${o.e.id}">${esc(o.e.web_name)}</strong> <span class="note">${POSN(o.e)}</span>${mine.has(o.e.id) ? ` <span class="pill acc">Yours</span>` : ""}<span class="pill ${o.v[0]} nw-v">${o.v[1]}${o.p > 0 && o.p < 1 ? ` · ${pct(o.p)}` : ""}</span></div>
           <div class="note">${o.what ? `${o.what.charAt(0).toUpperCase() + o.what.slice(1)}. ` : ""}${o.why ? o.why.charAt(0).toUpperCase() + o.why.slice(1) : ""} <span class="lab ${{ Fact: "lab-fact", Projection: "lab-proj", Assumption: "lab-asm" }[o.lab]}">${o.lab}</span></div></li>`).join("")}</ul>` : `<p class="note">No injury, suspension or selection worries for key players.</p>`}</div>`;
     };
     app.innerHTML = `<section class="view">
@@ -7175,7 +7412,7 @@ td.fx2-c { padding: 4px 3px; }
       d: `${pct(up.o.real)} to score with his minutes against the model's ${pct(up.o.model)}${mine.has(up.o.e.id) ? " (yours)" : ""}. Bookmakers often know about a role or penalty change first: if he's a transfer or captain candidate, check his recent role before trusting the lower number.${dn && dn.d < -0.06 ? ` The other way: ${esc(dn.o.e.web_name)} at ${pct(dn.o.real)} against the model's ${pct(dn.o.model)}.` : ""}` });
     ins.push({ k: "warn", lab: "Fact", t: "Main uncertainty: these prices assume he starts",
       d: `An orange or red dot means the model isn't sure he starts, so the chance to score that counts is lower (the "With minutes" column). Odds from ${uk(sj.fetched)}; a line-up surprise moves them, so check team news before the deadline.` });
-    const card = (o, i) => `<div class="ms-top"><span class="ms-rk">${i + 1}</span><img class="ms-ph" src="photo/${o.e.code}.png" alt="" width="64" height="82" onerror="this.replaceWith(Object.assign(document.createElement('img'),{className:'ms-ph kit',src:'kit/${T[o.e.team]?.code}.png',width:64,height:64}))">
+    const card = (o, i) => `<div class="ms-top" data-pid="${o.e.id}"><span class="ms-rk">${i + 1}</span><img class="ms-ph" src="photo/${o.e.code}.png" alt="" width="64" height="82" onerror="this.replaceWith(Object.assign(document.createElement('img'),{className:'ms-ph kit',src:'kit/${T[o.e.team]?.code}.png',width:64,height:64}))">
       <div class="ms-tx"><span class="ms-nm"><strong>${esc(o.e.web_name)}</strong>${mine.has(o.e.id) ? ` <span class="pill acc">Yours</span>` : ""}</span><span class="note">${esc(T[o.e.team].short)} v ${fxT(o)}</span>
       <span class="ms-big">${o.g.toFixed(2)}</span><span class="note">${pct(o.p)} to score · ${pct(o.share)} share ${dot(o.mp)}</span></div></div>`;
     box.innerHTML = `<div class="panel ms-panel"><div class="panel-head"><h2>Market projected goals GW${sj.gw || gwNext}</h2><span class="note">Anytime goalscorer odds, ${(sj.events || []).length} matches, refreshed ${uk(sj.fetched)}</span></div>
@@ -7184,9 +7421,9 @@ td.fx2-c { padding: 4px 3px; }
       <div class="controls ms-ctl"><div class="seg" role="group" aria-label="Position">${[["att", "MID+FWD"], ["fwd", "FWD"], ["mid", "MID"], ["def", "DEF"], ["all", "All"]].map(([v, l]) => `<button data-mspos="${v}" aria-pressed="${MS.pos === v}">${l}</button>`).join("")}</div>
         <label class="note"><input type="checkbox" id="msMine" ${MS.mine ? "checked" : ""}> Your players</label>
         <label class="note"><input type="checkbox" id="msLikely" ${MS.likely ? "checked" : ""}> Likely starters only</label></div>
-      <div class="tbl-wrap"><table class="ms-tbl">
+      <div class="tbl-wrap cmpct" data-cl="prGOALS"><table class="ms-tbl">
         <thead><tr><th>#</th><th>Player</th><th>Opp</th><th class="n" title="Market expected goals, margin removed">prGOALS</th><th class="n" title="Chance to score at least once, if he starts">1+</th><th class="n" title="His share of the team's expected goals">Share</th><th class="n" title="Model start chance">Start</th><th class="n ms-x" title="Market chance to score, weighted by the model's start and cameo chances">With minutes</th><th class="n ms-x" title="The model's own chance to score, minutes-adjusted">Model</th></tr></thead>
-        <tbody>${rowsShown.map((o) => `<tr class="${mine.has(o.e.id) ? "mine" : ""}"><td class="note">${rank(o)}</td><td><span class="ms-pl">${kit(o.e, 22)}<span><strong>${esc(o.e.web_name)}</strong> <small>${POSN(o.e)} · £${price(o.e.now_cost)}m${mine.has(o.e.id) ? " · yours" : ""}</small></span></span></td>
+        <tbody>${rowsShown.map((o) => `<tr class="${mine.has(o.e.id) ? "mine" : ""}" data-pid="${o.e.id}" data-cv="${o.g.toFixed(2)}" data-rk="${rank(o)}"><td class="note">${rank(o)}</td><td><span class="ms-pl">${kit(o.e, 22)}<span><strong>${esc(o.e.web_name)}</strong> <small>${POSN(o.e)} · £${price(o.e.now_cost)}m${mine.has(o.e.id) ? " · yours" : ""}</small></span></span></td>
           <td class="note">${fxT(o)}</td><td class="n"><span class="ms-g" style="--p:${Math.min(1, o.g / 0.75).toFixed(3)}">${o.g.toFixed(2)}</span></td><td class="n">${pct(o.p)}</td><td class="n">${pct(o.share)}</td>
           <td class="n">${dot(o.mp)} <small class="note">${pct(o.mp.pStart)}</small></td><td class="n ms-x">${pct(o.real)}</td><td class="n ms-x note">${o.model != null ? pct(o.model) : "–"}</td></tr>`).join("") || `<tr><td colspan="9" class="note">No players match.</td></tr>`}</tbody></table></div>
       ${!MS.all && !MS.mine && shown.length > 25 ? `<button class="btn ms-more" id="msAll">Show all ${shown.length}</button>` : ""}
@@ -7215,7 +7452,7 @@ td.fx2-c { padding: 4px 3px; }
     const TO = teamOdds(), mine = new Set(baseSquad().map((p) => p[0])), N = 4;
     const fxTxt = (x) => x.fx.map((f) => `${f.home ? "v" : "@"} ${esc(T[f.opp].short)}`).join(" + ");
     const dbl = (x) => (x.fx.length > 1 ? ` <span class="pill acc">${x.fx.length} games</span>` : "");
-    const pl = (x) => `${esc(x.e.web_name)}${x.mine ? ` <span class="pill acc" title="In your squad">Yours</span>` : ""} <span class="note">${POSN(x.e)} · £${price(x.e.now_cost)}m · ${x.xp.toFixed(1)} xP · ${pct(x.mp.pStart)} start · ${Math.round((own[x.e.id] || 0) * 100)}% league</span>`;
+    const pl = (x) => `<span data-pid="${x.e.id}">${esc(x.e.web_name)}</span>${x.mine ? ` <span class="pill acc" title="In your squad">Yours</span>` : ""} <span class="note">${POSN(x.e)} · £${price(x.e.now_cost)}m · ${x.xp.toFixed(1)} xP · ${pct(x.mp.pStart)} start · ${Math.round((own[x.e.id] || 0) * 100)}% league</span>`;
     const goals = [...teams].sort((a, b) => b.lam - a.lam), sheets = [...teams].sort((a, b) => b.cs - a.cs);
     const card = (title, list, val, pos, cls) => `<div class="cmp-card od-card ${cls}"><h3>${title}</h3><ol class="od-list">${list.slice(0, N).map((x) => {
       const ps = oddsPicks(x.team, pos, TO, mine);

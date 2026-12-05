@@ -148,6 +148,28 @@ bench order, transfers or chip before the deadline?*
     Review only, the rival panels in League → Rivals only (`renderLeague()` draws Standings or Rivals by `CUR.id`; the
     old Mini League analysis is merged into Rivals with its leader/friends/family picks). Old addresses (`#gw`,
     `#insights`, `#analysis`, …) redirect through `NAV_ALIAS`. When adding a section, give it one home in `NAV`.
+- **UI layer (from GW14, the owner's 9 changes):**
+  - **Faster sub-tabs:** `renderInsights` only builds the panels of the sub-tab in view (`CUR.id`: leaders, targets,
+    form, review).
+  - **Header:** `#subnav` lives inside `header.bar`; on phones (≤700px) the header is one compact row and scrolling
+    down past 140px adds `body.hdr-slim`, which hides the top row and keeps the tab pills in reach.
+  - **One player page:** anything with `data-pid` opens `openPlayer(id)` → `#players-stats-{id}` (`OPEN_PID`, read
+    by `renderOpta`). Tag player names with it (not in the team editor or pickers, which have their own clicks).
+  - **Player search:** `wireSearch()` (`#psq`/`#psr` in the header): accent-free match, top 8, arrows/Enter/Esc.
+  - **Folding:** a sub-tab's `fold` list (selectors or heading RegExps) starts long reference panels closed with a
+    Show/Hide button (`.nv-fold`, remembered in `store "fold"`).
+  - **Home by phase:** `gwPhase()` is `deadline` (next deadline within 24 hours), `live` (current gameweek running)
+    or `plan`. `#homePhase` (`fillHomePhase()`) shows the deadline checklist (`drawChecklist()`: ticks itself from
+    the GW engine's advice and FPL's Pick Team, manual ticks in `store "chk:{gw}"`), the live mini-league table
+    (`homeLiveHTML(lp)`: live points summed from `leaguePicksFor(gwCur)` × `event_points`, before automatic subs
+    and hits, because FPL's league table lags) or the plan view. The countdown turns red under 3 hours.
+  - **One card style:** every `.insights > li` is a card with a coloured edge (good/warn/bad/info), the decision in
+    bold, evidence, label pill and `.unc`/`.xs-unc` "Main uncertainty" line. Use that markup for new advice.
+  - **Compact phone rows:** `compactRows()` (run by `applyNav`, phones only) turns any `.cmpct` container into
+    two-line `.crow`s: name (green edge if yours); team · position · price · next 3 FDR tiles (capitals home, lower
+    case away); the value on the right with a start dot. Opt in with `class="cmpct" data-cl="label"` on the
+    wrapper and `data-cv` plus `data-pid` (or `data-cid` when the row has its own click) on each row. Used by
+    Predictions, Opta stats, Stat leaders xGI, Planner targets, Minutes security and Market projected goals.
 - **xP:** `expertScore(e, n, TO)`, which blends:
   - `modelPts`: FPL scoring rules applied to xG/xA per 90, clean sheets from xGA, defensive
     contributions, saves and bonus, with odds for the next gameweek and FDR after that;
