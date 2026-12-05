@@ -7,31 +7,31 @@
 <style>
 /* Layout: sticky scoreboard bar, then tabbed views (Overview / League / Planner / Fixtures) in one 1180px column. */
 :root {
-  --bg: #f3f6f2;
+  --bg: #F4F6F5;
   --surface: #ffffff;
-  --surface-2: #e8eee7;
-  --line: #d3ddd2;
-  --ink: #15211a;
-  --muted: #5d6c62;
-  --accent: #1d7a4b;
+  --surface-2: #eef2f0;
+  --line: #e0e6e2;
+  --ink: #142D24;
+  --muted: #5f6f67;
+  --accent: #21865C;
   --accent-ink: #ffffff;
   --rival: #0f9cb3;
-  --s-me: #1d7a4b;
+  --s-me: #21865C;
   --s-them: #0f9cb3;
   --card-yellow: #f2c200;
-  --c-bank: #1d7a4b;
+  --c-bank: #21865C;
   --c-solid: #2f6fd0;
-  --c-punt: #c47f0e;
+  --c-punt: #C38A29;
   --card-yellow-ink: #1b1200;
-  --good: #1d7a4b;
-  --bad: #b8382f;
-  --warn: #b7831a;
+  --good: #21865C;
+  --bad: #D95353;
+  --warn: #C38A29;
   --pitch-a: #2f7d4f;
   --pitch-b: #2a7349;
   --pitch-line: rgba(255,255,255,.35);
   --card-on-pitch: #ffffff;
   --card-on-pitch-ink: #15211a;
-  --fdr1: #1f8a52; --fdr1-ink: #ffffff;
+  --fdr1: #21865C; --fdr1-ink: #ffffff;
   --fdr2: #7cc69a; --fdr2-ink: #0f2a1b;
   --fdr3: #dfe4dd; --fdr3-ink: #2a332d;
   --fdr4: #e98a78; --fdr4-ink: #3b0f09;
@@ -39,12 +39,13 @@
   --chart-other: #b8c5b9;
   --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --r: 10px;
+  --r: 12px;
+  --forest: #142D24;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e1411; --surface: #161f1a; --surface-2: #1d2922; --line: #2a3830; --ink: #e6eee8; --muted: #93a499;
-    --accent: #45c283; --accent-ink: #07140d; --rival: #2a97c0; --s-me: #3aa860; --s-them: #2a97c0; --c-bank: #3aa860; --c-solid: #5b8ff0; --c-punt: #c0841a; --good: #45c283; --bad: #f0786d; --warn: #e3b55a;
+    --bg: #0b1712; --surface: #12241d; --surface-2: #183029; --line: #22392f; --ink: #e8efeb; --muted: #95a89e; --forest: #0f221b;
+    --accent: #3fae7d; --accent-ink: #07140d; --rival: #2a97c0; --s-me: #3aa860; --s-them: #2a97c0; --c-bank: #3aa860; --c-solid: #5b8ff0; --c-punt: #c0841a; --good: #3fae7d; --bad: #e57373; --warn: #d9a548;
     --pitch-a: #1d4f33; --pitch-b: #1a482e; --pitch-line: rgba(255,255,255,.18); --card-on-pitch: #0f1813; --card-on-pitch-ink: #e6eee8;
     --fdr1: #2c9d61; --fdr1-ink: #ffffff; --fdr2: #2d6a46; --fdr2-ink: #dff3e7; --fdr3: #34403a; --fdr3-ink: #d4ddd7;
     --fdr4: #8a3c30; --fdr4-ink: #ffe3dd; --fdr5: #6e1913; --fdr5-ink: #ffd9d4; --chart-other: #3a4a40;
@@ -52,8 +53,8 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0e1411; --surface: #161f1a; --surface-2: #1d2922; --line: #2a3830; --ink: #e6eee8; --muted: #93a499;
-  --accent: #45c283; --accent-ink: #07140d; --rival: #2a97c0; --s-me: #3aa860; --s-them: #2a97c0; --c-bank: #3aa860; --c-solid: #5b8ff0; --c-punt: #c0841a; --good: #45c283; --bad: #f0786d; --warn: #e3b55a;
+  --bg: #0b1712; --surface: #12241d; --surface-2: #183029; --line: #22392f; --ink: #e8efeb; --muted: #95a89e; --forest: #0f221b;
+  --accent: #3fae7d; --accent-ink: #07140d; --rival: #2a97c0; --s-me: #3aa860; --s-them: #2a97c0; --c-bank: #3aa860; --c-solid: #5b8ff0; --c-punt: #c0841a; --good: #3fae7d; --bad: #e57373; --warn: #d9a548;
   --pitch-a: #1d4f33; --pitch-b: #1a482e; --pitch-line: rgba(255,255,255,.18); --card-on-pitch: #0f1813; --card-on-pitch-ink: #e6eee8;
   --fdr1: #2c9d61; --fdr1-ink: #ffffff; --fdr2: #2d6a46; --fdr2-ink: #dff3e7; --fdr3: #34403a; --fdr3-ink: #d4ddd7;
   --fdr4: #8a3c30; --fdr4-ink: #ffe3dd; --fdr5: #6e1913; --fdr5-ink: #ffd9d4; --chart-other: #3a4a40;
@@ -61,7 +62,7 @@
 }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--forest); }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: .01em; margin: 0; text-wrap: balance; line-height: 1.1; }
 h2 { font-size: 1.6rem; }
 h3 { font-size: 1.15rem; font-weight: 600; }
@@ -1220,6 +1221,54 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
   .st-det span { display: block; font-size: .66rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; } .st-det b { font-size: .88rem; }
   .st-det button { grid-column: 1 / -1; }
 }
+
+/* ---------- Palette (owner, GW15): forest #142D24, emerald #21865C, off-white #F4F6F5, amber #C38A29, red #D95353 ---------- */
+/* forest header bar, white tab row */
+.bar { background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 rgba(20,45,36,.04); }
+.bar-inner { background: var(--forest); color: #fff; border-radius: 0 0 14px 14px; padding-inline: 18px !important; }
+.bar-inner .brand h1 { color: #fff; letter-spacing: .02em; } .bar-inner .brand .who { color: rgba(255,255,255,.7); }
+.bar-inner .deadline .lbl { color: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.45); border-radius: 6px; padding: 1px 6px; }
+.bar-inner .deadline .cd { color: #fff; }
+.bar-inner .theme-btn { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+.tabs a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+/* live gameweek panel: forest scoreboard */
+#homePhase.is-live { background: var(--forest); border-color: var(--forest); color: #fff; box-shadow: 0 6px 18px rgba(20,45,36,.18); }
+#homePhase.is-live h2 { color: #fff; } #homePhase.is-live h2::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #4ade80; margin-right: 8px; vertical-align: middle; box-shadow: 0 0 0 3px rgba(74,222,128,.25); }
+#homePhase.is-live .note, #homePhase.is-live .k { color: rgba(255,255,255,.7) !important; }
+#homePhase.is-live .hp-live strong { color: #fff; font-size: 4.2rem; line-height: .95; }
+#homePhase.is-live .hp-lines li { color: rgba(255,255,255,.92); }
+#homePhase.is-live .tbl-wrap { border-color: rgba(255,255,255,.12); background: transparent; }
+#homePhase.is-live table, #homePhase.is-live th, #homePhase.is-live td { color: #fff; border-color: rgba(255,255,255,.1) !important; background: transparent !important; }
+#homePhase.is-live th { color: rgba(255,255,255,.6) !important; font-size: .68rem; }
+#homePhase.is-live .btn { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+#homePhase.is-live a { color: #7fd7a8; } #homePhase.is-live .up { color: #7fd7a8; } #homePhase.is-live .down { color: #ff9b9b; }
+#homePhase.is-live .lab { border-color: rgba(255,255,255,.4); color: #fff; }
+/* KPI tiles: separate white cards, bigger numbers */
+.kpis { background: transparent; border: 0; gap: 10px; }
+.kpi { border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(20,45,36,.04); }
+.kpi .k { text-transform: none; letter-spacing: 0; font-size: .8rem; font-weight: 500; }
+.kpi .v { font-family: var(--font-body); font-weight: 800; font-size: 1.9rem; letter-spacing: -.02em; color: var(--ink); }
+.panel { border-radius: 12px; box-shadow: 0 1px 2px rgba(20,45,36,.04); }
+.insights > li.warn { border-left-color: var(--warn) !important; } .insights > li.bad { border-left-color: var(--bad) !important; }
+#homePhase.is-live tr.me td { background: #21865C !important; color: #fff !important; }
+@media (max-width: 700px) {
+  #homePhase.is-live .hp-tbl { font-size: .82rem; }
+  #homePhase.is-live .hp-tbl th:nth-child(3), #homePhase.is-live .hp-tbl td:nth-child(3),
+  #homePhase.is-live .hp-tbl th:nth-child(5), #homePhase.is-live .hp-tbl td:nth-child(5) { display: none; }
+  #homePhase.is-live .hp-tbl td, #homePhase.is-live .hp-tbl th { padding: 8px 6px; }
+}
+
+/* Home: Your GW priorities */
+.pri-list { list-style: none; margin: 0; padding: 0; }
+.pri-list li + li { border-top: 1px solid var(--line); }
+.pri-row { display: flex; align-items: center; gap: 12px; padding: 11px 2px; color: var(--ink); text-decoration: none; }
+.pri-row:hover .pri-go { color: var(--accent); }
+.pri-ic { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .95rem; color: #fff; background: var(--accent); }
+.pri-ic.xfer { background: var(--forest); } .pri-ic.warn { background: var(--warn); } .pri-ic.bad { background: var(--bad); }
+:root[data-theme="dark"] .pri-ic.xfer { background: #2b5a48; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pri-ic.xfer { background: #2b5a48; } }
+.pri-txt { flex: 1; min-width: 0; } .pri-txt b { font-weight: 650; } .pri-txt small { display: block; color: var(--muted); font-size: .82rem; margin-top: 2px; }
+.pri-go { flex: 0 0 auto; font-size: 1.6rem; line-height: 1; color: var(--muted); }
 </style>
 
 <header class="bar">
@@ -1481,7 +1530,8 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
         fold: ["#gwStats", /^Your squad risk check/],
         inject: [{ id: "homePhase", before: ".kpis", html: () => `<div class="panel hp-panel" id="homePhase"><p class="empty">Checking where the gameweek is…</p></div>`, run: () => fillHomePhase() },
           { id: "homeJump", after: ".kpis", html: () => homeJumpHTML() },
-          { id: "rankChart", after: "#homeJump", html: () => rankChartHTML() }] }] },
+          { id: "homePri", after: "#homeJump", html: () => `<div class="panel" id="homePri"><p class="empty">Working out your GW${gwNext} priorities…</p></div>`, run: () => fillHomePri() },
+          { id: "rankChart", after: "#homePri", html: () => rankChartHTML() }] }] },
     { id: "gameweek", name: "Gameweek", q: "What should I do before the deadline?", subs: [
       { id: "decision", name: "Decision & team", src: "gw", hide: ["#gwXfers"],
         inject: [{ id: "capShort", after: ".adv", html: () => `<div class="panel" id="capShort"><div class="panel-head"><h3>GW${gwNext} captaincy shortlist</h3></div><p class="empty">Working out each player's chance of scoring…</p></div>`, run: () => renderCaptaincy() }] },
@@ -1724,6 +1774,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
   async function fillHomePhase() {
     const box = $("#homePhase"); if (!box) return;
     const ph = gwPhase();
+    box.classList.toggle("is-live", ph === "live");
     if (ph === "live") {
       const [lp, gs] = await Promise.all([leaguePicksFor(gwCur).catch(() => null), liveGwStats(gwCur)]);
       const draw = () => { if (!document.body.contains(box)) return; box.innerHTML = homeLiveHTML(lp, gs); box.querySelector("#liveAll")?.addEventListener("click", () => { LIVE_ALL = !LIVE_ALL; draw(); }); };
@@ -1872,6 +1923,25 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
     return `<div class="panel-head"><h2>GW${gwCur} done: ${meRow.event_total} points</h2><span class="note">GW${gwNext} deadline ${dl}</span></div>
       <p>${d >= 0 ? `${d.toFixed(0)} above` : `${(-d).toFixed(0)} below`} the league average, ${ordinal(gwRank)} of ${members.length} this gameweek. The deadline checklist appears here 24 hours before the GW${gwNext} deadline.</p>
       <p class="note"><a href="#season-review">How the advice did →</a> · <a href="#gameweek-transfers">Plan GW${gwNext} transfers →</a></p>`;
+  }
+  // Home: the top 3 things to act on for the next deadline, from the GW engine's advice (owner's design, GW15).
+  // Hidden in the last 24 hours, when the deadline checklist above covers the same ground.
+  async function fillHomePri() {
+    const box = $("#homePri"); if (!box) return;
+    if (gwPhase() === "deadline") { box.hidden = true; return; }
+    if (OFF === undefined) await loadOfficial().catch(() => null);
+    if (!GWE.eng) GWE.eng = await gwEngine().catch(() => null);
+    if (!document.body.contains(box)) return;
+    const A = GWE.eng ? GWE.eng.adv : [], R = { bad: 3, warn: 2, info: 1, "": 1, good: 0 }, rows = [];
+    const cap = A.find((x) => x.sec === "cap" && x.capId); if (cap) rows.push({ ic: "C", cls: "cap", x: cap, href: "#gameweek-decision" });
+    const buy = A.find((x) => x.sec === "buy" && x.act) || A.find((x) => x.sec === "buy"); if (buy) rows.push({ ic: "⇄", cls: "xfer", x: buy, href: "#gameweek-transfers" });
+    const risk = A.filter((x) => (x.k === "bad" || x.k === "warn") && x.sec !== "cap" && x !== buy).sort((a, b) => (R[b.k] ?? 1) - (R[a.k] ?? 1))[0];
+    if (risk) rows.push({ ic: "!", cls: risk.k === "bad" ? "bad" : "warn", x: risk, href: risk.sec === "risk" ? "#gameweek-news" : "#gameweek-decision" });
+    const strip = (h) => String(h || "").replace(/<[^>]+>/g, "");
+    const lab = (l) => l ? `<span class="lab ${{ Fact: "lab-fact", Projection: "lab-proj", Assumption: "lab-asm" }[l] || "lab-proj"}">${l}</span>` : "";
+    box.innerHTML = `<div class="panel-head"><h3>Your GW${gwNext} priorities</h3><span class="note">From the gameweek engine · tap for the detail</span></div>
+      ${rows.length ? `<ul class="pri-list">${rows.map((r) => `<li><a class="pri-row" href="${r.href}"><span class="pri-ic ${r.cls}" aria-hidden="true">${r.ic}</span><span class="pri-txt"><b>${strip(r.x.t)}</b> ${lab(r.x.lab)}${r.x.d ? `<small>${strip(r.x.d).slice(0, 110)}${strip(r.x.d).length > 110 ? "…" : ""}</small>` : ""}</span><span class="pri-go" aria-hidden="true">›</span></a></li>`).join("")}</ul>`
+        : `<p class="empty">The gameweek engine couldn't load. Open <a href="#gameweek-decision">Decision &amp; team</a>.</p>`}`;
   }
   // Home: quick links to the places you act from, with a live fact on each.
   function homeJumpHTML() {

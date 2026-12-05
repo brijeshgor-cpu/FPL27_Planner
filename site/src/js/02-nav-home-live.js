@@ -8,7 +8,8 @@
         fold: ["#gwStats", /^Your squad risk check/],
         inject: [{ id: "homePhase", before: ".kpis", html: () => `<div class="panel hp-panel" id="homePhase"><p class="empty">Checking where the gameweek is…</p></div>`, run: () => fillHomePhase() },
           { id: "homeJump", after: ".kpis", html: () => homeJumpHTML() },
-          { id: "rankChart", after: "#homeJump", html: () => rankChartHTML() }] }] },
+          { id: "homePri", after: "#homeJump", html: () => `<div class="panel" id="homePri"><p class="empty">Working out your GW${gwNext} priorities…</p></div>`, run: () => fillHomePri() },
+          { id: "rankChart", after: "#homePri", html: () => rankChartHTML() }] }] },
     { id: "gameweek", name: "Gameweek", q: "What should I do before the deadline?", subs: [
       { id: "decision", name: "Decision & team", src: "gw", hide: ["#gwXfers"],
         inject: [{ id: "capShort", after: ".adv", html: () => `<div class="panel" id="capShort"><div class="panel-head"><h3>GW${gwNext} captaincy shortlist</h3></div><p class="empty">Working out each player's chance of scoring…</p></div>`, run: () => renderCaptaincy() }] },
@@ -251,6 +252,7 @@
   async function fillHomePhase() {
     const box = $("#homePhase"); if (!box) return;
     const ph = gwPhase();
+    box.classList.toggle("is-live", ph === "live");
     if (ph === "live") {
       const [lp, gs] = await Promise.all([leaguePicksFor(gwCur).catch(() => null), liveGwStats(gwCur)]);
       const draw = () => { if (!document.body.contains(box)) return; box.innerHTML = homeLiveHTML(lp, gs); box.querySelector("#liveAll")?.addEventListener("click", () => { LIVE_ALL = !LIVE_ALL; draw(); }); };
@@ -399,6 +401,25 @@
     return `<div class="panel-head"><h2>GW${gwCur} done: ${meRow.event_total} points</h2><span class="note">GW${gwNext} deadline ${dl}</span></div>
       <p>${d >= 0 ? `${d.toFixed(0)} above` : `${(-d).toFixed(0)} below`} the league average, ${ordinal(gwRank)} of ${members.length} this gameweek. The deadline checklist appears here 24 hours before the GW${gwNext} deadline.</p>
       <p class="note"><a href="#season-review">How the advice did →</a> · <a href="#gameweek-transfers">Plan GW${gwNext} transfers →</a></p>`;
+  }
+  // Home: the top 3 things to act on for the next deadline, from the GW engine's advice (owner's design, GW15).
+  // Hidden in the last 24 hours, when the deadline checklist above covers the same ground.
+  async function fillHomePri() {
+    const box = $("#homePri"); if (!box) return;
+    if (gwPhase() === "deadline") { box.hidden = true; return; }
+    if (OFF === undefined) await loadOfficial().catch(() => null);
+    if (!GWE.eng) GWE.eng = await gwEngine().catch(() => null);
+    if (!document.body.contains(box)) return;
+    const A = GWE.eng ? GWE.eng.adv : [], R = { bad: 3, warn: 2, info: 1, "": 1, good: 0 }, rows = [];
+    const cap = A.find((x) => x.sec === "cap" && x.capId); if (cap) rows.push({ ic: "C", cls: "cap", x: cap, href: "#gameweek-decision" });
+    const buy = A.find((x) => x.sec === "buy" && x.act) || A.find((x) => x.sec === "buy"); if (buy) rows.push({ ic: "⇄", cls: "xfer", x: buy, href: "#gameweek-transfers" });
+    const risk = A.filter((x) => (x.k === "bad" || x.k === "warn") && x.sec !== "cap" && x !== buy).sort((a, b) => (R[b.k] ?? 1) - (R[a.k] ?? 1))[0];
+    if (risk) rows.push({ ic: "!", cls: risk.k === "bad" ? "bad" : "warn", x: risk, href: risk.sec === "risk" ? "#gameweek-news" : "#gameweek-decision" });
+    const strip = (h) => String(h || "").replace(/<[^>]+>/g, "");
+    const lab = (l) => l ? `<span class="lab ${{ Fact: "lab-fact", Projection: "lab-proj", Assumption: "lab-asm" }[l] || "lab-proj"}">${l}</span>` : "";
+    box.innerHTML = `<div class="panel-head"><h3>Your GW${gwNext} priorities</h3><span class="note">From the gameweek engine · tap for the detail</span></div>
+      ${rows.length ? `<ul class="pri-list">${rows.map((r) => `<li><a class="pri-row" href="${r.href}"><span class="pri-ic ${r.cls}" aria-hidden="true">${r.ic}</span><span class="pri-txt"><b>${strip(r.x.t)}</b> ${lab(r.x.lab)}${r.x.d ? `<small>${strip(r.x.d).slice(0, 110)}${strip(r.x.d).length > 110 ? "…" : ""}</small>` : ""}</span><span class="pri-go" aria-hidden="true">›</span></a></li>`).join("")}</ul>`
+        : `<p class="empty">The gameweek engine couldn't load. Open <a href="#gameweek-decision">Decision &amp; team</a>.</p>`}`;
   }
   // Home: quick links to the places you act from, with a live fact on each.
   function homeJumpHTML() {

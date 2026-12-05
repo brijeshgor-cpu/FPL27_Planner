@@ -216,6 +216,14 @@ bench order, transfers or chip before the deadline?*
 - **What the league tells you (Home, `insights()`):** compares you with the top 6, the paid places (`PAID`; owner, GW15),
   and gives the gap to 7th (first unpaid place) when you're in the money, or to 6th when you're not.
 - **Overall rank chart (Home):** `rankChartHTML()` from `myM.history` (overall rank, log scale, best and last move).
+- **Palette (owner, GW15):** forest #142D24 (`--forest`: header bar, live scoreboard, safe-area strip), emerald #21865C
+  (`--accent`/`--good`), off-white #F4F6F5 (`--bg`), amber #C38A29 (`--warn`) and muted red #D95353 (`--bad`), set as tokens in
+  `:root` with dark-mode versions in both dark blocks; component rules are at the end of `styles.css`. During a gameweek
+  `#homePhase` gets `.is-live` (forest scoreboard, big points, your row in emerald; on phones the Left and Total columns are
+  hidden so Captain fits). Key numbers are separate cards; panels have 12px corners.
+- **Home "Your GW priorities"** (`fillHomePri()`, `#homePri`, after the quick links): captain, the best transfer and the
+  biggest warning from the GW engine's advice, each with an icon, label and a › link to its tab. Hidden in the last 24
+  hours, when the deadline checklist covers it.
 - **Theme:** `wireTheme()`/`applyTheme()`: a header button cycles Auto, Light and Dark (`store "theme"`, sets
   `data-theme` on `<html>`; the CSS already defines both).
 - **Model check (Season → Learning, and before every deploy):** `renderModelCheck()` adds every player's GW projection
