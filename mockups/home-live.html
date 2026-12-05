@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home mock-up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--forest:#142D24;--emerald:#21865C;--pop:#B8F26B;--warn:#C38A29;--bad:#D95353}
+.ph{--bg:#0B1611;--surf:#13221B;--surf2:#1A2C23;--ink:#EAF2EE;--mut:#8FA39A;--line:#22352C;--good:#5BD28F;--badc:#F07A7A}
+.ph.light{--bg:#F4F6F5;--surf:#FFFFFF;--surf2:#EEF2F0;--ink:#142D24;--mut:#5E6E67;--line:#E2E8E5;--good:#21865C;--badc:#C94545}
+*{box-sizing:border-box}
+body{margin:0;background:#2A2F2D;color:#EAF2EE;font:15px/1.45 Inter,system-ui,sans-serif;padding:16px}
+.ctl{max-width:860px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.ctl b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#A9B8B1;margin-right:6px}
+.seg{display:inline-flex;background:#1B2420;border-radius:99px;padding:3px}
+.seg button{border:0;background:none;color:#C9D6D0;font:600 13px Inter,sans-serif;padding:6px 12px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pop);color:var(--forest)}
+.note{max-width:860px;margin:0 auto 16px;color:#A9B8B1;font-size:13px}
+.ph{width:390px;max-width:100%;margin:0 auto;background:var(--bg);color:var(--ink);border-radius:34px;overflow:hidden;box-shadow:0 20px 60px #0007;position:relative;font-family:var(--ff)}
+.ph.f-nunito{--ff:Nunito,system-ui,sans-serif}.ph.f-inter{--ff:Inter,system-ui,sans-serif}
+.ph.f-current{--ff:Inter,system-ui,sans-serif}.ph.f-current .hd,.ph.f-current .big,.ph.f-current .wm,.ph.f-current h2,.ph.f-current .tile .v{font-family:"Barlow Condensed",sans-serif;letter-spacing:.01em}
+.top{background:var(--forest);color:#fff;padding:14px 18px 14px;display:flex;align-items:center;justify-content:space-between}
+.wm{display:flex;align-items:center;gap:8px;font-weight:900;font-style:italic;font-size:27px;letter-spacing:-.01em}
+.wm em{color:var(--pop)}
+.wm svg{width:28px;height:22px}
+.stg{text-align:right}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--pop);color:var(--pop);border-radius:99px;padding:3px 10px;font-weight:800;font-size:12px;letter-spacing:.05em}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--pop);animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.35}}
+.stg small{display:block;color:#CFE0D7;font-size:13px;margin-top:3px}
+.body{padding:14px 14px 92px;display:grid;gap:12px}
+.card{background:var(--surf);border-radius:20px;padding:16px}
+.ph.light .card{box-shadow:0 1px 3px #142d2412}
+.hd{font-weight:800;font-size:22px;margin:0}
+.sub{color:var(--mut);font-size:13.5px;margin:2px 0 12px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;width:60%;background:var(--pop);border-radius:9px}
+.ph.light .bar i{background:var(--emerald)}
+.split{display:grid;grid-template-columns:1fr 1px 1fr;gap:16px;margin-top:16px;align-items:end}
+.split .div{background:var(--line);align-self:stretch}
+.lab{color:var(--mut);font-size:13px}
+.big{font-weight:900;font-size:58px;line-height:1;letter-spacing:-.02em;margin:4px 0 6px;color:var(--pop)}
+.ph.light .big.pts{color:var(--emerald)}
+.big.rk{color:var(--ink)}.big.rk small{font-size:22px;color:var(--mut);font-weight:700}
+.up{color:var(--good);font-weight:700}.dn{color:var(--badc);font-weight:700}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:8px}
+.tile{background:var(--surf);border-radius:16px;padding:12px}
+.ph.light .tile{box-shadow:0 1px 3px #142d2412}
+.tile .k{color:var(--mut);font-size:12px}
+.tile .v{font-weight:800;font-size:24px;line-height:1.15}
+.tile .v.sm{font-size:14px;display:flex;align-items:center;gap:5px;margin-top:5px;white-space:nowrap}
+.tick{width:16px;height:16px;border-radius:50%;background:var(--good);color:var(--bg);display:inline-grid;place-items:center;font-size:11px;font-weight:900}
+.lg-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+h2{font-size:17px;font-weight:800;margin:0}
+.lnk{color:var(--good);font-weight:700;font-size:13px;text-decoration:none}
+.mini{display:inline-flex;background:var(--surf2);border-radius:99px;padding:2px;margin:6px 0 4px}
+.mini button{border:0;background:none;color:var(--mut);font:700 12px var(--ff);padding:4px 10px;border-radius:99px;cursor:pointer}
+.mini button[aria-pressed=true]{background:var(--surf);color:var(--ink);box-shadow:0 1px 2px #0002}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{color:var(--mut);font-weight:600;font-size:12px;text-align:left;padding:6px 4px}
+td{padding:9px 4px;border-top:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{background:color-mix(in srgb,var(--emerald) 22%,transparent);border-top-color:transparent;font-weight:800}
+tr.me td:first-child{border-radius:10px 0 0 10px}tr.me td:last-child{border-radius:0 10px 10px 0}
+.gapline td{border:0;padding:2px 4px;color:var(--mut);font-size:11.5px;text-align:center}
+.cap{font-size:11.5px;color:var(--mut);display:block;font-weight:500}
+.alert{display:flex;gap:10px;align-items:flex-start;background:var(--surf2);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13.5px}
+.alert .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);margin-top:6px;flex:none}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ql{background:var(--surf);border-radius:16px;padding:12px;text-decoration:none;color:var(--ink);display:block}
+.ph.light .ql{box-shadow:0 1px 3px #142d2412}
+.ql b{display:block;font-size:14.5px}.ql span{color:var(--mut);font-size:12.5px}
+.bn{position:absolute;left:0;right:0;bottom:0;background:var(--surf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:8px 4px 18px}
+.bn div{text-align:center;color:var(--mut);font-size:10.5px;font-weight:600}
+.bn svg{width:22px;height:22px;display:block;margin:0 auto 3px;stroke:currentColor;fill:none;stroke-width:1.8}
+.bn .on{color:var(--pop)}.ph.light .bn .on{color:var(--emerald)}
+.lblx{font-size:10.5px;letter-spacing:.06em;font-weight:700;color:var(--mut);text-transform:uppercase}
+</style></head><body>
+<div class="ctl">
+  <span><b>Font</b><span class="seg" data-g="font"><button data-v="nunito" aria-pressed="true">Nunito (rounded)</button><button data-v="inter">Inter</button><button data-v="current">Current</button></span></span>
+  <span><b>Mode</b><span class="seg" data-g="mode"><button data-v="dark" aria-pressed="true">Dark</button><button data-v="light">Light</button></span></span>
+</div>
+<p class="note">Home during GW14 with the real numbers from 20:42. "Nunito" is the rounded sans-serif; "Inter" is closest to your mock-up; "Current" keeps the site's condensed headings. The This week / Season switch in the league card works.</p>
+
+<div class="ph f-nunito" id="ph">
+  <div class="top">
+    <div class="wm"><svg viewBox="0 0 28 22"><path d="M2 18L4 5L10 11L14 2L18 11L24 5L26 18Z" fill="#B8F26B"/><rect x="2" y="19" width="24" height="3" rx="1.2" fill="#B8F26B"/></svg><span>FC<em>27</em></span></div>
+    <div class="stg"><span class="pill"><i></i>GW14 LIVE</span><small>6 of 10 played</small></div>
+  </div>
+  <div class="body">
+    <section class="card">
+      <p class="hd">GW14 live</p>
+      <p class="sub">6 of 10 matches played · updated 20:42</p>
+      <div class="bar"><i></i></div>
+      <div class="split">
+        <div><div class="lab">Your points</div><div class="big pts">55</div><div style="font-size:13.5px"><span class="up">▲ +19</span> vs league average (36)</div></div>
+        <div class="div"></div>
+        <div><div class="lab">GW rank in the league</div><div class="big rk">4th<small> / 29</small></div><div style="font-size:13.5px;color:var(--mut)">2nd overall</div></div>
+      </div>
+    </section>
+
+    <div class="tiles">
+      <div class="tile"><div class="k">Still to play</div><div class="v">2</div></div>
+      <div class="tile"><div class="k">Playing now</div><div class="v up" style="font-weight:800">1</div></div>
+      <div class="tile"><div class="k">Captain</div><div class="v sm">Calvert-Lewin <span class="tick">✓</span></div></div>
+    </div>
+
+    <section class="card">
+      <div class="lg-h"><h2>Bring It On!</h2><a class="lnk" href="#">View league ›</a></div>
+      <div class="mini" id="gapSeg"><button data-v="wk" aria-pressed="true">This week</button><button data-v="ss">Season</button></div>
+      <table>
+        <thead><tr><th>#</th><th>Manager</th><th class="n" id="hPts">GW14</th><th class="n">vs you</th></tr></thead>
+        <tbody id="lgBody"></tbody>
+      </table>
+      <div class="alert"><span class="dot"></span><span><b>Dipesh</b> can still catch up: your captain has played, his (Barnes) hasn't.</span></div>
+    </section>
+
+    <div class="links">
+      <a class="ql" href="#"><span class="lblx">GW15 decision</span><b>Captain, line-up, chips</b><span>Deadline Sat 12 Dec, 13:30</span></a>
+      <a class="ql" href="#"><span class="lblx">Team news</span><b>No flags in your squad</b><span>Will your players start?</span></a>
+      <a class="ql" href="#"><span class="lblx">League</span><b>2nd of 29</b><span>86 behind Eric</span></a>
+      <a class="ql" href="#"><span class="lblx">Odds</span><b>Who to target</b><span>Goals, clean sheets, scorers</span></a>
+    </div>
+  </div>
+  <nav class="bn">
+    <div class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</div>
+    <div><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Gameweek</div>
+    <div><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Players</div>
+    <div><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Fixtures</div>
+    <div><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 21h8M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>League</div>
+    <div><svg viewBox="0 0 24 24"><path d="M4 20h16M7 17V9M12 17V4M17 17v-6"/></svg>Season</div>
+  </nav>
+</div>
+<script>
+const rows=[["1","Eric Polese-Lopez","B.Fernandes played",74,990],["2","Bobby Gor","Calvert-Lewin played",55,904,1],["3","Dipesh Patel","Barnes to play",48,896],["4","Stuart Harding","Wirtz played",35,889]];
+const me=rows[1];let mode="wk";
+function draw(){const k=mode==="wk"?3:4;document.getElementById("hPts").textContent=mode==="wk"?"GW14":"Total";
+ document.getElementById("lgBody").innerHTML=rows.map(r=>{const d=me[k]-r[k];const g=r[5]?"–":`<span class="${d>0?"up":d<0?"dn":""}">${d>0?"+":d<0?"−":""}${Math.abs(d)}</span>`;
+ return `<tr class="${r[5]?"me":""}"><td>${r[0]}</td><td>${r[1]}<span class="cap">C: ${r[2]}</span></td><td class="n">${r[k]}</td><td class="n">${g}</td></tr>`}).join("")
+ +`<tr class="gapline"><td colspan="4">${mode==="wk"?"Green: you're ahead of them this week":"You're 2nd: 86 behind Eric, 8 ahead of Dipesh"}</td></tr>`;}
+draw();
+document.querySelectorAll("#gapSeg button").forEach(b=>b.onclick=()=>{mode=b.dataset.v;document.querySelectorAll("#gapSeg button").forEach(x=>x.setAttribute("aria-pressed",x===b));draw();});
+document.querySelectorAll(".seg").forEach(s=>s.querySelectorAll("button").forEach(b=>b.onclick=()=>{s.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+ const ph=document.getElementById("ph");if(s.dataset.g==="font"){ph.classList.remove("f-nunito","f-inter","f-current");ph.classList.add("f-"+b.dataset.v);}else ph.classList.toggle("light",b.dataset.v==="light");}));
+</script>
+</body></html>
