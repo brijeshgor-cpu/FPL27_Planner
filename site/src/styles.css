@@ -91,7 +91,7 @@ td.nw { white-space: nowrap; } .rp-w { font-size: .8rem; font-weight: 600; color
 .to-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; margin: 8px 0 14px; }
 @media (max-width: 900px) { .to-grid { grid-template-columns: minmax(0, 1fr); } }
 .to-bars { display: grid; gap: 7px; margin-top: 8px; }
-.to-bar { display: grid; grid-template-columns: 10em minmax(0, 1fr) 7.6em; gap: 10px; align-items: center; font-size: .9rem; }
+.to-bar { display: grid; grid-template-columns: 10em minmax(0, 1fr) 10.5em; gap: 10px; align-items: center; font-size: .9rem; }
 .to-bar .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .to-bar.me .nm { font-weight: 700; color: var(--accent); }
 .to-tr { position: relative; height: 20px; background: var(--surface-2); border-radius: 5px; overflow: hidden; }
 .to-tr i { position: absolute; inset: 0 auto 0 0; } .to-tr .t3 { background: color-mix(in srgb, var(--accent) 25%, var(--surface)); } .to-tr .w { background: var(--rival); } .to-bar.me .to-tr .w { background: var(--accent); }
@@ -102,7 +102,7 @@ td.nw { white-space: nowrap; } .rp-w { font-size: .8rem; font-weight: 600; color
 .to-hist i { flex: 1; background: color-mix(in srgb, var(--accent) 25%, var(--surface)); border-radius: 3px 3px 0 0; min-height: 1px; } .to-hist i.top { background: var(--accent); }
 .to-grid .legend { margin-top: 10px; } .to-grid .legend i { width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; }
 .to-hx { display: flex; gap: 3px; font-size: .7rem; color: var(--muted); margin-top: 3px; } .to-hx span { flex: 1; text-align: center; }
-@media (max-width: 520px) { .to-bar { grid-template-columns: 6.5em minmax(0, 1fr) 6.4em; font-size: .82rem; } }
+@media (max-width: 520px) { .to-bar { grid-template-columns: 6.5em minmax(0, 1fr) 8.6em; font-size: .82rem; } }
 .theme-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; width: 34px; height: 34px; display: inline-grid; place-items: center; cursor: pointer; flex: none; }
 .theme-btn:hover { border-color: var(--accent); }
 .rk-svg { width: 100%; height: auto; display: block; }
@@ -1181,3 +1181,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
 }
 /* Home squad: tap a player card to open his page (GW15). */
 .pc[data-pid]:hover { text-decoration: none; } .pc[data-pid]:hover .plate { box-shadow: 0 0 0 2px var(--accent); }
+/* Chances of winning: the top-6 (paid places) layer and two-line values (GW15). */
+.to-tr .t6 { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.to-bar .vv { display: flex; flex-direction: column; line-height: 1.15; } .to-bar .vv small { font-size: .72rem; }
+.to-hist i.paid { background: color-mix(in srgb, var(--accent) 55%, var(--surface)); }

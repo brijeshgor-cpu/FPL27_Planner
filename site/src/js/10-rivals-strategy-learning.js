@@ -68,13 +68,13 @@
     const sg = ms.map((x) => sd * Math.sqrt(left) * (chase && x.entry === me ? 1.35 : 1));
     let seed = 20260; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const gauss = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); };
-    const win = ms.map(() => 0), top3 = ms.map(() => 0), pos = ms.map(() => 0), myPos = new Array(ms.length + 1).fill(0), fin = ms.map(() => 0), idx = ms.map((_, i) => i);
+    const win = ms.map(() => 0), top3 = ms.map(() => 0), top6 = ms.map(() => 0), pos = ms.map(() => 0), myPos = new Array(ms.length + 1).fill(0), fin = ms.map(() => 0), idx = ms.map((_, i) => i);
     for (let s = 0; s < N; s++) {
       for (let i = 0; i < ms.length; i++) fin[i] = ms[i].total + mu[i] + sg[i] * gauss() + skill * left * gauss();
       idx.sort((a, b) => fin[b] - fin[a]);
-      idx.forEach((i, k) => { if (!k) win[i]++; if (k < 3) top3[i]++; pos[i] += k + 1; if (ms[i].entry === me) myPos[k + 1]++; });
+      idx.forEach((i, k) => { if (!k) win[i]++; if (k < 3) top3[i]++; if (k < PAID) top6[i]++; pos[i] += k + 1; if (ms[i].entry === me) myPos[k + 1]++; });
     }
-    return { ms, win: win.map((v) => v / N), top3: top3.map((v) => v / N), pos: pos.map((v) => v / N), myPos: myPos.map((v) => v / N), sd, left, hasProj: ok.length > ms.length / 2 };
+    return { ms, win: win.map((v) => v / N), top3: top3.map((v) => v / N), top6: top6.map((v) => v / N), pos: pos.map((v) => v / N), myPos: myPos.map((v) => v / N), sd, left, hasProj: ok.length > ms.length / 2 };
   }
   let TSIM = null;
   function renderTitleOdds() {
@@ -84,7 +84,7 @@
     const RK = store.get("toRK", "steady"), r = TSIM[RK], o = TSIM[RK === "steady" ? "chase" : "steady"], ms = r.ms, mi = ms.findIndex((x) => x.entry === me);
     if (mi < 0) { box.innerHTML = ""; return; }
     const pc = (v) => (v >= 0.995 ? ">99%" : v > 0 && v < 0.005 ? "<1%" : Math.round(v * 100) + "%");
-    const order = ms.map((_, i) => i).sort((a, b) => r.win[b] - r.win[a] || r.top3[b] - r.top3[a]).slice(0, 8); if (!order.includes(mi)) order.push(mi);
+    const order = ms.map((_, i) => i).sort((a, b) => r.win[b] - r.win[a] || r.top6[b] - r.top6[a]).slice(0, 8); if (!order.includes(mi)) order.push(mi);
     const lead = ms[0], alt = RK === "steady" ? "Chasing" : "Steady";
     const P = r.myPos.slice(1, 13), mx = Math.max(...P, 0.001);
     const sW = TSIM.steady.win[mi], cW = TSIM.chase.win[mi], st = leagueCtx();
@@ -92,19 +92,24 @@
     const ins = [];
     if (ms[mi].rank === 1) ins.push(insLi("good", `Protect the lead: ${pc(TSIM.steady.win[mi])} to win playing it steady`, "Projection", `Chasing would change your title chance to ${pc(cW)}. When two picks are within about 0.5 xP, take the one more of the league owns.`, "a rival's chip in a double gameweek can close 10–20 points in one week."));
     else ins.push(insLi("good", cW > sW + 0.01 ? "Chase: take calculated risks on captaincy and one differential" : "Play it steady", "Projection",
-      `You're ${gap} behind ${firstN(lead)} with ${r.left} gameweeks left: ${need.toFixed(1)} points a week more than him. Chasing moves your title chance from ${pc(sW)} to ${pc(cW)} at a cost of about ${Math.round(0.4 * r.left)} expected points, and your average finish from ${TSIM.steady.pos[mi].toFixed(1)} to ${TSIM.chase.pos[mi].toFixed(1)}. The site's current stance is "${st.stance}".`,
+      `You're ${gap} behind ${firstN(lead)} with ${r.left} gameweeks left: ${need.toFixed(1)} points a week more than him. Chasing moves your title chance from ${pc(sW)} to ${pc(cW)} at a cost of about ${Math.round(0.4 * r.left)} expected points, your average finish from ${TSIM.steady.pos[mi].toFixed(1)} to ${TSIM.chase.pos[mi].toFixed(1)}, and your chance of a paid top-${PAID} place from ${pc(TSIM.steady.top6[mi])} to ${pc(TSIM.chase.top6[mi])}. The site's current stance is "${st.stance}".`,
       "how many points chasing really costs. A differential within about 0.5 xP of the template pick is worth it; one that costs more isn't."));
     const rivals3 = ms.map((x, i) => ({ x, i })).filter(({ x }) => x.entry !== me).sort((a, b) => r.top3[b.i] - r.top3[a.i]).slice(0, 3);
     ins.push(insLi("info", `${firstN(lead)} wins ${pc(r.win[0])} of simulated seasons`, "Projection",
       `${ms.slice(1, 4).filter((x) => x.entry !== me).map((x) => `${firstN(x)} ${pc(r.win[ms.indexOf(x)])}`).join(", ")}${ms[mi].rank > 1 ? `, you ${pc(r.win[mi])}` : ""}. For the top 3 your closest rivals are ${rivals3.map(({ x }) => firstN(x)).join(", ")}.`,
       `chips: each first-half chip still to play adds an assumed 4–7 points, and a double gameweek can make one worth far more.`));
+    // The paid places (top 6): your chance, and who you're most likely competing with for them.
+    const p6 = r.top6[mi], bub = ms.map((x, i) => ({ x, i })).filter(({ x, i }) => x.entry !== me && r.top6[i] > 0.1 && r.top6[i] < 0.9).sort((a, b) => Math.abs(r.top6[a.i] - 0.5) - Math.abs(r.top6[b.i] - 0.5)).slice(0, 3);
+    ins.splice(1, 0, insLi(p6 >= 0.8 ? "good" : p6 >= 0.5 ? "warn" : "bad", `${pc(p6)} to finish in the top ${PAID} (the paid places)`, "Projection",
+      `${ms[mi].rank <= PAID ? `You're ${ordinal(ms[mi].rank)} now, ${ms[mi].total - (ms[PAID] ? ms[PAID].total : 0)} points clear of ${ms[PAID] ? `${firstN(ms[PAID])} in ${ordinal(PAID + 1)}` : "the rest"}.` : `You're ${ordinal(ms[mi].rank)}, ${ms[PAID - 1].total - ms[mi].total} points behind ${firstN(ms[PAID - 1])} in ${ordinal(PAID)}.`} ${alt === "Chasing" ? "Chasing" : "Playing it steady"} gives ${pc(o.top6[mi])}.${bub.length ? ` On the edge of the money: ${bub.map(({ x, i }) => `${firstN(x)} ${pc(r.top6[i])}`).join(", ")}.` : ""}${p6 >= 0.8 && cW > sW + 0.01 ? " A safe top-6 place lets you take more risk for the title." : ""}`,
+      "a rival in the chasing pack playing a chip in a double gameweek."));
     box.innerHTML = `<div class="panel-head"><h2>${ms[mi].rank === 1 ? `You're ${pc(r.win[mi])} to win the league` : `You're ${pc(r.win[mi])} to win the league, ${firstN(lead)} is ${pc(r.win[0])}`}</h2>
       <div class="seg" role="group" aria-label="Your approach"><button data-rk="steady" aria-pressed="${RK === "steady"}">Play it steady</button><button data-rk="chase" aria-pressed="${RK === "chase"}">Chase the lead</button></div></div>
       <p class="note">8,000 simulated finishes to the season, GW${gwCur + 1}–38, from current totals <span class="lab lab-proj">Projection</span></p>
-      <div class="to-grid"><div><h3>Who wins, who finishes top 3</h3><div class="to-bars">${order.map((i) => `<div class="to-bar ${ms[i].entry === me ? "me" : ""}"><span class="nm">${ms[i].entry === me ? "You" : esc(ms[i].player_name)}</span><div class="to-tr"><i class="t3" style="width:${(r.top3[i] * 100).toFixed(1)}%"></i><i class="w" style="width:${(r.win[i] * 100).toFixed(1)}%"></i></div><span class="vv"><b>${pc(r.win[i])}</b> <span class="note">top 3 ${pc(r.top3[i])}</span></span></div>`).join("")}</div>
-        <div class="legend"><span><i style="background:var(--rival)"></i>Win the league</span><span><i style="background:color-mix(in srgb, var(--accent) 25%, var(--surface))"></i>Finish top 3</span><span><i style="background:var(--accent)"></i>You</span></div></div>
-        <div><h3>Where you finish</h3><div class="to-kpis"><div><span class="k">Win the league</span><b>${pc(r.win[mi])}</b><small class="note">${alt}: ${pc(o.win[mi])}</small></div><div><span class="k">Finish top 3</span><b>${pc(r.top3[mi])}</b><small class="note">${alt}: ${pc(o.top3[mi])}</small></div><div><span class="k">Average finish</span><b>${r.pos[mi].toFixed(1)}</b><small class="note">${alt}: ${o.pos[mi].toFixed(1)}</small></div></div>
-        <div class="to-hist">${P.map((p, k) => `<i class="${k < 3 ? "top" : ""}" style="height:${(p / mx * 100).toFixed(1)}%" title="${ordinal(k + 1)}: ${pc(p)}"></i>`).join("")}</div><div class="to-hx">${P.map((_, k) => `<span>${k + 1}${k === 11 ? "+" : ""}</span>`).join("")}</div></div></div>
+      <div class="to-grid"><div><h3>Who wins, top 3 and top 6 (paid)</h3><div class="to-bars">${order.map((i) => `<div class="to-bar ${ms[i].entry === me ? "me" : ""}"><span class="nm">${ms[i].entry === me ? "You" : esc(ms[i].player_name)}</span><div class="to-tr"><i class="t6" style="width:${(r.top6[i] * 100).toFixed(1)}%"></i><i class="t3" style="width:${(r.top3[i] * 100).toFixed(1)}%"></i><i class="w" style="width:${(r.win[i] * 100).toFixed(1)}%"></i></div><span class="vv"><b>${pc(r.win[i])}</b><small class="note">top 3 ${pc(r.top3[i])} · top 6 ${pc(r.top6[i])}</small></span></div>`).join("")}</div>
+        <div class="legend"><span><i style="background:var(--rival)"></i>Win the league</span><span><i style="background:color-mix(in srgb, var(--accent) 25%, var(--surface))"></i>Finish top 3</span><span><i style="background:color-mix(in srgb, var(--accent) 10%, var(--surface))"></i>Finish top 6 (paid)</span><span><i style="background:var(--accent)"></i>You</span></div></div>
+        <div><h3>Where you finish</h3><div class="to-kpis"><div><span class="k">Win the league</span><b>${pc(r.win[mi])}</b><small class="note">${alt}: ${pc(o.win[mi])}</small></div><div><span class="k">Finish top 3</span><b>${pc(r.top3[mi])}</b><small class="note">${alt}: ${pc(o.top3[mi])}</small></div><div><span class="k">Finish top 6 (paid)</span><b>${pc(r.top6[mi])}</b><small class="note">${alt}: ${pc(o.top6[mi])}</small></div><div><span class="k">Average finish</span><b>${r.pos[mi].toFixed(1)}</b><small class="note">${alt}: ${o.pos[mi].toFixed(1)}</small></div></div>
+        <div class="to-hist">${P.map((p, k) => `<i class="${k < 3 ? "top" : k < PAID ? "paid" : ""}" style="height:${(p / mx * 100).toFixed(1)}%" title="${ordinal(k + 1)}: ${pc(p)}${k < PAID ? " (paid)" : ""}"></i>`).join("")}</div><div class="to-hx">${P.map((_, k) => `<span>${k + 1}${k === 11 ? "+" : ""}</span>`).join("")}</div></div></div>
       <ul class="insights to-ins">${ins.join("")}</ul>
       <p class="note">How it works: the next 5 gameweeks come from each squad's projected best XI (captain doubled, measured against the league's average squad), later weeks from each manager's season average pulled halfway to the league's. First-half chips still to play add an assumed 4–7 points each <span class="lab lab-asm">Assumption</span>. Each week varies by about ${r.sd.toFixed(0)} points either way, as this league has this season (measured over 4-week runs), and each manager's true level is uncertain by about 2.5 points a week. "Chase the lead" widens your spread by 35% at a cost of 0.4 expected points a week. Rivals' transfers for GW${gwNext} aren't known until the deadline.</p>`;
     box.querySelectorAll("[data-rk]").forEach((b) => b.addEventListener("click", () => { store.set("toRK", b.dataset.rk); renderTitleOdds(); }));

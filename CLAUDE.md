@@ -200,8 +200,9 @@ bench order, transfers or chip before the deadline?*
     squad, weight 0.65, plus 0.35 of season form), later weeks his season average pulled halfway to the league's;
     first-half chips still to play add BB 7, TC 5, FH 5, WC 4 points (an Assumption). Spread: the league's own weekly
     residual SD measured over 4-week blocks (so streaks count; floor 10), plus 2.5 points a week of uncertainty in each
-    manager's true level. "Chase the lead" (`store "toRK"`): your SD ×1.35 at −0.4 points a week. Shows win and top-3
-    bars, your finishing spread, and a Chase/Steady decision with its cost.
+    manager's true level. "Chase the lead" (`store "toRK"`): your SD ×1.35 at −0.4 points a week. Shows win, top-3 and
+    top-6 (the paid places, `PAID`; GW15) bars, a top-6 insight with who's on the edge of the money, the chase's cost in
+    top-6 chance, your finishing spread, and a Chase/Steady decision with its cost.
   - **Who can make big moves** (`renderRivalPlan()`): free transfers (`freeTransfers(m, st)` Estimate; yours from
     `OFF`), bank, value, hits, chips left this half (`chipsLeft`), a Watch column; Near you / Top 10 / All
     (`store "rpF"`); two-line rows on phones.
