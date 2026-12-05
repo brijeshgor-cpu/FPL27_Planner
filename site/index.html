@@ -7914,6 +7914,10 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     const last = await loadOptaGws(); if (view !== "opta" || OP.id !== id) return;
     const H = await pcHist(id); if (view !== "opta" || OP.id !== id) return;
     const app = $("#app"), t = e.element_type, mine = baseSquad().some((p) => p[0] === id);
+    // One decision across the site (GW15: this page said "Keep N.Jackson" while the GW plan sold him): your players'
+    // verdict follows the gameweek engine's plan.
+    if (mine && !GWE.eng) { try { GWE.eng = await gwEngine(); } catch (err) { /* plan unavailable: own verdict */ } if (view !== "opta" || OP.id !== id) return; }
+    const planX = mine && GWE.eng ? GWE.eng.adv.find((x) => x.act && x.act.a === "xfer" && x.act.out === id) : null;
     const { recs, span } = opRecs(e, last), A = opAgg(e, recs), div = opDiv(A);
     const fmt = (v, d = 2) => (OP.basis === "total" && Number.isInteger(v) ? String(v) : v.toFixed(d));
     // position pool for percentiles: same position, enough minutes in the same window and venue
@@ -7944,8 +7948,10 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     const TO = gwTO(), rankL = Object.values(E).filter((x) => x.element_type === t && isFit(x)).sort((a, b) => expertScore(b, 5, TO) - expertScore(a, 5, TO));
     const rk = rankL.findIndex((x) => x.id === id) + 1, bs = buySecure(e), mo = momentum(e), sc = sellCase(e), xp5 = expertScore(e, 5, TO);
     const luck = A.s[OI.PTS] - A.xpts;
-    const verdict = mine
-      ? { k: sc.cold && !mo.hold ? "warn" : "good", t: mo.hold ? `Keep ${esc(e.web_name)} this week` : sc.cold ? `${esc(e.web_name)} is a sell candidate` : `Keep ${esc(e.web_name)}`, d: `${xp5.toFixed(1)} projected points over the next 5 gameweeks, ${ordinalN(rk)} of ${rankL.length} ${POSN(e)}s. ${mo.hold ? `He returned last time (${mo.ret}) and faces ${mo.fxT}. ` : sc.txt ? `${sc.txt.charAt(0).toUpperCase() + sc.txt.slice(1)}. ` : ""}See Current gameweek → Transfers to make for the full call.` }
+    const verdict = planX
+      ? { k: "bad", t: `Sell ${esc(e.web_name)} for ${esc(E[planX.act.inn].web_name)} (your GW${gwNext} plan)`, d: `The plan's move adds ${planX.act.gain.toFixed(1)} xP over the next 5 gameweeks to your best XI${planX.act.hit ? ", after the −4 hit" : ""}. ${esc(e.web_name)} projects ${xp5.toFixed(1)} over 5, ${ordinalN(rk)} of ${rankL.length} ${POSN(e)}s: a decent player, but the swap is better. ${sc.txt ? sc.txt.charAt(0).toUpperCase() + sc.txt.slice(1) + ". " : ""}See Gameweek → Transfers for the full call.` }
+      : mine
+      ? { k: sc.cold && !mo.hold ? "warn" : "good", t: mo.hold ? `Keep ${esc(e.web_name)} this week` : sc.cold ? `${esc(e.web_name)} is a sell candidate` : `Keep ${esc(e.web_name)}`, d: `${xp5.toFixed(1)} projected points over the next 5 gameweeks, ${ordinalN(rk)} of ${rankL.length} ${POSN(e)}s. ${mo.hold ? `He returned last time (${mo.ret}) and faces ${mo.fxT}. ` : sc.txt ? `${sc.txt.charAt(0).toUpperCase() + sc.txt.slice(1)}. ` : ""}${GWE.eng ? "Your GW" + gwNext + " plan keeps him. " : ""}See Gameweek → Transfers for the full call.` }
       : bs.ok ? { k: rk <= 10 ? "good" : "", t: rk <= 10 ? `Worth buying: ${ordinalN(rk)} best ${POSN(e)} for the next 5 gameweeks` : `A possible buy, ${ordinalN(rk)} of ${rankL.length} ${POSN(e)}s`, d: `${xp5.toFixed(1)} projected points over 5 gameweeks. Passes the buy checks (fit, regular starter, 45+ minutes last match). ${Math.round((own[id] || 0) * 100)}% of your league own him${(own[id] || 0) <= 0.15 ? ", so he's a differential" : ""}.` }
       : { k: "bad", t: `Not a buy right now`, d: `${esc(e.web_name)} fails the buy checks: ${bs.why}.` };
     const lucky = Math.abs(luck) >= 6 ? { k: luck > 0 ? "warn" : "good", t: luck > 0 ? "Running hot" : "Due more points", d: `${A.s[OI.PTS]} points from ${A.xpts.toFixed(1)} expected (${luck > 0 ? "+" : ""}${luck.toFixed(1)}) in this window. ${luck > 0 ? "Expect fewer points if the underlying numbers don't improve." : "The underlying numbers deserve more; returns should follow."}` } : null;

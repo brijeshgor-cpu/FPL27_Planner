@@ -379,7 +379,8 @@ bench order, transfers or chip before the deadline?*
   - Filters: Season (2026/27, or last season's totals from `history_past`), Venue, Window (season, last 6, last 3)
     and Basis (per 90, per game, total). `opRecs()` and `opAgg()` build the records from `OS.gw`.
   - An analyst verdict (rank by 5-GW xP in his position, `buySecure`, momentum or sell case) and a running
-    hot/due note.
+    hot/due note. For your own players it follows the GW engine (`planX`): if the plan sells him it says "Sell X for Y
+    (your GW plan)" with the gain (GW15: it said "Keep N.Jackson", 8th of 49 forwards, while the plan sold him for Isak).
   - Points vs xPts bars (last 5, last 10 or all), over/underperformance (points, goals, assists and goals
     conceded against expected), and Attacking and Defending percentile bars against the same position with
     enough minutes (`OP_METRICS`).
