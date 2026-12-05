@@ -27,9 +27,9 @@ LEAGUE, ME = 111899, 1965328
 SEED, B, LEVEL = 20261205, 5000, 0.90
 OI = {"M": 0, "ST": 1, "G": 2, "A": 3, "PTS": 24}
 # Practical thresholds: the smallest gain worth acting on. PROPOSED, for the owner to set (labelled as such everywhere).
-PRACTICAL = {"xp_mae": 0.05, "xp_rmse": 0.05, "xp_bias_abs": 0.10, "xp_spearman": 0.02, "start_brier": 0.005,
+PRACTICAL = {"xm_mae": 2.0, "p60_brier": 0.005, "ret_brier": 0.005, "haul_brier": 0.005, "xp_mae": 0.05, "xp_rmse": 0.05, "xp_bias_abs": 0.10, "xp_spearman": 0.02, "start_brier": 0.005,
              "top20_pts": 0.20, "cap_pts": 0.50, "cap_regret": 0.50}
-LOWER_BETTER = {"xp_mae", "xp_rmse", "xp_bias_abs", "start_brier", "cap_regret"}
+LOWER_BETTER = {"xp_mae", "xp_rmse", "xp_bias_abs", "start_brier", "cap_regret", "xm_mae", "p60_brier", "ret_brier", "haul_brier"}
 FETCH = "--no-fetch" not in sys.argv
 
 
@@ -100,6 +100,11 @@ def res(o, pid):
     return (r[0], r[1], r[4]) if r else (0, 0, 0)  # minutes, started, points (absent = didn't play)
 
 
+def ga(o, pid):
+    r = o["els"].get(str(pid))
+    return (r[2], r[3]) if r else (0, 0)  # goals, assists
+
+
 # ---------- snapshots ----------
 def snapshots():
     """Latest pre-deadline snapshot per (source, gw, model). Backtest and live are kept apart."""
@@ -132,7 +137,9 @@ def naive(g, outs):
     if any(p is None for p in prev):
         return None
     ids = set().union(*[set(p["els"]) for p in prev])
-    return {int(i): {"xp": sum(res(p, i)[2] for p in prev) / 4, "ps": (sum(res(p, i)[1] for p in prev) + 0.5) / 5} for i in ids}
+    sm = lambda f: (sum(1 for p in prev if f(p)) + 0.5) / 5  # smoothed share of the last 4
+    return {int(i): {"xp": sum(res(p, i)[2] for p in prev) / 4, "ps": sm(lambda p: res(p, i)[1]), "xm": sum(res(p, i)[0] for p in prev) / 4,
+                     "p60": sm(lambda p: res(p, i)[0] >= 60), "pret": sm(lambda p: sum(ga(p, i)) > 0), "hc": sm(lambda p: res(p, i)[2] >= 10)} for i in ids}
 
 
 # ---------- metrics ----------
@@ -156,16 +163,54 @@ def spearman(a, b):
     return num / den if den else 0.0
 
 
-def gw_stats(pred, o, pool, team):
+XP_BINS = [0, 1, 2, 3, 4, 5, 6, 8]
+P_BINS = [0, .1, .2, .3, .4, .5, .6, .7, .8, .9]
+PROBS = {"ps": lambda m, st, g, a, pts: st, "p60": lambda m, st, g, a, pts: m >= 60, "pret": lambda m, st, g, a, pts: g + a > 0,
+         "hc": lambda m, st, g, a, pts: pts >= 10}
+BRIER_KEY = {"ps": "start_brier", "p60": "p60_brier", "pret": "ret_brier", "hc": "haul_brier"}
+
+
+def binof(v, edges):
+    k = 0
+    for j, e in enumerate(edges):
+        if v >= e:
+            k = j
+    return k
+
+
+def gw_stats(pred, o, pool, team, ptype):
     """Per-gameweek sufficient statistics (sums), so a resample of gameweeks re-weights by players correctly."""
     rows = [(pred[i]["xp"], pred[i].get("ps"), *res(o, i), team.get(i), i) for i in sorted(pool) if i in pred]
     n = len(rows)
+    # minutes, positions, calibration bins and probability Brier scores
+    s_x = {"xm": [0, 0.0, 0.0, 0.0], "pos": {}, "xpb": {}, "pb": {}}
+    for i in sorted(pool):
+        if i not in pred:
+            continue
+        P = pred[i]
+        m, st, pts = res(o, i)
+        g, a = ga(o, i)
+        if P.get("xm") is not None:
+            d = P["xm"] - m
+            x = s_x["xm"]; x[0] += 1; x[1] += abs(d); x[2] += d * d; x[3] += d
+        t = str(ptype.get(i, 0))
+        q = s_x["pos"].setdefault(t, [0, 0.0, 0.0, 0.0]); d = P["xp"] - pts
+        q[0] += 1; q[1] += abs(d); q[2] += d * d; q[3] += d
+        b = s_x["xpb"].setdefault(str(binof(P["xp"], XP_BINS)), [0, 0.0, 0.0]); b[0] += 1; b[1] += P["xp"]; b[2] += pts
+        for k, f in PROBS.items():
+            if P.get(k) is None:
+                continue
+            y = 1 if f(m, st, g, a, pts) else 0
+            bb = s_x["pb"].setdefault(k, {}).setdefault(str(binof(P[k], P_BINS)), [0, 0.0, 0])
+            bb[0] += 1; bb[1] += P[k]; bb[2] += y
+            s_x.setdefault("br_" + k, [0, 0.0]); s_x["br_" + k][0] += 1; s_x["br_" + k][1] += (P[k] - y) ** 2
     e = [r[0] - r[4] for r in rows]
     s = {"n": n, "abs": sum(abs(x) for x in e), "sq": sum(x * x for x in e), "err": sum(e),
          "rho": spearman([r[0] for r in rows], [r[4] for r in rows]) if n > 2 else 0.0,
          "bri": sum((r[1] - r[3]) ** 2 for r in rows if r[1] is not None), "nb": sum(1 for r in rows if r[1] is not None)}
     top = sorted(rows, key=lambda r: (-r[0], r[6]))[:20]
     s["top"], s["nt"] = sum(r[4] for r in top), len(top)
+    s.update(s_x)
     s["by_team"] = {}
     for r in rows:
         t = s["by_team"].setdefault(r[5], {"n": 0, "abs": 0.0, "sq": 0.0, "err": 0.0, "bri": 0.0, "nb": 0})
@@ -190,7 +235,41 @@ def agg(stats):
     if caps:
         out["cap_pts"] = sum(s["cap"] for s in caps) / len(caps)
         out["cap_regret"] = sum(s["reg"] for s in caps) / len(caps)
+    xm = [s["xm"] for s in stats if s.get("xm") and s["xm"][0]]
+    if xm and len(xm) == len(stats):
+        nn = sum(x[0] for x in xm)
+        out["xm_mae"] = sum(x[1] for x in xm) / nn
+        out["xm_bias"] = sum(x[3] for x in xm) / nn
+    for k, name in BRIER_KEY.items():
+        if k == "ps":
+            continue
+        b = [s.get("br_" + k) for s in stats]
+        if all(b):
+            out[name] = sum(x[1] for x in b) / sum(x[0] for x in b)
     return out
+
+
+def detail(stats):
+    """Positions and calibration bins summed over the selected gameweeks (for the dashboard)."""
+    pos, xpb, pb = {}, {}, {}
+    for s in stats:
+        for t, q in s.get("pos", {}).items():
+            a = pos.setdefault(t, [0, 0.0, 0.0, 0.0])
+            for j in range(4):
+                a[j] += q[j]
+        for k, q in s.get("xpb", {}).items():
+            a = xpb.setdefault(k, [0, 0.0, 0.0])
+            for j in range(3):
+                a[j] += q[j]
+        for p, bins in s.get("pb", {}).items():
+            for k, q in bins.items():
+                a = pb.setdefault(p, {}).setdefault(k, [0, 0.0, 0])
+                for j in range(3):
+                    a[j] += q[j]
+    r4 = lambda x: round(x, 4)
+    return {"pos": {t: {"n": a[0], "mae": r4(a[1] / a[0]), "rmse": r4(math.sqrt(a[2] / a[0])), "bias": r4(a[3] / a[0])} for t, a in sorted(pos.items()) if a[0]},
+            "xp_bins": {"edges": XP_BINS, "bins": {k: {"n": a[0], "pred": r4(a[1] / a[0]), "act": r4(a[2] / a[0])} for k, a in sorted(xpb.items(), key=lambda x: int(x[0])) if a[0]}},
+            "prob_bins": {"edges": P_BINS, "probs": {p: {k: {"n": a[0], "pred": r4(a[1] / a[0]), "act": r4(a[2] / a[0])} for k, a in sorted(b.items(), key=lambda x: int(x[0])) if a[0]} for p, b in pb.items()}}}
 
 
 def captain(xi_scores, o, cap, vc):
@@ -279,6 +358,7 @@ def main():
             if all(v.get("epn") is not None for v in list(any_s["players"].values())[:50]):
                 preds["bench-fpl-ep"] = {int(i): {"xp": v["epn"], "ps": None} for i, v in any_s["players"].items()}
             team = {int(i): v["team"] for i, v in any_s["players"].items()}
+            ptype = {int(i): v["t"] for i, v in any_s["players"].items()}
             pool = pool_for(g, outs, team)
             if pool is None:
                 result["pending"].append({"source": kind, "gw": g, "why": "fewer than 4 finished gameweeks before it (no pool)"})
@@ -286,7 +366,7 @@ def main():
             fielded = o.get("fielded")
             xi = [x[0] for x in fielded if x[1] > 0] if fielded else None
             for m, p in preds.items():
-                st = gw_stats(p, o, pool, team)
+                st = gw_stats(p, o, pool, team, ptype)
                 if xi:
                     if m in S:
                         cf = S[m]["plan"].get("capFielded") or {}
@@ -309,18 +389,24 @@ def main():
             for sp, rg in splits.items():
                 sel = [d[g] for g in sorted(d) if rg is None or g in rg]
                 if sel:
-                    src["models"][m][sp] = {**{k: round(v, 4) for k, v in agg(sel).items()}, "gameweeks": len(sel), "player_weeks": sum(s["n"] for s in sel)}
+                    src["models"][m][sp] = {**{k: round(v, 4) for k, v in agg(sel).items()}, "gameweeks": len(sel), "player_weeks": sum(s["n"] for s in sel), **detail(sel)}
             src["per_gw"][m] = {g: {**{k: round(v, 4) for k, v in agg([s]).items()}, "n": s["n"], "cap_id": s.get("cap_id")} for g, s in sorted(d.items())}
-        for a in models:
-            for bm in ["bench-naive-v1", "bench-fpl-ep"] + [x for x in models if x != a]:
-                common = sorted(set(per_model[a]) & set(per_model.get(bm, {})))
-                if len(common) < 2 or (bm in models and bm < a):
-                    continue
-                pairs = [(per_model[a][g], per_model[bm][g]) for g in common]
-                ci, ci2 = boot(pairs), boot(pairs, nested=True)
-                ma, mb = agg([p[0] for p in pairs]), agg([p[1] for p in pairs])
-                src["compare"][f"{a} vs {bm}"] = {"gameweeks": common, "metrics": {k: {"diff": round(ma[k] - mb[k], 4), "ci90": [round(x, 4) for x in ci[k]],
-                    "ci90_nested": [round(x, 4) for x in ci2[k]] if k in ci2 else None, "verdict": verdict(k, ma[k] - mb[k], ci[k])} for k in ci}}
+        src["compare_by_split"] = {}
+        for sp, rg in splits.items():
+            out_sp = {}
+            for a in models:
+                for bm in ["bench-naive-v1", "bench-fpl-ep"] + [x for x in models if x != a]:
+                    common = sorted(g for g in set(per_model[a]) & set(per_model.get(bm, {})) if rg is None or g in rg)
+                    if len(common) < 2 or (bm in models and bm < a):
+                        continue
+                    pairs = [(per_model[a][g], per_model[bm][g]) for g in common]
+                    ci, ci2 = boot(pairs), boot(pairs, nested=True)
+                    ma, mb = agg([p[0] for p in pairs]), agg([p[1] for p in pairs])
+                    out_sp[f"{a} vs {bm}"] = {"gameweeks": common, "metrics": {k: {"diff": round(ma[k] - mb[k], 4), "ci90": [round(x, 4) for x in ci[k]],
+                        "ci90_nested": [round(x, 4) for x in ci2[k]] if k in ci2 else None, "verdict": verdict(k, ma[k] - mb[k], ci[k])} for k in ci}}
+            if out_sp:
+                src["compare_by_split"][sp] = out_sp
+        src["compare"] = src["compare_by_split"].get("all", {})
         result["sources"][kind] = src
     os.makedirs(os.path.join(PERF, "results"), exist_ok=True)
     with open(os.path.join(PERF, "results", "metrics.json"), "w") as f:

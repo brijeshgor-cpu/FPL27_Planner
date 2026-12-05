@@ -38,7 +38,7 @@
    },
    "auto": {
     "reviewed_after_gw": 13,
-    "reviewed_at": "2026-12-05T22:26:50.747844Z",
+    "reviewed_at": "2026-12-05T22:41:53.390583Z",
     "value": 0.1846,
     "vs": {
      "diff": 0.0027,
@@ -75,7 +75,7 @@
    },
    "auto": {
     "reviewed_after_gw": 13,
-    "reviewed_at": "2026-12-05T22:26:50.747844Z",
+    "reviewed_at": "2026-12-05T22:41:53.390583Z",
     "value": 0.2335,
     "vs": null,
     "previous": {
@@ -106,7 +106,7 @@
    },
    "auto": {
     "reviewed_after_gw": 13,
-    "reviewed_at": "2026-12-05T22:26:50.747844Z",
+    "reviewed_at": "2026-12-05T22:41:53.390583Z",
     "value": 5.4444,
     "vs": {
      "diff": 1.1111,
@@ -156,7 +156,7 @@
  ],
  "recommendation": {
   "after_gw": 13,
-  "at": "2026-12-05T22:26:50.747844Z",
+  "at": "2026-12-05T22:41:53.390583Z",
   "next": "BL-2",
   "title": "Start chances overconfident at the top, underconfident at the bottom",
   "score": 40.0,

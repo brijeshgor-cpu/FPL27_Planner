@@ -10,9 +10,34 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export NODE_PATH="${NODE_PATH:-$(npm root -g)}"
 MODELS="baseline-v1,exp-a-v0.1,exp-s-v0.2"
+# Run log (perf/runs.jsonl): one line per run, written even when a step fails, so the Model tab can show a failed run; a
+# missed run shows as no line (the tab warns when the last scheduled run is over 13 hours old).
+RUN_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ); STEP=start; SNAP="not due"; N0=$(wc -l < perf/manifest.jsonl)
+finish() {
+  code=$?
+  [ "$STEP" = "validate" ] || python3 backtest/validate.py > /dev/null 2>&1 || true  # the log always carries this run's validation
+  python3 - "$RUN_AT" "$STEP" "$code" "$SNAP" "$N0" "${FC27_RUN:-manual}" <<'PY' || true
+import json, sys, datetime as dt
+at, step, code, snap, n0, trig = sys.argv[1:7]
+n1 = sum(1 for _ in open("perf/manifest.jsonl"))
+try:
+    v = json.load(open("perf/results/validation.json"))
+    vs = {"ok": v.get("ok"), "checked_at": v.get("checked_at"), "fails": len(v.get("fails", [])), "warnings": len(v.get("warnings", []))}
+except Exception:
+    vs = None
+row = {"at": at, "finished_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "trigger": trig,
+       "status": "ok" if code == "0" else "failed", "failed_step": None if code == "0" else step, "snapshot": snap,
+       "new_files": n1 - int(n0), "validation": vs}
+open("perf/runs.jsonl", "a").write(json.dumps(row) + "\n")
+PY
+  python3 backtest/dashboard.py || true
+  exit $code
+}
+trap finish EXIT
 
-python3 backtest/export_live_records.py
+STEP="copy site records"; python3 backtest/export_live_records.py
 
+STEP="check deadline"
 read -r HRS RECENT < <(python3 - <<'EOF'
 import json, urllib.request, datetime as dt, glob, os
 r = urllib.request.urlopen(urllib.request.Request("https://fc27-planner.fc27-fpl.workers.dev/api/bootstrap-static/", headers={"User-Agent": "Mozilla/5.0"}), timeout=60)
@@ -31,8 +56,10 @@ EOF
 )
 echo "next deadline in ${HRS} h; recent live snapshot: ${RECENT}"
 if python3 -c "import sys; h=float('$HRS'); sys.exit(0 if 0 < h <= 30 else 1)" && [ "$RECENT" = "0" ]; then
-  node backtest/snapshot.cjs live --models "$MODELS"
+  STEP="live snapshot"; node backtest/snapshot.cjs live --models "$MODELS"; SNAP="taken (deadline in ${HRS} h)"
+elif [ "$RECENT" = "1" ]; then SNAP="skipped: one taken in the last 20 h"
+else SNAP="not due (deadline in ${HRS} h)"
 fi
 
-python3 backtest/evaluate.py
-python3 backtest/validate.py
+STEP="evaluate"; python3 backtest/evaluate.py
+STEP="validate"; python3 backtest/validate.py

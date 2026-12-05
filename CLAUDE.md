@@ -136,14 +136,14 @@ bench order, transfers or chip before the deadline?*
 
 ## Where the model lives in the code (`site/src/`)
 - **Source files:** the script is one function split across `site/src/js/*.js` in file-name order (the IIFE opens in
-  `01-core.js` and closes at the end of `13-model-plus.js`), so every part shares one scope. Find a function with
+  `01-core.js` and closes at the end of `14-model-dash.js`), so every part shares one scope. Find a function with
   `grep -n "function name" site/src/js/*.js`. Parts: 01 setup, loading, data prep · 02 navigation, theme, Home phase,
   rank chart, model check, live gameweek · 03 overview, future analysis, news headlines · 04 expert score · 05 current
   gameweek, minutes, midweek, transfers, chips, drawing · 06 league trend, mini league, standings · 07 planner,
   predictions, targets · 08 insights, transfers made, captaincy, value · 09 fixtures stub, notes, Train · 10 Rivals
   panels, rival watch, multi-week plan, layers, strategy, feedback loop · 11 matches, fixtures, rotation, Opta ·
   12 odds, news, learning loops, market goals · 13 model upgrades (tuning, league chances, chip plan, sequence
-  search, price timing). A new section goes in the part it belongs to (or a new numbered file).
+  search, price timing) · 14 Model tab (performance dashboard). A new section goes in the part it belongs to (or a new numbered file).
 - **Navigation (owner's layout, from GW14):** six tabs, each with sub-tabs (`NAV`, `route()`, `applyNav()`); addresses are
   `#tab-sub`, e.g. `#gameweek-transfers`, and each tab remembers its last sub-tab (`store "sub:{tab}"`).
   - Home (This week) · Gameweek (Decision & team, Transfers, Planner, Team news) · Players (Predictions, Opta stats,
@@ -715,6 +715,18 @@ bench order, transfers or chip before the deadline?*
   recommendation (never implements anything); `validate.py` checks integrity; `transfer_audit.py` checks the GW5–14 replay
   state; `backtest/weekly.sh` is the scheduled run (twice a day; commits `perf/` only). Never edit or delete a file listed
   in the manifest. A new model version gets a new `models/` folder and registry entry, then `snapshot.cjs add` on the saved bundles.
+- **Model tab (Phase 2, GW15; `14-model-dash.js`, view `model`):** a seventh top tab with six sub-tabs (Overview, Predictions,
+  Decisions, Diagnostics, Versions, Learning). On phones it shares the Season icon (`bn: "season"` in `NAV`) so the bottom bar
+  keeps six items, and a Season | Model switch (`.sn-pair`) starts the sub-tab strip. It reads only `perf/results/dash.json`
+  (built by `backtest/dashboard.py` at the end of every `weekly.sh` run from metrics, validation, versions, backlog, the run log
+  `perf/runs.jsonl` and the snapshots' league chances) through the Worker's `/api/perf` (proxies the branch's committed file,
+  5-minute cache), falling back to the raw GitHub file. It never changes the model. Labels: Backtest / Live shadow /
+  Simulated. Overview: versions, validation, scheduled-run status (failed = red, none for 13+ hours = missed), counts, xP and
+  minutes accuracy, baseline vs experimental vs benchmark with verdict chips, league chances, the backlog's recommendation,
+  the seven data checks. Predictions: Source / Gameweeks / experimental-model / probability filters, the full comparison with
+  90% intervals, cumulative error and top-20 charts, predicted vs actual, error and bias trends, position bars, calibration.
+  Decisions and Diagnostics are placeholders for Phases 3–4 (no numbers). Charts are inline SVG (`drawChart`), colours
+  `--m-base`/`--m-exp`/`--m-bench`, benchmark dashed. Locally `check_site.cjs` serves `/api/perf` from the working copy.
 - **Data you can't get for free:** penalty-box touches, shots, chances created, duels and manager
   comments aren't in FPL's free data, so say so instead of guessing. FPL's xG includes penalties;
   non-penalty xG is estimated by taking about 0.76 xG off per penalty for the first-choice taker.

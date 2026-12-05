@@ -44,12 +44,18 @@
           { id: "modelTune", after: "#modelCheck", html: () => `<div class="panel" id="modelTune">${modelTuneHTML()}</div>`, run: () => loadNotes().then(() => { const b = $("#modelTune"); if (b) b.innerHTML = modelTuneHTML(); }).catch(() => {}) },
           { id: "ovShadow", after: "#modelTune", html: () => (OVX() ? `<div class="panel" id="ovShadow">${ovShadowHTML()}</div>` : ""), run: () => { if (!OVX()) return; const p = OVP_P || (ovEnsure(), OVP_P); if (p) p.then(() => { const b = $("#ovShadow"); if (b) b.innerHTML = ovShadowHTML(); }); } },
           { id: "nwLearn", after: "#learning", html: () => `<div class="panel" id="nwLearn">${newsLearnHTML()}</div>`, run: () => (NCAL ? Promise.resolve() : loadNewsCal()).then(() => { const b = $("#nwLearn"); if (b) b.innerHTML = newsLearnHTML(); }).catch(() => {}) }] }] },
+    // Model performance dashboard (Phase 2, GW15). On phones it shares the Season icon (bn), so the bottom bar keeps six items;
+    // a Season | Model switch at the start of the sub-tabs moves between them.
+    { id: "model", name: "Model", bn: "season", q: "How well is the model predicting, and is the experiment better?", subs: [
+      { id: "overview", name: "Overview", src: "model" }, { id: "predictions", name: "Predictions", src: "model" },
+      { id: "decisions", name: "Decisions", src: "model" }, { id: "diagnostics", name: "Diagnostics", src: "model" },
+      { id: "versions", name: "Versions", src: "model" }, { id: "learning", name: "Learning", src: "model" }] },
   ];
   // old addresses (bookmarks and links inside the site) go to the new home of each section
   const NAV_ALIAS = { overview: "home", gw: "gameweek-decision", news: "gameweek-news", planner: "gameweek-planner", analysis: "league-rivals",
     predict: "players-predictions", opta: "players-stats", insights: "season-review", matches: "fixtures-matches", train: "season-train", odds: "fixtures-odds" };
   const RENDER = () => ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, league: renderLeague, planner: renderPlanner,
-    predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds });
+    predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds, model: renderModel });
   let CUR = null, CUR_TAB = null, navObs = null;
   let OPEN_PID = null;
   const FOLD = new Set(store.get("fold", []));
@@ -111,8 +117,9 @@
     CUR = sub; CUR_TAB = tab; view = sub.src;
     // The player search lives on the Players tab only (owner, GW15).
     document.body.classList.toggle("tab-players", tab.id === "players"); if (tab.id !== "players") { const q = $("#psq"), r = $("#psr"); if (q) q.value = ""; if (r) r.hidden = true; }
-    document.querySelectorAll(".tabs a, .bnav a").forEach((a) => { if (a.dataset.t === tab.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-    $("#subnav").innerHTML = tab.subs.length > 1 ? `<div class="sn-pills" role="navigation" aria-label="${esc(tab.name)} sections">${tab.subs.map((x) => `<a href="#${tab.id}-${x.id}" ${x === sub ? 'aria-current="page"' : ""}>${esc(x.name)}</a>`).join("")}</div><p class="sn-q">${esc(tab.q)}</p>` : `<p class="sn-q">${esc(tab.q)}</p>`;
+    document.querySelectorAll(".tabs a, .bnav a").forEach((a) => { if (a.dataset.t === (a.closest(".bnav") && tab.bn ? tab.bn : tab.id)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    const pair = tab.id === "season" || tab.id === "model" ? `<span class="sn-pair"><a href="#season" ${tab.id === "season" ? 'aria-current="page"' : ""}>Season</a><a href="#model" ${tab.id === "model" ? 'aria-current="page"' : ""}>Model</a></span>` : "";
+    $("#subnav").innerHTML = tab.subs.length > 1 ? `<div class="sn-pills" role="navigation" aria-label="${esc(tab.name)} sections">${pair}${tab.subs.map((x) => `<a href="#${tab.id}-${x.id}" ${x === sub ? 'aria-current="page"' : ""}>${esc(x.name)}</a>`).join("")}</div><p class="sn-q">${esc(tab.q)}</p>` : `<p class="sn-q">${esc(tab.q)}</p>`;
     const act = $("#subnav .sn-pills a[aria-current]"); if (act) { const box = act.parentElement; box.scrollLeft = act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2; }
     document.body.classList.remove("hdr-slim");
     if (sub.pre) sub.pre();

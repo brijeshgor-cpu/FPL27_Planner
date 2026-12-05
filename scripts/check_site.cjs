@@ -15,6 +15,8 @@ function serve() {
   return new Promise((res) => {
     const srv = http.createServer(async (q, r) => {
       const u = q.url.split("#")[0], p0 = u.split("?")[0];
+      // the Model tab's data: the Worker serves the committed perf/results/dash.json; locally, the working copy
+      if (p0 === "/api/perf") { fs.readFile(path.join(ROOT, "..", "..", "perf", "results", "dash.json"), (e, d) => { r.writeHead(e ? 404 : 200, { "content-type": "application/json" }); r.end(e ? "{}" : d); }); return; }
       if (p0.startsWith("/api/") || p0.startsWith("/kit/") || p0.startsWith("/photo/")) {
         try { const x = await fetch(UPSTREAM + u, { headers: { "User-Agent": "Mozilla/5.0" } }); r.writeHead(x.status, { "content-type": x.headers.get("content-type") || "application/octet-stream" }); r.end(Buffer.from(await x.arrayBuffer())); }
         catch (e) { r.writeHead(502); r.end("{}"); }

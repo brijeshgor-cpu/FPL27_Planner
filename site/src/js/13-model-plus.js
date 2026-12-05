@@ -380,4 +380,3 @@
     if (x.act && x.act.a === "xfer" && E[x.act.out] && E[x.act.inn]) return `<span class="t-kits">${kitImg(E[x.act.out], 22)}${kitImg(E[x.act.inn], 22)}</span>`;
     return "";
   }
-})();

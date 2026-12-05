@@ -52,6 +52,8 @@ export default {
     if (path === "strategy" || path === "strategy/") return ownerStore(request, env, "strategy", null);
     if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
 
+    // Model tab: the performance data the scheduled run commits (perf/results/dash.json on the development branch)
+    if (path === "perf" || path === "perf/") return perfDash();
     if (path === "odds" || path === "odds/") return odds(env);
     if (path === "news" || path === "news/") return news();
     if (path === "teamnews" || path === "teamnews/") return teamNews();
@@ -598,4 +600,16 @@ async function allRecs(env) {
   const idx = (await env.ODDS.get("recs", "json")) || [];
   const out = {}; for (const g of idx) out[g] = await env.ODDS.get("rec:" + g, "json");
   return json(out, 200);
+}
+
+// Model Performance dashboard data, committed by the scheduled performance run; cached for 5 minutes at the edge.
+const PERF_URL = "https://raw.githubusercontent.com/brijeshgor-cpu/FPL27_Planner/claude/lucid-lamport-bu8fxu/perf/results/dash.json";
+async function perfDash() {
+  try {
+    const r = await fetch(PERF_URL, { cf: { cacheTtl: 300, cacheEverything: true } });
+    if (!r.ok) return json({ error: "performance data unavailable", status: r.status }, 502);
+    return new Response(await r.text(), { status: 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=120", "access-control-allow-origin": "*" } });
+  } catch (e) {
+    return json({ error: "performance data unavailable" }, 502);
+  }
 }

@@ -1,22 +1,71 @@
 {
- "checked_at": "2026-12-05T22:29:04.388092Z",
+ "by_type": {
+  "inputs": 12,
+  "live-record": 11,
+  "outcome": 13,
+  "snapshot": 46
+ },
+ "checked_at": "2026-12-05T22:42:16.332064Z",
+ "checks": {
+  "complete": {
+   "fails": [],
+   "name": "Pre-deadline snapshots complete",
+   "notes": [],
+   "status": "pass",
+   "warns": []
+  },
+  "duplicates": {
+   "fails": [],
+   "name": "No duplicate records",
+   "notes": [],
+   "status": "pass",
+   "warns": []
+  },
+  "freshness": {
+   "fails": [],
+   "name": "Inputs fresh at capture",
+   "notes": [],
+   "status": "pass",
+   "warns": []
+  },
+  "identical": {
+   "fails": [],
+   "name": "Models compared under identical conditions",
+   "notes": [
+    "12 captures: every model in each ran on one input bundle and started from the same squad; evaluation uses one model-free pool of players per gameweek and the XI actually fielded for captains."
+   ],
+   "status": "pass",
+   "warns": []
+  },
+  "immutable": {
+   "fails": [],
+   "name": "Snapshots unchanged since saved",
+   "notes": [],
+   "status": "warn",
+   "warns": [
+    "2 data file(s) not committed yet (immutability checked once committed)"
+   ]
+  },
+  "leakage": {
+   "fails": [],
+   "name": "No hindsight or data leakage",
+   "notes": [
+    "10 rebuilt bundles checked: no gameweek stats, picks, transfers, fixtures results or player histories from the gameweek itself or later. Live bundles captured before the deadline.",
+    "Known exception: Rebuilt backtests (GW5-14) use today's FPL player list for a few fields that aren't stored historically: price, ownership, penalty order and FDR ratings. None of them drives xP much; transfer replays (Phase 3) will rebuild prices."
+   ],
+   "status": "pass",
+   "warns": []
+  }
+ },
  "fails": [],
- "files": 80,
+ "files": 82,
  "freshness": {
   "backtest GW10 2026-11-06T15:30:00.000Z": {
    "calib": false,
+   "captured_at": "2026-11-06T15:30:00.000Z",
+   "gw": 10,
+   "kind": "backtest",
    "missing_paths": 0,
-   "not_available": [
-    "news",
-    "notes",
-    "calib",
-    "strategy",
-    "newsrecs",
-    "recs",
-    "midweek",
-    "odds",
-    "my-team"
-   ],
    "notes": 0,
    "odds_age_h": null,
    "odds_gw": null,
@@ -24,18 +73,10 @@
   },
   "backtest GW11 2026-11-21T08:00:00.000Z": {
    "calib": false,
+   "captured_at": "2026-11-21T08:00:00.000Z",
+   "gw": 11,
+   "kind": "backtest",
    "missing_paths": 0,
-   "not_available": [
-    "news",
-    "notes",
-    "calib",
-    "strategy",
-    "newsrecs",
-    "recs",
-    "midweek",
-    "odds",
-    "my-team"
-   ],
    "notes": 0,
    "odds_age_h": null,
    "odds_gw": null,
@@ -43,18 +84,10 @@
   },
   "backtest GW12 2026-11-27T15:30:00.000Z": {
    "calib": false,
+   "captured_at": "2026-11-27T15:30:00.000Z",
+   "gw": 12,
+   "kind": "backtest",
    "missing_paths": 0,
-   "not_available": [
-    "news",
-    "notes",
-    "calib",
-    "strategy",
-    "newsrecs",
-    "recs",
-    "midweek",
-    "odds",
-    "my-team"
-   ],
    "notes": 0,
    "odds_age_h": null,
    "odds_gw": null,
@@ -62,18 +95,10 @@
   },
   "backtest GW13 2026-12-01T15:30:00.000Z": {
    "calib": false,
+   "captured_at": "2026-12-01T15:30:00.000Z",
+   "gw": 13,
+   "kind": "backtest",
    "missing_paths": 0,
-   "not_available": [
-    "news",
-    "notes",
-    "calib",
-    "strategy",
-    "newsrecs",
-    "recs",
-    "midweek",
-    "odds",
-    "my-team"
-   ],
    "notes": 0,
    "odds_age_h": null,
    "odds_gw": null,
@@ -81,18 +106,10 @@
   },
   "backtest GW14 2026-12-05T08:00:00.000Z": {
    "calib": false,
+   "captured_at": "2026-12-05T08:00:00.000Z",
+   "gw": 14,
+   "kind": "backtest",
    "missing_paths": 0,
-   "not_available": [
-    "news",
-    "notes",
-    "calib",
-    "strategy",
-    "newsrecs",
-    "recs",
-    "midweek",
-    "odds",
-    "my-team"
-   ],
    "notes": 0,
    "odds_age_h": null,
    "odds_gw": null,
@@ -100,18 +117,10 @@
   },
   "backtest GW5 2026-09-18T14:30:00.000Z": {
    "calib": false,
+   "captured_at": "2026-09-18T14:30:00.000Z",
+   "gw": 5,
+   "kind": "backtest",
    "missing_paths": 0,
-   "not_available": [
-    "news",
-    "notes",
-    "calib",
-    "strategy",
-    "newsrecs",
-    "recs",
-    "midweek",
-    "odds",
-    "my-team"
-   ],
    "notes": 0,
    "odds_age_h": null,
    "odds_gw": null,
@@ -119,18 +128,10 @@
   },
   "backtest GW6 2026-10-10T07:00:00.000Z": {
    "calib": false,
+   "captured_at": "2026-10-10T07:00:00.000Z",
+   "gw": 6,
+   "kind": "backtest",
    "missing_paths": 0,
-   "not_available": [
-    "news",
-    "notes",
-    "calib",
-    "strategy",
-    "newsrecs",
-    "recs",
-    "midweek",
-    "odds",
-    "my-team"
-   ],
    "notes": 0,
    "odds_age_h": null,
    "odds_gw": null,
@@ -138,18 +139,10 @@
   },
   "backtest GW7 2026-10-17T07:00:00.000Z": {
    "calib": false,
+   "captured_at": "2026-10-17T07:00:00.000Z",
+   "gw": 7,
+   "kind": "backtest",
    "missing_paths": 0,
-   "not_available": [
-    "news",
-    "notes",
-    "calib",
-    "strategy",
-    "newsrecs",
-    "recs",
-    "midweek",
-    "odds",
-    "my-team"
-   ],
    "notes": 0,
    "odds_age_h": null,
    "odds_gw": null,
@@ -157,18 +150,10 @@
   },
   "backtest GW8 2026-10-23T14:30:00.000Z": {
    "calib": false,
+   "captured_at": "2026-10-23T14:30:00.000Z",
+   "gw": 8,
+   "kind": "backtest",
    "missing_paths": 0,
-   "not_available": [
-    "news",
-    "notes",
-    "calib",
-    "strategy",
-    "newsrecs",
-    "recs",
-    "midweek",
-    "odds",
-    "my-team"
-   ],
    "notes": 0,
    "odds_age_h": null,
    "odds_gw": null,
@@ -176,18 +161,10 @@
   },
   "backtest GW9 2026-10-31T08:00:00.000Z": {
    "calib": false,
+   "captured_at": "2026-10-31T08:00:00.000Z",
+   "gw": 9,
+   "kind": "backtest",
    "missing_paths": 0,
-   "not_available": [
-    "news",
-    "notes",
-    "calib",
-    "strategy",
-    "newsrecs",
-    "recs",
-    "midweek",
-    "odds",
-    "my-team"
-   ],
    "notes": 0,
    "odds_age_h": null,
    "odds_gw": null,
@@ -195,8 +172,10 @@
   },
   "live GW15 2026-12-05T22:12:09.205Z": {
    "calib": true,
+   "captured_at": "2026-12-05T22:12:09.205Z",
+   "gw": 15,
+   "kind": "live",
    "missing_paths": 0,
-   "not_available": [],
    "notes": 2,
    "odds_age_h": 11.1,
    "odds_gw": 15,
@@ -204,8 +183,10 @@
   },
   "live GW15 2026-12-05T22:22:54.677Z": {
    "calib": true,
+   "captured_at": "2026-12-05T22:22:54.677Z",
+   "gw": 15,
+   "kind": "live",
    "missing_paths": 0,
-   "not_available": [],
    "notes": 2,
    "odds_age_h": 11.3,
    "odds_gw": 15,
@@ -213,5 +194,7 @@
   }
  },
  "ok": true,
- "warnings": []
+ "warnings": [
+  "[immutable] 2 data file(s) not committed yet (immutability checked once committed)"
+ ]
 }

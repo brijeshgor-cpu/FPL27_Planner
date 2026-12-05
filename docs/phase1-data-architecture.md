@@ -292,3 +292,21 @@ node backtest/snapshot.cjs rerun --bundle perf/inputs/…gz      # reproducibili
 node backtest/snapshot.cjs add --bundle perf/inputs/…gz --models exp-s-v0.2
 python3 backtest/evaluate.py && python3 backtest/validate.py && python3 backtest/transfer_audit.py
 ```
+
+## 13. Phase 2: the Model tab (GW15)
+
+The site has a Model tab (Overview, Predictions, Decisions, Diagnostics, Versions, Learning) drawn from
+`perf/results/dash.json`, which `backtest/dashboard.py` builds at the end of every `weekly.sh` run. Nothing in it is
+computed in the browser beyond plotting, and nothing in it changes the model.
+
+- **Run log:** `perf/runs.jsonl` gets one line per run (trigger, status, failed step, snapshot decision, new files, this
+  run's validation), written by a shell `trap` even when a step fails. The tab shows a red warning for a failed scheduled
+  run and an amber "missed" warning when the last scheduled run is over 13 hours old.
+- **Validation** now reports each check separately (`complete`, `immutable`, `identical`, `leakage`, `duplicates`,
+  `freshness`), with a structural leak check of every rebuilt bundle (no gameweek stats, picks, transfers, results or
+  player histories from the gameweek or later) and a duplicate check (same path, same content, or two snapshots for one
+  capture and model). Tested: four planted leaks caught; a repeat run adds no files; a tampered file fails the run.
+- **More measures:** expected minutes error and bias; Brier scores for 60+ minutes, a return and a 10+ haul; error by
+  position; predicted vs actual by xP band; reliability bins for each probability; each split (all, tuning, validation).
+- **Delivery:** the Worker's `/api/perf` proxies the committed file from the branch (5-minute cache); until that Worker
+  is deployed, the page reads the same file from raw.githubusercontent.com.
