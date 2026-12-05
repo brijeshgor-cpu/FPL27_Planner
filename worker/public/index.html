@@ -2075,21 +2075,30 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
   // Swipe left or right on a phone to move between a tab's sub-tabs; not from inside anything that scrolls sideways,
   // a form control or the pitch.
   function wireSwipe() {
-    let x0 = 0, y0 = 0, t0 = 0, ok = false;
+    // Real phones: a swipe often ends in touchcancel (when the browser starts scrolling) and arcs with the thumb, so
+    // track the last touch point, judge on touchend or touchcancel, and allow up to ~35° off horizontal. Taps on the
+    // pitch, buttons and charts still work: a swipe never fires a click. Only form fields and sideways-scrolling areas
+    // keep the gesture for themselves.
+    let x0 = 0, y0 = 0, x1 = 0, y1 = 0, t0 = 0, ok = false;
     const app = $("#app");
     app.addEventListener("touchstart", (ev) => {
       ok = false; if (!PHONE.matches || ev.touches.length !== 1) return;
-      let el = ev.target; while (el && el !== app) { if (el.matches("input, select, textarea, button, .seg, canvas, svg, .pitch")) return; if (el.scrollWidth > el.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) return; el = el.parentElement; }
-      x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; t0 = Date.now(); ok = true;
+      let el = ev.target; while (el && el !== app) { if (el.matches("input, select, textarea, .psr")) return; if (el.scrollWidth > el.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) return; el = el.parentElement; }
+      x0 = x1 = ev.touches[0].clientX; y0 = y1 = ev.touches[0].clientY; t0 = Date.now(); ok = true;
     }, { passive: true });
-    app.addEventListener("touchend", (ev) => {
+    app.addEventListener("touchmove", (ev) => { if (ok && ev.touches.length === 1) { x1 = ev.touches[0].clientX; y1 = ev.touches[0].clientY; } else ok = false; }, { passive: true });
+    const end = (ev) => {
       if (!ok || !CUR_TAB || CUR_TAB.subs.length < 2) return; ok = false;
-      const dx = ev.changedTouches[0].clientX - x0, dy = ev.changedTouches[0].clientY - y0;
-      if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - t0 > 600) return;
+      const t = ev.changedTouches && ev.changedTouches[0]; if (t) { x1 = t.clientX; y1 = t.clientY; }
+      const dx = x1 - x0, dy = y1 - y0;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < 1.4 * Math.abs(dy) || Date.now() - t0 > 900) return;
+      if (x0 < 18 || x0 > innerWidth - 18) return; // the screen edge belongs to the browser's back/forward swipe
       const i = CUR_TAB.subs.indexOf(CUR), j = i + (dx < 0 ? 1 : -1); if (j < 0 || j >= CUR_TAB.subs.length) return;
       document.body.classList.add(dx < 0 ? "sw-l" : "sw-r"); setTimeout(() => document.body.classList.remove("sw-l", "sw-r"), 260);
       location.hash = `#${CUR_TAB.id}-${CUR_TAB.subs[j].id}`; window.scrollTo(0, 0);
-    }, { passive: true });
+    };
+    app.addEventListener("touchend", end, { passive: true });
+    app.addEventListener("touchcancel", end, { passive: true });
   }
   // Header: the gameweek stage (owner, GW15). Nine stages, from FPL's events and fixtures; during a gameweek the fixture
   // states are refreshed from /api/gwstats every 2 minutes, so Live / In progress / Finalising move without a reload.

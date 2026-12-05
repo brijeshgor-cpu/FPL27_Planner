@@ -163,8 +163,11 @@ bench order, transfers or chip before the deadline?*
     bottom, safe-area padding) and `nav.tabs` is hidden; `route()` marks both. Home's empty sub-nav strip is hidden.
     `navBadge(n)` puts a red count on Gameweek: red warnings from `gwEngine()`, or unchecked items in the deadline checklist.
     Desktop and iPad keep the top tabs.
-  - **Swipe (`wireSwipe()`):** a 70px+ mostly horizontal swipe on `#app` moves to the next or previous sub-tab, except from
-    inputs, buttons, `.seg`, charts, the pitch or anything that scrolls sideways.
+  - **Swipe (`wireSwipe()`):** a 60px+ swipe within ~35° of horizontal and 0.9 s on `#app` moves to the next or previous
+    sub-tab. It tracks touchmove and judges on touchend or touchcancel (iOS cancels once it starts scrolling), works over
+    the pitch, buttons and charts (a swipe never clicks), and skips form fields, sideways-scrolling areas and the 18px
+    screen edges (the browser's back swipe). The first version blocked the pitch and was too strict, so it rarely fired on
+    a real iPhone (owner, GW15).
   - **Live refresh:** during a gameweek Home's live panel refetches `/api/gwstats` every 90 seconds while visible
     (`LIVE_TIMER`), shows "· updated HH:MM", and a row whose points rose flashes green (`tr.flash`, box-shadow so it beats
     the `!important` backgrounds). While Locked, the page reloads itself every 3 minutes (max 20, `sessionStorage lockReload`).
