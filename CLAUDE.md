@@ -133,6 +133,21 @@ Every alert must pass one test: *would this make me change my starting XI, capta
 bench order, transfers or chip before the deadline?*
 
 ## Where the model lives in the code (`site/index.html`)
+- **Navigation (owner's layout, from GW14):** six tabs, each with sub-tabs (`NAV`, `route()`, `applyNav()`); addresses are
+  `#tab-sub`, e.g. `#gameweek-transfers`, and each tab remembers its last sub-tab (`store "sub:{tab}"`).
+  - Home (This week) · Gameweek (Decision & team, Transfers, Planner, Team news) · Players (Predictions, Opta stats,
+    Stat leaders, Value & prices) · Fixtures (Fixtures, Compare teams, Form & clean sheets, Odds, Matches) · League
+    (Standings, Rivals, Top managers) · Season (Review, Train the model, Learning).
+  - Each sub-tab draws one original view (`src`: overview, gw, planner, news, predict, opta, insights, fixtures, odds,
+    matches, league, train) and `applyNav()` shows or hides its sections (`show`/`hide`: selectors or a heading RegExp;
+    `hideIn` for nested panels; `hideSel`), renames the page title and `inject`s sections from other views
+    (captaincy shortlist into Decision, `#top10` into Top managers, `#nwLearn` into Learning, quick links into Home).
+    A MutationObserver re-applies it after every redraw. `view` stays the original key, so the `view === "…"` checks,
+    background saves (`recordAdvice`, `newsCallsInBackground`) and learning loops run as before.
+  - Every section has one home: the captain shortlist is in Gameweek → Decision only, How the advice did in Season →
+    Review only, the rival panels in League → Rivals only (`renderLeague()` draws Standings or Rivals by `CUR.id`; the
+    old Mini League analysis is merged into Rivals with its leader/friends/family picks). Old addresses (`#gw`,
+    `#insights`, `#analysis`, …) redirect through `NAV_ALIAS`. When adding a section, give it one home in `NAV`.
 - **xP:** `expertScore(e, n, TO)`, which blends:
   - `modelPts`: FPL scoring rules applied to xG/xA per 90, clean sheets from xGA, defensive
     contributions, saves and bonus, with odds for the next gameweek and FDR after that;

@@ -80,6 +80,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .deadline .cd { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; }
 .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .tabs a { text-decoration: none; color: var(--muted); font-weight: 600; padding: 8px 12px; border-bottom: 3px solid transparent; white-space: nowrap; }
+.subnav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 14px; }
+.subnav:empty { display: none; }
+.subnav .sn-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.subnav .sn-pills a { text-decoration: none; font-weight: 600; font-size: .9rem; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); white-space: nowrap; }
+.subnav .sn-pills a:hover { color: var(--ink); }
+.subnav .sn-pills a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.subnav .sn-q { color: var(--muted); font-size: .9rem; margin: 0; }
+.nv-off { display: none !important; }
+.grid-2:has(> .nv-off) { grid-template-columns: minmax(0, 1fr); }
+.home-jump { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.home-jump a { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.home-jump a:hover { border-color: var(--accent); }
+.home-jump .k { display: block; font-size: .75rem; font-weight: 700; letter-spacing: .04em; color: var(--accent); text-transform: uppercase; }
+.home-jump strong { display: block; margin: 2px 0; } .home-jump .note { font-size: .82rem; }
+@media (max-width: 900px) { .home-jump { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { nav.tabs { gap: 0; } nav.tabs a { flex: 1 1 auto; text-align: center; padding: 11px 4px; font-size: .84rem; } .subnav .sn-q { display: none; } .subnav .sn-pills a { padding: 7px 11px; font-size: .84rem; } }
 .tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
 main { padding-block: 20px 48px; display: grid; gap: 28px; }
 section.view { display: grid; gap: 28px; }
@@ -1051,6 +1067,7 @@ td.fx2-c { padding: 4px 3px; }
 .fx-tiles.pc6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .pc-h2h { align-items: start; } .pc-h2h .cmp-card { margin-top: 0; }
 @media (max-width: 700px) { .pc-picks { grid-template-columns: minmax(0, 1fr); } .pc-vs { text-align: center; padding: 0; } .fx-tiles.pc6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pc-frow.two { grid-template-columns: 1fr; } }
+@media (max-width: 360px) { nav.tabs a { font-size: .74rem; padding: 11px 2px; } }
 </style>
 
 <header class="bar">
@@ -1059,21 +1076,15 @@ td.fx2-c { padding: 4px 3px; }
     <div class="deadline"><span class="lbl" id="dlLbl">Next deadline</span><span class="cd" id="countdown">–</span></div>
   </div>
   <nav class="wrap tabs" aria-label="Views">
-    <a href="#overview" data-v="overview">Overview</a>
-    <a href="#gw" data-v="gw" id="gwTab">Current gameweek</a>
-    <a href="#news" data-v="news" id="newsTab">News</a>
-    <a href="#analysis" data-v="analysis">Mini League analysis</a>
-    <a href="#league" data-v="league">Standings</a>
-    <a href="#planner" data-v="planner">Transfer planner</a>
-    <a href="#predict" data-v="predict">Player predictions</a>
-    <a href="#opta" data-v="opta">Opta stats</a>
-    <a href="#insights" data-v="insights">Insights</a>
-    <a href="#fixtures" data-v="fixtures">Fixtures</a>
-    <a href="#matches" data-v="matches">Matches</a>
-    <a href="#train" data-v="train">Train the model</a>
-    <a href="#odds" data-v="odds">Bookmaker odds</a>
+    <a href="#home" data-t="home">Home</a>
+    <a href="#gameweek" data-t="gameweek">Gameweek</a>
+    <a href="#players" data-t="players">Players</a>
+    <a href="#fixtures" data-t="fixtures">Fixtures</a>
+    <a href="#league" data-t="league">League</a>
+    <a href="#season" data-t="season">Season</a>
   </nav>
 </header>
+<div class="wrap subnav" id="subnav"></div>
 
 <main class="wrap" id="app">
   <p class="empty">Loading the latest FPL data…</p>
@@ -1305,12 +1316,109 @@ td.fx2-c { padding: 4px 3px; }
 
   // Debug hook for checking the model from the browser console (only with ?debug in the address).
   if (/[?&]debug\b/.test(location.search)) window.FC27 = { get E() { return E; }, get OS() { return OS; }, gp1: (e) => gp1(e), modelPts: (e, n) => modelPts(e, n, teamOdds()), proj: (e, n) => proj(e, n, teamOdds()), scoreCore: (e, n) => scoreCore(e, n, teamOdds()), expertScore: (e, n) => expertScore(e, n, teamOdds()), minutesProfile: (e) => minutesProfile(e), teamOdds: () => teamOdds(), deservedPts: (t, a) => deservedPts(t, a), loadOptaGws: () => loadOptaGws(), ensureFA: (ids) => ensureFA(ids), noteFactor: (e) => noteFactor(e), layerBreakdown: (e) => layerBreakdown(e) };
-  // ---------- routing ----------
+  // ---------- routing: six tabs, each with sub-tabs ----------
+  // Each sub-tab draws one of the original views (src) and then shows or hides its sections (show / hide rules:
+  // "#id" or ".class" selectors, or a RegExp on the section heading). inject adds a section from another view.
+  // The original view keeps running in full, so background saves and the learning loops work as before.
+  const NAV = [
+    { id: "home", name: "Home", q: "What do I need to know right now?", subs: [
+      { id: "week", name: "This week", src: "overview", hideIn: [["#future", /^(Best targets by position|What the top 6 have)/]],
+        inject: [{ id: "homeJump", after: ".kpis", html: () => homeJumpHTML() }] }] },
+    { id: "gameweek", name: "Gameweek", q: "What should I do before the deadline?", subs: [
+      { id: "decision", name: "Decision & team", src: "gw", hide: ["#gwXfers"],
+        inject: [{ id: "capShort", after: ".adv", html: () => `<div class="panel" id="capShort"><div class="panel-head"><h3>GW${gwNext} captaincy shortlist</h3></div><p class="empty">Working out each player's chance of scoring…</p></div>`, run: () => renderCaptaincy() }] },
+      { id: "transfers", name: "Transfers", src: "gw", show: [".ed-sum", "#gwXfers"], title: () => `GW${gwNext} transfers to make` },
+      { id: "planner", name: "Planner", src: "planner", hide: [/^Captain shortlist/, "#top10"] },
+      { id: "news", name: "Team news", src: "news", hide: ["#nwLearn"] }] },
+    { id: "players", name: "Players", q: "Who's worth having?", subs: [
+      { id: "predictions", name: "Predictions", src: "predict" },
+      { id: "stats", name: "Opta stats", src: "opta" },
+      { id: "leaders", name: "Stat leaders", src: "insights", show: ["#xgiTop", "#defTop", /^Goals vs expected/, /bonus points system/], title: "Stat leaders" },
+      { id: "targets", name: "Value & prices", src: "insights", show: ["#valueChart", "#setPieces", "#priceWatch", "#minSec"], title: "Value, prices and minutes" }] },
+    { id: "fixtures", name: "Fixtures", q: "Which teams and matches should I target?", subs: [
+      { id: "fixtures", name: "Fixtures", src: "fixtures", pre: () => { FXS.mode = "all"; }, hideSel: [".panel-head .pr-mode"] },
+      { id: "compare", name: "Compare teams", src: "fixtures", pre: () => { FXS.mode = "compare"; }, hideSel: [".panel-head .pr-mode"], title: "Compare two teams" },
+      { id: "form", name: "Form & clean sheets", src: "insights", show: ["#teamForm", "#csGrid"], title: "Team form and clean sheets" },
+      { id: "odds", name: "Odds", src: "odds" },
+      { id: "matches", name: "Matches", src: "matches" }] },
+    { id: "league", name: "League", q: "How am I doing against my rivals?", subs: [
+      { id: "standings", name: "Standings", src: "league" },
+      { id: "rivals", name: "Rivals", src: "league" },
+      { id: "top", name: "Top managers", src: "insights", show: ["#t10moves"], title: "Top managers",
+        inject: [{ id: "top10", after: "top", html: () => `<div class="panel" id="top10"><p class="empty">Loading the top 10's squads…</p></div>`, run: () => renderTop10(baseSquad().map((p) => p[0])) }] }] },
+    { id: "season", name: "Season", q: "How are my decisions and the model doing?", subs: [
+      { id: "review", name: "Review", src: "insights", show: ["#insSummary", "#adviceScore", "#trMade", "#capCost", "#luck", ".tbl-wrap"], title: "Season review" },
+      { id: "train", name: "Train the model", src: "train", show: ["#stratPanel", "#notesPanel"] },
+      { id: "learning", name: "Learning", src: "train", show: [".tr-top", "#learning"], title: "What the model has learned",
+        inject: [{ id: "nwLearn", after: "#learning", html: () => `<div class="panel" id="nwLearn">${newsLearnHTML()}</div>`, run: () => (NCAL ? Promise.resolve() : loadNewsCal()).then(() => { const b = $("#nwLearn"); if (b) b.innerHTML = newsLearnHTML(); }).catch(() => {}) }] }] },
+  ];
+  // old addresses (bookmarks and links inside the site) go to the new home of each section
+  const NAV_ALIAS = { overview: "home", gw: "gameweek-decision", news: "gameweek-news", planner: "gameweek-planner", analysis: "league-rivals",
+    predict: "players-predictions", opta: "players-stats", insights: "season-review", matches: "fixtures-matches", train: "season-train", odds: "fixtures-odds" };
+  const RENDER = () => ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, league: renderLeague, planner: renderPlanner,
+    predict: renderPredict, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds });
+  let CUR = null, CUR_TAB = null, navObs = null;
   function route() {
-    const v = (location.hash || "#overview").slice(1);
-    view = ["overview", "gw", "news", "train", "analysis", "league", "planner", "predict", "opta", "insights", "fixtures", "matches", "odds"].includes(v) ? v : "overview";
-    document.querySelectorAll(".tabs a").forEach((a) => { if (a.dataset.v === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-    ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, analysis: renderAnalysis, league: renderLeague, planner: renderPlanner, predict: renderPredict, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds })[view]();
+    let h = (location.hash || "#home").slice(1); h = NAV_ALIAS[h] || h;
+    const [tid, sid] = h.split("-");
+    const tab = NAV.find((t) => t.id === tid) || NAV[0];
+    const sub = tab.subs.find((x) => x.id === sid) || tab.subs.find((x) => x.id === store.get("sub:" + tab.id, "")) || tab.subs[0];
+    store.set("sub:" + tab.id, sub.id);
+    CUR = sub; CUR_TAB = tab; view = sub.src;
+    document.querySelectorAll(".tabs a").forEach((a) => { if (a.dataset.t === tab.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    $("#subnav").innerHTML = tab.subs.length > 1 ? `<div class="sn-pills" role="navigation" aria-label="${esc(tab.name)} sections">${tab.subs.map((x) => `<a href="#${tab.id}-${x.id}" ${x === sub ? 'aria-current="page"' : ""}>${esc(x.name)}</a>`).join("")}</div><p class="sn-q">${esc(tab.q)}</p>` : `<p class="sn-q">${esc(tab.q)}</p>`;
+    if (sub.pre) sub.pre();
+    if (!navObs) { let q = false; navObs = new MutationObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; applyNav(); }); }); navObs.observe($("#app"), { childList: true, subtree: true }); }
+    RENDER()[sub.src]();
+    applyNav();
+  }
+  // Show or hide each section of the drawn view for the current sub-tab, and add sections from other views.
+  function applyNav() {
+    const S = CUR, sec = $("#app > section.view"); if (!S || !sec) return;
+    if (S.title) { const t = typeof S.title === "function" ? S.title() : S.title, h = sec.querySelector(":scope > .panel-head h2"); if (h && h.textContent !== t) h.textContent = t; }
+    (S.inject || []).forEach((j) => {
+      if (document.getElementById(j.id)) return;
+      const at = j.after === "top" ? sec.querySelector(":scope > .panel-head") : sec.querySelector(j.after); if (!at) return;
+      at.insertAdjacentHTML("afterend", j.html()); if (j.run) Promise.resolve().then(j.run).catch(() => {});
+    });
+    const head = (el) => { const h = el.matches("h2, h3, summary") ? el : el.querySelector("h2, h3, summary"); return h ? h.textContent.trim() : ""; };
+    const hit = (el, list) => list.some((r) => (typeof r === "string" ? el.matches(r) : r.test(head(el))));
+    const injected = new Set((S.inject || []).map((j) => j.id));
+    let prevKept = true;
+    [...sec.children].forEach((c, i) => {
+      const parts = c.matches(".grid-2, .ed-grid") && !(S.show || []).some((r) => typeof r === "string" && c.matches(r)) ? [...c.children] : [c];
+      let any = false;
+      parts.forEach((b) => {
+        let keep;
+        if (i === 0 && b === c && c.matches(".panel-head")) keep = true;
+        else if (b.matches("p.fresh, p.empty, .err")) keep = true;
+        else if (b.matches("p.note, p.lede")) keep = prevKept;
+        else if (injected.has(b.id)) keep = true;
+        else if (S.show) keep = hit(b, S.show);
+        else keep = !(S.hide && hit(b, S.hide));
+        b.classList.toggle("nv-off", !keep); any = any || keep;
+        if (!b.matches("p.note, p.lede, p.fresh")) prevKept = keep;
+      });
+      if (parts.length > 1 || parts[0] !== c) c.classList.toggle("nv-off", !any);
+    });
+    (S.hideSel || []).forEach((q) => sec.querySelectorAll(q).forEach((x) => x.classList.add("nv-off")));
+    (S.hideIn || []).forEach(([scope, re]) => { const sc = sec.querySelector(scope); if (!sc) return;
+      sc.querySelectorAll("h2, h3").forEach((h) => { if (!re.test(h.textContent.trim())) return; const pnl = h.closest(".panel"); if (pnl && pnl !== sc && sc.contains(pnl)) pnl.classList.add("nv-off"); }); });
+  }
+  // Home: quick links to the places you act from, with a live fact on each.
+  function homeJumpHTML() {
+    const meRow = members.find((x) => x.entry === me), sorted = [...members].sort((a, b) => a.rank - b.rank), lead = sorted[0];
+    const gap = meRow && lead && lead.entry !== me ? `${lead.total - meRow.total} behind ${esc(lead.player_name.split(" ")[0])}` : "You lead the league";
+    const ev = D.events.find((e) => e.id === gwNext);
+    const dl = ev ? new Date(ev.deadline).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    const flagged = baseSquad().map((p) => E[p[0]]).filter((e) => e && (e.status !== "a" || (e.chance_of_playing_next_round != null && e.chance_of_playing_next_round < 100))).length;
+    const card = (href, k, t, n) => `<a href="${href}"><span class="k">${k}</span><strong>${t}</strong><span class="note">${n}</span></a>`;
+    return `<div class="home-jump" id="homeJump">
+      ${card("#gameweek-decision", `GW${gwNext} decision`, "Captain, line-up and chips", dl ? `Deadline ${dl}` : "")}
+      ${card("#gameweek-news", "Team news", flagged ? `${flagged} of your players flagged` : "No FPL flags in your squad", "Will your players start?")}
+      ${card("#league-rivals", "League", meRow ? `${ordinal(meRow.rank)} of ${members.length}` : "Standings", gap)}
+      ${card("#fixtures-odds", "Odds", "Who to target this gameweek", "Goals, clean sheets and scorers")}
+    </div>`;
   }
 
   function tick() {
@@ -3658,23 +3766,41 @@ td.fx2-c { padding: 4px 3px; }
       </tr>`;
     }).join("");
 
+    // League → Standings: the table and gameweek winners. League → Rivals: rival watch, quick picks (leader, friends,
+    // family), then the squad comparison and every head-to-head panel for the chosen rival (one picker for all).
+    if (!CUR || CUR.id !== "rivals") {
+      $("#app").innerHTML = `
+      <section class="view">
+        <div class="panel-head"><h2>${esc(D.league.name)}: standings</h2><span class="note">Tap a manager to compare with them in Rivals</span></div>
+        <div class="tbl-wrap"><table class="cards-sm">
+          <thead><tr><th class="n">#</th><th>Team</th><th class="n">GW${gwCur}</th><th class="n">Total</th><th class="n">vs you</th><th>Captain</th><th>Chips (this half)</th><th class="n">Hits</th><th class="n">Bench pts</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>
+        ${gwWinnersHTML()}
+        ${freshness()}
+      </section>`;
+      document.querySelectorAll("tbody tr.click").forEach((tr) => tr.addEventListener("click", () => {
+        const e = Number(tr.dataset.e); if (e === me) return; store.set("rival", e); location.hash = "#league-rivals";
+      }));
+      return;
+    }
+    const { group } = analysisGroup();
+    const picks = group.map(({ x, role }) => { const d = x.total - meRow.total;
+      return `<button class="pick" data-rv="${x.entry}" aria-pressed="${x.entry === rival}"><span class="role"><i></i>${role}</span><span class="nm">${esc(x.player_name)}</span><span class="tm">${esc(x.entry_name)}</span>
+        <span class="row2"><span>${ordinal(x.rank)} · ${fmt(x.total)} pts</span><span class="${d > 0 ? "down" : d < 0 ? "up" : ""}">${d > 0 ? d + " ahead" : d < 0 ? -d + " behind" : "level"}</span></span></button>`; }).join("");
     const RP = rivalPanels(members.find((x) => x.entry === rival), "lg");
     $("#app").innerHTML = `
     <section class="view">
-      <div class="panel-head"><h2>${esc(D.league.name)}: standings</h2><span class="note">Tap a manager to compare squads with them</span></div>
-      <div class="tbl-wrap"><table class="cards-sm">
-        <thead><tr><th class="n">#</th><th>Team</th><th class="n">GW${gwCur}</th><th class="n">Total</th><th class="n">vs you</th><th>Captain</th><th>Chips (this half)</th><th class="n">Hits</th><th class="n">Bench pts</th></tr></thead>
-        <tbody>${rows}</tbody></table></div>
+      <div class="panel" id="rivalWatch"><p class="empty">Working out your rivals' likely captains and GW${gwNext} swing…</p></div>
+      <div class="panel-head"><h2>Pick a rival</h2><span class="note">The league leader, friends and family, or anyone from the menu below</span></div>
+      ${picks ? `<div class="picks5">${picks}</div>` : ""}
       <div class="panel" id="cmp"><p class="empty">Comparing squads…</p></div>
       ${RP.html}
-      ${gwWinnersHTML()}
       ${freshness()}
     </section>`;
     RP.wire();
-    document.querySelectorAll("tbody tr.click").forEach((tr) => tr.addEventListener("click", () => {
-      const e = Number(tr.dataset.e); if (e === me) return; store.set("rival", e); renderLeague(); $("#cmp").scrollIntoView({ behavior: "smooth", block: "start" });
-    }));
-    Promise.resolve(OFF === undefined ? loadOfficial() : OFF).then(() => ensureFA([])).catch(() => {}).then(() => { if (view === "league") renderRivalCompare(rival); });
+    const pick = (e) => { store.set("rival", e); renderLeague(); };
+    document.querySelectorAll("[data-rv]").forEach((b) => b.addEventListener("click", () => pick(Number(b.dataset.rv))));
+    Promise.resolve(OFF === undefined ? loadOfficial() : OFF).then(() => ensureFA([])).catch(() => {}).then(() => { if (view === "league" && CUR.id === "rivals") { renderRivalWatch(); renderRivalCompare(rival); } });
   }
 
   // Highest scorer in the league for every gameweek so far (points after hits).
@@ -3775,7 +3901,7 @@ td.fx2-c { padding: 4px 3px; }
         <div class="rc-col both"><h3><i></i>You both own (${both.length})</h3><ul>${both.map((id) => li(id, "both")).join("") || '<li class="empty">None</li>'}</ul></div>
       </div>
       <p class="note">Players you both own cancel out, so the gap only moves through the first two columns and the captains. ★ marks the top scorer in each column in GW${gwCur}${D.events.find((e) => e.id === gwCur)?.finished ? "" : " (live, so it can change)"}. Faded rows are on the bench. <span class="lab lab-proj">Projection</span></p>`;
-    $("#rivalSel").addEventListener("change", (ev) => { store.set("rival", Number(ev.target.value)); renderLeague(); setTimeout(() => $("#cmp")?.scrollIntoView({ block: "start" }), 50); });
+    $("#rivalSel").addEventListener("change", (ev) => { store.set("rival", Number(ev.target.value)); renderLeague(); });
   }
 
   // ---------- planner ----------
