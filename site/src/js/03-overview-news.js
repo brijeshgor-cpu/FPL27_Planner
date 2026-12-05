@@ -1,4 +1,12 @@
   // ---------- overview ----------
+  // The gameweek's total for the squad on the pitch: FPL's live points × multiplier (captain doubled, bench 0), less hits.
+  // Before automatic subs, which the live view on Home adds once matches finish.
+  function squadTotalHTML(m) {
+    const picks = squadOf(m); if (!picks.length) return "";
+    const gross = picks.reduce((s, p) => s + (E[p[0]]?.event_points || 0) * (p[2] || 0), 0);
+    const h = (m.history || []).find((r) => r[0] === gwCur), hit = h ? h[4] || 0 : 0;
+    return `<span class="sq-tot" title="GW${gwCur} points from your starting XI with the captain doubled${hit ? `, less a ${hit}-point hit` : ""}. Before automatic subs.">GW${gwCur} total <b>${gross - hit}</b>${hit ? ` <small>(−${hit} hit)</small>` : ""}</span>`;
+  }
   function renderOverview() {
     const sorted = [...members].sort((a, b) => b.total - a.total);
     const meRow = members.find((x) => x.entry === me);
@@ -26,8 +34,8 @@
       ${freshness()}
       <div class="grid-2">
         <div class="panel">
-          <div class="panel-head"><h2>Your squad</h2><span class="note">GW${gwCur} points · next fixture · % of the league who own him</span></div>
-          ${pitchHTML(myM)}
+          <div class="panel-head"><h2>Your squad</h2>${squadTotalHTML(myM)}<span class="note">GW${gwCur} points · GW${gwCur} fixture · % of the league who own him</span></div>
+          ${pitchHTML(myM, null, gwCur)}
         </div>
         <div class="panel">
           <div class="panel-head"><h2>What the league tells you</h2><span class="note">You vs the top 10 · updates every gameweek</span></div>

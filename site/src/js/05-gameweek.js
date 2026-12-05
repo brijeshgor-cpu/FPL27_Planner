@@ -1014,13 +1014,14 @@
         <p class="note">The token lets the site read your team only; this site never makes changes on FPL. It renews itself every hour. If you sign out of FPL everywhere or it stops working, repeat these steps. Anyone with this site's link will see your GW${gwNext} team before the deadline.</p></details>`;
   }
 
-  function pitchHTML(m, proj) {
+  // gw: show that gameweek's fixture on each card (the Home squad shows the current gameweek's team and matches).
+  function pitchHTML(m, proj, gw) {
     const picks = squadOf(m);
     if (!picks.length) return `<p class="empty">No picks available yet.</p>`;
     const xi = picks.filter((p) => p[1] <= 11), bench = picks.filter((p) => p[1] > 11);
     const card = (p) => {
       const [el, , mult, cap, vc] = p; const e = E[el]; if (!e) return "";
-      const nf = nextFx(e.team); const f = nf?.list[0];
+      const nf = gw ? { gw, list: teamFx[e.team][gw] || [] } : nextFx(e.team); const f = nf?.list[0];
       const a = availability(e);
       const flag = a < 1 ? `<span class="flag ${a === 0 ? "out" : ""}" title="${esc(e.news)}">!</span>` : "";
       const pts = e.event_points * (mult || 1);
@@ -1030,7 +1031,7 @@
         <span class="plate">
           <span class="nm" data-pid="${e.id}">${esc(e.web_name)}</span>
           <span class="pts">${proj ? (proj[el] || 0).toFixed(1) : mult === 0 && p[1] <= 11 ? "–" : pts}</span>
-          <span class="fx fdr${f ? f.fdr : 0}">${f ? fxLabel(f) + (nf.list.length > 1 ? " +1" : "") : "No fixture"}</span>
+          <span class="fx fdr${f ? f.fdr : 0}">${f ? fxLabel(f) + (nf.list.length > 1 ? " +1" : "") : gw ? "No match" : "No fixture"}</span>
           <span class="meta">${Math.round((own[el] || 0) * 100)}% league</span>
         </span>
       </div>`;

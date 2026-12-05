@@ -206,6 +206,9 @@ bench order, transfers or chip before the deadline?*
   - **Players your rivals rely on** (`renderRivalRely()`): for the leader and 2 above and 2 below, each player's
     effective ownership in that group (captain double) minus yours, × his GW xP = swing. Threats with the buy check,
     players you own but bench, and your edges.
+- **Home "Your squad" (from GW15, owner's request):** `pitchHTML(myM, null, gwCur)` shows the current gameweek's team with
+  that gameweek's fixture on each card (the `gw` argument; without it, the next fixture), and `squadTotalHTML(m)` puts the
+  GW total in the panel head: event points × multiplier (captain doubled, bench 0) less the hit, before automatic subs.
 - **Overall rank chart (Home):** `rankChartHTML()` from `myM.history` (overall rank, log scale, best and last move).
 - **Theme:** `wireTheme()`/`applyTheme()`: a header button cycles Auto, Light and Dark (`store "theme"`, sets
   `data-theme` on `<html>`; the CSS already defines both).
