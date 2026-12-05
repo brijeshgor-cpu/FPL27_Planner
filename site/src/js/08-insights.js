@@ -859,3 +859,90 @@
     box.querySelectorAll("[data-xpos]").forEach((b) => b.addEventListener("click", () => { store.set("xgiPos", Number(b.dataset.xpos)); box.innerHTML = xgiTopHTML(); wireXgiTop(); }));
   }
 
+
+  // ---------- Players on form (owner, GW15) ----------
+  // Players you don't own who've been scoring over their club's last 3 finished gameweeks (the live gameweek's finished
+  // matches count). Each is checked against the underlying numbers (is it backed by xG/xA, clean sheets and defensive
+  // contributions, or running hot?), the next 3 fixtures, the buy checks and the model's 5-gameweek projection.
+  const FORM_N = 3;
+  async function ensureFormData() {
+    const need = []; for (let g = Math.max(1, gwCur - 4); g <= gwCur; g++) if (!OS.gw[g] || (g === gwCur && !OS.gw[g].final)) need.push(g);
+    await Promise.all(need.map((g) => fetch(`api/gwstats/${g}`, { cache: g === gwCur ? "no-store" : "default" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.els) OS.gw[g] = j; }).catch(() => null)));
+    if (OFF === undefined) await loadOfficial().catch(() => null);
+  }
+  function formRows() {
+    const fin = new Set(D.fixtures.filter((f) => f[7]).map((f) => f[0]));
+    Object.values(OS.gw).forEach((G) => (G && G.fxs || []).forEach((f) => { if (f[2]) fin.add(f[0]); }));
+    const mine = new Set(baseSquad().map((p) => p[0])), teamG = {};
+    for (let g = gwCur; g >= Math.max(1, gwCur - 6); g--) D.fixtures.filter((f) => f[1] === g && fin.has(f[0])).forEach((f) => [f[2], f[3]].forEach((t) => { const a = (teamG[t] ||= []); if (!a.includes(g) && a.length < FORM_N) a.push(g); }));
+    const TO = gwTO(), x5 = {}, rows = [];
+    const fit = Object.values(E).filter((e) => isFit(e) && e.minutes >= 270);
+    [1, 2, 3, 4].forEach((t) => fit.filter((e) => e.element_type === t).sort((a, b) => gp5(b) - gp5(a)).forEach((e, i) => (x5[e.id] = i + 1)));
+    Object.values(E).forEach((e) => {
+      if (mine.has(e.id) || !isFit(e)) return;
+      const gs = teamG[e.team] || []; if (gs.length < 2) return;
+      const s = { pts: 0, m: 0, st: 0, g: 0, a: 0, xg: 0, xa: 0, cs: 0, dc: 0, dcH: 0, b: 0, ret: 0, per: [] };
+      const dcT = e.element_type === 2 ? 10 : 12;
+      gs.forEach((g) => { const r = OS.gw[g] && OS.gw[g].els[e.id];
+        if (!r) { s.per.push([g, 0, 0]); return; }
+        s.pts += r[OI.PTS]; s.m += r[OI.M]; s.st += r[OI.ST] > 0 ? 1 : 0; s.g += r[OI.G]; s.a += r[OI.A]; s.xg += r[OI.XG]; s.xa += r[OI.XA]; s.cs += r[OI.M] >= 60 ? r[OI.CS] : 0; s.b += r[OI.B];
+        s.dc += r[OI.DC]; if (e.element_type > 1 && r[OI.DC] >= dcT) s.dcH++;
+        if (r[OI.G] + r[OI.A] > 0 || (e.element_type <= 2 && r[OI.CS] && r[OI.M] >= 60) || r[OI.PTS] >= 6) s.ret++;
+        s.per.push([g, r[OI.PTS], r[OI.M]]); });
+      const n = gs.length; if (s.st < 2 || s.pts / n < 5) return;
+      const t = e.element_type, ga = s.g + s.a, xgi = s.xg + s.xa;
+      const backed = t >= 3 ? xgi >= 0.35 * n : (s.cs >= 2 || s.dcH >= 2 || (t === 2 && xgi >= 0.25 * n));
+      const hot = t >= 3 ? ga >= 2 && ga > 1.8 * xgi + 0.3 : t === 2 && s.g + s.a >= 2 && xgi < 0.5;
+      const fx = [0, 1, 2].map((k) => (teamFx[e.team] || {})[gwNext + k] || []), fd = fx.flat().map((f) => f.fdr), fAvg = fd.length ? fd.reduce((a, b) => a + b, 0) / fd.length : 3;
+      const bs = buySecure(e), rk = x5[e.id] || 99, lo = own[e.id] || 0;
+      let v, k, lab = "Projection";
+      if (!bs.ok) { v = `Not yet: ${bs.why}`; k = "warn"; }
+      else if (hot && !backed) { v = "Running hot: likely to cool"; k = "warn"; lab = "Assumption"; }
+      else if (fAvg >= 3.6) { v = "Wait: tough fixtures next"; k = "warn"; }
+      else if (rk <= 10) { v = "Buy candidate"; k = "good"; }
+      else { v = "Watch"; k = "info"; }
+      const line = t >= 3 ? `${s.g ? `${s.g} goal${s.g > 1 ? "s" : ""}` : ""}${s.g && s.a ? ", " : ""}${s.a ? `${s.a} assist${s.a > 1 ? "s" : ""}` : ""}${!ga ? `${s.b} bonus, ${s.dcH} defcon` : ""} in his last ${n} (xG ${s.xg.toFixed(1)}, xA ${s.xa.toFixed(1)})`
+        : `${s.cs} clean sheet${s.cs === 1 ? "" : "s"}${t === 2 ? `, ${s.dcH} defcon` : ""}${ga ? `, ${s.g ? s.g + " goal" + (s.g > 1 ? "s" : "") : ""}${s.g && s.a ? ", " : ""}${s.a ? s.a + " assist" + (s.a > 1 ? "s" : "") : ""}` : ""}${s.b ? `, ${s.b} bonus` : ""} in his last ${n}`;
+      rows.push({ e, n, s, xgi, backed, hot, fx, fAvg, bs, rk, lo, v, k, lab, line, x5: gp5(e), x1: gp1(e) });
+    });
+    return rows.sort((a, b) => b.s.pts - a.s.pts || b.x5 - a.x5);
+  }
+  const formFx = (r) => r.fx.map((fs) => (fs.length ? `<span class="ct fdr${Math.max(...fs.map((f) => f.fdr))}">${fs.map((f) => (f.home ? tShort(f.opp).toUpperCase() : tShort(f.opp).toLowerCase()).slice(0, 3)).join("+")}</span>` : `<span class="ct x-bl">–</span>`)).join("");
+  const formLab = (r) => `<span class="pill ${r.k === "good" ? "acc" : r.k === "warn" ? "warn" : ""}">${r.v}</span>`;
+  function formCard(r) {
+    const e = r.e, nm = `<span data-pid="${e.id}">${esc(e.web_name)}</span>`;
+    return `<li class="${r.k}"><div><div class="t"><strong>${r.k === "good" ? "Consider" : r.k === "warn" ? "Hold off on" : "Keep an eye on"} ${nm}</strong> <small class="note">${tShort(e.team)} · ${POSN(e)} · £${price(e.now_cost)}m</small> <span class="lab ${r.lab === "Assumption" ? "lab-asm" : "lab-proj"}">${r.lab}</span></div>
+      <div class="d"><strong>${r.s.pts} pts</strong> (${r.s.per.map((p) => p[1]).reverse().join(" · ")}): ${r.line}. ${r.backed ? "Backed by the underlying numbers." : r.hot ? "Scoring well above his underlying numbers." : ""} Next: ${r.fx.map((fs) => fs.map(fxLabel).join(" + ") || "blank").join(", ")}. ${r.x5.toFixed(1)} xP over 5 GWs (#${r.rk} ${POSN(e)}). ${Math.round(r.lo * 100)}% of your league own him${r.lo <= 0.1 ? ": a differential" : ""}.</div>
+      <div class="unc"><strong>Main uncertainty:</strong> ${r.bs.ok ? (r.hot ? "three gameweeks is a small sample and his goals are ahead of his chances" : "form over three gameweeks can fade; check he keeps his place and role") : `he fails the buy check (${r.bs.why})`}.</div></div></li>`;
+  }
+  async function renderForm() {
+    const app = $("#app");
+    app.innerHTML = `<section class="view"><div class="panel-head"><h2>Players on form</h2></div><p class="empty">Checking the last ${FORM_N} gameweeks…</p></section>`;
+    await ensureFormData(); try { await ensureFA([]); } catch (e) { /* season data used */ }
+    if (view !== "form") return;
+    const rows = formRows(), P = store.get("formPos", 0), list = rows.filter((r) => !P || r.e.element_type === P);
+    const top = [...rows].filter((r) => r.k === "good").slice(0, 3), seen = new Set(top.map((r) => r.e.id));
+    rows.filter((r) => !seen.has(r.e.id) && r.k !== "good").slice(0, Math.max(0, 3 - top.length)).forEach((r) => top.push(r));
+    app.innerHTML = `<section class="view"><div class="panel-head"><h2>Players on form</h2><span class="note">Players you don't own, over their club's last ${FORM_N} finished gameweeks</span></div>
+      <p class="lede">Who's scoring right now, and is it real? Each player is checked against his underlying numbers, his next 3 fixtures, the buy checks and the model's 5-gameweek projection.</p>
+      ${top.length ? `<ul class="insights">${top.map(formCard).join("")}</ul>` : ""}
+      <div class="panel"><div class="panel-head"><h3>On form now</h3><div class="seg" role="group" aria-label="Position">${["All", "GK", "DEF", "MID", "FWD"].map((x, i) => `<button type="button" data-fpos="${i}" aria-pressed="${i === P}">${x}</button>`).join("")}</div></div>
+      ${list.length ? `<div class="tbl-wrap cmpct" data-cl="pts, last ${FORM_N}"><table class="fm-tbl"><thead><tr><th>Player</th><th class="n">Last ${FORM_N}</th><th>Returns</th><th class="n">xGI</th><th>Next 3</th><th class="n">xP 5 GWs</th><th class="n">League own</th><th>Verdict</th></tr></thead><tbody>
+        ${list.slice(0, 30).map((r) => `<tr data-pid="${r.e.id}" data-cv="${r.s.pts}"><td><b>${esc(r.e.web_name)}</b> <small class="note">${tShort(r.e.team)} · ${POSN(r.e)} · £${price(r.e.now_cost)}m</small></td>
+          <td class="n"><strong>${r.s.pts}</strong> <small class="note">${r.s.per.map((p) => p[1]).reverse().join("·")}</small></td><td><small>${r.line.replace(/ in his last \d.*$/, "")}</small></td><td class="n">${r.xgi.toFixed(1)}</td>
+          <td><span class="cts">${formFx(r)}</span></td><td class="n">${r.x5.toFixed(1)} <small class="note">#${r.rk}</small></td><td class="n">${Math.round(r.lo * 100)}%</td><td>${formLab(r)}</td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="empty">Nobody you don't own has averaged 5+ points over the last ${FORM_N} gameweeks${P ? " in this position" : ""}.</p>`}
+      <p class="note">On form: 2+ starts and 5+ points a gameweek over his club's last ${FORM_N} finished gameweeks, fit, and not in your squad. Backed: attackers 0.35+ xG + xA a game; defenders and keepers 2+ clean sheets or 2+ defensive contribution hauls. Running hot: goals and assists well above xG + xA (an Assumption that it cools). Buy candidate: passes the buy checks, fixtures not tough (average FDR under 3.6) and top 10 in his position on 5-gameweek xP. <span class="lab lab-fact">Fact</span> for the points, <span class="lab lab-proj">Projection</span> for xP.</p></div>
+      ${freshness()}</section>`;
+    app.querySelectorAll("[data-fpos]").forEach((b) => b.addEventListener("click", () => { store.set("formPos", +b.dataset.fpos); renderForm(); }));
+  }
+  // Home: the 3 best on-form players you don't own, linking to Players → On form.
+  async function fillHomeForm() {
+    const box = $("#homeForm"); if (!box) return;
+    await ensureFormData(); if (!document.body.contains(box)) return;
+    const rows = formRows(), pick = [...rows.filter((r) => r.k === "good"), ...rows.filter((r) => r.k !== "good")].slice(0, 3);
+    if (!pick.length) { box.hidden = true; return; }
+    box.innerHTML = `<div class="panel-head"><h3>Players on form</h3><a class="note" href="#players-form">All on-form players →</a></div>
+      <ul class="fm-home">${pick.map((r) => `<li><a class="pri-row" href="#players-form"><span class="pri-ic ${r.k === "good" ? "" : "warn"}" aria-hidden="true">${r.s.pts}</span><span class="pri-txt"><b>${esc(r.e.web_name)}</b> <small class="note" style="display:inline">${tShort(r.e.team)} · ${POSN(r.e)} · £${price(r.e.now_cost)}m</small> ${formLab(r)}<small>${r.line}. Next: <span class="cts">${formFx(r)}</span></small></span><span class="pri-go" aria-hidden="true">›</span></a></li>`).join("")}</ul>
+      <p class="note">Points over their club's last ${FORM_N} gameweeks, players you don't own. <span class="lab lab-fact">Fact</span></p>`;
+  }

@@ -9,7 +9,8 @@
         inject: [{ id: "homePhase", before: ".kpis", html: () => `<div class="panel hp-panel" id="homePhase"><p class="empty">Checking where the gameweek is…</p></div>`, run: () => fillHomePhase() },
           { id: "homeJump", after: ".kpis", html: () => homeJumpHTML() },
           { id: "homePri", after: "#homeJump", html: () => `<div class="panel" id="homePri"><p class="empty">Working out your GW${gwNext} priorities…</p></div>`, run: () => fillHomePri() },
-          { id: "rankChart", after: "#homePri", html: () => rankChartHTML() }] }] },
+          { id: "homeForm", after: "#homePri", html: () => `<div class="panel" id="homeForm"><p class="empty">Finding players on form…</p></div>`, run: () => fillHomeForm() },
+          { id: "rankChart", after: "#homeForm", html: () => rankChartHTML() }] }] },
     { id: "gameweek", name: "Gameweek", q: "What should I do before the deadline?", subs: [
       { id: "decision", name: "Decision & team", src: "gw", hide: ["#gwXfers"],
         inject: [{ id: "capShort", after: ".adv", html: () => `<div class="panel" id="capShort"><div class="panel-head"><h3>GW${gwNext} captaincy shortlist</h3></div><p class="empty">Working out each player's chance of scoring…</p></div>`, run: () => renderCaptaincy() }] },
@@ -18,6 +19,7 @@
       { id: "news", name: "Team news", src: "news", hide: ["#nwLearn"] }] },
     { id: "players", name: "Players", q: "Who's worth having?", subs: [
       { id: "predictions", name: "Predictions", src: "predict" },
+      { id: "form", name: "On form", src: "form" },
       { id: "stats", name: "Opta stats", src: "opta" },
       { id: "leaders", name: "Stat leaders", src: "insights", show: ["#xgiTop", "#defTop", /^Goals vs expected/, /bonus points system/], title: "Stat leaders" },
       { id: "targets", name: "Value & prices", src: "insights", show: ["#valueChart", "#setPieces", "#priceWatch", "#minSec"], title: "Value, prices and minutes", fold: ["#minSec"] }] },
@@ -43,7 +45,7 @@
   const NAV_ALIAS = { overview: "home", gw: "gameweek-decision", news: "gameweek-news", planner: "gameweek-planner", analysis: "league-rivals",
     predict: "players-predictions", opta: "players-stats", insights: "season-review", matches: "fixtures-matches", train: "season-train", odds: "fixtures-odds" };
   const RENDER = () => ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, league: renderLeague, planner: renderPlanner,
-    predict: renderPredict, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds });
+    predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds });
   let CUR = null, CUR_TAB = null, navObs = null;
   let OPEN_PID = null;
   const FOLD = new Set(store.get("fold", []));
