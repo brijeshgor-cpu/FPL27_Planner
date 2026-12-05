@@ -1362,17 +1362,10 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
 .xs-mv img, .seq-wk li img { vertical-align: -4px; margin-right: 4px; }
 /* Labels: quiet grey text, not coloured pills */
 .lab { border: 0 !important; background: none !important; padding: 0 !important; color: var(--muted) !important; font-size: .64rem !important; font-weight: 600; letter-spacing: .07em; }
-.tc-lab { font-size: .7rem; }
 /* Key numbers and the Why toggle */
 .kn { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .kn span { background: var(--surface); border-radius: 8px; padding: 4px 9px; font-size: .8rem; color: var(--muted); white-space: nowrap; }
 .kn b { color: var(--ink); font-size: 1rem; font-weight: 700; }
-.tc-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-.tc-foot .adv-acts { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; }
-.tc-why { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 4px 0; }
-.tc-body { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: grid; gap: 6px; }
-.tc-body[hidden] { display: none; }
-.tc-body .d { color: var(--muted); }
 /* Big numbers */
 .xs-ev strong { font-size: 1.35rem; line-height: 1.15; }
 .cp-tbl td.cp-pick strong { font-size: 1.05rem; }

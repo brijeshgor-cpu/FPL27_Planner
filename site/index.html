@@ -1369,17 +1369,10 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
 .xs-mv img, .seq-wk li img { vertical-align: -4px; margin-right: 4px; }
 /* Labels: quiet grey text, not coloured pills */
 .lab { border: 0 !important; background: none !important; padding: 0 !important; color: var(--muted) !important; font-size: .64rem !important; font-weight: 600; letter-spacing: .07em; }
-.tc-lab { font-size: .7rem; }
 /* Key numbers and the Why toggle */
 .kn { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .kn span { background: var(--surface); border-radius: 8px; padding: 4px 9px; font-size: .8rem; color: var(--muted); white-space: nowrap; }
 .kn b { color: var(--ink); font-size: 1rem; font-weight: 700; }
-.tc-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-.tc-foot .adv-acts { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; }
-.tc-why { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 4px 0; }
-.tc-body { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: grid; gap: 6px; }
-.tc-body[hidden] { display: none; }
-.tc-body .d { color: var(--muted); }
 /* Big numbers */
 .xs-ev strong { font-size: 1.35rem; line-height: 1.15; }
 .cp-tbl td.cp-pick strong { font-size: 1.05rem; }
@@ -1816,7 +1809,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     });
     (S.hideIn || []).forEach(([scope, re]) => { const sc = sec.querySelector(scope); if (!sc) return;
       sc.querySelectorAll("h2, h3").forEach((h) => { if (!re.test(h.textContent.trim())) return; const pnl = h.closest(".panel"); if (pnl && pnl !== sc && sc.contains(pnl)) pnl.classList.add("nv-off"); }); });
-    compactRows(sec); tidyCards(document.getElementById("app"));
+    compactRows(sec);
   }
   // Phones: big tables become two-line rows (name; team, position, price, next 3 fixtures; the sorted value and a
   // start-chance dot). A table opts in with class "cmpct" and data-cl (the value's label); each row carries
@@ -4119,7 +4112,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
         <div class="panel ed-pick" id="gwPick"></div>
       </div>
       <div class="panel adv"><div class="panel-head"><h3>Recommendations for GW${gwNext}</h3><span class="note">For the team as edited. Only what could change your XI, captain, bench, transfers or chips before the deadline.</span></div>${decHTML}<div class="adv-grid">${advHTML}</div>
-        <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? "Your notes are applied to these recommendations. " : ""}xP is minutes-adjusted expected points (appearance, goals, assists, clean sheets, penalties, bonus and defensive contributions under this season's rules). Minutes come from each player's last 5 matches (a start counts at 50+ minutes), blended with his season rate and FPL's chance of playing. Penalty-box touches, shots, chances created and manager comments aren't in FPL's free data, so they aren't used. Tap Why › on a card for the evidence, the main uncertainty and the stats and odds behind it.</p></div>
+        <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? "Your notes are applied to these recommendations. " : ""}xP is minutes-adjusted expected points (appearance, goals, assists, clean sheets, penalties, bonus and defensive contributions under this season's rules). Minutes come from each player's last 5 matches (a start counts at 50+ minutes), blended with his season rate and FPL's chance of playing. Penalty-box touches, shots, chances created and manager comments aren't in FPL's free data, so they aren't used. Tap Why? for the stats and odds behind a call.</p></div>
       <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? `${Object.keys(NOTES).filter((id) => noteOf(+id)).length} of your notes are applied to this plan. ` : ""}Add your own judgement on players in <a href="#train">Train the model</a>.</p>
       <div class="panel xs-panel" id="gwXfers">${(() => { try { return gwXfersHTML(st); } catch (e) { return `<div class="panel-head"><h3>Transfers to make</h3></div><div class="err">Couldn't build the strategies (${esc(e.message)}).</div>`; } })()}</div>
       <p class="note">Changes here are a sandbox saved in this browser only: make them on the FPL site to make them real. Projected points use the site's expert score (xG, xA, clean sheet odds, defensive contributions, bonus, fixtures and bookmaker odds, minutes, injuries and news). Sale prices follow FPL's rule that you keep half of any rise.</p>
@@ -9009,28 +9002,6 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     if (x.capId && E[x.capId]) return `<span class="t-kits">${kitImg(E[x.capId], 22)}</span>`;
     if (x.act && x.act.a === "xfer" && E[x.act.out] && E[x.act.inn]) return `<span class="t-kits">${kitImg(E[x.act.out], 22)}${kitImg(E[x.act.inn], 22)}</span>`;
     return "";
-  }
-  // Every advice card: the headline, key numbers and Apply stay in view; the evidence, main uncertainty, label and
-  // stats go behind "Why ›". Cards with little to hide stay as they are. Run by applyNav after every redraw.
-  function tidyCards(root) {
-    root.querySelectorAll(".insights > li:not([data-tc])").forEach((li) => {
-      li.dataset.tc = "1";
-      const box = li.firstElementChild; if (!box || box.tagName !== "DIV" || li.closest(".no-tc")) return;
-      const t = box.querySelector(":scope > .t"); if (!t) return;
-      const keep = new Set([t, ...box.querySelectorAll(":scope > .kn, :scope > .adv-acts")]);
-      const rest = [...box.children].filter((x) => !keep.has(x)), acts = box.querySelector(":scope > .adv-acts");
-      const len = rest.reduce((a, x) => a + x.textContent.length, 0);
-      if (len < 110 && !rest.some((x) => x.classList.contains("unc"))) { li.classList.add("tc-open"); return; }
-      const body = document.createElement("div"); body.className = "tc-body"; body.hidden = true;
-      rest.forEach((x) => body.appendChild(x));
-      const lab = t.querySelector(":scope > .lab"); if (lab) { const l = document.createElement("div"); l.className = "tc-lab"; l.append(lab); body.appendChild(l); }
-      if (acts) acts.querySelectorAll(":scope > details.why").forEach((d) => { const s = d.querySelector("summary"); if (s) s.textContent = "Stats and odds"; body.appendChild(d); });
-      const foot = document.createElement("div"); foot.className = "tc-foot";
-      const tg = document.createElement("button"); tg.type = "button"; tg.className = "tc-why"; tg.textContent = "Why ›"; tg.setAttribute("aria-expanded", "false");
-      tg.addEventListener("click", (ev) => { ev.stopPropagation(); body.hidden = !body.hidden; tg.textContent = body.hidden ? "Why ›" : "Hide"; tg.setAttribute("aria-expanded", String(!body.hidden)); });
-      foot.append(tg); if (acts && acts.children.length) foot.append(acts); else if (acts) acts.remove();
-      box.append(foot, body); li.classList.add("tc");
-    });
   }
 })();
 </script>

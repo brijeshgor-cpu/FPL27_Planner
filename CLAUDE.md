@@ -207,11 +207,10 @@ bench order, transfers or chip before the deadline?*
     and hits, because FPL's league table lags) or the plan view. The countdown turns red under 3 hours.
   - **One card style:** every `.insights > li` is a card (good/warn/bad/info), the decision in bold (`.t`), evidence (`.d`),
     label and `.unc`/`.xs-unc` "Main uncertainty" line. Use that markup for new advice.
-  - **Decision-first cards (owner, GW15, from a mock-up):** `tidyCards()` (in `applyNav`, `13-model-plus.js`) keeps the
-    headline, `.kn` key-number tiles and the Apply buttons (`.adv-acts`) in view and moves the evidence, main uncertainty,
-    label and the Why? stats ("Stats and odds") behind a "Why ›" toggle (`.tc-body`). Cards with under 110 characters to hide
-    and no uncertainty stay open (`tc-open`); `.no-tc` on a list opts out. GW engine items take `kn: [[value, label], …]`
-    (captain, transfers, chips) and `advKits(x)` puts the club kits before the captain or the two transfer players.
+  - **Key numbers on cards (GW15):** GW engine items take `kn: [[value, label], …]` (captain, transfers, chips), drawn as
+    `.kn` tiles under the headline (`knHTML`), and `advKits(x)` puts the club kits before the captain or the two transfer
+    players. The owner tried decision-first cards with the evidence behind a "Why ›" tap and asked for it to be reverted
+    (he didn't want to tap Why all the time): keep the evidence and main uncertainty visible on every card.
   - **Modern, minimal layer (owner, GW15; end of `styles.css`):** panels without borders (shadow `--shadow`, 16px corners);
     nested cards and tables without borders; cards marked by a small coloured dot by the headline instead of a side bar
     (red cards keep a light tint); labels are small grey text; big numbers on plan cards and league chances; one lime
