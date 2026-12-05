@@ -494,6 +494,12 @@ bench order, transfers or chip before the deadline?*
   `{ html, wire }` (`wire()` attaches the chart tooltips; `pfx` keeps chart ids apart: `an` in Mini League analysis,
   `lg` in Standings). Standings order: the league table, the squad comparison (`#cmp`), the rival panels for the
   selected rival (`store "rival"`), then Gameweek winners. The owner removed the Season race (`raceChart()` is unused).
+- **Standings on phones (owner's design, GW15):** `standPhoneHTML(sorted, meRow)` / `wireStandPhone()` replace the card
+  table (`.st-desk`, kept on wider screens) with a one-line-per-manager league table for all managers: position badge (green
+  for the paid places) with movement, team and manager, GW points, and a last column switched by Total / Captain / Chips /
+  Bench (`store "stCol"`; Total is the total in bold with the gap to you under it). A dashed line under `PAID` gives the
+  gap to 7th (or to 6th). Tapping a row (`ST_OPEN`) opens captain, chips left, hits, bench, free transfers (`ftOf`,
+  Estimate) and top-6 chance (`TSIM`, computed on demand) with Compare in Rivals.
 - **Standings: You vs rival, free transfers:** `renderRivalCompare()` shows free transfers for the next deadline.
   Yours are live from `OFF` (left, made and limit, or unlimited with a chip). The rival's are `freeTransfers(r.m,
   r.m.st)` from their public history: managers now store `st` (`started_event`). It's labelled an Estimate, because FPL

@@ -432,7 +432,8 @@
       $("#app").innerHTML = `
       <section class="view">
         <div class="panel-head"><h2>${esc(D.league.name)}: standings</h2><span class="note">Tap a manager to compare with them in Rivals</span></div>
-        <div class="tbl-wrap"><table class="cards-sm">
+        ${standPhoneHTML(sorted, meRow)}
+        <div class="tbl-wrap st-desk"><table class="cards-sm">
           <thead><tr><th class="n">#</th><th>Team</th><th class="n">GW${gwCur}</th><th class="n">Total</th><th class="n">vs you</th><th>Captain</th><th>Chips (this half)</th><th class="n">Hits</th><th class="n">Bench pts</th></tr></thead>
           <tbody>${rows}</tbody></table></div>
         ${gwWinnersHTML()}
@@ -441,6 +442,7 @@
       document.querySelectorAll("tbody tr.click").forEach((tr) => tr.addEventListener("click", () => {
         const e = Number(tr.dataset.e); if (e === me) return; store.set("rival", e); location.hash = "#league-rivals";
       }));
+      wireStandPhone(sorted, meRow);
       return;
     }
     const { group } = analysisGroup();
@@ -464,6 +466,53 @@
     const pick = (e) => { store.set("rival", e); renderLeague(); };
     document.querySelectorAll("[data-rv]").forEach((b) => b.addEventListener("click", () => pick(Number(b.dataset.rv))));
     Promise.resolve(OFF === undefined ? loadOfficial() : OFF).then(() => ensureFA([])).catch(() => {}).then(() => { if (view === "league" && CUR.id === "rivals") { renderRivalPlan(); renderTitleOdds(); renderRivalRely(); renderRivalWatch(); renderRivalCompare(rival); } });
+  }
+
+  // Standings on phones (owner's design, GW15): one line per manager like a league table (position with movement, team and
+  // manager, GW points, and a switchable last column: Total with the gap to you underneath, Captain, Chips left or Bench),
+  // a dashed line under the paid places (PAID), and a tap to open the row's details. The full table stays on wider screens.
+  const ST_COLS = [["total", "Total"], ["cap", "Captain"], ["chips", "Chips"], ["bench", "Bench"]];
+  let ST_OPEN = null;
+  function standPhoneHTML(sorted, meRow) {
+    const col = store.get("stCol", "total");
+    const head = { total: "Total", cap: "Captain", chips: "Chips left", bench: "Bench" }[col] || "Total";
+    const cut = sorted[PAID];
+    const rows = sorted.map((x, k) => {
+      const mv = x.last_rank ? x.last_rank - x.rank : 0, mine = x.entry === me, d = x.total - meRow.total;
+      const cap = squadOf(x.m).find((p) => p[3]), chip = x.m.picks?.chip, left = chipsLeft(x.m).filter((c) => !c.used);
+      const right = col === "cap" ? `<b class="sm">${cap ? esc(E[cap[0]]?.web_name) : "–"}</b><small>${chip ? `${CHIP_LABEL[chip] || esc(chip)} played` : `GW${gwCur} ${x.event_total} pts`}</small>`
+        : col === "chips" ? `<span class="chips">${left.map((c) => `<span class="chip">${CHIP_LABEL[c.name] || c.name}</span>`).join("") || `<em class="note">none</em>`}</span><small>${left.length} left</small>`
+        : col === "bench" ? `<b>${seasonSum(x.m, 5)}</b><small>hits ${seasonSum(x.m, 4) ? "−" + seasonSum(x.m, 4) : 0}</small>`
+        : `<b>${fmt(x.total)}</b><small class="${d > 0 ? "down" : d < 0 ? "up" : ""}">${mine ? "you" : sign(d)}</small>`;
+      const open = ST_OPEN === x.entry;
+      const det = open ? `<div class="st-det"><div><span>Captain</span><b>${cap ? esc(E[cap[0]]?.web_name) : "–"}${chip ? ` <span class="chip on">${CHIP_LABEL[chip] || esc(chip)}</span>` : ""}</b></div>
+          <div><span>Chips left</span><b>${left.map((c) => CHIP_LABEL[c.name] || c.name).join(" ") || "none"}</b></div><div><span>Hits</span><b>${seasonSum(x.m, 4) ? "−" + seasonSum(x.m, 4) : 0}</b></div>
+          <div><span>Bench pts</span><b>${seasonSum(x.m, 5)}</b></div><div><span>Free transfers</span><b>${ftOf(x)}${mine && OFF && OFF.ft != null ? "" : ` <em class="note">est.</em>`}</b></div>
+          <div><span>Top ${PAID} chance</span><b id="stT6">…</b></div>
+          ${mine ? "" : `<button class="btn sm" data-stcmp="${x.entry}">Compare with you in Rivals →</button>`}</div>` : "";
+      const line = cut && k === PAID - 1 ? `<div class="st-cut">Paid places ↑${meRow.rank <= PAID ? ` · ${ordinal(PAID + 1)} is ${meRow.total - cut.total} pts behind you` : ` · you're ${sorted[PAID - 1].total - meRow.total} pts off ${ordinal(PAID)}`}</div>` : "";
+      return `<div class="st-r ${mine ? "me" : ""} ${x.rank <= PAID ? "paid" : ""} ${open ? "open" : ""}" data-ste="${x.entry}" role="button" tabindex="0" aria-expanded="${open}">
+          <span class="st-rk"><i>${x.rank}</i>${mv ? `<small class="${mv > 0 ? "up" : "down"}">${mv > 0 ? "▲" + mv : "▼" + -mv}</small>` : ""}</span>
+          <span class="st-tm"><b>${esc(x.entry_name)}</b><small>${esc(x.player_name)}</small></span>
+          <span class="st-gw">${x.event_total}</span><span class="st-v">${right}</span><span class="st-cv">${open ? "▴" : "▾"}</span></div>${det}${line}`;
+    }).join("");
+    return `<div class="st-ph"><div class="seg st-seg" role="group" aria-label="Last column">${ST_COLS.map(([k, n]) => `<button data-stcol="${k}" aria-pressed="${k === col}">${n}</button>`).join("")}</div>
+      <div class="st-tbl"><div class="st-h"><span>#</span><span>Team</span><span>GW${gwCur}</span><span>${head}</span><span></span></div>${rows}</div></div>`;
+  }
+  function wireStandPhone(sorted, meRow) {
+    const box = $(".st-ph"); if (!box) return;
+    const redraw = () => { box.outerHTML = standPhoneHTML(sorted, meRow); wireStandPhone(sorted, meRow); };
+    box.querySelectorAll("[data-stcol]").forEach((b) => b.addEventListener("click", () => { store.set("stCol", b.dataset.stcol); redraw(); }));
+    box.querySelectorAll("[data-ste]").forEach((r) => { const go = () => { const e = +r.dataset.ste; ST_OPEN = ST_OPEN === e ? null : e; redraw(); };
+      r.addEventListener("click", go); r.addEventListener("keydown", (ev) => { if (ev.key === "Enter") go(); }); });
+    box.querySelectorAll("[data-stcmp]").forEach((b) => b.addEventListener("click", () => { store.set("rival", +b.dataset.stcmp); location.hash = "#league-rivals"; }));
+    const t6 = $("#stT6");
+    if (t6) setTimeout(() => { try {
+      const key = gwCur + ":" + members.map((x) => x.total).join(",");
+      if (!TSIM || TSIM.key !== key) TSIM = { key, steady: titleSim(false), chase: titleSim(true) };
+      const r = TSIM.steady, i = r.ms.findIndex((x) => x.entry === ST_OPEN);
+      t6.textContent = i < 0 ? "–" : Math.round(r.top6[i] * 100) + "%";
+    } catch (e) { t6.textContent = "–"; } }, 30);
   }
 
   // Highest scorer in the league for every gameweek so far (points after hits).
