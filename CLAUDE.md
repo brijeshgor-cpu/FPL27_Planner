@@ -168,7 +168,9 @@ bench order, transfers or chip before the deadline?*
     position flips, and the bar shakes (fixed GW14).
   - **One player page:** anything with `data-pid` opens `openPlayer(id)` → `#players-stats-{id}` (`OPEN_PID`, read
     by `renderOpta`). Tag player names with it (not in the team editor or pickers, which have their own clicks).
-  - **Player search:** `wireSearch()` (`#psq`/`#psr` in the header): accent-free match, top 8, arrows/Enter/Esc.
+  - **Player search:** `wireSearch()` (`#psq`/`#psr` in the header): accent-free match, top 8, arrows/Enter/Esc. Shown on the
+    Players tab only (`body.tab-players`, set in `route()`; owner, GW15). On phones the results list is `position: fixed`
+    12px from each edge, its top set under the box, so it can't run off the screen.
   - **Folding:** a sub-tab's `fold` list (selectors or heading RegExps) starts long reference panels closed with a
     Show/Hide button (`.nv-fold`, remembered in `store "fold"`).
   - **Home by phase:** `gwPhase()` is `deadline` (next deadline within 24 hours), `live` (current gameweek running)
@@ -209,6 +211,8 @@ bench order, transfers or chip before the deadline?*
 - **Home "Your squad" (from GW15, owner's request):** `pitchHTML(myM, null, gwCur)` shows the current gameweek's team with
   that gameweek's fixture on each card (the `gw` argument; without it, the next fixture), and `squadTotalHTML(m)` puts the
   GW total in the panel head: event points × multiplier (captain doubled, bench 0) less the hit, before automatic subs.
+- **What the league tells you (Home, `insights()`):** compares you with the top 6, the paid places (`PAID`; owner, GW15),
+  and gives the gap to 7th (first unpaid place) when you're in the money, or to 6th when you're not.
 - **Overall rank chart (Home):** `rankChartHTML()` from `myM.history` (overall rank, log scale, best and last move).
 - **Theme:** `wireTheme()`/`applyTheme()`: a header button cycles Auto, Light and Dark (`store "theme"`, sets
   `data-theme` on `<html>`; the CSS already defines both).

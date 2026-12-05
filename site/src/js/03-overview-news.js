@@ -38,7 +38,7 @@
           ${pitchHTML(myM, null, gwCur)}
         </div>
         <div class="panel">
-          <div class="panel-head"><h2>What the league tells you</h2><span class="note">You vs the top 10 · updates every gameweek</span></div>
+          <div class="panel-head"><h2>What the league tells you</h2><span class="note">You vs the top 6 (the paid places) · updates every gameweek</span></div>
           <ul class="insights">${insights().map((i) => `<li class="${i.k}"><div><div class="t">${i.t}</div><div class="d">${i.d}</div></div></li>`).join("")}</ul>
           <div id="lgTrend"><p class="note">Loading this gameweek's top scorer and captains…</p></div>
         </div>

@@ -79,6 +79,8 @@
         .filter((x) => x.sc).sort((a, b) => b.sc - a.sc || b.e.total_points - a.e.total_points).slice(0, 8).map((x) => x.e);
       on = 0;
       r.innerHTML = hits.length ? hits.map((e, i) => `<button type="button" data-hit="${e.id}" class="${i === on ? "on" : ""}"><span><strong>${esc(e.web_name)}</strong>${mine.has(e.id) ? ' <span class="pill acc">Yours</span>' : ""}</span><small>${esc(T[e.team]?.short)} ${POSN(e)} · £${price(e.now_cost)}m · ${e.total_points} pts</small></button>`).join("") : `<div class="none">No player matches “${esc(q.value)}”.</div>`;
+      // On phones the list is pinned to the screen edges under the search box, so it never runs off the side.
+      r.style.top = PHONE.matches ? `${Math.round(q.getBoundingClientRect().bottom + 6)}px` : "";
       r.hidden = false;
       r.querySelectorAll("[data-hit]").forEach((b) => b.addEventListener("mousedown", (ev) => { ev.preventDefault(); go(+b.dataset.hit); }));
     };
@@ -100,6 +102,8 @@
     const sub = tab.subs.find((x) => x.id === sid) || tab.subs.find((x) => x.id === store.get("sub:" + tab.id, "")) || tab.subs[0];
     store.set("sub:" + tab.id, sub.id);
     CUR = sub; CUR_TAB = tab; view = sub.src;
+    // The player search lives on the Players tab only (owner, GW15).
+    document.body.classList.toggle("tab-players", tab.id === "players"); if (tab.id !== "players") { const q = $("#psq"), r = $("#psr"); if (q) q.value = ""; if (r) r.hidden = true; }
     document.querySelectorAll(".tabs a").forEach((a) => { if (a.dataset.t === tab.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#subnav").innerHTML = tab.subs.length > 1 ? `<div class="sn-pills" role="navigation" aria-label="${esc(tab.name)} sections">${tab.subs.map((x) => `<a href="#${tab.id}-${x.id}" ${x === sub ? 'aria-current="page"' : ""}>${esc(x.name)}</a>`).join("")}</div><p class="sn-q">${esc(tab.q)}</p>` : `<p class="sn-q">${esc(tab.q)}</p>`;
     const act = $("#subnav .sn-pills a[aria-current]"); if (act) { const box = act.parentElement; box.scrollLeft = act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2; }

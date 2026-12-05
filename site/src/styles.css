@@ -1161,3 +1161,7 @@ td.fx2-c { padding: 4px 3px; }
 .sq-tot b { font-family: var(--font-display); font-size: 1.35rem; color: var(--ink); margin-left: 4px; }
 .sq-tot small { font-size: .72rem; }
 .sq-tot + .note { flex-basis: 100%; }
+/* The player search shows on the Players tab only (owner, GW15). */
+body:not(.tab-players) .psearch { display: none; }
+body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
+@media (max-width: 700px) { .psr { position: fixed; left: 12px; right: 12px; width: auto; max-height: 60vh; overflow-y: auto; } }
