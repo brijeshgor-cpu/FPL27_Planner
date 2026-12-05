@@ -8,14 +8,15 @@
         fold: ["#gwStats", /^Your squad risk check/],
         inject: [{ id: "homePhase", before: ".kpis", html: () => `<div class="panel hp-panel" id="homePhase"><p class="empty">Checking where the gameweek is…</p></div>`, run: () => fillHomePhase() },
           { id: "homeJump", after: ".kpis", html: () => homeJumpHTML() },
-          { id: "homePri", after: "#homeJump", html: () => `<div class="panel" id="homePri"><p class="empty">Working out your GW${gwNext} priorities…</p></div>`, run: () => fillHomePri() },
-          { id: "rankChart", after: "#homePri", html: () => rankChartHTML() }] }] },
+          { id: "rankChart", after: "#homeJump", html: () => rankChartHTML() }] }] },
     { id: "gameweek", name: "Gameweek", q: "What should I do before the deadline?", subs: [
       { id: "decision", name: "Decision & team", src: "gw", hide: ["#gwXfers"],
         inject: [{ id: "capShort", after: ".adv", html: () => `<div class="panel" id="capShort"><div class="panel-head"><h3>GW${gwNext} captaincy shortlist</h3></div><p class="empty">Working out each player's chance of scoring…</p></div>`, run: () => renderCaptaincy() }] },
       { id: "transfers", name: "Transfers", src: "gw", show: [".ed-sum", "#gwXfers"], title: () => `GW${gwNext} transfers to make`,
         inject: [{ id: "xferPrice", after: "#gwXfers", html: () => `<div class="panel" id="xferPrice">${xferPriceHTML()}</div>` }] },
-      { id: "planner", name: "Planner", src: "planner", hide: [/^Captain shortlist/, "#top10"], fold: ["#cmpPanel"] },
+      { id: "planner", name: "Planner", src: "planner", hide: [/^Captain shortlist/, "#top10"], fold: ["#cmpPanel"],
+        // Your GW priorities: moved here from Home, under the planner's tiles (owner, GW15)
+        inject: [{ id: "homePri", after: ".plan-sum", html: () => `<div class="panel" id="homePri"><p class="empty">Working out your GW${gwNext} priorities…</p></div>`, run: () => fillHomePri() }] },
       { id: "news", name: "Team news", src: "news", hide: ["#nwLearn"] }] },
     { id: "players", name: "Players", q: "Who's worth having?", subs: [
       { id: "predictions", name: "Predictions", src: "predict" },

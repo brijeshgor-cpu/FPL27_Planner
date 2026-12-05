@@ -254,8 +254,9 @@
   }
 
   // ---- 5: multi-week plan by searching sequences, not one greedy move at a time ----
-  function seqSearch(cur0, bank0, ft0, sellFor, k0 = 1) {
-    const H = Math.min(4, 38 - gwNext); if (H < 1) return null;
+  // nW: weeks to plan after the GW plan (the Planner's projection window − 1). Scored over max(4, nW + 1) gameweeks.
+  function seqSearch(cur0, bank0, ft0, sellFor, k0 = 1, nW = 2) {
+    const H = Math.min(Math.max(4, nW + 1), 38 - gwNext); if (H < 1) return null;
     const VC = {}, val = (k) => { const m = (VC[k] ||= {}); return (e) => (m[e.id] ??= predPer(e, k)); };
     const WC = {}, win = (k) => { const m = (WC[k] ||= {}); return (e) => (m[e.id] ??= windowXp(e, k)); };
     const XC = {}, xiW = (ids, k) => { const key = k + ":" + [...ids].sort().join(); return (XC[key] ??= bestXI(ids, val(k)).sum); };
@@ -281,14 +282,19 @@
       return out;
     };
     let states = [{ cur: cur0, bank: bank0, ft: ft0, hits: 0, path: [], curs: [] }];
-    const weeks = Math.min(2, H);
-    for (let w = 0; w < weeks; w++) states = states.flatMap((s) => kids(s, k0 + w).map((c) => ({ ...c, curs: [...s.curs, c.cur] })));
-    const rollV = 1.2 * xferRollF();
-    const score = (s) => { let t = 0; for (let k = k0; k < k0 + H && gwNext + k <= 38; k++) t += xiW(s.curs[Math.min(k - k0, s.curs.length - 1)], k); return t - 4 * s.hits + rollV * Math.min(3, Math.max(0, s.ft - 1)); };
+    const weeks = Math.min(nW, H), rollV = 1.2 * xferRollF();
+    // Longer plans keep the best states each week (a beam), so 5 or 8 weeks stays quick.
+    const beam = weeks <= 2 ? 1e9 : weeks <= 4 ? 25 : 12;
+    let n = 0;
+    for (let w = 0; w < weeks; w++) {
+      states = states.flatMap((s) => kids(s, k0 + w).map((c) => ({ ...c, curs: [...s.curs, c.cur] }))); n += states.length;
+      if (states.length > beam) { states.forEach((s) => (s.score = score(s))); states.sort((a, b) => b.score - a.score); const r = states.find((s) => s.path.every((p) => !p.length)); states = states.slice(0, beam); if (r && !states.includes(r)) states.push(r); }
+    }
+    function score(s) { let t = 0; for (let k = k0; k < k0 + H && gwNext + k <= 38; k++) t += xiW(s.curs[Math.min(k - k0, s.curs.length - 1)], k); return t - 4 * s.hits + rollV * Math.min(3, Math.max(0, s.ft - 1)); }
     states.forEach((s) => (s.score = score(s)));
     states.sort((a, b) => b.score - a.score);
     const rollAll = states.find((s) => s.path.every((p) => !p.length));
-    return { best: states[0], alts: states.slice(1, 4), roll: rollAll, n: states.length, H, score };
+    return { best: states[0], alts: states.slice(1, 4), roll: rollAll, n: weeks <= 2 ? states.length : n, H, score, weeks };
   }
 
   // ---- 7: price timing for each plan's buys and sales ----

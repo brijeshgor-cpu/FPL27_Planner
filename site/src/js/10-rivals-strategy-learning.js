@@ -218,9 +218,9 @@
     // Weeks 2–3: search every sensible sequence (roll, one of the 3 best moves, or two moves, each week) and score
     // each by the best XI it fields over the next 4 gameweeks, less hits, plus the free transfers it leaves.
     // The old one-move-at-a-time (greedy) plan is kept to show what the search adds.
-    const c0 = cur, b0 = bank, f0 = ft;
-    const gr = []; { let c = cur, b = bank, f = ft; for (let k = 1; k <= 2 && gwNext + k <= 38; k++) { const r = weekMoves(c, b, f, k, sellFor, f + 1); gr.push(r); c = r.cur; b = r.bank; f = Math.min(5, Math.max(0, f - r.moves.filter((m) => !m.hit).length) + 1); } }
-    let S = null; await new Promise((r) => setTimeout(r, 0)); try { S = seqSearch(c0, b0, f0, sellFor); } catch (e) { console.error(e); }
+    const c0 = cur, b0 = bank, f0 = ft, hz = Math.min(store.get("horizon", 5), 38 - gwNext + 1), nW = Math.max(0, hz - 1); // the Planner's projection window
+    const gr = []; { let c = cur, b = bank, f = ft; for (let k = 1; k <= nW && gwNext + k <= 38; k++) { const r = weekMoves(c, b, f, k, sellFor, f + 1); gr.push(r); c = r.cur; b = r.bank; f = Math.min(5, Math.max(0, f - r.moves.filter((m) => !m.hit).length) + 1); } }
+    let S = null; await new Promise((r) => setTimeout(r, 0)); try { S = nW ? seqSearch(c0, b0, f0, sellFor, 1, nW) : null; } catch (e) { console.error(e); }
     if (!document.body.contains(box)) return;
     let gScore = null;
     if (S) {
@@ -233,14 +233,14 @@
       });
     } else gr.forEach((r, i) => { weeks.push({ g: gwNext + 1 + i, moves: r.moves, ftUsed: r.moves.filter((m) => !m.hit).length, ftHad: ft, bank: r.bank }); ft = Math.min(5, Math.max(0, ft - r.moves.filter((m) => !m.hit).length) + 1); });
     const pathTxt = (s) => s.path.map((p, i) => `GW${gwNext + 1 + i}: ${p.length ? p.map((m) => `${m.hit ? "−4 " : ""}${esc(m.out.web_name)} → ${esc(m.inn.web_name)}`).join(", ") : "roll"}`).join("; ");
-    const seqNote = S ? `<p class="note">Searched ${S.n} sequences for GW${gwNext + 1}–${gwNext + 2}, each scored by the best XI it fields over GW${gwNext + 1}–${Math.min(38, gwNext + S.H)}, less hits, plus ${(1.2 * xferRollF()).toFixed(1)} per extra free transfer left <span class="lab lab-asm">Assumption</span>.${gScore != null ? ` This plan ${S.best.score - gScore >= 0.05 ? `beats the one-move-at-a-time plan by <strong>${(S.best.score - gScore).toFixed(1)} xP</strong>` : "matches the one-move-at-a-time plan"}.` : ""}${S.roll && S.roll !== S.best ? ` Rolling both weeks: ${(S.roll.score - S.best.score).toFixed(1)} xP against it.` : ""}${S.alts.length ? ` Next best: ${S.alts.slice(0, 2).map((a) => `${pathTxt(a)} (${(a.score - S.best.score).toFixed(1)})`).join(" · ")}.` : ""}</p>` : "";
+    const seqNote = S ? `<p class="note">Searched ${S.n} sequences for GW${gwNext + 1}–${gwNext + nW}, each scored by the best XI it fields over GW${gwNext + 1}–${Math.min(38, gwNext + S.H)}, less hits, plus ${(1.2 * xferRollF()).toFixed(1)} per extra free transfer left <span class="lab lab-asm">Assumption</span>.${gScore != null ? ` This plan ${S.best.score - gScore >= 0.05 ? `beats the one-move-at-a-time plan by <strong>${(S.best.score - gScore).toFixed(1)} xP</strong>` : "matches the one-move-at-a-time plan"}.` : ""}${S.roll && S.roll !== S.best ? ` Rolling every week would score ${(S.best.score - S.roll.score).toFixed(1)} xP less.` : ""}${S.alts.length ? ` Next best: ${S.alts.slice(0, 2).map((a) => `${pathTxt(a)} (${(a.score - S.best.score).toFixed(1)})`).join(" · ")}.` : ""}</p>` : "";
     const nm = (e) => esc(e.web_name);
-    box.innerHTML = `<div class="panel-head"><h2>3-gameweek transfer plan</h2><span class="note">GW${gwNext}–${Math.min(38, gwNext + 2)}, sequenced so free transfers and money aren't wasted</span></div>
+    box.innerHTML = `<div class="panel-head"><h2>${hz}-gameweek transfer plan</h2><span class="note">GW${gwNext}–${Math.min(38, gwNext + nW)} (the projection window above), sequenced so free transfers and money aren't wasted</span></div>
       <div class="seq">${weeks.map((w, i) => `<div class="seq-wk"><div class="seq-h"><strong>GW${w.g}</strong><span class="note">${w.ftHad} free transfer${w.ftHad === 1 ? "" : "s"}${w.moves.length ? `, ${w.ftUsed} used` : ""}</span></div>
         ${w.moves.length ? `<ul>${w.moves.map((m) => `<li>${kitImg(m.out, 18)}<span class="down">${nm(m.out)}</span> → ${kitImg(m.inn, 18)}<span class="up">${nm(m.inn)}</span> <span class="note">(${tShort(m.inn.team)}, £${price(m.inn.now_cost)}m)</span> <strong class="up">+${m.gain.toFixed(1)}</strong>${m.hit ? ' <span class="pill sev3">−4</span>' : ""}</li>`).join("")}</ul>` : `<p class="note">${i === 0 ? "No transfer: roll it." : "Roll: nothing gains enough."}</p>`}
         ${w.holds && w.holds.length ? `<p class="note">Kept this week: ${w.holds.map(nm).join(", ")} (form and fixture).</p>` : ""}
         <p class="note">Bank after: £${price(w.bank)}m</p></div>`).join("")}</div>
-      ${seqNote}<p class="note">Week 1 is the same plan as the Current gameweek tab. Weeks 2–3 come from the search above. Free transfers roll over (up to 5), and the money freed in week 1 is spent in later weeks. It assumes today's prices and fitness, so it will change as news comes in. <span class="lab lab-proj">Projection</span> <span class="lab lab-asm">Assumption</span></p>`;
+      ${seqNote}<p class="note">Week 1 is the same plan as the Current gameweek tab. Weeks 2–${hz} come from the search above. Free transfers roll over (up to 5), and the money freed in week 1 is spent in later weeks. It assumes today's prices and fitness, so it will change as news comes in. <span class="lab lab-proj">Projection</span> <span class="lab lab-asm">Assumption</span></p>`;
   }
 
   // =====================================================================================

@@ -257,7 +257,7 @@ bench order, transfers or chip before the deadline?*
   `:root` with dark-mode versions in both dark blocks; component rules are at the end of `styles.css`. During a gameweek
   `#homePhase` gets `.is-live` (forest scoreboard, big points, your row in emerald; on phones the Left and Total columns are
   hidden so Captain fits). Key numbers are separate cards; panels have 12px corners.
-- **Home "Your GW priorities"** (`fillHomePri()`, `#homePri`, after the quick links): captain, the best transfer and the
+- **"Your GW priorities"** (`fillHomePri()`, `#homePri`; moved by the owner in GW15 from Home to Gameweek → Planner, injected under the `.plan-sum` tiles): captain, the best transfer and the
   biggest warning from the GW engine's advice, each with an icon, label and a › link to its tab. A fourth item, "On form" (owner, GW15),
   adds the best `formRows()` Buy candidate (strict `buySecure`, not the Model's pick buy) whose affordable swap (bank +
   sale price, 3-per-club) lifts the best XI's 5-GW xP by 1+; it links to Players → On form. Hidden in the last 24
@@ -682,8 +682,8 @@ bench order, transfers or chip before the deadline?*
     (`budgetXI`) minus your best XI, WC best 5-week squad minus yours less 2 a week (Assumption). The best assignment (one
     chip a week; first-half chips are lost unused) is ticked. `gwChips()` follows it ("plan it for GWx") and adds an
     expiry warning in the last 4 weeks.
-  - **Sequence search (`seqSearch()`):** the 3-gameweek plan's weeks 2–3 come from searching roll / one of the 3 best moves /
-    two moves each week (25 sequences), scored by best XI over the next 4 gameweeks − hits + 1.2 × `xferRollF()` per extra
+  - **Sequence search (`seqSearch(cur, bank, ft, sellFor, k0, nW)`):** the plan follows the Planner's projection window (`store "horizon"`: 3, 5 or 8 weeks, owner GW15; it was always 3). Weeks 2–N come from searching roll / one of the 3 best moves /
+    two moves each week (25 sequences for 3 weeks; longer plans keep the best 25 or 12 states a week), scored by best XI over the next max(4, N) gameweeks − hits + 1.2 × `xferRollF()` per extra
     free transfer left. It shows the gain over the old greedy plan and the next-best sequences.
   - **Price timing:** each plan card has a Price timing line (`priceTxt`), and Gameweek → Transfers adds `#xferPrice`
     (`xferPriceHTML()`): your players about to fall or rise, and strong buys about to rise, from FPL's price projections.
