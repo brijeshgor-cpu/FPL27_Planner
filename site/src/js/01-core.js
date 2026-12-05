@@ -158,7 +158,7 @@
       (teamFx[h][ev] ||= []).push({ opp: a, home: true, fdr: hd, fin, hs, as });
       (teamFx[a][ev] ||= []).push({ opp: h, home: false, fdr: ad, fin, hs: as, as: hs });
     });
-    $("#teamName").textContent = D.entry.name;
+    { const m = /^(.*?)(\d+)$/.exec(D.entry.name || ""); $("#teamName").innerHTML = m && m[1] ? `${esc(m[1])}<em>${m[2]}</em>` : esc(D.entry.name); } // digits in lime, like the crest
     $("#who").textContent = `${D.entry.player_first_name} ${D.entry.player_last_name} · ${D.league.name}`;
   }
 

@@ -1379,3 +1379,10 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
 :root[data-theme="dark"] .bnav a[aria-current="page"] { color: var(--pop); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bnav a[aria-current="page"] { color: var(--pop); } }
 .kpi { border: 0 !important; box-shadow: var(--shadow); }
+
+/* Crest and wordmark in the header (owner, GW15): shield, crown and stripes in the site palette; the digits in lime. */
+.brand { align-items: center; }
+.brand .crest { flex: none; width: 38px; height: 43px; display: block; }
+.brand h1 { font-style: italic; font-weight: 700; letter-spacing: .01em; }
+.brand h1 em { font-style: italic; color: var(--pop); }
+@media (max-width: 700px) { .brand .crest { width: 34px; height: 38px; } .brand { gap: 8px; } }
