@@ -1268,14 +1268,28 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
 .bar-inner .deadline .lbl.stg { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 3px 10px 3px 8px; color: #fff; font-weight: 700; letter-spacing: .06em; background: #64748b; white-space: nowrap; }
 .stg .stg-dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; flex: none; }
 .stg .stg-s { display: none; }
-.stg-approaching, .stg-progress { background: #C38A29 !important; }
-.stg-soon { background: #D95353 !important; }
-.stg-ready, .stg-finalising { background: #3f72c4 !important; }
-.stg-live, .stg-complete { background: #21865C !important; }
-.stg-live { box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
-.stg-live .stg-dot { animation: stgPulse 1.4s ease-in-out infinite; }
+/* a colour fill means look at me: amber/red = the deadline needs you, mint/emerald = matches; quiet pills = nothing to do */
+.bar-inner .deadline .lbl.stg { background: rgba(255,255,255,.12) !important; color: #fff; box-shadow: none !important; }
+.bar-inner .deadline .lbl.stg .stg-dot { background: #fff; animation: none; }
+.bar-inner .deadline .lbl.stg-upcoming .stg-dot { background: #7fd7a8; }
+.bar-inner .deadline .lbl.stg.stg-approaching { background: #C38A29 !important; }
+.bar-inner .deadline .lbl.stg.stg-soon { background: #D95353 !important; }
+.bar-inner .deadline .lbl.stg.stg-soon .stg-dot { animation: stgPulse 1s ease-in-out infinite; }
+.bar-inner .deadline .lbl.stg.stg-locked { background: transparent !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.4) !important; color: rgba(255,255,255,.75); }
+.bar-inner .deadline .lbl.stg.stg-locked .stg-dot { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.75); }
+.bar-inner .deadline .lbl.stg.stg-ready { background: #F4F6F5 !important; color: #142D24; }
+.bar-inner .deadline .lbl.stg.stg-ready .stg-dot { background: #21865C; }
+.bar-inner .deadline .lbl.stg.stg-live { background: #4ade80 !important; color: #142D24; }
+.bar-inner .deadline .lbl.stg.stg-live .stg-dot { background: #142D24; animation: stgPulse2 1.4s ease-in-out infinite; }
+.bar-inner .deadline .lbl.stg.stg-progress { background: rgba(74,222,128,.14) !important; color: #9be8bd; box-shadow: inset 0 0 0 1px rgba(74,222,128,.5) !important; }
+.bar-inner .deadline .lbl.stg.stg-progress .stg-dot { background: #4ade80; }
+.bar-inner .deadline .lbl.stg.stg-finalising .stg-dot { background: transparent; box-shadow: inset 0 0 0 1.5px #4ade80; }
+.bar-inner .deadline .lbl.stg.stg-complete { background: #21865C !important; }
+.bar-inner .deadline .lbl.stg.stg-complete .stg-dot { display: none; }
+.stg-complete .stg-l::before, .stg-complete .stg-s::before { content: "✓ "; }
+@keyframes stgPulse2 { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @keyframes stgPulse { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 50% { opacity: .55; box-shadow: 0 0 0 5px rgba(255,255,255,0); } }
-@media (prefers-reduced-motion: reduce) { .stg-live .stg-dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bar-inner .deadline .lbl.stg .stg-dot { animation: none !important; } }
 @media (max-width: 700px) {
   .stg .stg-l { display: none; } .stg .stg-s { display: inline; }
   .bar-inner .deadline .lbl.stg { padding: 2px 8px 2px 6px; font-size: .58rem; gap: 5px; }

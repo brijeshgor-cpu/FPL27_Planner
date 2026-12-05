@@ -173,11 +173,13 @@ bench order, transfers or chip before the deadline?*
     12px from each edge, its top set under the box, so it can't run off the screen.
   - **Folding:** a sub-tab's `fold` list (selectors or heading RegExps) starts long reference panels closed with a
     Show/Hide button (`.nv-fold`, remembered in `store "fold"`).
-  - **Header stage pill (owner, GW15):** `gwStage()` / `tick()` replace "GW15 deadline" with nine stages: Upcoming (grey),
-  Deadline approaching (<24h, amber), Deadline soon (<60 min, red), Locked (deadline passed but the loaded FPL data hasn't
-  moved on: reload), Ready (no match kicked off; blue, with the kick-off countdown), Live (a match in play; green, pulsing
-  dot, "N of M played"), In progress (between matches; amber), Finalising (all played, bonus not final; blue) and Complete
-  (finished, within 48 hours of the last kick-off; green, then Upcoming). Fixture states come from `D.fixtures`, refreshed
+  - **Header stage pill (owner, GW15):** `gwStage()` / `tick()` replace "GW15 deadline" with nine stages. Colours (owner chose
+  this scheme): a fill means "look at me", a quiet pill means nothing to do; amber and red only for the deadline, mint and
+  emerald only for matches. Upcoming (quiet, mint dot), Deadline approaching (<24h, amber fill), Deadline soon (<60 min, red
+  fill, pulsing dot), Locked (outline, hollow dot: deadline passed but the loaded FPL data hasn't moved on, reload), Ready
+  (off-white fill, no match kicked off, kick-off countdown), Live (bright mint fill, dark pulsing dot, "N of M played"),
+  In progress (mint outline, between matches), Finalising (quiet, hollow mint dot: all played, bonus not final) and
+  Complete (emerald fill with ✓, within 48 hours of the last kick-off, then Upcoming). Fixture states come from `D.fixtures`, refreshed
   from `/api/gwstats/{gwCur}` (`fxs`) every 2 minutes during a gameweek. Phones use short labels (`.stg-s`).
 - **Home by phase:** `gwPhase()` is `deadline` (next deadline within 24 hours), `live` (current gameweek running)
     or `plan`. `#homePhase` (`fillHomePhase()`) shows the deadline checklist (`drawChecklist()`: ticks itself from
