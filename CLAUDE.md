@@ -314,8 +314,8 @@ bench order, transfers or chip before the deadline?*
 
   Match data comes from `element-summary` (`pcHist`). xPts for a match is `deservedPts()` on its
   underlying numbers. A small-sample warning shows under 270 minutes.
-- **Players on form (owner, GW15):** Players → On form (`renderForm()`, view `form`) and a Home panel after the
-  priorities (`fillHomeForm()`, `#homeForm`, top 3). `formRows()`: players you don't own (`baseSquad()`), fit, with 2+
+- **Players on form (owner, GW15):** Players → On form only (`renderForm()`, view `form`; the owner
+  didn't want it on Home). `formRows()`: players you don't own (`baseSquad()`), fit, with 2+
   starts and 5+ points a gameweek over their club's last 3 gameweeks, counting matches in progress (marked live; `fxs`
   started but not finished). Backed: attackers 0.35+ xG + xA a game, defenders/keepers 2+ clean sheets or 2+ defcon hauls;
   running hot: goals + assists > 1.8 × xGI + 0.3. Verdicts: Not yet (fails `buySecure`), Running hot (Assumption), Wait

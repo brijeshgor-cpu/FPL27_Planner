@@ -1332,8 +1332,6 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
 @keyframes rowFlash { 0%, 30% { box-shadow: inset 0 0 0 999px rgba(74,222,128,.42); } 100% { box-shadow: inset 0 0 0 999px rgba(74,222,128,0); } }
 @media (prefers-reduced-motion: reduce) { body.sw-l #app, body.sw-r #app, #homePhase tr.flash td { animation: none; } }
 /* Players on form (owner, GW15) */
-.fm-home { list-style: none; margin: 0; padding: 0; } .fm-home li + li { border-top: 1px solid var(--line); }
-.fm-home .pri-ic { font-size: .9rem; } .fm-home .pill { margin-left: 4px; font-size: .68rem; }
 .fm-tbl td { vertical-align: middle; } .fm-tbl tbody tr { cursor: pointer; }
 </style>
 
@@ -1605,8 +1603,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
         inject: [{ id: "homePhase", before: ".kpis", html: () => `<div class="panel hp-panel" id="homePhase"><p class="empty">Checking where the gameweek is…</p></div>`, run: () => fillHomePhase() },
           { id: "homeJump", after: ".kpis", html: () => homeJumpHTML() },
           { id: "homePri", after: "#homeJump", html: () => `<div class="panel" id="homePri"><p class="empty">Working out your GW${gwNext} priorities…</p></div>`, run: () => fillHomePri() },
-          { id: "homeForm", after: "#homePri", html: () => `<div class="panel" id="homeForm"><p class="empty">Finding players on form…</p></div>`, run: () => fillHomeForm() },
-          { id: "rankChart", after: "#homeForm", html: () => rankChartHTML() }] }] },
+          { id: "rankChart", after: "#homePri", html: () => rankChartHTML() }] }] },
     { id: "gameweek", name: "Gameweek", q: "What should I do before the deadline?", subs: [
       { id: "decision", name: "Decision & team", src: "gw", hide: ["#gwXfers"],
         inject: [{ id: "capShort", after: ".adv", html: () => `<div class="panel" id="capShort"><div class="panel-head"><h3>GW${gwNext} captaincy shortlist</h3></div><p class="empty">Working out each player's chance of scoring…</p></div>`, run: () => renderCaptaincy() }] },
@@ -6413,16 +6410,6 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
       <p class="note">${rows.some((r) => r.isLive) ? "* a match in progress: its points count already and will change. " : ""}On form: 2+ starts and 5+ points a gameweek over his club's last ${FORM_N} finished gameweeks, fit, and not in your squad. Backed: attackers 0.35+ xG + xA a game; defenders and keepers 2+ clean sheets or 2+ defensive contribution hauls. Running hot: goals and assists well above xG + xA (an Assumption that it cools). Buy candidate: passes the buy checks, fixtures not tough (average FDR under 3.6) and top 10 in his position on 5-gameweek xP. <span class="lab lab-fact">Fact</span> for the points, <span class="lab lab-proj">Projection</span> for xP.</p></div>
       ${freshness()}</section>`;
     app.querySelectorAll("[data-fpos]").forEach((b) => b.addEventListener("click", () => { store.set("formPos", +b.dataset.fpos); renderForm(); }));
-  }
-  // Home: the 3 best on-form players you don't own, linking to Players → On form.
-  async function fillHomeForm() {
-    const box = $("#homeForm"); if (!box) return;
-    await ensureFormData(); if (!document.body.contains(box)) return;
-    const rows = formRows(), pick = [...rows.filter((r) => r.k === "good"), ...rows.filter((r) => r.k !== "good")].slice(0, 3);
-    if (!pick.length) { box.hidden = true; return; }
-    box.innerHTML = `<div class="panel-head"><h3>Players on form</h3><a class="note" href="#players-form">All on-form players →</a></div>
-      <ul class="fm-home">${pick.map((r) => `<li><a class="pri-row" href="#players-form"><span class="pri-ic ${r.k === "good" ? "" : "warn"}" aria-hidden="true">${r.s.pts}</span><span class="pri-txt"><b>${esc(r.e.web_name)}</b> <small class="note" style="display:inline">${tShort(r.e.team)} · ${POSN(r.e)} · £${price(r.e.now_cost)}m</small> ${formLab(r)}<small>${r.line}. Next: <span class="cts">${formFx(r)}</span></small></span><span class="pri-go" aria-hidden="true">›</span></a></li>`).join("")}</ul>
-      <p class="note">Points over their club's last ${FORM_N} gameweeks, players you don't own${rows.some((r) => r.isLive) ? "; a match in progress counts already" : ""}. <span class="lab lab-fact">Fact</span></p>`;
   }
   // ---------- fixtures ----------
   // FDR over a window; a blank gameweek counts as the hardest rating (5) so it ranks low.

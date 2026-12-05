@@ -943,13 +943,3 @@
       ${freshness()}</section>`;
     app.querySelectorAll("[data-fpos]").forEach((b) => b.addEventListener("click", () => { store.set("formPos", +b.dataset.fpos); renderForm(); }));
   }
-  // Home: the 3 best on-form players you don't own, linking to Players → On form.
-  async function fillHomeForm() {
-    const box = $("#homeForm"); if (!box) return;
-    await ensureFormData(); if (!document.body.contains(box)) return;
-    const rows = formRows(), pick = [...rows.filter((r) => r.k === "good"), ...rows.filter((r) => r.k !== "good")].slice(0, 3);
-    if (!pick.length) { box.hidden = true; return; }
-    box.innerHTML = `<div class="panel-head"><h3>Players on form</h3><a class="note" href="#players-form">All on-form players →</a></div>
-      <ul class="fm-home">${pick.map((r) => `<li><a class="pri-row" href="#players-form"><span class="pri-ic ${r.k === "good" ? "" : "warn"}" aria-hidden="true">${r.s.pts}</span><span class="pri-txt"><b>${esc(r.e.web_name)}</b> <small class="note" style="display:inline">${tShort(r.e.team)} · ${POSN(r.e)} · £${price(r.e.now_cost)}m</small> ${formLab(r)}<small>${r.line}. Next: <span class="cts">${formFx(r)}</span></small></span><span class="pri-go" aria-hidden="true">›</span></a></li>`).join("")}</ul>
-      <p class="note">Points over their club's last ${FORM_N} gameweeks, players you don't own${rows.some((r) => r.isLive) ? "; a match in progress counts already" : ""}. <span class="lab lab-fact">Fact</span></p>`;
-  }
