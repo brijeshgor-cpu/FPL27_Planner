@@ -431,6 +431,8 @@
         [OI.M, OI.ST, OI.G, OI.A, OI.XG, OI.XA, OI.B, OI.BPS, OI.DC, OI.CBI, OI.REC, OI.TK, OI.YC, OI.RC, OI.OG, OI.PS, OI.PM, OI.INF, OI.CRE, OI.THR, OI.PTS, OI.SV].forEach((i) => (t.s[i] += rec[i]));
         if (e.element_type === 1) { t.s[OI.XGC] += rec[OI.XGC]; t.s[OI.GC] += rec[OI.GC]; t.s[OI.CS] += rec[OI.CS]; }
         own_.forEach((x) => t.fx.add(x)); t.xpts += xp; if (hit) t.dch++;
+        // an own goal counts for the opponent (team goals were short by 1-3 for 11 clubs before; GW15)
+        if (rec[OI.OG]) { const f = FX[own_[0]], o = f[2] === e.team ? f[3] : f[2]; (teams[o] ||= { team: o, s: new Array(25).fill(0), apps: 0, xpts: 0, dch: 0, fx: new Set() }).s[OI.G] += rec[OI.OG]; }
       }
     }
     if (OS.unit === "teams") return Object.values(teams).map((t) => ({ ...t, apps: t.fx.size, name: T[t.team].name, short: T[t.team].short, price: 0, teamRow: true }));

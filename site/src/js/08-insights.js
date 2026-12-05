@@ -326,10 +326,12 @@
     const top = top10Rivals(), rows = [];
     finishedGws().forEach((g) => {
       const my = picksOf(g, me); if (!my || !INS.gw[g]) return;
-      const xi = my.picks.filter((p) => p[1] > 0), cap = my.picks.find((p) => p[1] >= 2); if (!cap) return;
+      const xi = my.picks.filter((p) => p[1] > 0), cap0 = my.picks.find((p) => p[1] >= 2); if (!cap0) return;
+      // If the captain didn't play, FPL gives the armband to the vice (GW15: this counted the blank captain as yours).
+      const vc = my.picks.find((p) => p[2]), cap = (gwv(g, cap0[0]) || [0])[0] === 0 && vc && (gwv(g, vc[0]) || [0])[0] > 0 ? [vc[0], cap0[1], 1] : cap0;
       const best = xi.reduce((b, p) => (gwPts(g, p[0]) > gwPts(g, b[0]) ? p : b), xi[0]);
       const capPts = gwPts(g, cap[0]), lost = (gwPts(g, best[0]) - capPts) * (cap[1] - 1);
-      const tc = top.map((x) => picksOf(g, x.entry)).filter(Boolean).map((m) => { const c = m.picks.find((p) => p[1] >= 2); return c ? gwPts(g, c[0]) : null; }).filter((v) => v != null);
+      const tc = top.map((x) => picksOf(g, x.entry)).filter(Boolean).map((m) => { let c = m.picks.find((p) => p[1] >= 2); const v = m.picks.find((p) => p[2]); if (c && (gwv(g, c[0]) || [0])[0] === 0 && v && (gwv(g, v[0]) || [0])[0] > 0) c = v; return c ? gwPts(g, c[0]) : null; }).filter((v) => v != null);
       rows.push({ g, cap: cap[0], mult: cap[1], capPts, best: best[0], lost, t10: tc.length ? tc.reduce((a, b) => a + b, 0) / tc.length : null });
     });
     const totLost = rows.reduce((a, r) => a + r.lost, 0), vsT10 = rows.filter((r) => r.t10 != null).reduce((a, r) => a + (r.capPts - r.t10) * (r.mult - 1), 0);
@@ -566,7 +568,7 @@
       if (w && w.res < -2) {
         const budget = (OFF && OFF.bank != null ? OFF.bank : myM.picks?.bank ?? lastHist(myM)[8]) + sellPrice(w.e.id);
         const tc = {}; mineIds.forEach((id) => (tc[E[id].team] = (tc[E[id].team] || 0) + 1));
-        const rep = Object.values(E).filter((e) => e.element_type === w.e.element_type && !mine.has(e.id) && e.now_cost <= budget && okFit(e) && e.minutes >= 300 && ((tc[e.team] || 0) - (e.team === w.e.team ? 1 : 0)) < 3)
+        const rep = Object.values(E).filter((e) => e.element_type === w.e.element_type && !mine.has(e.id) && e.now_cost <= budget && okFit(e) && e.minutes >= minMins() && buySecure(e).ok && ((tc[e.team] || 0) - (e.team === w.e.team ? 1 : 0)) < 3)
           .map((e) => ({ e, y: expertScore(e, 4, TO) })).sort((a, b) => b.y - a.y)[0];
         INS.swap = rep && rep.y > w.y + 3 ? { out: w.e, inn: rep.e, gain: rep.y - w.y } : null;
         // One decision across the site: defer to the GW transfer plan (best-XI gain, free transfers, bank).
@@ -674,7 +676,10 @@
     const sxx = pts.reduce((a, d) => a + d.x * d.x, 0), sxy = pts.reduce((a, d) => a + d.x * d.y, 0);
     const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1), icpt = (sy - slope * sx) / n;
     pts.forEach((d) => (d.res = d.y - (icpt + slope * d.x)));
-    const best = [...pts].sort((a, b) => b.res - a.res).slice(0, 5);
+    // Targets must pass the buy checks (owner's rule; GW15: this list didn't check them). Your own players stay in.
+    const ranked = [...pts].sort((a, b) => b.res - a.res).filter((d) => d.res > 0);
+    const best = ranked.filter((d) => mine.has(d.e.id) || buySecure(d.e).ok).slice(0, 5);
+    const skipped = ranked.slice(0, ranked.indexOf(best[best.length - 1]) + 1).filter((d) => !best.includes(d)).map((d) => `${esc(d.e.web_name)} (${buySecure(d.e).why || "fails the buy checks"})`);
     const worst = pts.filter((d) => d.x >= mx).sort((a, b) => a.res - b.res).slice(0, 5);
     INS.value = { pts, best, worst, slope, icpt };
 
@@ -719,7 +724,7 @@
       <div style="overflow-x:auto"><div class="chart v-chart" style="min-width:640px"><svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Scatter chart of price against projected points for ${pts.length} players">${g}</svg></div></div>
       <div class="legend"><span><i style="background:var(--c-bank)"></i>Defender</span><span><i style="background:var(--c-solid)"></i>Midfielder</span><span><i style="background:var(--c-punt)"></i>Forward</span><span><i class="ring"></i>You own</span></div>
       <div class="v-lists">
-        <div class="v-box good"><h3>Target: best value picks</h3>${list(best, "good")}</div>
+        <div class="v-box good"><h3>Target: best value picks</h3>${list(best, "good")}${skipped.length ? `<p class="note">Skipped (buy checks): ${skipped.join("; ")}.</p>` : ""}</div>
         <div class="v-box bad"><h3>Avoid: overpriced for the return</h3>${list(worst, "bad")}</div>
       </div>
       <p class="note">Projected points use the site's expert score (xG, xA, clean sheet chance, defensive contributions, bonus, fixtures, bookmaker odds, minutes, injuries and news) over GW${gwNext}–${gwNext + H - 1}. "vs line" is points above or below what a player of that price typically projects (a straight-line fit across these ${pts.length} players). Injured, suspended and doubtful players are left out. A projection, not a guarantee. Updated on every reload.</p>`;

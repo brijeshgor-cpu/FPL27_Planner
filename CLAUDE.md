@@ -308,6 +308,10 @@ bench order, transfers or chip before the deadline?*
   the 1- and 5-gameweek versions used in the Current gameweek tab.
 - **Stat leaders defenders (`defTopHTML`, GW15):** ranked by `gp5` (5-GW xP), with start chance; xGA per 90 is a column only.
   It used to sort by xGA per 90 bands, a team number on few minutes, which put a part-time White (592 mins) first.
+- **Data audit (GW15, owner asked for a scan):** Opta player sums match FPL's season totals exactly (minutes, goals, assists,
+  points, starts). Fixed: Opta Teams goals now add opponents' own goals (11 clubs were 1–3 short); Value's "Target" list and
+  its fallback upgrade pass `buySecure` (they didn't); Captaincy decisions give the armband to the vice when the captain
+  played 0 minutes (yours and the top 10's). `?debug` adds `FC27.optaRows(o)`, `FC27.D`, `FC27.OI()`, `FC27.teamProfile(t)`.
 - **Minutes threshold for shortlists (owner, GW15):** `minMins()` = max(450, 45 × finished gameweeks), half the minutes
   possible so far, so it rises each gameweek (585 after GW13). Used by Stat leaders (defenders, goals vs xG), Insights'
   buy picks and every buy pool (GW engine, planner, sequence search, price watch, advice prediction pool). Position
