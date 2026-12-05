@@ -34,10 +34,12 @@
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --r: 12px;
   --forest: #142D24;
+  --pop: #B8F26B; --pop-ink: #142D24;
+  --shadow: 0 1px 2px rgba(20,45,36,.06), 0 6px 18px rgba(20,45,36,.05);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b1712; --surface: #12241d; --surface-2: #183029; --line: #22392f; --ink: #e8efeb; --muted: #95a89e; --forest: #0f221b;
+    --bg: #0B1611; --surface: #13221B; --surface-2: #1A2C24; --line: #23372D; --pop: #C2F57A; --shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 8px 22px rgba(0,0,0,.35); --ink: #e8efeb; --muted: #95a89e; --forest: #0f221b;
     --accent: #3fae7d; --accent-ink: #07140d; --rival: #2a97c0; --s-me: #3aa860; --s-them: #2a97c0; --c-bank: #3aa860; --c-solid: #5b8ff0; --c-punt: #c0841a; --good: #3fae7d; --bad: #e57373; --warn: #d9a548;
     --pitch-a: #1d4f33; --pitch-b: #1a482e; --pitch-line: rgba(255,255,255,.18); --card-on-pitch: #0f1813; --card-on-pitch-ink: #e6eee8;
     --fdr1: #2c9d61; --fdr1-ink: #ffffff; --fdr2: #2d6a46; --fdr2-ink: #dff3e7; --fdr3: #34403a; --fdr3-ink: #d4ddd7;
@@ -46,7 +48,7 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0b1712; --surface: #12241d; --surface-2: #183029; --line: #22392f; --ink: #e8efeb; --muted: #95a89e; --forest: #0f221b;
+  --bg: #0B1611; --surface: #13221B; --surface-2: #1A2C24; --line: #23372D; --pop: #C2F57A; --shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 8px 22px rgba(0,0,0,.35); --ink: #e8efeb; --muted: #95a89e; --forest: #0f221b;
   --accent: #3fae7d; --accent-ink: #07140d; --rival: #2a97c0; --s-me: #3aa860; --s-them: #2a97c0; --c-bank: #3aa860; --c-solid: #5b8ff0; --c-punt: #c0841a; --good: #3fae7d; --bad: #e57373; --warn: #d9a548;
   --pitch-a: #1d4f33; --pitch-b: #1a482e; --pitch-line: rgba(255,255,255,.18); --card-on-pitch: #0f1813; --card-on-pitch-ink: #e6eee8;
   --fdr1: #2c9d61; --fdr1-ink: #ffffff; --fdr2: #2d6a46; --fdr2-ink: #dff3e7; --fdr3: #34403a; --fdr3-ink: #d4ddd7;
@@ -1337,3 +1339,50 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
 /* Chip plan and league chances (GW15) */
 .cp-tbl td.cp-pick { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .xs-lg, .xs-price { margin-top: 6px; }
+
+/* ===== Modern, minimal layer (owner, GW15): decision-first cards, one lime highlight, quiet labels,
+   big numbers, fewer boxes, a richer dark mode ===== */
+.panel { border: 0; box-shadow: var(--shadow); border-radius: 16px; }
+.panel .tbl-wrap, .panel .panel { border: 0; }
+.panel .panel { box-shadow: none; background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
+.cmp-card, .xs-card, .gws-card, .rv-card, .news-box, .prio li, .pick, .seq-wk, .hp-item { border-color: transparent !important; background: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); border-radius: 14px; }
+.kpi { border-radius: 14px; }
+.home-jump a { border: 0; box-shadow: var(--shadow); }
+/* Cards: no coloured side bar; a small dot by the headline. Red keeps a light tint so a real warning stands out. */
+.insights > li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.insights > li::before { display: none; }
+.insights > li > div { background: color-mix(in srgb, var(--surface-2) 62%, var(--surface)); border: 0; border-radius: 14px; padding: 12px 14px; }
+.insights > li.bad > div { background: color-mix(in srgb, var(--bad) 9%, var(--surface)); }
+.insights > li > div > .t { font-weight: 650; font-size: .98rem; }
+.insights > li > div > .t::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: .1em; background: var(--muted); opacity: .45; }
+.insights > li.good > div > .t::before { background: var(--good); opacity: 1; }
+.insights > li.warn > div > .t::before { background: var(--warn); opacity: 1; }
+.insights > li.bad > div > .t::before { background: var(--bad); opacity: 1; }
+.t-kits { display: inline-flex; gap: 2px; vertical-align: -5px; margin-right: 6px; } .t-kits img, .xs-mv img, .seq-wk img { flex: none; }
+.xs-mv img, .seq-wk li img { vertical-align: -4px; margin-right: 4px; }
+/* Labels: quiet grey text, not coloured pills */
+.lab { border: 0 !important; background: none !important; padding: 0 !important; color: var(--muted) !important; font-size: .64rem !important; font-weight: 600; letter-spacing: .07em; }
+.tc-lab { font-size: .7rem; }
+/* Key numbers and the Why toggle */
+.kn { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.kn span { background: var(--surface); border-radius: 8px; padding: 4px 9px; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.kn b { color: var(--ink); font-size: 1rem; font-weight: 700; }
+.tc-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.tc-foot .adv-acts { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.tc-why { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 4px 0; }
+.tc-body { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: grid; gap: 6px; }
+.tc-body[hidden] { display: none; }
+.tc-body .d { color: var(--muted); }
+/* Big numbers */
+.xs-ev strong { font-size: 1.35rem; line-height: 1.15; }
+.cp-tbl td.cp-pick strong { font-size: 1.05rem; }
+.to-kpis b { font-size: 1.6rem; }
+/* One lime highlight per screen: the top decision's button, the live points, the recommended plan */
+.btn.pri, .btn.sm.pri { border-radius: 999px; }
+.adv .adv-sec:first-of-type .insights > li:first-child .btn.pri,
+#homePri .pri-list > :first-child .pri-go { background: var(--pop); border-color: var(--pop); color: var(--pop-ink); }
+.xs-card.xs-model .pill.acc { background: var(--pop); color: var(--pop-ink); }
+#homePhase.is-live .hp-live strong { color: var(--pop); }
+:root[data-theme="dark"] .bnav a[aria-current="page"] { color: var(--pop); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bnav a[aria-current="page"] { color: var(--pop); } }
+.kpi { border: 0 !important; box-shadow: var(--shadow); }

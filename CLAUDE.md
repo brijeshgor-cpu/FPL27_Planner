@@ -205,8 +205,18 @@ bench order, transfers or chip before the deadline?*
     the GW engine's advice and FPL's Pick Team, manual ticks in `store "chk:{gw}"`), the live mini-league table
     (`homeLiveHTML(lp)`: live points summed from `leaguePicksFor(gwCur)` × `event_points`, before automatic subs
     and hits, because FPL's league table lags) or the plan view. The countdown turns red under 3 hours.
-  - **One card style:** every `.insights > li` is a card with a coloured edge (good/warn/bad/info), the decision in
-    bold, evidence, label pill and `.unc`/`.xs-unc` "Main uncertainty" line. Use that markup for new advice.
+  - **One card style:** every `.insights > li` is a card (good/warn/bad/info), the decision in bold (`.t`), evidence (`.d`),
+    label and `.unc`/`.xs-unc` "Main uncertainty" line. Use that markup for new advice.
+  - **Decision-first cards (owner, GW15, from a mock-up):** `tidyCards()` (in `applyNav`, `13-model-plus.js`) keeps the
+    headline, `.kn` key-number tiles and the Apply buttons (`.adv-acts`) in view and moves the evidence, main uncertainty,
+    label and the Why? stats ("Stats and odds") behind a "Why ›" toggle (`.tc-body`). Cards with under 110 characters to hide
+    and no uncertainty stay open (`tc-open`); `.no-tc` on a list opts out. GW engine items take `kn: [[value, label], …]`
+    (captain, transfers, chips) and `advKits(x)` puts the club kits before the captain or the two transfer players.
+  - **Modern, minimal layer (owner, GW15; end of `styles.css`):** panels without borders (shadow `--shadow`, 16px corners);
+    nested cards and tables without borders; cards marked by a small coloured dot by the headline instead of a side bar
+    (red cards keep a light tint); labels are small grey text; big numbers on plan cards and league chances; one lime
+    highlight `--pop` (#B8F26B, forest text) only on the top decision's button, the live points, the recommended plan and the
+    active bottom tab in dark mode; dark mode is deep green-black (#0B1611) with raised surfaces. Kits on transfer moves.
   - **Compact phone rows:** `compactRows()` (run by `applyNav`, phones only) turns any `.cmpct` container into
     two-line `.crow`s: name (green edge if yours); team · position · price · next 3 FDR tiles (capitals home, lower
     case away); the value on the right with a start dot. Opt in with `class="cmpct" data-cl="label"` on the

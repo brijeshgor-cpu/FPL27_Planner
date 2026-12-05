@@ -162,7 +162,7 @@
     });
     (S.hideIn || []).forEach(([scope, re]) => { const sc = sec.querySelector(scope); if (!sc) return;
       sc.querySelectorAll("h2, h3").forEach((h) => { if (!re.test(h.textContent.trim())) return; const pnl = h.closest(".panel"); if (pnl && pnl !== sc && sc.contains(pnl)) pnl.classList.add("nv-off"); }); });
-    compactRows(sec);
+    compactRows(sec); tidyCards(document.getElementById("app"));
   }
   // Phones: big tables become two-line rows (name; team, position, price, next 3 fixtures; the sorted value and a
   // start-chance dot). A table opts in with class "cmpct" and data-cl (the value's label); each row carries

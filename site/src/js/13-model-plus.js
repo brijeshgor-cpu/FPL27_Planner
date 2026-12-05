@@ -310,4 +310,36 @@
     if (!ins.length) ins.push(insLi("good", "No price changes expected for your squad or the strongest buys", "Projection", "No reason to move early: wait for team news.", ""));
     return `<div class="panel-head"><h3>Price timing</h3><span class="note">FPL's own price projections</span></div><ul class="insights">${ins.join("")}</ul>`;
   }
+
+  // ---- Decision-first cards (owner, GW15) ----
+  // Key numbers as small tiles under a card's headline: [[value, label], …] (nulls skipped).
+  const knHTML = (kn) => (kn && kn.filter(Boolean).length ? `<div class="kn">${kn.filter(Boolean).map(([v, l]) => `<span><b>${v}</b>${l ? " " + l : ""}</span>`).join("")}</div>` : "");
+  // Club kits in front of the players a card is about: the captain, or the two players in a transfer.
+  function advKits(x) {
+    if (x.capId && E[x.capId]) return `<span class="t-kits">${kitImg(E[x.capId], 22)}</span>`;
+    if (x.act && x.act.a === "xfer" && E[x.act.out] && E[x.act.inn]) return `<span class="t-kits">${kitImg(E[x.act.out], 22)}${kitImg(E[x.act.inn], 22)}</span>`;
+    return "";
+  }
+  // Every advice card: the headline, key numbers and Apply stay in view; the evidence, main uncertainty, label and
+  // stats go behind "Why ›". Cards with little to hide stay as they are. Run by applyNav after every redraw.
+  function tidyCards(root) {
+    root.querySelectorAll(".insights > li:not([data-tc])").forEach((li) => {
+      li.dataset.tc = "1";
+      const box = li.firstElementChild; if (!box || box.tagName !== "DIV" || li.closest(".no-tc")) return;
+      const t = box.querySelector(":scope > .t"); if (!t) return;
+      const keep = new Set([t, ...box.querySelectorAll(":scope > .kn, :scope > .adv-acts")]);
+      const rest = [...box.children].filter((x) => !keep.has(x)), acts = box.querySelector(":scope > .adv-acts");
+      const len = rest.reduce((a, x) => a + x.textContent.length, 0);
+      if (len < 110 && !rest.some((x) => x.classList.contains("unc"))) { li.classList.add("tc-open"); return; }
+      const body = document.createElement("div"); body.className = "tc-body"; body.hidden = true;
+      rest.forEach((x) => body.appendChild(x));
+      const lab = t.querySelector(":scope > .lab"); if (lab) { const l = document.createElement("div"); l.className = "tc-lab"; l.append(lab); body.appendChild(l); }
+      if (acts) acts.querySelectorAll(":scope > details.why").forEach((d) => { const s = d.querySelector("summary"); if (s) s.textContent = "Stats and odds"; body.appendChild(d); });
+      const foot = document.createElement("div"); foot.className = "tc-foot";
+      const tg = document.createElement("button"); tg.type = "button"; tg.className = "tc-why"; tg.textContent = "Why ›"; tg.setAttribute("aria-expanded", "false");
+      tg.addEventListener("click", (ev) => { ev.stopPropagation(); body.hidden = !body.hidden; tg.textContent = body.hidden ? "Why ›" : "Hide"; tg.setAttribute("aria-expanded", String(!body.hidden)); });
+      foot.append(tg); if (acts && acts.children.length) foot.append(acts); else if (acts) acts.remove();
+      box.append(foot, body); li.classList.add("tc");
+    });
+  }
 })();

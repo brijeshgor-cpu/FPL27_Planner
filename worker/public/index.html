@@ -41,10 +41,12 @@
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --r: 12px;
   --forest: #142D24;
+  --pop: #B8F26B; --pop-ink: #142D24;
+  --shadow: 0 1px 2px rgba(20,45,36,.06), 0 6px 18px rgba(20,45,36,.05);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b1712; --surface: #12241d; --surface-2: #183029; --line: #22392f; --ink: #e8efeb; --muted: #95a89e; --forest: #0f221b;
+    --bg: #0B1611; --surface: #13221B; --surface-2: #1A2C24; --line: #23372D; --pop: #C2F57A; --shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 8px 22px rgba(0,0,0,.35); --ink: #e8efeb; --muted: #95a89e; --forest: #0f221b;
     --accent: #3fae7d; --accent-ink: #07140d; --rival: #2a97c0; --s-me: #3aa860; --s-them: #2a97c0; --c-bank: #3aa860; --c-solid: #5b8ff0; --c-punt: #c0841a; --good: #3fae7d; --bad: #e57373; --warn: #d9a548;
     --pitch-a: #1d4f33; --pitch-b: #1a482e; --pitch-line: rgba(255,255,255,.18); --card-on-pitch: #0f1813; --card-on-pitch-ink: #e6eee8;
     --fdr1: #2c9d61; --fdr1-ink: #ffffff; --fdr2: #2d6a46; --fdr2-ink: #dff3e7; --fdr3: #34403a; --fdr3-ink: #d4ddd7;
@@ -53,7 +55,7 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0b1712; --surface: #12241d; --surface-2: #183029; --line: #22392f; --ink: #e8efeb; --muted: #95a89e; --forest: #0f221b;
+  --bg: #0B1611; --surface: #13221B; --surface-2: #1A2C24; --line: #23372D; --pop: #C2F57A; --shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 8px 22px rgba(0,0,0,.35); --ink: #e8efeb; --muted: #95a89e; --forest: #0f221b;
   --accent: #3fae7d; --accent-ink: #07140d; --rival: #2a97c0; --s-me: #3aa860; --s-them: #2a97c0; --c-bank: #3aa860; --c-solid: #5b8ff0; --c-punt: #c0841a; --good: #3fae7d; --bad: #e57373; --warn: #d9a548;
   --pitch-a: #1d4f33; --pitch-b: #1a482e; --pitch-line: rgba(255,255,255,.18); --card-on-pitch: #0f1813; --card-on-pitch-ink: #e6eee8;
   --fdr1: #2c9d61; --fdr1-ink: #ffffff; --fdr2: #2d6a46; --fdr2-ink: #dff3e7; --fdr3: #34403a; --fdr3-ink: #d4ddd7;
@@ -1344,6 +1346,53 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
 /* Chip plan and league chances (GW15) */
 .cp-tbl td.cp-pick { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .xs-lg, .xs-price { margin-top: 6px; }
+
+/* ===== Modern, minimal layer (owner, GW15): decision-first cards, one lime highlight, quiet labels,
+   big numbers, fewer boxes, a richer dark mode ===== */
+.panel { border: 0; box-shadow: var(--shadow); border-radius: 16px; }
+.panel .tbl-wrap, .panel .panel { border: 0; }
+.panel .panel { box-shadow: none; background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
+.cmp-card, .xs-card, .gws-card, .rv-card, .news-box, .prio li, .pick, .seq-wk, .hp-item { border-color: transparent !important; background: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); border-radius: 14px; }
+.kpi { border-radius: 14px; }
+.home-jump a { border: 0; box-shadow: var(--shadow); }
+/* Cards: no coloured side bar; a small dot by the headline. Red keeps a light tint so a real warning stands out. */
+.insights > li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.insights > li::before { display: none; }
+.insights > li > div { background: color-mix(in srgb, var(--surface-2) 62%, var(--surface)); border: 0; border-radius: 14px; padding: 12px 14px; }
+.insights > li.bad > div { background: color-mix(in srgb, var(--bad) 9%, var(--surface)); }
+.insights > li > div > .t { font-weight: 650; font-size: .98rem; }
+.insights > li > div > .t::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: .1em; background: var(--muted); opacity: .45; }
+.insights > li.good > div > .t::before { background: var(--good); opacity: 1; }
+.insights > li.warn > div > .t::before { background: var(--warn); opacity: 1; }
+.insights > li.bad > div > .t::before { background: var(--bad); opacity: 1; }
+.t-kits { display: inline-flex; gap: 2px; vertical-align: -5px; margin-right: 6px; } .t-kits img, .xs-mv img, .seq-wk img { flex: none; }
+.xs-mv img, .seq-wk li img { vertical-align: -4px; margin-right: 4px; }
+/* Labels: quiet grey text, not coloured pills */
+.lab { border: 0 !important; background: none !important; padding: 0 !important; color: var(--muted) !important; font-size: .64rem !important; font-weight: 600; letter-spacing: .07em; }
+.tc-lab { font-size: .7rem; }
+/* Key numbers and the Why toggle */
+.kn { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.kn span { background: var(--surface); border-radius: 8px; padding: 4px 9px; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.kn b { color: var(--ink); font-size: 1rem; font-weight: 700; }
+.tc-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.tc-foot .adv-acts { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.tc-why { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 4px 0; }
+.tc-body { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: grid; gap: 6px; }
+.tc-body[hidden] { display: none; }
+.tc-body .d { color: var(--muted); }
+/* Big numbers */
+.xs-ev strong { font-size: 1.35rem; line-height: 1.15; }
+.cp-tbl td.cp-pick strong { font-size: 1.05rem; }
+.to-kpis b { font-size: 1.6rem; }
+/* One lime highlight per screen: the top decision's button, the live points, the recommended plan */
+.btn.pri, .btn.sm.pri { border-radius: 999px; }
+.adv .adv-sec:first-of-type .insights > li:first-child .btn.pri,
+#homePri .pri-list > :first-child .pri-go { background: var(--pop); border-color: var(--pop); color: var(--pop-ink); }
+.xs-card.xs-model .pill.acc { background: var(--pop); color: var(--pop-ink); }
+#homePhase.is-live .hp-live strong { color: var(--pop); }
+:root[data-theme="dark"] .bnav a[aria-current="page"] { color: var(--pop); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bnav a[aria-current="page"] { color: var(--pop); } }
+.kpi { border: 0 !important; box-shadow: var(--shadow); }
 </style>
 
 <header class="bar">
@@ -1767,7 +1816,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     });
     (S.hideIn || []).forEach(([scope, re]) => { const sc = sec.querySelector(scope); if (!sc) return;
       sc.querySelectorAll("h2, h3").forEach((h) => { if (!re.test(h.textContent.trim())) return; const pnl = h.closest(".panel"); if (pnl && pnl !== sc && sc.contains(pnl)) pnl.classList.add("nv-off"); }); });
-    compactRows(sec);
+    compactRows(sec); tidyCards(document.getElementById("app"));
   }
   // Phones: big tables become two-line rows (name; team, position, price, next 3 fixtures; the sorted value and a
   // start-chance dot). A table opts in with class "cmpct" and data-cl (the value's label); each row carries
@@ -3623,6 +3672,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
       const close = g < 0.6, isCap = st.cap === c1.id, isVc = st.vc === vice.id;
       out.push({
         sec: "cap", k: isCap && isVc ? "good" : "warn", lab: "Projection", capId: c1.id, vcId: vice.id,
+        kn: [[c1.p.toFixed(1), "xP"], c1.sc ? [pct(s1), "to score"] : null, [pct(c1.haul), "haul"], close ? ["Close call", ""] : null],
         capCands: close5.concat(capC.filter((x) => !close5.includes(x)).slice(0, 2)).slice(0, 6).map((x) => ({ id: x.id, p: +x.p.toFixed(2), h: +x.haul.toFixed(3), s: x.sc ? +x.sc.p.toFixed(3) : null, eo: +capEO(x.id).toFixed(3), cb: capBoost(x.id) })), capStance: stratDiff() > 0 ? L.stance : "balanced",
         t: `${isCap ? "Keep" : "Captain"} ${nm(c1.id)}, vice ${nm(vice.id)}${close ? " (close call)" : ""}`,
         d: `${nm(c1.id)} ${c1.p.toFixed(1)} xP vs ${nm(c2.id)} ${c2.p.toFixed(1)} (${g < 0 ? `${(-2 * g).toFixed(1)} less once doubled, the price of the differential` : `${(2 * g).toFixed(1)} once doubled`}). ${g < 0 ? "" : "Main edge: "} ${why1} Captain haul chance ${pct(c1.haul)}; ${lgOwnTxt(c1.id)}.${(() => { try { return leagueForCaptains(close5.length > 1 ? close5 : capC.slice(0, 2), c1.id); } catch (e) { return ""; } })()}${vice.id !== c2.id ? ` Vice ${nm(vice.id)} over ${nm(c2.id)}: ${[!shared && sameMatch(c2.id, c1.id) ? `he plays in a different match (${nm(c2.id)} is in the same game as your captain, so a postponement would hit both)` : "", vice.mp.pStart > c2.mp.pStart + 0.02 ? `more dependable (${pct(vice.mp.pStart)} vs ${pct(c2.mp.pStart)} to start)` : ""].filter(Boolean).join(", and ") || "the more dependable option"}.` : ""}${shared ? ` Note: your vice plays in the same match as your captain, so a postponement would hit both.` : ""}${!isCap && st.cap ? ` You have ${nm(st.cap)} (${P(st.cap).toFixed(1)}).` : ""}${leagueNote}`,
@@ -3757,6 +3807,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
       const freed = x.out.now_cost - x.inn.now_cost >= 25 ? ` It frees £${price(x.sellP - x.inn.now_cost)}m: plan where it goes next week rather than leaving it in the bank.` : "";
       return {
         sec: "buy", k: x.free ? "good" : "warn", lab: "Projection",
+        kn: [[fmt1(x.free ? x.gain : x.gain - 4), `xP · 5 GWs${x.free ? "" : " after −4"}`], [`£${price(x.bankAfter)}m`, "left"], pmI.cls === "up" ? ["Rising", "buy early"] : pmO.cls === "down" ? ["Falling", "sell early"] : null],
         t: `${x.free ? "" : "Worth a −4: "}Sell ${nm(x.out)}, buy ${nm(x.inn)} (${tShort(x.inn.team)}, £${price(x.inn.now_cost)}m)`,
         d: `${why ? why.trim() + " " : ""}Your best XI gains ${fmt1(x.gain)} xP over the next 5 gameweeks${x.free ? "" : ` (${fmt1(x.gain - 4)} after the hit)`} and ${fmt1(x.g1)} in GW${gwNext}${x.slot > 10 ? ` (${nm(x.out)} is on your bench now)` : ""}.${i === 0 && x.free ? ` That beats rolling, which is worth about ${rollValue.toFixed(1)} pts of flexibility.` : ""} ${nm(x.out)} sells for £${price(x.sellP)}m (now £${price(x.out.now_cost)}m); leaves £${price(x.bankAfter)}m in the bank.${sh1 !== sh0 ? ` Playable squad ${sh0} → ${sh1} of 15.` : ""}${tmpl}${freed} ${timing}`,
         unc: `${nm(x.inn)}: ${pct(minutesProfile(x.inn).pStart)} to start in GW${gwNext}, next 3 ${[0, 1, 2].map((k) => (teamFx[x.inn.team][gwNext + k] || []).map(fxLabel).join(" + ") || "blank").join(", ")}. The 5-gameweek gain is a projection; fixtures after GW${gwNext} use FDR, not odds.`,
@@ -3823,7 +3874,8 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     let P = null; if (avail.length && expires < 38) { try { P = chipPlan(); } catch (e) { P = null; } }
     if (P) out.forEach((x) => { if (!x.jw || x.jw.y !== "chip") return; const k = P.as[x.jw.c]; if (k == null) return; const now = k === 0;
       if (now !== !!x.jw.use) { x.jw.use = now ? 1 : 0; x.k = now ? "warn" : "good"; x.d += ` Chip plan: with ${P.avail.length} chip${P.avail.length > 1 ? "s" : ""} to use by GW${P.expires}, one a week, the best combination puts it in GW${P.weeks[k].g}.`; }
-      x.t = `${CHIP_NM[x.jw.c]}: ${now ? "use it this week" : `plan it for GW${P.weeks[k].g}`}`; });
+      x.t = `${CHIP_NM[x.jw.c]}: ${now ? "use it this week" : `plan it for GW${P.weeks[k].g}`}`;
+      x.kn = [[`+${(P.weeks[k].v[x.jw.c] || 0).toFixed(1)}`, "pts"], [`Expires GW${P.expires}`, ""]]; });
     if (avail.length && expires < 38 && expires - gwNext <= 3) {
       const plan = P ? P.avail.filter((c) => P.as[c] != null).map((c) => `${CHIP_NM[c]} GW${P.weeks[P.as[c]].g}`).join(", ") : "";
       out.unshift({ sec: "chip", k: expires - gwNext <= 1 ? "bad" : "warn", lab: "Fact", t: `${avail.length} chip${avail.length > 1 ? "s" : ""} expire${avail.length > 1 ? "" : "s"} after GW${expires}`, d: `${avail.map((c) => CHIP_NM[c]).join(", ")} can't be carried into the second half, and only one chip can be played a week: ${expires - gwNext + 1} gameweek${expires - gwNext ? "s" : ""} left.${plan ? ` Best plan: ${plan} (Gameweek → Planner → Chip plan).` : ""}`, unc: "a blank or double gameweek being announced would change the best week." });
@@ -3950,7 +4002,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
       const ownAvg = p.moves.length ? p.moves.reduce((a, m) => a + (own[m.inn.id] || 0), 0) / p.moves.length : 0;
       const head = p.moves.length ? p.moves.map((m) => `${m.free ? "" : "−4: "}${nm(m.out)} → ${nm(m.inn)}`).join(", ") : "Roll your transfer";
       const mv = p.moves.map((m) => { const mp = minutesProfile(m.inn), sc = sellCase(m.out), lo = own[m.out.id] || 0;
-        return `<li><div class="xs-mv"><span class="xs-out">${nm(m.out)} <small class="note">${tShort(m.out.team)} · £${price(m.sellP)}m</small></span><span class="xs-ar">→</span><span class="xs-in"><strong>${nm(m.inn)}</strong> <small class="note">${tShort(m.inn.team)} · ${POSN(m.inn)} · £${price(m.inn.now_cost)}m</small></span>${m.free ? "" : `<span class="pill warn">−4</span>`}</div>
+        return `<li><div class="xs-mv"><span class="xs-out">${kitImg(m.out, 20)}${nm(m.out)} <small class="note">${tShort(m.out.team)} · £${price(m.sellP)}m</small></span><span class="xs-ar">→</span><span class="xs-in">${kitImg(m.inn, 20)}<strong>${nm(m.inn)}</strong> <small class="note">${tShort(m.inn.team)} · ${POSN(m.inn)} · £${price(m.inn.now_cost)}m</small></span>${m.free ? "" : `<span class="pill warn">−4</span>`}</div>
           <div class="note">${sg(m.m5)} xP over 5 GWs · ${sg(m.m1)} in GW${gwNext} · ${pct(mp.pStart)} start · ${pct(mp.p70)} 70+ mins · ${Math.round((own[m.inn.id] || 0) * 100)}% of league own · next: ${[0, 1, 2].map((k) => (teamFx[m.inn.team][gwNext + k] || []).map(fxLabel).join(" + ") || "blank").join(", ")}</div>
           ${sc.txt ? `<div class="note">Why sell ${nm(m.out)}: ${sc.txt}.${lo >= 0.6 ? ` ${Math.round(lo * 100)}% of your league own him: if he hauls you lose ground on most rivals.` : ""}</div>` : ""}</li>`; }).join("");
       const cost = p.k === "model" ? "" : p.moves.length || plans[0].moves.length ? `<div class="note xs-cost">Against the model's pick: ${sg(net5 - modelGain)} xP over 5 gameweeks${Math.abs(net5 - modelGain) < 0.5 ? " (a close call)" : ""}.</div>` : "";
@@ -4031,7 +4083,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     GWE.adv = adv;
     const SECS = [["xi", "Best XI this gameweek"], ["cap", "Captain and vice-captain"], ["risk", "Risks before the deadline"], ["bench", "Bench cover and squad health"], ["buy", `Transfers: roll or buy (${B.unlimited ? "chip active" : `${Math.max(0, B.ft - c.n)} free transfer${B.ft - c.n === 1 ? "" : "s"}`}, £${price(c.bank)}m in the bank)`], ["chip", "Chips"]];
     const LAB = { Fact: "lab-fact", Projection: "lab-proj", Assumption: "lab-asm" };
-    const advHTML = SECS.map(([k, l]) => `<div class="adv-sec"><h4>${l}</h4><ul class="insights">${adv.map((x, i) => [x, i]).filter(([x]) => x.sec === k).map(([x, i]) => `<li class="${x.k}"><div><div class="t">${x.t}${x.lab ? ` <span class="lab ${LAB[x.lab]}">${x.lab}</span>` : ""}</div><div class="d">${x.d}</div>${x.noteHTML ? `<div class="unc note-applied"><b>Your note applied:</b> ${x.noteHTML}</div>` : ""}${x.unc ? `<div class="unc"><b>Main uncertainty:</b> ${x.unc}</div>` : ""}${x.act || x.why ? `<div class="adv-acts">${x.act ? `<button class="btn sm pri" data-adv="${i}">${esc(x.act.l)}</button>` : ""}${x.why || ""}</div>` : ""}</div></li>`).join("")}</ul></div>`).join("");
+    const advHTML = SECS.map(([k, l]) => `<div class="adv-sec"><h4>${l}</h4><ul class="insights">${adv.map((x, i) => [x, i]).filter(([x]) => x.sec === k).map(([x, i]) => `<li class="${x.k}"><div><div class="t">${advKits(x)}${x.t}${x.lab ? ` <span class="lab ${LAB[x.lab]}">${x.lab}</span>` : ""}</div>${knHTML(x.kn)}<div class="d">${x.d}</div>${x.noteHTML ? `<div class="unc note-applied"><b>Your note applied:</b> ${x.noteHTML}</div>` : ""}${x.unc ? `<div class="unc"><b>Main uncertainty:</b> ${x.unc}</div>` : ""}${x.act || x.why ? `<div class="adv-acts">${x.act ? `<button class="btn sm pri" data-adv="${i}">${esc(x.act.l)}</button>` : ""}${x.why || ""}</div>` : ""}</div></li>`).join("")}</ul></div>`).join("");
     // The decision: one line per area, from the first item in each section.
     const first = (k) => adv.find((x) => x.sec === k);
     const L = leagueCtx();
@@ -4067,7 +4119,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
         <div class="panel ed-pick" id="gwPick"></div>
       </div>
       <div class="panel adv"><div class="panel-head"><h3>Recommendations for GW${gwNext}</h3><span class="note">For the team as edited. Only what could change your XI, captain, bench, transfers or chips before the deadline.</span></div>${decHTML}<div class="adv-grid">${advHTML}</div>
-        <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? "Your notes are applied to these recommendations. " : ""}xP is minutes-adjusted expected points (appearance, goals, assists, clean sheets, penalties, bonus and defensive contributions under this season's rules). Minutes come from each player's last 5 matches (a start counts at 50+ minutes), blended with his season rate and FPL's chance of playing. Penalty-box touches, shots, chances created and manager comments aren't in FPL's free data, so they aren't used. Tap Why? for the stats and odds behind a call.</p></div>
+        <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? "Your notes are applied to these recommendations. " : ""}xP is minutes-adjusted expected points (appearance, goals, assists, clean sheets, penalties, bonus and defensive contributions under this season's rules). Minutes come from each player's last 5 matches (a start counts at 50+ minutes), blended with his season rate and FPL's chance of playing. Penalty-box touches, shots, chances created and manager comments aren't in FPL's free data, so they aren't used. Tap Why › on a card for the evidence, the main uncertainty and the stats and odds behind it.</p></div>
       <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? `${Object.keys(NOTES).filter((id) => noteOf(+id)).length} of your notes are applied to this plan. ` : ""}Add your own judgement on players in <a href="#train">Train the model</a>.</p>
       <div class="panel xs-panel" id="gwXfers">${(() => { try { return gwXfersHTML(st); } catch (e) { return `<div class="panel-head"><h3>Transfers to make</h3></div><div class="err">Couldn't build the strategies (${esc(e.message)}).</div>`; } })()}</div>
       <p class="note">Changes here are a sandbox saved in this browser only: make them on the FPL site to make them real. Projected points use the site's expert score (xG, xA, clean sheet odds, defensive contributions, bonus, fixtures and bookmaker odds, minutes, injuries and news). Sale prices follow FPL's rule that you keep half of any rise.</p>
@@ -7015,7 +7067,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     const nm = (e) => esc(e.web_name);
     box.innerHTML = `<div class="panel-head"><h2>3-gameweek transfer plan</h2><span class="note">GW${gwNext}–${Math.min(38, gwNext + 2)}, sequenced so free transfers and money aren't wasted</span></div>
       <div class="seq">${weeks.map((w, i) => `<div class="seq-wk"><div class="seq-h"><strong>GW${w.g}</strong><span class="note">${w.ftHad} free transfer${w.ftHad === 1 ? "" : "s"}${w.moves.length ? `, ${w.ftUsed} used` : ""}</span></div>
-        ${w.moves.length ? `<ul>${w.moves.map((m) => `<li><span class="down">${nm(m.out)}</span> → <span class="up">${nm(m.inn)}</span> <span class="note">(${tShort(m.inn.team)}, £${price(m.inn.now_cost)}m)</span> <strong class="up">+${m.gain.toFixed(1)}</strong>${m.hit ? ' <span class="pill sev3">−4</span>' : ""}</li>`).join("")}</ul>` : `<p class="note">${i === 0 ? "No transfer: roll it." : "Roll: nothing gains enough."}</p>`}
+        ${w.moves.length ? `<ul>${w.moves.map((m) => `<li>${kitImg(m.out, 18)}<span class="down">${nm(m.out)}</span> → ${kitImg(m.inn, 18)}<span class="up">${nm(m.inn)}</span> <span class="note">(${tShort(m.inn.team)}, £${price(m.inn.now_cost)}m)</span> <strong class="up">+${m.gain.toFixed(1)}</strong>${m.hit ? ' <span class="pill sev3">−4</span>' : ""}</li>`).join("")}</ul>` : `<p class="note">${i === 0 ? "No transfer: roll it." : "Roll: nothing gains enough."}</p>`}
         ${w.holds && w.holds.length ? `<p class="note">Kept this week: ${w.holds.map(nm).join(", ")} (form and fixture).</p>` : ""}
         <p class="note">Bank after: £${price(w.bank)}m</p></div>`).join("")}</div>
       ${seqNote}<p class="note">Week 1 is the same plan as the Current gameweek tab. Weeks 2–3 come from the search above. Free transfers roll over (up to 5), and the money freed in week 1 is spent in later weeks. It assumes today's prices and fitness, so it will change as news comes in. <span class="lab lab-proj">Projection</span> <span class="lab lab-asm">Assumption</span></p>`;
@@ -8947,6 +8999,38 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     if (tgt.length) ins.push(insLi("info", `Strong buys about to rise: ${tgt.slice(0, 4).map((e) => esc(e.web_name)).join(", ")}`, "Projection", `${tgt.map((e) => `${esc(e.web_name)} (${tShort(e.team)}, £${price(e.now_cost)}m, ${gp5(e).toFixed(1)} xP over 5) ${pm(e)}`).join("; ")}. Buy early only if he's in your plan anyway: £0.1m rarely matters more than waiting for team news.`, "a late injury after you buy early costs a transfer."));
     if (!ins.length) ins.push(insLi("good", "No price changes expected for your squad or the strongest buys", "Projection", "No reason to move early: wait for team news.", ""));
     return `<div class="panel-head"><h3>Price timing</h3><span class="note">FPL's own price projections</span></div><ul class="insights">${ins.join("")}</ul>`;
+  }
+
+  // ---- Decision-first cards (owner, GW15) ----
+  // Key numbers as small tiles under a card's headline: [[value, label], …] (nulls skipped).
+  const knHTML = (kn) => (kn && kn.filter(Boolean).length ? `<div class="kn">${kn.filter(Boolean).map(([v, l]) => `<span><b>${v}</b>${l ? " " + l : ""}</span>`).join("")}</div>` : "");
+  // Club kits in front of the players a card is about: the captain, or the two players in a transfer.
+  function advKits(x) {
+    if (x.capId && E[x.capId]) return `<span class="t-kits">${kitImg(E[x.capId], 22)}</span>`;
+    if (x.act && x.act.a === "xfer" && E[x.act.out] && E[x.act.inn]) return `<span class="t-kits">${kitImg(E[x.act.out], 22)}${kitImg(E[x.act.inn], 22)}</span>`;
+    return "";
+  }
+  // Every advice card: the headline, key numbers and Apply stay in view; the evidence, main uncertainty, label and
+  // stats go behind "Why ›". Cards with little to hide stay as they are. Run by applyNav after every redraw.
+  function tidyCards(root) {
+    root.querySelectorAll(".insights > li:not([data-tc])").forEach((li) => {
+      li.dataset.tc = "1";
+      const box = li.firstElementChild; if (!box || box.tagName !== "DIV" || li.closest(".no-tc")) return;
+      const t = box.querySelector(":scope > .t"); if (!t) return;
+      const keep = new Set([t, ...box.querySelectorAll(":scope > .kn, :scope > .adv-acts")]);
+      const rest = [...box.children].filter((x) => !keep.has(x)), acts = box.querySelector(":scope > .adv-acts");
+      const len = rest.reduce((a, x) => a + x.textContent.length, 0);
+      if (len < 110 && !rest.some((x) => x.classList.contains("unc"))) { li.classList.add("tc-open"); return; }
+      const body = document.createElement("div"); body.className = "tc-body"; body.hidden = true;
+      rest.forEach((x) => body.appendChild(x));
+      const lab = t.querySelector(":scope > .lab"); if (lab) { const l = document.createElement("div"); l.className = "tc-lab"; l.append(lab); body.appendChild(l); }
+      if (acts) acts.querySelectorAll(":scope > details.why").forEach((d) => { const s = d.querySelector("summary"); if (s) s.textContent = "Stats and odds"; body.appendChild(d); });
+      const foot = document.createElement("div"); foot.className = "tc-foot";
+      const tg = document.createElement("button"); tg.type = "button"; tg.className = "tc-why"; tg.textContent = "Why ›"; tg.setAttribute("aria-expanded", "false");
+      tg.addEventListener("click", (ev) => { ev.stopPropagation(); body.hidden = !body.hidden; tg.textContent = body.hidden ? "Why ›" : "Hide"; tg.setAttribute("aria-expanded", String(!body.hidden)); });
+      foot.append(tg); if (acts && acts.children.length) foot.append(acts); else if (acts) acts.remove();
+      box.append(foot, body); li.classList.add("tc");
+    });
   }
 })();
 </script>
