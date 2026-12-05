@@ -169,7 +169,9 @@ bench order, transfers or chip before the deadline?*
     screen edges (the browser's back swipe). The first version blocked the pitch and was too strict, so it rarely fired on
     a real iPhone (owner, GW15). A real iPhone (iOS Safari) then still reported dx=0: Safari kept horizontal pans for itself, so `#app` has
     `touch-action: pan-y pinch-zoom` on phones (sideways-scrolling tables keep pan-x, being scroll containers). `?swipedebug`
-    shows the last 6 touch events in a box (off with `?swipedebug=0`).
+    shows the last 6 touch events in a box (off with `?swipedebug=0`). The next debug showed Safari ending the touch after
+    51 ms and 7px (`moves=3`), so it also reads pointer events (`pointerdown/up/cancel`, same thresholds and blocking check);
+    whichever source sees the swipe first moves the sub-tab, with a 500 ms guard so one gesture moves once.
   - **Live refresh:** during a gameweek Home's live panel refetches `/api/gwstats` every 90 seconds while visible
     (`LIVE_TIMER`), shows "· updated HH:MM", and a row whose points rose flashes green (`tr.flash`, box-shadow so it beats
     the `!important` backgrounds). While Locked, the page reloads itself every 3 minutes (max 20, `sessionStorage lockReload`).

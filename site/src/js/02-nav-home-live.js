@@ -491,9 +491,10 @@
     try { const q = location.search.match(/swipedebug(=0)?/); if (q) store.set("swdbg", !q[1]); } catch (e) { /* no storage */ }
     let dbg = null; const log = (m) => { if (!store.get("swdbg", false)) return; if (!dbg) { dbg = document.createElement("div"); dbg.id = "swDbg"; dbg.style.cssText = "position:fixed;left:8px;right:8px;top:70px;z-index:99;background:#000c;color:#fff;font:12px/1.4 monospace;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre-wrap"; document.body.appendChild(dbg); } HIST.push(m); if (HIST.length > 6) HIST.shift(); dbg.textContent = `${HIST.join("\n")}\nphone=${PHONE.matches} w=${innerWidth} tab=${CUR_TAB && CUR_TAB.id}/${CUR && CUR.id} moves=${nMove}`; };
     const HIST = []; let nMove = 0;
+    const blocked = (t) => { let el = t; while (el && el !== app) { if (el.matches && el.matches("input, select, textarea, .psr")) { log("start blocked: form field"); return true; } if (el.scrollWidth > el.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) { log(`start blocked: scrolls sideways (${el.className || el.tagName})`); return true; } el = el.parentElement; } return false; };
     app.addEventListener("touchstart", (ev) => {
       ok = false; if (!PHONE.matches || ev.touches.length !== 1) { log(`start ignored: phone=${PHONE.matches} touches=${ev.touches.length}`); return; }
-      let el = ev.target; while (el && el !== app) { if (el.matches("input, select, textarea, .psr")) { log("start blocked: form field"); return; } if (el.scrollWidth > el.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) { log(`start blocked: scrolls sideways (${el.className || el.tagName})`); return; } el = el.parentElement; }
+      if (blocked(ev.target)) return;
       x0 = x1 = ev.touches[0].clientX; y0 = y1 = ev.touches[0].clientY; t0 = Date.now(); ok = true; nMove = 0; log(`start ${Math.round(x0)},${Math.round(y0)} on ${ev.target.className || ev.target.tagName}`);
     }, { passive: true });
     app.addEventListener("touchmove", (ev) => { if (ok && ev.touches.length === 1) { x1 = ev.touches[0].clientX; y1 = ev.touches[0].clientY; nMove++; } else if (ok) { ok = false; log("move: second finger, stopped"); } }, { passive: true });
@@ -504,12 +505,33 @@
       log(`${ev.type}: dx=${Math.round(dx)} dy=${Math.round(dy)} t=${Date.now() - t0}ms`);
       if (Math.abs(dx) < 60 || Math.abs(dx) < 1.4 * Math.abs(dy) || Date.now() - t0 > 900) return;
       if (x0 < 18 || x0 > innerWidth - 18) return; // the screen edge belongs to the browser's back/forward swipe
+      go(dx);
+    };
+    let lastSwipe = 0;
+    const go = (dx) => {
+      if (!CUR_TAB || CUR_TAB.subs.length < 2 || Date.now() - lastSwipe < 500) return;
       const i = CUR_TAB.subs.indexOf(CUR), j = i + (dx < 0 ? 1 : -1); if (j < 0 || j >= CUR_TAB.subs.length) return;
+      lastSwipe = Date.now(); log(`→ ${CUR_TAB.subs[j].name}`);
       document.body.classList.add(dx < 0 ? "sw-l" : "sw-r"); setTimeout(() => document.body.classList.remove("sw-l", "sw-r"), 260);
       location.hash = `#${CUR_TAB.id}-${CUR_TAB.subs[j].id}`; window.scrollTo(0, 0);
     };
     app.addEventListener("touchend", end, { passive: true });
     app.addEventListener("touchcancel", end, { passive: true });
+    // Pointer events too: with touch-action pan-y, iOS delivers the whole horizontal movement to pointer events even when
+    // it stops sending touchmove. Whichever source sees the swipe first wins (one move per gesture).
+    let p = null;
+    app.addEventListener("pointerdown", (ev) => { if (ev.pointerType !== "touch" || !PHONE.matches) return; p = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: Date.now(), n: 0, ok: !blocked(ev.target) }; log(`pointer down ${Math.round(ev.clientX)},${Math.round(ev.clientY)}`); }, { passive: true });
+    app.addEventListener("pointermove", (ev) => { if (p && ev.pointerId === p.id) { p.x1 = ev.clientX; p.y1 = ev.clientY; p.n++; } }, { passive: true });
+    const pend = (ev) => {
+      if (!p || ev.pointerId !== p.id) return; const q = p; p = null;
+      const dx = (ev.clientX || q.x1 || q.x) - q.x, dy = (ev.clientY || q.y1 || q.y) - q.y;
+      log(`pointer ${ev.type}: dx=${Math.round(dx)} dy=${Math.round(dy)} t=${Date.now() - q.t}ms moves=${q.n}`);
+      if (!q.ok || Date.now() - lastSwipe < 500) return;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < 1.4 * Math.abs(dy) || Date.now() - q.t > 900 || q.x < 18 || q.x > innerWidth - 18) return;
+      go(dx);
+    };
+    app.addEventListener("pointerup", pend, { passive: true });
+    app.addEventListener("pointercancel", pend, { passive: true });
   }
   // Header: the gameweek stage (owner, GW15). Nine stages, from FPL's events and fixtures; during a gameweek the fixture
   // states are refreshed from /api/gwstats every 2 minutes, so Live / In progress / Finalising move without a reload.
