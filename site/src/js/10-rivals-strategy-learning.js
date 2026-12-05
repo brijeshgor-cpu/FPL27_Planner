@@ -74,6 +74,7 @@
     return (SIMB[key] = { ms, mu, sg, sd, left, skill, hasProj: ok.length > ms.length / 2 });
   }
   function titleSim(chase, N = 8000) {
+    if (OVX()) { if (OVP) { const r = titleSimOv(chase, N); if (r) return r; } else ovEnsure(); } // experimental only (12b-league-ov.js)
     const { ms, mu, sg, sd, left, skill, hasProj } = simBase(chase);
     let seed = 20260; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const gauss = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); };

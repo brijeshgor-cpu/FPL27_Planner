@@ -696,6 +696,12 @@ bench order, transfers or chip before the deadline?*
     free transfer left. It shows the gain over the old greedy plan and the next-best sequences.
   - **Price timing:** each plan card has a Price timing line (`priceTxt`), and Gameweek → Transfers adds `#xferPrice`
     (`xferPriceHTML()`): your players about to fall or rise, and strong buys about to rise, from FPL's price projections.
+- **Experimental, not live: Exp-A overlap-aware league simulation (GW14; `12b-league-ov.js`).** Behind a flag (`?exp=ov` or
+  store `simModel` = `ov`); off, the site is exactly FC27 Baseline v1 (frozen in `baseline/fc27-baseline-v1/`). Manager scores share
+  player outcomes (Var(gap) = k·Σ(w_i − w_j)²·v_p + c; squad drift d, persistence ρ; fitted by `ovFit()` on finished gameweeks).
+  Hooks (one line each, flag only): `titleSim`, `simMe`, `leagueForMoves`, `leagueForCaptains`; shadow panel `#ovShadow` in
+  Season → Learning. Backtest (`backtest/replay-ov.cjs`, point-in-time, origins GW5–13): verdict REFINE, see
+  `docs/exp-a-league-overlap.md`. Don't deploy it or make it the default without the owner's approval.
 - **Data you can't get for free:** penalty-box touches, shots, chances created, duels and manager
   comments aren't in FPL's free data, so say so instead of guessing. FPL's xG includes penalties;
   non-penalty xG is estimated by taking about 0.76 xG off per penalty for the first-choice taker.

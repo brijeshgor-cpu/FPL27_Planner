@@ -42,6 +42,7 @@
       { id: "learning", name: "Learning", src: "train", show: [".tr-top", "#learning"], title: "What the model has learned",
         inject: [{ id: "modelCheck", after: ".tr-top", html: () => `<div class="panel" id="modelCheck"><p class="empty">Adding up every player's projection…</p></div>`, run: () => renderModelCheck() },
           { id: "modelTune", after: "#modelCheck", html: () => `<div class="panel" id="modelTune">${modelTuneHTML()}</div>`, run: () => loadNotes().then(() => { const b = $("#modelTune"); if (b) b.innerHTML = modelTuneHTML(); }).catch(() => {}) },
+          { id: "ovShadow", after: "#modelTune", html: () => (OVX() ? `<div class="panel" id="ovShadow">${ovShadowHTML()}</div>` : ""), run: () => { if (!OVX()) return; const p = OVP_P || (ovEnsure(), OVP_P); if (p) p.then(() => { const b = $("#ovShadow"); if (b) b.innerHTML = ovShadowHTML(); }); } },
           { id: "nwLearn", after: "#learning", html: () => `<div class="panel" id="nwLearn">${newsLearnHTML()}</div>`, run: () => (NCAL ? Promise.resolve() : loadNewsCal()).then(() => { const b = $("#nwLearn"); if (b) b.innerHTML = newsLearnHTML(); }).catch(() => {}) }] }] },
   ];
   // old addresses (bookmarks and links inside the site) go to the new home of each section

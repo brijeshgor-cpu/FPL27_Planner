@@ -125,6 +125,7 @@
   // Only your finish is simulated; every draw is the same for each option (fixed seed), so the differences are the
   // moves', not noise.
   function simMe(chase, adj, N = 3000) {
+    if (OVX() && OVP) { const r = simMeOv(chase, adj, N); if (r) return r; } // experimental only (12b-league-ov.js)
     const b = simBase(chase), mi = b.ms.findIndex((x) => x.entry === me); if (mi < 0 || !b.left) return null;
     let seed = 4242; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const gauss = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); };
@@ -146,6 +147,7 @@
   // League chances for a set of moves: mean = the 5-GW xP change; spread = how your exposure to each player changes
   // against the league (owning a player few rivals own adds variance, selling a template player adds it too).
   function leagueForMoves(moves, net5) {
+    if (OVX() && OVP) return leagueForMovesOv(moves, net5); // experimental only
     const L = leagueBase(); if (!L.r) return null;
     let v = 0;
     moves.forEach((m) => { const oO = own[m.out.id] || 0, oI = own[m.inn.id] || 0, so = ptsSd(gp5(m.out) / 5), si = ptsSd(gp5(m.inn) / 5);
@@ -158,6 +160,7 @@
     : `Top ${PAID} (paid) ${lgPc(x.r0.top6)} → <strong>${lgPc(x.r.top6)}</strong> · win ${lgPc(x.r0.win)} → ${lgPc(x.r.win)}`;
   // Captain options: one extra copy of the captain's points; the spread changes with the league's captaincy of each.
   function leagueForCaptains(cands, chosen) {
+    if (OVX() && OVP) return leagueForCaptainsOv(cands, chosen); // experimental only
     const L = leagueBase(); if (!L.r || cands.length < 2) return "";
     const n = D._n || members.length || 1, eoOf = (id) => (own[id] || 0) + (capCount[id] || 0) / n;
     const c0 = cands.find((x) => x.id === chosen) || cands[0], s0 = ptsSd(c0.p), e0 = eoOf(c0.id);
