@@ -1,0 +1,313 @@
+
+  // =====================================================================================
+  // Model upgrades (owner, GW15: "adopt all"): settings tuned on past gameweeks, clean sheet calibration,
+  // opponent-adjusted stats and recent team strength, moves judged by your league chances, a chip plan,
+  // a searched multi-week plan and price timing on the transfer plans.
+  // =====================================================================================
+
+  // ---- Tuned settings (modelTune). Until a tune exists every accessor returns the old fixed value. ----
+  let BTP = store.get("bt1", null);
+  const btOK = () => !!(BTP && BTP.v === 1);
+  const tuneFormW = () => (btOK() ? BTP.fw : 0.3);
+  const tuneK = () => (btOK() ? BTP.k : 6);
+  // Weight of the form part (proj) against the underlying-numbers part (modelPts): your strategy's setting, moved
+  // towards what predicted best, by how much evidence there is.
+  const tuneWP = (w) => (btOK() && BTP.a != null ? Math.max(0.2, Math.min(0.7, w + (BTP.a - 0.45) * BTP.conf)) : w);
+  const csCal = () => (btOK() && BTP.cs ? BTP.cs : 1);
+  const sosA = (e) => (btOK() && BTP.sos && BTP.sos[e.id] ? BTP.sos[e.id][0] : 1);
+  const sosD = (e) => (btOK() && BTP.sos && BTP.sos[e.id] ? BTP.sos[e.id][1] : 1);
+  // Fixtures after the next gameweek: half FPL's FDR, half the opponent's recent strength (xG for and against, recent
+  // matches weighted more), with home advantage. Until learned, FDR alone.
+  const HOME_ADV = 1.1;
+  function fxAttMult(f) {
+    const r = btOK() && BTP.tr && BTP.tr[f.opp]; if (!r) return FDR_MULT[f.fdr];
+    const v = Math.min(1.5, Math.max(0.6, r[1] * (f.home ? HOME_ADV : 1 / HOME_ADV)));
+    return 0.5 * FDR_MULT[f.fdr] + 0.5 * v;
+  }
+  function fxDefMult(f) {
+    const r = btOK() && BTP.tr && BTP.tr[f.opp]; if (!r) return DEF_MULT[f.fdr];
+    const v = Math.min(1.6, Math.max(0.6, r[0] * (f.home ? 1 / HOME_ADV : HOME_ADV)));
+    return 0.5 * DEF_MULT[f.fdr] + 0.5 * v;
+  }
+
+  // Replays every finished gameweek with only the data available before it, and picks the settings that predicted
+  // best: the form weight, the pull towards the position average, and the balance of points against underlying
+  // numbers. Also measures how often the predicted clean sheets happened, and how easy each player's opponents were.
+  async function modelTune() {
+    if (D.source !== "live") return;
+    const fin = D.events.filter((x) => x.finished).map((x) => x.id), last = fin.length ? Math.max(...fin) : 0;
+    if (last < 6 || (btOK() && BTP.g === last)) return;
+    await loadOptaGws();
+    const G = []; for (let g = 1; g <= last; g++) if (OS.gw[g] && OS.gw[g].els) G.push(g);
+    if (G.length < 6) return;
+    const FX = {}; D.fixtures.forEach((f) => (FX[f[0]] = f));
+    const TF = {}, PR = {};
+    G.forEach((g) => {
+      for (const [id, r] of Object.entries(OS.gw[g].els)) {
+        const e = E[id]; if (!e) continue;
+        const fx = r[OI.FX] || [], f = fx.length === 1 ? FX[fx[0]] : null;
+        if (f && (f[2] === e.team || f[3] === e.team) && r[OI.M] > 0) { const t = ((TF[e.team] ||= {})[fx[0]] ||= { g, xg: 0, xgc: 0, opp: f[2] === e.team ? f[3] : f[2], home: f[2] === e.team }); t.xg += r[OI.XG]; t.xgc = Math.max(t.xgc, r[OI.XGC]); }
+        if (r[OI.M] > 0) (PR[id] ||= []).push({ g, m: r[OI.M], pts: r[OI.PTS], dp: deservedPts(e.element_type, [r[OI.M], r[OI.PTS], r[OI.XG], r[OI.XA], r[OI.XGC], r[OI.SV], r[OI.B], r[OI.DC]]), f, opp: f ? (f[2] === e.team ? f[3] : f[2]) : null, fdr: f ? (f[2] === e.team ? f[4] : f[5]) : 3 });
+      }
+    });
+    // Team ratings: season averages (for strength of schedule) and recent-weighted ones (for coming fixtures).
+    const att = {}, def = {}, attR = {}, defR = {};
+    Object.entries(TF).forEach(([t, fxs]) => { const l = Object.values(fxs).filter((x) => x.xgc > 0 || x.xg > 0); if (l.length < 3) return;
+      att[t] = l.reduce((a, x) => a + x.xg, 0) / l.length; def[t] = l.reduce((a, x) => a + x.xgc, 0) / l.length;
+      let w = 0, sa = 0, sd = 0; l.forEach((x) => { const k = Math.pow(0.88, last - x.g); w += k; sa += k * x.xg; sd += k * x.xgc; }); attR[t] = { v: sa / w, w }; defR[t] = { v: sd / w, w }; });
+    const ts = Object.keys(att); if (ts.length < 15) return;
+    const avgA = ts.reduce((a, t) => a + att[t], 0) / ts.length, avgD = ts.reduce((a, t) => a + def[t], 0) / ts.length;
+    const tr = {}; ts.forEach((t) => { const sh = (r, avg) => (r.w / (r.w + 3)) * (r.v / avg) + (3 / (r.w + 3)); tr[t] = [+sh(attR[t], avgA).toFixed(3), +sh(defR[t], avgD).toFixed(3)]; });
+    // Strength of schedule: how much the defences he faced concede (attack) and how much the attacks scored (defence).
+    const sos = {}, sosRaw = [];
+    Object.entries(PR).forEach(([id, l]) => {
+      const ok = l.filter((x) => x.opp && att[x.opp] && x.m >= 30); if (ok.length < 3) return;
+      const mins = ok.reduce((a, x) => a + x.m, 0), a = ok.reduce((s, x) => s + x.m * def[x.opp] / avgD, 0) / mins, d = ok.reduce((s, x) => s + x.m * att[x.opp] / avgA, 0) / mins;
+      const k = ok.length / (ok.length + 6), cl = (v) => +Math.min(1.18, Math.max(0.85, 1 + (v - 1) * k)).toFixed(3);
+      const v = [cl(a), cl(d)]; if (Math.abs(v[0] - 1) > 0.01 || Math.abs(v[1] - 1) > 0.01) sos[id] = v; sosRaw.push([+id, v[0], v[1]]);
+    });
+    // Backtest of the points predictors: for each starter (60+ minutes) in a gameweek, only his earlier matches.
+    const S = [], PM = {};
+    G.forEach((g) => { [1, 2, 3, 4].forEach((t) => { let s = 0, n = 0; Object.entries(PR).forEach(([id, l]) => { if (E[id].element_type !== t) return; l.forEach((x) => { if (x.g < g && x.m >= 60) { s += x.pts; n++; } }); }); PM[g + ":" + t] = n ? s / n : 3; }); });
+    Object.entries(PR).forEach(([id, l]) => { const t = E[id].element_type;
+      l.forEach((x) => { if (x.m < 60 || !x.f || x.g < G[0] + 4) return;
+        const h = l.filter((y) => y.g < x.g); if (h.length < 3) return;
+        const ppg = h.reduce((a, y) => a + y.pts, 0) / h.length, rec = h.filter((y) => y.g >= x.g - 4), form = rec.length ? rec.reduce((a, y) => a + y.pts, 0) / rec.length : ppg;
+        S.push({ ppg, form, dp: h.reduce((a, y) => a + y.dp, 0) / h.length, n: h.length, pm: PM[x.g + ":" + t], fac: FDR_MULT[x.fdr] || 1, act: x.pts }); }); });
+    if (S.length < 400) return;
+    const pred = (s, fw, k, a) => { const w = s.n / (s.n + k), P = w * (fw * s.form + (1 - fw) * s.ppg) + (1 - w) * s.pm, U = w * s.dp + (1 - w) * s.pm, b = a * P + (1 - a) * U; return Math.min(b, 2) + Math.max(0, b - 2) * s.fac; };
+    const mse = (fw, k, a) => S.reduce((acc, s) => acc + (pred(s, fw, k, a) - s.act) ** 2, 0) / S.length;
+    let best = null;
+    [0, 0.15, 0.3, 0.45, 0.6].forEach((fw) => [2, 4, 6, 10, 16].forEach((k) => [0, 0.2, 0.35, 0.45, 0.55, 0.7, 1].forEach((a) => { const v = mse(fw, k, a); if (!best || v < best.v) best = { fw, k, a, v }; })));
+    const mse0 = mse(0.3, 6, 0.45);
+    // Clean sheets: the model's chance (team's earlier xG conceded per match × fixture difficulty) against what happened.
+    let csP = 0, csA = 0, csN = 0;
+    Object.entries(TF).forEach(([t, fxs]) => { const l = Object.entries(fxs).map(([fid, x]) => ({ ...x, f: FX[fid] })).filter((x) => x.f && x.f[7]).sort((a, b) => a.g - b.g);
+      l.forEach((x, i) => { if (i < 3) return; const prior = l.slice(0, i), lam = prior.reduce((a, y) => a + y.xgc, 0) / prior.length * DEF_MULT[x.home ? x.f[4] : x.f[5]];
+        csP += Math.exp(-lam); csA += (x.home ? x.f[10] : x.f[9]) === 0 ? 1 : 0; csN++; }); });
+    const r = csP ? csA / csP : 1, cs = +Math.min(1.2, Math.max(0.75, 1 + (r - 1) * csN / (csN + 80))).toFixed(3);
+    const prev = BTP;
+    BTP = { v: 1, g: last, fw: best.fw, k: best.k, a: best.a, conf: +(Math.min(1, S.length / 3000) * 0.7).toFixed(2), mse0: +mse0.toFixed(3), mse1: +best.v.toFixed(3), n: S.length,
+      cs, csN, csP: +(csP / Math.max(1, csN)).toFixed(3), csA: +(csA / Math.max(1, csN)).toFixed(3), sos, tr, sosTop: sosRaw.sort((x, y) => y[1] - x[1]).filter(([id]) => E[id] && E[id].element_type >= 3 && E[id].minutes >= 450).map(([id, a]) => [id, a]) };
+    BTP.sosTop = [...BTP.sosTop.slice(0, 5), ...BTP.sosTop.slice(-5)];
+    store.set("bt1", BTP);
+    if (!prev || JSON.stringify([prev.fw, prev.k, prev.a, prev.cs]) !== JSON.stringify([BTP.fw, BTP.k, BTP.a, BTP.cs])) { XS.clear(); Object.keys(PRC).forEach((x) => delete PRC[x]); GWE.buys = null; GWE.chipsAdv = null; GWE.fh = null; GWE.xs = null; }
+  }
+  function modelTuneHTML() {
+    if (!btOK()) return `<div class="panel-head"><h2>Settings tuned on past gameweeks</h2></div><p class="empty">Replaying the finished gameweeks… (needs 6 finished gameweeks and the live data)</p>`;
+    const T = BTP, pc = (v) => Math.round(v * 100) + "%", gain = T.mse0 ? (1 - T.mse1 / T.mse0) * 100 : 0;
+    const wp0 = stratHistW(), wp1 = tuneWP(wp0);
+    const top = (T.sosTop || []).filter(([id]) => E[id]);
+    const easy = top.filter(([, a]) => a > 1.02).slice(0, 4), hard = top.filter(([, a]) => a < 0.98).slice(-4).reverse();
+    const ins = [
+      insLi(gain >= 1 ? "good" : "info", `Tuned settings predict ${gain >= 0 ? gain.toFixed(1) + "% better" : "no better"} than the old ones`, "Fact",
+        `Replayed ${fmt(T.n)} starts from GW${Math.max(1, T.g - 20)}–${T.g}, each predicted from the matches before it. Average squared error ${T.mse0.toFixed(2)} → ${T.mse1.toFixed(2)}.`,
+        "a season is a small sample; the settings move only partway (by the amount of evidence) and are re-checked after every gameweek."),
+      insLi(Math.abs(T.cs - 1) >= 0.05 ? "warn" : "good", `Clean sheets: the model expected ${pc(T.csP)} and teams kept ${pc(T.csA)}`, "Fact",
+        `Over ${T.csN} team matches. Clean sheet chances for the weeks after the next one are now ×${T.cs.toFixed(2)}. The next gameweek uses the bookmakers' clean sheet odds, which aren't changed.`,
+        "clean sheets are streaky; one team's run can move this a few points."),
+    ];
+    if (easy.length || hard.length) ins.push(insLi("info", "Schedules adjusted: attackers whose numbers came against soft or tough defences", "Projection",
+      `${easy.length ? `Soft schedule so far (xG and xA marked down): ${easy.map(([id, a]) => `${esc(E[id].web_name)} ×${(1 / a).toFixed(2)}`).join(", ")}.` : ""} ${hard.length ? `Tough schedule (marked up): ${hard.map(([id, a]) => `${esc(E[id].web_name)} ×${(1 / a).toFixed(2)}`).join(", ")}.` : ""}`,
+      "opponent strength is measured from this season's xG, which is itself noisy early on; adjustments are capped at ±15%."));
+    return `<div class="panel-head"><h2>Settings tuned on past gameweeks</h2><span class="note">Re-run after each finished gameweek · last GW${T.g}</span></div>
+      <ul class="insights">${ins.join("")}</ul>
+      <div class="tbl-wrap"><table class="cards-sm"><thead><tr><th>Setting</th><th class="n">Before</th><th class="n">Learned</th><th>What it does</th></tr></thead><tbody>
+        <tr><td>Form weight</td><td class="n">30%</td><td class="n"><strong>${pc(T.fw)}</strong></td><td class="note">How much the last 4 gameweeks count against the season's points per game.</td></tr>
+        <tr><td>Pull to the average</td><td class="n">6 games</td><td class="n"><strong>${T.k} games</strong></td><td class="note">How many games a player needs before his own record counts half; fewer means trusting individual records sooner.</td></tr>
+        <tr><td>Points vs underlying numbers</td><td class="n">${pc(wp0)}</td><td class="n"><strong>${pc(wp1)}</strong></td><td class="note">Share of a projection from form and points per game; the rest is xG, xA, clean sheet chances and defensive contributions. Best on its own: ${pc(T.a)}, moved ${pc(T.conf)} of the way.</td></tr>
+        <tr><td>Clean sheet chances</td><td class="n">×1.00</td><td class="n"><strong>×${T.cs.toFixed(2)}</strong></td><td class="note">Fixtures after the next gameweek.</td></tr>
+        <tr><td>Coming fixtures</td><td class="n">FDR</td><td class="n"><strong>½ FDR + ½ recent strength</strong></td><td class="note">Opponents' xG for and against, recent matches weighted more (a match 6 weeks ago counts half), with home advantage.</td></tr>
+      </tbody></table></div>`;
+  }
+
+  // ---- 1: judge a move by your chance of winning the league or finishing in the paid places ----
+  // Only your finish is simulated; every draw is the same for each option (fixed seed), so the differences are the
+  // moves', not noise.
+  function simMe(chase, adj, N = 3000) {
+    const b = simBase(chase), mi = b.ms.findIndex((x) => x.entry === me); if (mi < 0 || !b.left) return null;
+    let seed = 4242; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const gauss = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); };
+    const myMu = b.mu[mi] + (adj && adj.mu || 0), mySg = Math.sqrt(Math.max(1, b.sg[mi] ** 2 + (adj && adj.v || 0)));
+    let win = 0, t3 = 0, t6 = 0;
+    for (let s = 0; s < N; s++) {
+      const mine = b.ms[mi].total + myMu + mySg * gauss() + b.skill * b.left * gauss(); let above = 0;
+      for (let i = 0; i < b.ms.length; i++) { if (i === mi) continue; const f = b.ms[i].total + b.mu[i] + b.sg[i] * gauss() + b.skill * b.left * gauss(); if (f > mine) above++; }
+      if (!above) win++; if (above < 3) t3++; if (above < PAID) t6++;
+    }
+    return { win: win / N, top3: t3 / N, top6: t6 / N };
+  }
+  // What you're playing for: the title once a paid place is fairly safe (85%+), otherwise the paid places.
+  let LG0 = null;
+  function leagueBase() { const k = gwCur + ":" + members.map((x) => x.total).join(","); if (!LG0 || LG0.k !== k) { const r = simMe(store.get("toRK", "steady") === "chase", null); LG0 = { k, r, goal: r && r.top6 >= 0.85 ? "win" : "top6" }; } return LG0; }
+  const lgPc = (v) => (v >= 0.995 ? ">99%" : v > 0 && v < 0.005 ? "<1%" : (v * 100).toFixed(1) + "%");
+  // A player's weekly points spread (Assumption): about 1.5 + 0.6 × his expected points.
+  const ptsSd = (xp) => 1.5 + 0.6 * Math.max(0, xp);
+  // League chances for a set of moves: mean = the 5-GW xP change; spread = how your exposure to each player changes
+  // against the league (owning a player few rivals own adds variance, selling a template player adds it too).
+  function leagueForMoves(moves, net5) {
+    const L = leagueBase(); if (!L.r) return null;
+    let v = 0;
+    moves.forEach((m) => { const oO = own[m.out.id] || 0, oI = own[m.inn.id] || 0, so = ptsSd(gp5(m.out) / 5), si = ptsSd(gp5(m.inn) / 5);
+      v += 5 * (so * so * (oO * oO - (1 - oO) ** 2) + si * si * ((1 - oI) ** 2 - oI * oI)); });
+    const r = simMe(store.get("toRK", "steady") === "chase", { mu: net5, v });
+    return r && { r, r0: L.r, goal: L.goal };
+  }
+  const leagueTxt = (x) => !x ? "" : x.goal === "win"
+    ? `Win the league ${lgPc(x.r0.win)} → <strong>${lgPc(x.r.win)}</strong> · top ${PAID} ${lgPc(x.r0.top6)} → ${lgPc(x.r.top6)}`
+    : `Top ${PAID} (paid) ${lgPc(x.r0.top6)} → <strong>${lgPc(x.r.top6)}</strong> · win ${lgPc(x.r0.win)} → ${lgPc(x.r.win)}`;
+  // Captain options: one extra copy of the captain's points; the spread changes with the league's captaincy of each.
+  function leagueForCaptains(cands, chosen) {
+    const L = leagueBase(); if (!L.r || cands.length < 2) return "";
+    const n = D._n || members.length || 1, eoOf = (id) => (own[id] || 0) + (capCount[id] || 0) / n;
+    const c0 = cands.find((x) => x.id === chosen) || cands[0], s0 = ptsSd(c0.p), e0 = eoOf(c0.id);
+    const rows = cands.slice(0, 4).map((x) => { const sx = ptsSd(x.p), ex = eoOf(x.id);
+      const v = x.id === c0.id ? 0 : sx * sx * ((2 - ex) ** 2 - (1 - ex) ** 2) + s0 * s0 * ((1 - e0) ** 2 - (2 - e0) ** 2);
+      const r = simMe(store.get("toRK", "steady") === "chase", { mu: x.p - c0.p, v }); return { x, r }; }).filter((y) => y.r);
+    const key = L.goal === "win" ? "win" : "top6", best = rows.reduce((a, y) => (y.r[key] > a.r[key] ? y : a), rows[0]);
+    const spread = Math.max(...rows.map((y) => y.r[key])) - Math.min(...rows.map((y) => y.r[key]));
+    return ` League view (${L.goal === "win" ? "chance to win the league" : `chance of a top-${PAID} place`}): ${rows.map((y) => `${esc(E[y.x.id].web_name)} ${lgPc(y.r[key])}`).join(", ")}.${spread < 0.005 ? " The difference is under half a point of a percent: one week's captain barely moves the season, so take the better xP and ceiling." : best.x.id !== c0.id ? ` ${esc(E[best.x.id].web_name)} gives the best league chance.` : ""}`;
+  }
+
+  // ---- 2: chip plan to the end of the chip window ----
+  // The best XI a budget buys for one scoring function, with a cheap bench (as the Free Hit check does).
+  function budgetXI(f, budgetAll) {
+    const pool = Object.values(E).filter((e) => isFit(e) && e.minutes >= 270);
+    const budget = budgetAll - 130, top = {}; [1, 2, 3, 4].forEach((t) => (top[t] = pool.filter((e) => e.element_type === t).sort((a, b) => f(b) - f(a)).slice(0, 25)));
+    let best = null;
+    [[3, 4, 3], [3, 5, 2], [4, 4, 2], [4, 3, 3], [4, 5, 1], [5, 3, 2], [5, 4, 1]].forEach(([d, m, fw]) => {
+      const need = { 1: 1, 2: d, 3: m, 4: fw }; let xi = [1, 2, 3, 4].flatMap((t) => top[t].slice(0, need[t]));
+      const ok = () => { const c = {}; xi.forEach((e) => (c[e.team] = (c[e.team] || 0) + 1)); return Object.values(c).every((n) => n <= 3); };
+      let guard = 0;
+      while ((xi.reduce((a, e) => a + e.now_cost, 0) > budget || !ok()) && guard++ < 60) {
+        let mv = null; xi.forEach((e, i) => top[e.element_type].forEach((r) => { if (xi.includes(r) || r.now_cost >= e.now_cost) return; const loss = (f(e) - f(r)) / (e.now_cost - r.now_cost); if (!mv || loss < mv.loss) mv = { i, r, loss }; }));
+        if (!mv) break; xi[mv.i] = mv.r;
+      }
+      if (xi.reduce((a, e) => a + e.now_cost, 0) > budget || !ok()) return;
+      const sum = xi.reduce((a, e) => a + f(e), 0); if (!best || sum > best.sum) best = { ids: xi.map((e) => e.id), sum };
+    });
+    return best;
+  }
+  const CHIP_NM = { bboost: "Bench Boost", "3xc": "Triple Captain", freehit: "Free Hit", wildcard: "Wildcard" };
+  function chipAvail() {
+    const B = GWE.base, live = B && B.mt && (B.mt.ok ? B.mt : B.mt.last);
+    const a = live && live.chips && live.chips.length ? live.chips.filter((c) => c.status_for_entry === "available").map((c) => c.name) : chipsLeft(myM).filter((c) => !c.used).map((c) => c.name);
+    return a.filter((n) => CHIP_NM[n]);
+  }
+  let CHP = null;
+  function chipPlan() {
+    const B = GWE.base; if (!B) return null;
+    const ids = GWE.st ? GWE.st.ids : B.ids, key = gwNext + ":" + ids.join();
+    if (CHP && CHP.key === key) return CHP;
+    const def = (D.chips_def || []).find(([, s, e]) => gwNext >= s && gwNext <= e), expires = def ? def[2] : 38, firstHalf = expires < 38;
+    const W = Math.max(1, Math.min(6, expires - gwNext + 1)), avail = chipAvail();
+    const budgetAll = ids.reduce((a, id) => a + (B.sell[id] ?? E[id].now_cost), 0) + (B.bank || 0);
+    const weeks = [];
+    for (let k = 0; k < W && gwNext + k <= 38; k++) {
+      const memo = {}, f = (e) => (memo[e.id] ??= predPer(e, k));
+      const xi = bestXI(ids, f), bench = ids.filter((id) => !xi.ids.includes(id));
+      const v = { bboost: bench.reduce((a, id) => a + f(E[id]), 0), "3xc": Math.max(...xi.ids.map((id) => f(E[id]))) };
+      if (avail.includes("freehit")) { const fh = budgetXI(f, budgetAll); v.freehit = fh ? Math.max(0, fh.sum - xi.sum) : 0; }
+      if (avail.includes("wildcard")) { const n = Math.min(5, 39 - gwNext - k), mw = {}, fw = (e) => (mw[e.id] ??= windowXp(e, k, n)); const wc = budgetXI(fw, budgetAll), own5 = bestXI(ids, fw).sum;
+        v.wildcard = wc ? Math.max(0, wc.sum - own5 - 2 * Math.min(n, 3)) : 0; } // minus what free transfers would get anyway (≈2 a week, Assumption)
+      const dbl = ids.filter((id) => (teamFx[E[id].team][gwNext + k] || []).length > 1).length, blank = ids.filter((id) => !(teamFx[E[id].team][gwNext + k] || []).length).length;
+      weeks.push({ g: gwNext + k, v, dbl, blank, cap: xi.ids.reduce((a, id) => (f(E[id]) > f(E[a]) ? id : a), xi.ids[0]) });
+    }
+    // Best assignment: one chip a week; in the first half an unused chip is lost, later "save" keeps it for a double.
+    const keep = { bboost: 10, "3xc": 9, freehit: 12, wildcard: 15 };
+    let best = { tot: -1, as: {} };
+    const rec = (i, used, as, tot) => {
+      if (i === avail.length) { if (tot > best.tot) best = { tot, as: { ...as } }; return; }
+      const c = avail[i];
+      if (!firstHalf) rec(i + 1, used, { ...as, [c]: null }, tot + keep[c] * 0.8);
+      else rec(i + 1, used, { ...as, [c]: null }, tot);
+      weeks.forEach((w, k) => { if (used.has(k)) return; used.add(k); rec(i + 1, used, { ...as, [c]: k }, tot + (w.v[c] || 0)); used.delete(k); });
+    };
+    rec(0, new Set(), {}, 0);
+    return (CHP = { key, weeks, avail, as: best.as, expires, firstHalf, budgetAll });
+  }
+  async function renderChipPlan() {
+    const box = $("#chipPlan"); if (!box) return;
+    try { await gwEngine(); } catch (e) { /* drawn below */ }
+    if (!document.body.contains(box)) return;
+    let P = null; try { P = chipPlan(); } catch (e) { console.error(e); }
+    if (!P) { box.innerHTML = `<p class="empty">Chip plan needs your squad: open Gameweek → Decision first.</p>`; return; }
+    if (!P.avail.length) { box.innerHTML = `<div class="panel-head"><h2>Chip plan</h2></div><p class="note">No chips left to play before GW${P.expires}.</p>`; return; }
+    const ins = [], order = P.avail.slice().sort((a, b) => (P.as[a] ?? 99) - (P.as[b] ?? 99));
+    const left = P.expires - gwNext + 1;
+    if (P.firstHalf) ins.push(insLi(left <= 2 ? "bad" : left <= 4 ? "warn" : "info", `${P.avail.length} chip${P.avail.length > 1 ? "s" : ""} left, and ${P.avail.length > 1 ? "they expire" : "it expires"} after GW${P.expires}`, "Fact",
+      `${P.avail.map((c) => CHIP_NM[c]).join(", ")}. First-half chips can't be carried into the second half: ${left} gameweek${left > 1 ? "s" : ""} left to use ${P.avail.length > 1 ? "them, one a week" : "it"}.`, "a cup tie or a European match moving a fixture can create a blank or double; recheck before each deadline."));
+    order.forEach((c) => {
+      const k = P.as[c], w = k != null ? P.weeks[k] : null, vals = P.weeks.map((x) => x.v[c] || 0), bk = vals.indexOf(Math.max(...vals));
+      if (!w) { ins.push(insLi("info", `${CHIP_NM[c]}: save it`, "Projection", `Best week in the window is GW${P.weeks[bk].g} (${vals[bk].toFixed(1)} points), below what a later double gameweek usually gives.`, "the second-half fixture list and doubles aren't confirmed yet.")); return; }
+      const now = k === 0, why = ({ bboost: () => `your bench projects ${w.v.bboost.toFixed(1)} points that week`, "3xc": () => `${esc(E[w.cap].web_name)} projects ${w.v["3xc"].toFixed(1)}, so the third copy adds that much`, freehit: () => `a one-week team within your £${price(P.budgetAll)}m beats your best XI by ${w.v.freehit.toFixed(1)}`, wildcard: () => `a rebuilt squad gains about ${w.v.wildcard.toFixed(1)} over the 5 weeks from then, beyond what free transfers would` })[c]();
+      ins.push(insLi(now ? "warn" : "good", `${CHIP_NM[c]}: ${now ? "use it this week" : `plan it for GW${w.g}`}`, c === "wildcard" || c === "freehit" ? "Assumption" : "Projection",
+        `${why[0].toUpperCase() + why.slice(1)}.${w.dbl ? ` ${w.dbl} of your players play twice that week.` : ""}${w.blank ? ` ${w.blank} have no game.` : ""} Other weeks: ${P.weeks.map((x, j) => j === k ? "" : `GW${x.g} ${(x.v[c] || 0).toFixed(1)}`).filter(Boolean).join(", ")}.`,
+        { bboost: "an injury on your bench that week; keep all 15 playable going into it.", "3xc": "the captain's minutes and team news that week.", freehit: "it's measured on today's projections; a blank gameweek appearing would make it far more valuable.", wildcard: "it's an upper bound: the rebuilt squad assumes today's prices and fitness." }[c]));
+    });
+    const cell = (c, x, j) => { const v = x.v[c]; if (v == null) return `<td class="n note">–</td>`; return `<td class="n ${P.as[c] === j ? "cp-pick" : ""}">${P.as[c] === j ? "<strong>" : ""}${v.toFixed(1)}${P.as[c] === j ? "</strong> ✓" : ""}</td>`; };
+    box.innerHTML = `<div class="panel-head"><h2>Chip plan${P.firstHalf ? `: use them by GW${P.expires}` : ""}</h2><span class="note">Points each chip adds, GW${gwNext}–${P.weeks[P.weeks.length - 1].g} <span class="lab lab-proj">Projection</span></span></div>
+      <ul class="insights">${ins.join("")}</ul>
+      <div class="tbl-wrap"><table class="cards-sm cp-tbl"><thead><tr><th>Chip</th>${P.weeks.map((x) => `<th class="n">GW${x.g}${x.dbl ? ` <small>${x.dbl}×2</small>` : ""}${x.blank ? ` <small class="down">${x.blank} blank</small>` : ""}</th>`).join("")}</tr></thead>
+        <tbody>${order.map((c) => `<tr><td>${CHIP_NM[c]}</td>${P.weeks.map((x, j) => cell(c, x, j)).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="note">Bench Boost: your bench's projected points. Triple Captain: your best captain's projection. Free Hit: the best one-week XI your squad's value buys, minus your own best XI. Wildcard: the best squad's 5-week projection minus yours, less about 2 points a week that free transfers would gain anyway <span class="lab lab-asm">Assumption</span>. ✓ is the best combination with one chip a week${P.firstHalf ? "; an unused first-half chip is lost" : ""}.</p>`;
+  }
+
+  // ---- 5: multi-week plan by searching sequences, not one greedy move at a time ----
+  function seqSearch(cur0, bank0, ft0, sellFor, k0 = 1) {
+    const H = Math.min(4, 38 - gwNext); if (H < 1) return null;
+    const VC = {}, val = (k) => { const m = (VC[k] ||= {}); return (e) => (m[e.id] ??= predPer(e, k)); };
+    const WC = {}, win = (k) => { const m = (WC[k] ||= {}); return (e) => (m[e.id] ??= windowXp(e, k)); };
+    const XC = {}, xiW = (ids, k) => { const key = k + ":" + [...ids].sort().join(); return (XC[key] ??= bestXI(ids, val(k)).sum); };
+    const POOL = {};
+    const pool = (k, t) => ((POOL[k + ":" + t]) ||= Object.values(E).filter((e) => e.element_type === t && isFit(e) && e.minutes >= 450 && buySecure(e).ok).sort((a, b) => win(k)(b) - win(k)(a)).slice(0, 12));
+    const opts = (cur, bank, k, n) => {
+      const f = win(k), base = bestXI(cur, f).sum, tc = {}; cur.forEach((id) => (tc[E[id].team] = (tc[E[id].team] || 0) + 1)); const all = [];
+      cur.forEach((id, slot) => { const e = E[id]; if (hasTag(id, "hold") || (e.element_type === 1 && slot === 11 && availability(e) > 0)) return;
+        const budget = bank + sellFor(id);
+        pool(k, e.element_type).forEach((c) => { if (cur.includes(c.id) || c.now_cost > budget || ((tc[c.team] || 0) - (c.team === e.team ? 1 : 0)) >= 3) return;
+          const nid = cur.map((x) => (x === id ? c.id : x)); all.push({ out: e, inn: c, gain: bestXI(nid, f).sum - base, nid, bankAfter: budget - c.now_cost }); }); });
+      all.sort((a, b) => b.gain - a.gain); const seen = new Set(), out = [];
+      for (const o of all) { if (seen.has(o.out.id) || seen.has("i" + o.inn.id)) continue; seen.add(o.out.id); seen.add("i" + o.inn.id); out.push(o); if (out.length >= n) break; }
+      return out;
+    };
+    // Children of a state at week k: roll; each of the 3 best single moves; the best move plus the best follow-up.
+    const kids = (s, k) => {
+      const out = [{ ...s, ft: Math.min(5, s.ft + 1), path: [...s.path, []] }], o1 = opts(s.cur, s.bank, k, 3);
+      const step = (st, mv, used) => ({ cur: mv.nid, bank: mv.bankAfter, hits: st.hits + (used > st.ft ? 1 : 0) });
+      o1.forEach((m) => { const x = step(s, m, 1); if (x.hits - s.hits > 1) return; out.push({ ...s, ...x, ft: Math.min(5, Math.max(0, s.ft - 1) + 1), path: [...s.path, [{ ...m, hit: s.ft < 1 }]] }); });
+      if (o1[0] && s.ft >= 1) { const a = o1[0], b = opts(a.nid, a.bankAfter, k, 1)[0];
+        if (b && b.gain > 0) { const hit = s.ft < 2; out.push({ ...s, cur: b.nid, bank: b.bankAfter, hits: s.hits + (hit ? 1 : 0), ft: Math.min(5, Math.max(0, s.ft - 2) + 1), path: [...s.path, [{ ...a, hit: false }, { ...b, hit }]] }); } }
+      return out;
+    };
+    let states = [{ cur: cur0, bank: bank0, ft: ft0, hits: 0, path: [], curs: [] }];
+    const weeks = Math.min(2, H);
+    for (let w = 0; w < weeks; w++) states = states.flatMap((s) => kids(s, k0 + w).map((c) => ({ ...c, curs: [...s.curs, c.cur] })));
+    const rollV = 1.2 * xferRollF();
+    const score = (s) => { let t = 0; for (let k = k0; k < k0 + H && gwNext + k <= 38; k++) t += xiW(s.curs[Math.min(k - k0, s.curs.length - 1)], k); return t - 4 * s.hits + rollV * Math.min(3, Math.max(0, s.ft - 1)); };
+    states.forEach((s) => (s.score = score(s)));
+    states.sort((a, b) => b.score - a.score);
+    const rollAll = states.find((s) => s.path.every((p) => !p.length));
+    return { best: states[0], alts: states.slice(1, 4), roll: rollAll, n: states.length, H, score };
+  }
+
+  // ---- 7: price timing for each plan's buys and sales ----
+  function priceTxt(moves) {
+    const l = []; moves.forEach((m) => { const pi = priceMove(m.inn), po = priceMove(m.out);
+      if (pi.cls === "up") l.push(`${esc(m.inn.web_name)} ${pi.txt.charAt(0).toLowerCase() + pi.txt.slice(1)}: buying now saves £0.1m`);
+      if (po.cls === "down") l.push(`${esc(m.out.web_name)} ${po.txt.charAt(0).toLowerCase() + po.txt.slice(1)}: selling now keeps £0.1m`); });
+    return l.length ? l.join("; ") + "." : "No price change expected for these players: you can wait for the press conferences.";
+  }
+  function xferPriceHTML() {
+    const ids = baseSquad().map((p) => p[0]);
+    const falls = ids.map((id) => E[id]).filter((e) => e && priceMove(e).cls === "down"), rises = ids.map((id) => E[id]).filter((e) => e && priceMove(e).cls === "up");
+    const tgt = Object.values(E).filter((e) => !ids.includes(e.id) && priceMove(e).cls === "up" && isFit(e) && e.minutes >= 450 && buySecure(e).ok).sort((a, b) => gp5(b) - gp5(a)).slice(0, 6);
+    const pm = (e) => priceMove(e).txt;
+    const ins = [];
+    if (falls.length) ins.push(insLi("warn", `Price falls coming: ${falls.map((e) => esc(e.web_name)).join(", ")}`, "Projection", `${falls.map((e) => `${esc(e.web_name)} (${pm(e)})`).join("; ")}. If you're selling one of them this week, do it before the overnight update; if not, a £0.1m fall costs only future budget.`, "FPL's price projections move with transfers through the day."));
+    if (rises.length) ins.push(insLi("good", `Your players rising: ${rises.map((e) => esc(e.web_name)).join(", ")}`, "Projection", "Holding them adds to your sale price.", ""));
+    if (tgt.length) ins.push(insLi("info", `Strong buys about to rise: ${tgt.slice(0, 4).map((e) => esc(e.web_name)).join(", ")}`, "Projection", `${tgt.map((e) => `${esc(e.web_name)} (${tShort(e.team)}, £${price(e.now_cost)}m, ${gp5(e).toFixed(1)} xP over 5) ${pm(e)}`).join("; ")}. Buy early only if he's in your plan anyway: £0.1m rarely matters more than waiting for team news.`, "a late injury after you buy early costs a transfer."));
+    if (!ins.length) ins.push(insLi("good", "No price changes expected for your squad or the strongest buys", "Projection", "No reason to move early: wait for team news.", ""));
+    return `<div class="panel-head"><h3>Price timing</h3><span class="note">FPL's own price projections</span></div><ul class="insights">${ins.join("")}</ul>`;
+  }
+})();

@@ -13,7 +13,8 @@
     { id: "gameweek", name: "Gameweek", q: "What should I do before the deadline?", subs: [
       { id: "decision", name: "Decision & team", src: "gw", hide: ["#gwXfers"],
         inject: [{ id: "capShort", after: ".adv", html: () => `<div class="panel" id="capShort"><div class="panel-head"><h3>GW${gwNext} captaincy shortlist</h3></div><p class="empty">Working out each player's chance of scoring…</p></div>`, run: () => renderCaptaincy() }] },
-      { id: "transfers", name: "Transfers", src: "gw", show: [".ed-sum", "#gwXfers"], title: () => `GW${gwNext} transfers to make` },
+      { id: "transfers", name: "Transfers", src: "gw", show: [".ed-sum", "#gwXfers"], title: () => `GW${gwNext} transfers to make`,
+        inject: [{ id: "xferPrice", after: "#gwXfers", html: () => `<div class="panel" id="xferPrice">${xferPriceHTML()}</div>` }] },
       { id: "planner", name: "Planner", src: "planner", hide: [/^Captain shortlist/, "#top10"], fold: ["#cmpPanel"] },
       { id: "news", name: "Team news", src: "news", hide: ["#nwLearn"] }] },
     { id: "players", name: "Players", q: "Who's worth having?", subs: [
@@ -38,6 +39,7 @@
       { id: "train", name: "Train the model", src: "train", show: ["#stratPanel", "#notesPanel"] },
       { id: "learning", name: "Learning", src: "train", show: [".tr-top", "#learning"], title: "What the model has learned",
         inject: [{ id: "modelCheck", after: ".tr-top", html: () => `<div class="panel" id="modelCheck"><p class="empty">Adding up every player's projection…</p></div>`, run: () => renderModelCheck() },
+          { id: "modelTune", after: "#modelCheck", html: () => `<div class="panel" id="modelTune">${modelTuneHTML()}</div>`, run: () => loadNotes().then(() => { const b = $("#modelTune"); if (b) b.innerHTML = modelTuneHTML(); }).catch(() => {}) },
           { id: "nwLearn", after: "#learning", html: () => `<div class="panel" id="nwLearn">${newsLearnHTML()}</div>`, run: () => (NCAL ? Promise.resolve() : loadNewsCal()).then(() => { const b = $("#nwLearn"); if (b) b.innerHTML = newsLearnHTML(); }).catch(() => {}) }] }] },
   ];
   // old addresses (bookmarks and links inside the site) go to the new home of each section

@@ -499,7 +499,7 @@
         sec: "cap", k: isCap && isVc ? "good" : "warn", lab: "Projection", capId: c1.id, vcId: vice.id,
         capCands: close5.concat(capC.filter((x) => !close5.includes(x)).slice(0, 2)).slice(0, 6).map((x) => ({ id: x.id, p: +x.p.toFixed(2), h: +x.haul.toFixed(3), s: x.sc ? +x.sc.p.toFixed(3) : null, eo: +capEO(x.id).toFixed(3), cb: capBoost(x.id) })), capStance: stratDiff() > 0 ? L.stance : "balanced",
         t: `${isCap ? "Keep" : "Captain"} ${nm(c1.id)}, vice ${nm(vice.id)}${close ? " (close call)" : ""}`,
-        d: `${nm(c1.id)} ${c1.p.toFixed(1)} xP vs ${nm(c2.id)} ${c2.p.toFixed(1)} (${g < 0 ? `${(-2 * g).toFixed(1)} less once doubled, the price of the differential` : `${(2 * g).toFixed(1)} once doubled`}). ${g < 0 ? "" : "Main edge: "} ${why1} Captain haul chance ${pct(c1.haul)}; ${lgOwnTxt(c1.id)}.${vice.id !== c2.id ? ` Vice ${nm(vice.id)} over ${nm(c2.id)}: ${[!shared && sameMatch(c2.id, c1.id) ? `he plays in a different match (${nm(c2.id)} is in the same game as your captain, so a postponement would hit both)` : "", vice.mp.pStart > c2.mp.pStart + 0.02 ? `more dependable (${pct(vice.mp.pStart)} vs ${pct(c2.mp.pStart)} to start)` : ""].filter(Boolean).join(", and ") || "the more dependable option"}.` : ""}${shared ? ` Note: your vice plays in the same match as your captain, so a postponement would hit both.` : ""}${!isCap && st.cap ? ` You have ${nm(st.cap)} (${P(st.cap).toFixed(1)}).` : ""}${leagueNote}`,
+        d: `${nm(c1.id)} ${c1.p.toFixed(1)} xP vs ${nm(c2.id)} ${c2.p.toFixed(1)} (${g < 0 ? `${(-2 * g).toFixed(1)} less once doubled, the price of the differential` : `${(2 * g).toFixed(1)} once doubled`}). ${g < 0 ? "" : "Main edge: "} ${why1} Captain haul chance ${pct(c1.haul)}; ${lgOwnTxt(c1.id)}.${(() => { try { return leagueForCaptains(close5.length > 1 ? close5 : capC.slice(0, 2), c1.id); } catch (e) { return ""; } })()}${vice.id !== c2.id ? ` Vice ${nm(vice.id)} over ${nm(c2.id)}: ${[!shared && sameMatch(c2.id, c1.id) ? `he plays in a different match (${nm(c2.id)} is in the same game as your captain, so a postponement would hit both)` : "", vice.mp.pStart > c2.mp.pStart + 0.02 ? `more dependable (${pct(vice.mp.pStart)} vs ${pct(c2.mp.pStart)} to start)` : ""].filter(Boolean).join(", and ") || "the more dependable option"}.` : ""}${shared ? ` Note: your vice plays in the same match as your captain, so a postponement would hit both.` : ""}${!isCap && st.cap ? ` You have ${nm(st.cap)} (${P(st.cap).toFixed(1)}).` : ""}${leagueNote}`,
         unc: close ? `It's close: ${nm(c1.id)} ${pct(s1)} to score, ${pct(c1.mp.p70)} for 70+; ${nm(c2.id)} ${pct(s2)} to score, ${pct(c2.mp.p70)} for 70+. A late team-news change would flip it.` : `${nm(c1.id)}'s minutes (${pct(c1.mp.pStart)} to start, ${pct(c1.mp.p70)} for 70+).`,
         why: whyHTML([e1, e2, ...(vice.id !== c2.id ? [E[vice.id]] : [])]), act: isCap && isVc ? null : { a: "cap", id: c1.id, vc: vice.id, l: `Make ${E[c1.id].web_name} captain, ${E[vice.id].web_name} vice` },
       });
@@ -693,6 +693,15 @@
       const now = sh <= 12;
       out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "wildcard", use: now ? 1 : 0 }, t: now ? `Wildcard: consider it` : `Wildcard: save it`, d: `${sh} of 15 players are genuinely playable${buys ? ` and ${buys} upgrade${buys > 1 ? "s" : ""} fit within your free transfers` : ""}. A Wildcard pays off when you need 4+ transfers, or before a fixture swing or double gameweek.`, unc: `Must be used by GW${expires}.` });
     }
+    // First-half chips expire: the chip plan's best combination (one chip a week) decides which week each goes in.
+    let P = null; if (avail.length && expires < 38) { try { P = chipPlan(); } catch (e) { P = null; } }
+    if (P) out.forEach((x) => { if (!x.jw || x.jw.y !== "chip") return; const k = P.as[x.jw.c]; if (k == null) return; const now = k === 0;
+      if (now !== !!x.jw.use) { x.jw.use = now ? 1 : 0; x.k = now ? "warn" : "good"; x.d += ` Chip plan: with ${P.avail.length} chip${P.avail.length > 1 ? "s" : ""} to use by GW${P.expires}, one a week, the best combination puts it in GW${P.weeks[k].g}.`; }
+      x.t = `${CHIP_NM[x.jw.c]}: ${now ? "use it this week" : `plan it for GW${P.weeks[k].g}`}`; });
+    if (avail.length && expires < 38 && expires - gwNext <= 3) {
+      const plan = P ? P.avail.filter((c) => P.as[c] != null).map((c) => `${CHIP_NM[c]} GW${P.weeks[P.as[c]].g}`).join(", ") : "";
+      out.unshift({ sec: "chip", k: expires - gwNext <= 1 ? "bad" : "warn", lab: "Fact", t: `${avail.length} chip${avail.length > 1 ? "s" : ""} expire${avail.length > 1 ? "" : "s"} after GW${expires}`, d: `${avail.map((c) => CHIP_NM[c]).join(", ")} can't be carried into the second half, and only one chip can be played a week: ${expires - gwNext + 1} gameweek${expires - gwNext ? "s" : ""} left.${plan ? ` Best plan: ${plan} (Gameweek → Planner → Chip plan).` : ""}`, unc: "a blank or double gameweek being announced would change the best week." });
+    }
     if (!out.length) out.push({ sec: "chip", k: "good", lab: "Fact", t: "No chips available", d: `You have no chips left to play before GW${expires}.` });
     GWE.chipsAdv = { key, out };
     return out;
@@ -806,6 +815,10 @@
         const sold = new Set(p.moves.map((m) => m.out.id)), sf = (id) => GWE.base.sell[id] ?? E[id].now_cost;
         p.bank = last.act.bankAfter; p.next = scenNext(cur, p.bank, gp5, () => true, sold, sf); } }
     const modelGain = plans[0].moves.reduce((a, m) => a + m.m5 - (m.free ? 0 : 4), 0);
+    // Each plan judged by your league chances too (win, or a paid place while that's not yet safe).
+    plans.forEach((p) => { try { p.lg = leagueForMoves(p.moves, p.moves.reduce((a, m) => a + m.m5, 0) - 4 * p.moves.filter((m) => !m.free).length); } catch (e) { p.lg = null; } });
+    const lgKey = plans[0].lg && plans[0].lg.goal === "win" ? "win" : "top6", lgVals = plans.map((p) => (p.lg ? p.lg.r[lgKey] : -1)), lgBest = lgVals.indexOf(Math.max(...lgVals));
+    const lgSpread = Math.max(...lgVals) - Math.min(...lgVals.filter((v) => v >= 0));
     const card = (p, i) => {
       const hits = p.moves.filter((m) => !m.free).length, net5 = p.moves.reduce((a, m) => a + m.m5, 0) - 4 * hits, net1 = p.moves.reduce((a, m) => a + m.m1, 0) - 4 * hits;
       const ownAvg = p.moves.length ? p.moves.reduce((a, m) => a + (own[m.inn.id] || 0), 0) / p.moves.length : 0;
@@ -825,12 +838,15 @@
         ${p.moves.length ? `<ul class="xs-list">${mv}</ul>
         <div class="xs-ev"><span><span class="k">Model xP, 5 GWs</span><strong class="${net5 >= 0 ? "up" : "down"}">${sg(net5)}</strong></span><span><span class="k">GW${gwNext}</span><strong>${sg(net1)}</strong></span><span><span class="k">Hits</span><strong>${hits ? "−" + 4 * hits : "0"}</strong></span><span><span class="k">League owns buys</span><strong>${Math.round(ownAvg * 100)}%</strong></span><span><span class="k">Bank after</span><strong>£${price(p.moves[p.moves.length - 1].bankAfter)}m</strong></span></div>` : `<p class="note">No move clears this strategy's bar${p.ftLeft != null ? ` with ${p.ftLeft} free transfer${p.ftLeft === 1 ? "" : "s"}` : ""}, so rolling is the call.</p>`}
         ${p.next ? `<div class="note xs-next"><strong>Money freed:</strong> £${price(p.bank)}m left in the bank. Best next use for this strategy: ${nm(p.next.out)} → ${nm(p.next.inn)} (${tShort(p.next.inn.team)}, £${price(p.next.inn.now_cost)}m) with next week's free transfer.</div>` : ""}
+        ${p.lg ? `<div class="note xs-lg"><strong>League chances:</strong> ${leagueTxt(p.lg)}${i === lgBest && lgSpread >= 0.003 ? ' <span class="pill ok">Best for the league</span>' : ""}</div>` : ""}
+        ${p.moves.length ? `<div class="note xs-price"><strong>Price timing:</strong> ${priceTxt(p.moves)}</div>` : ""}
         ${cost}<div class="note xs-unc"><strong>Main uncertainty:</strong> ${unc}</div>
         ${p.moves.length ? `<button class="btn sm pri" data-xs="${i}">Apply in the team editor</button>` : ""}</div>`;
     };
     const html = `<div class="panel-head"><h3>Transfers to make</h3><span class="note">Four strategies for GW${gwNext} on your team as edited: pick the one that fits your league position</span></div>
       <div class="xs-stance note">${L.text} ${L.stance === "chase" ? "Lean to High risk when its cost against the model is small." : L.stance === "protect" ? "Lean to Low risk when its cost against the model is small." : "Go with the Model's pick unless another strategy costs under about 1 xP."}</div>
       <div class="xs-grid">${plans.map(card).join("")}</div>
+      ${plans[0].lg ? `<p class="note">League chances: 3,000 simulated seasons per plan, the same draws for each, so the differences are the plans'. The mean moves by the plan's 5-gameweek xP; the spread by how your exposure to each player changes against your league (a buy few rivals own adds variance, as does selling one most own). A player's weekly points are assumed to vary by 1.5 + 0.6 × his xP <span class="lab lab-asm">Assumption</span>. ${lgSpread < 0.003 ? "The plans are within 0.3% of each other: pick on xP." : ""}</p>` : ""}
       <p class="note">Every buy passes the buy checks: fit, a regular starter, 45+ minutes last match. Players held on momentum or by your notes aren't sold. "Model xP" scores each strategy's moves with the same expected-points model, so you can see what a different approach costs or gains. Apply puts the moves into the team editor above; nothing changes on FPL until you make them there.</p>`;
     GWE.xs = { key, html, plans };
     return html;

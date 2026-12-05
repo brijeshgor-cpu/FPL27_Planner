@@ -10,7 +10,7 @@
   }
   function scoreCore(e, n, TO) {
     const m = modelPts(e, n, TO).total, p = proj(e, n, TO).total;
-    const wP = stratHistW(); // your "avoid chasing historical points" priority sets how much form counts
+    const wP = tuneWP(stratHistW()); // your "avoid chasing historical points" priority sets how much form counts
     let sc = (1 - wP) * m + wP * p;
     if (e.element_type >= 3) { const gap = e.goals_scored - (+e.expected_goals || 0); sc += Math.max(-1.5, Math.min(1.5, -gap * 0.25)) * (n / 5); }
     const bps90 = e.minutes >= 270 ? (e.bps / e.minutes) * 90 : 20;

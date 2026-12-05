@@ -1333,3 +1333,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
 @keyframes swEndL { 0%,100% { transform: none; } 40% { transform: translateX(-14px); } }
 body.sw-end-r #app { animation: swEndR .3s ease-out; }
 body.sw-end-l #app { animation: swEndL .3s ease-out; }
+
+/* Chip plan and league chances (GW15) */
+.cp-tbl td.cp-pick { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.xs-lg, .xs-price { margin-top: 6px; }

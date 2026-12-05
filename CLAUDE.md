@@ -136,13 +136,14 @@ bench order, transfers or chip before the deadline?*
 
 ## Where the model lives in the code (`site/src/`)
 - **Source files:** the script is one function split across `site/src/js/*.js` in file-name order (the IIFE opens in
-  `01-core.js` and closes at the end of `12-odds-news.js`), so every part shares one scope. Find a function with
+  `01-core.js` and closes at the end of `13-model-plus.js`), so every part shares one scope. Find a function with
   `grep -n "function name" site/src/js/*.js`. Parts: 01 setup, loading, data prep · 02 navigation, theme, Home phase,
   rank chart, model check, live gameweek · 03 overview, future analysis, news headlines · 04 expert score · 05 current
   gameweek, minutes, midweek, transfers, chips, drawing · 06 league trend, mini league, standings · 07 planner,
   predictions, targets · 08 insights, transfers made, captaincy, value · 09 fixtures stub, notes, Train · 10 Rivals
   panels, rival watch, multi-week plan, layers, strategy, feedback loop · 11 matches, fixtures, rotation, Opta ·
-  12 odds, news, learning loops, market goals. A new section goes in the part it belongs to (or a new numbered file).
+  12 odds, news, learning loops, market goals · 13 model upgrades (tuning, league chances, chip plan, sequence
+  search, price timing). A new section goes in the part it belongs to (or a new numbered file).
 - **Navigation (owner's layout, from GW14):** six tabs, each with sub-tabs (`NAV`, `route()`, `applyNav()`); addresses are
   `#tab-sub`, e.g. `#gameweek-transfers`, and each tab remembers its last sub-tab (`store "sub:{tab}"`).
   - Home (This week) · Gameweek (Decision & team, Transfers, Planner, Team news) · Players (Predictions, Opta stats,
@@ -637,6 +638,35 @@ bench order, transfers or chip before the deadline?*
   template-sale risk, the model's xP, GW gain, hits, the league ownership of buys, the bank, and the cost against the
   Model's pick. It also gives the main uncertainty, the Money freed next step (`scenNext`, excluding players just
   sold) and Apply (`gwTransfer` for each move). `leagueCtx()` says which strategy to lean to.
+- **Model upgrades (owner, GW15: "adopt all"; `13-model-plus.js`):**
+  - **Tuned on past gameweeks (`modelTune()`, run with `loadNotes()`, stored in `store "bt1"`, re-run when a new gameweek
+    finishes):** replays every start (60+ min) from `/api/gwstats` using only earlier matches and picks the form weight
+    (`tuneFormW`, was 0.3), the pull to the position average (`tuneK`, was 6 games) and the points-vs-underlying balance
+    (`tuneWP` moves `stratHistW()` towards the best value by `conf` = evidence × 0.7). First run (GW13): form 60%, 16 games,
+    35% → 41% applied; error 9.24 → 9.11.
+  - **Clean sheets (`csCal`):** the FDR-path chance (team's earlier xGC × `DEF_MULT`) against what happened: expected 23%,
+    kept 28%, so ×1.14 on weeks after the next (the next gameweek keeps the bookmaker odds). The full model check stayed at
+    GK 101%, DEF 96%, so the old GK/DEF over-projection of `modelPts` alone isn't clean sheets.
+  - **Opponent-adjusted stats (`sosA`/`sosD`):** xG and xA per 90 ÷ how much the defences he faced concede, xGC ÷ how much the
+    attacks faced score (minutes-weighted, shrunk n/(n+6), capped 0.85–1.18). **Recent team strength (`fxAttMult`/`fxDefMult`):**
+    fixtures after the next use ½ FDR + ½ opponent's recent xG for/against (0.88 per week decay, home ×1.1).
+    Shown in Season → Learning (`#modelTune`, `modelTuneHTML()`).
+  - **League chances (`simMe(chase, {mu, v})`):** `titleSim` is split into `simBase()` (cached means and spreads) and the draw;
+    `simMe` simulates only your finish with a fixed seed, so options differ only by the move. Goal: the title once top-6 is
+    85%+, else the paid places (`leagueBase()`). Each "Transfers to make" plan shows its league chances and a "Best for the
+    league" pill (`leagueForMoves`: mean = net 5-GW xP; spread from exposure change vs league ownership, weekly points SD
+    1.5 + 0.6 × xP, an Assumption). The captain item adds a "League view" (`leagueForCaptains`); one week's captain
+    rarely moves it by 0.5%, and the text says so.
+  - **Chip plan (`chipPlan()`, `renderChipPlan()`, `#chipPlan` in Gameweek → Planner):** for each chip left, its value each
+    week to the end of the chip window (max 6): BB bench xP, TC best captain xP, FH best one-week XI your value buys
+    (`budgetXI`) minus your best XI, WC best 5-week squad minus yours less 2 a week (Assumption). The best assignment (one
+    chip a week; first-half chips are lost unused) is ticked. `gwChips()` follows it ("plan it for GWx") and adds an
+    expiry warning in the last 4 weeks.
+  - **Sequence search (`seqSearch()`):** the 3-gameweek plan's weeks 2–3 come from searching roll / one of the 3 best moves /
+    two moves each week (25 sequences), scored by best XI over the next 4 gameweeks − hits + 1.2 × `xferRollF()` per extra
+    free transfer left. It shows the gain over the old greedy plan and the next-best sequences.
+  - **Price timing:** each plan card has a Price timing line (`priceTxt`), and Gameweek → Transfers adds `#xferPrice`
+    (`xferPriceHTML()`): your players about to fall or rise, and strong buys about to rise, from FPL's price projections.
 - **Data you can't get for free:** penalty-box touches, shots, chances created, duels and manager
   comments aren't in FPL's free data, so say so instead of guessing. FPL's xG includes penalties;
   non-penalty xG is estimated by taking about 0.76 xG off per penalty for the first-choice taker.

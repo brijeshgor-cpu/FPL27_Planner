@@ -484,8 +484,8 @@
   const oddsDefMult = (team, o) => Math.min(1.4, Math.max(0.7, (0.55 + 1.6 * o.cs) / (0.55 + 1.6 * teamBase(team).cs)));
   function proj(e, n, TO) {
     // points per game counts more than FPL's form (only the last few games), and both are pulled towards the position average
-    const gpN = e.minutes ? Math.max(1, Math.round(e.minutes / 80)) : 0, raw = (0.3 * parseFloat(e.form) + 0.7 * parseFloat(e.points_per_game)) || 0;
-    const base = shrink(raw, posMean(e.element_type).ppg, gpN / (gpN + 6));
+    const gpN = e.minutes ? Math.max(1, Math.round(e.minutes / 80)) : 0, fw = tuneFormW(), raw = (fw * parseFloat(e.form) + (1 - fw) * parseFloat(e.points_per_game)) || 0; // weights tuned on past gameweeks (modelTune)
+    const base = shrink(raw, posMean(e.element_type).ppg, gpN / (gpN + tuneK()));
     const mi = minutesInfo(e), mp = LAYER.noRisk ? null : minutesProfile(e), mf0 = Math.max(mi.avg, mp ? mp.xMins : 90);
     // Points per game is per appearance and already reflects his usual minutes, so scale by expected minutes against his
     // own minutes per appearance (not against 80, which counted short appearances twice).

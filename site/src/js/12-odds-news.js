@@ -673,4 +673,3 @@
       ensureFA(ids).catch(() => null).then(() => { const box = $("#oddsIns"); if (box && view === "odds") { try { box.innerHTML = oddsInsightsHTML(rows, j); } catch (err) { console.error(err); box.innerHTML = ""; } } });
     }
   }
-})();

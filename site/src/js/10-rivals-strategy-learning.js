@@ -44,7 +44,12 @@
   // Season simulation. Each manager's points a gameweek: the next 5 from his squad's projected best XI (relative to the
   // league), then his season average pulled halfway to the league's; plus first-half chips still to play. The weekly
   // spread is measured from the league's own history.
-  function titleSim(chase, N = 8000) {
+  // The season model (each manager's mean and spread) is built once per league state and reused: titleSim draws the
+  // full table, simMe (13-model-plus) only your finish, for judging a move by your chance of winning or a paid place.
+  const SIMB = {};
+  function simBase(chase) {
+    const key = gwCur + ":" + (chase ? 1 : 0) + ":" + members.map((x) => x.total).join(",");
+    if (SIMB[key]) return SIMB[key];
     const ms = [...members].sort((a, b) => a.rank - b.rank), left = 38 - gwCur;
     const nGw = (x) => Math.max(1, gwCur - (x.m.st || 1) + 1);
     const avgOf = (x) => x.total / nGw(x), lgAvg = ms.reduce((a, x) => a + avgOf(x), 0) / ms.length;
@@ -66,6 +71,10 @@
       return near * k + form * (left - k) + chips - (chase && x.entry === me ? 0.4 * left : 0);
     });
     const sg = ms.map((x) => sd * Math.sqrt(left) * (chase && x.entry === me ? 1.35 : 1));
+    return (SIMB[key] = { ms, mu, sg, sd, left, skill, hasProj: ok.length > ms.length / 2 });
+  }
+  function titleSim(chase, N = 8000) {
+    const { ms, mu, sg, sd, left, skill, hasProj } = simBase(chase);
     let seed = 20260; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const gauss = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); };
     const win = ms.map(() => 0), top3 = ms.map(() => 0), top6 = ms.map(() => 0), pos = ms.map(() => 0), myPos = new Array(ms.length + 1).fill(0), fin = ms.map(() => 0), idx = ms.map((_, i) => i);
@@ -74,7 +83,7 @@
       idx.sort((a, b) => fin[b] - fin[a]);
       idx.forEach((i, k) => { if (!k) win[i]++; if (k < 3) top3[i]++; if (k < PAID) top6[i]++; pos[i] += k + 1; if (ms[i].entry === me) myPos[k + 1]++; });
     }
-    return { ms, win: win.map((v) => v / N), top3: top3.map((v) => v / N), top6: top6.map((v) => v / N), pos: pos.map((v) => v / N), myPos: myPos.map((v) => v / N), sd, left, hasProj: ok.length > ms.length / 2 };
+    return { ms, win: win.map((v) => v / N), top3: top3.map((v) => v / N), top6: top6.map((v) => v / N), pos: pos.map((v) => v / N), myPos: myPos.map((v) => v / N), sd, left, hasProj };
   }
   let TSIM = null;
   function renderTitleOdds() {
@@ -206,19 +215,32 @@
     w1.forEach((m) => { bank += sellFor(m.out.id) - m.inn.now_cost; cur = cur.map((x) => (x === m.out.id ? m.inn.id : x)); bought.add(m.inn.id); });
     weeks.push({ g: gwNext, moves: w1, ftUsed: w1.filter((m) => !m.hit).length, ftHad: ft, bank, holds });
     ft = Math.min(5, Math.max(0, ft - w1.filter((m) => !m.hit).length) + 1);
-    for (let k = 1; k <= 2 && gwNext + k <= 38; k++) {
-      const r = weekMoves(cur, bank, ft, k, sellFor, ft + 1);
-      r.moves.forEach((m) => bought.add(m.inn.id));
-      weeks.push({ g: gwNext + k, moves: r.moves, ftUsed: r.moves.filter((m) => !m.hit).length, ftHad: ft, bank: r.bank });
-      cur = r.cur; bank = r.bank; ft = Math.min(5, Math.max(0, ft - r.moves.filter((m) => !m.hit).length) + 1);
-    }
+    // Weeks 2–3: search every sensible sequence (roll, one of the 3 best moves, or two moves, each week) and score
+    // each by the best XI it fields over the next 4 gameweeks, less hits, plus the free transfers it leaves.
+    // The old one-move-at-a-time (greedy) plan is kept to show what the search adds.
+    const c0 = cur, b0 = bank, f0 = ft;
+    const gr = []; { let c = cur, b = bank, f = ft; for (let k = 1; k <= 2 && gwNext + k <= 38; k++) { const r = weekMoves(c, b, f, k, sellFor, f + 1); gr.push(r); c = r.cur; b = r.bank; f = Math.min(5, Math.max(0, f - r.moves.filter((m) => !m.hit).length) + 1); } }
+    let S = null; await new Promise((r) => setTimeout(r, 0)); try { S = seqSearch(c0, b0, f0, sellFor); } catch (e) { console.error(e); }
+    if (!document.body.contains(box)) return;
+    let gScore = null;
+    if (S) {
+      const gs = { curs: gr.map((r) => r.cur), hits: gr.reduce((a, r) => a + r.moves.filter((m) => m.hit).length, 0), ft: gr.reduce((f, r) => Math.min(5, Math.max(0, f - r.moves.filter((m) => !m.hit).length) + 1), f0) };
+      gScore = gs.curs.length ? S.score(gs) : null;
+      S.best.path.forEach((mv, i) => {
+        const moves = mv.map((m) => ({ out: m.out, inn: m.inn, gain: m.gain, hit: m.hit })); moves.forEach((m) => bought.add(m.inn.id));
+        const used = moves.filter((m) => !m.hit).length; bank = mv.length ? mv[mv.length - 1].bankAfter : bank;
+        weeks.push({ g: gwNext + 1 + i, moves, ftUsed: used, ftHad: ft, bank }); ft = Math.min(5, Math.max(0, ft - used) + 1);
+      });
+    } else gr.forEach((r, i) => { weeks.push({ g: gwNext + 1 + i, moves: r.moves, ftUsed: r.moves.filter((m) => !m.hit).length, ftHad: ft, bank: r.bank }); ft = Math.min(5, Math.max(0, ft - r.moves.filter((m) => !m.hit).length) + 1); });
+    const pathTxt = (s) => s.path.map((p, i) => `GW${gwNext + 1 + i}: ${p.length ? p.map((m) => `${m.hit ? "−4 " : ""}${esc(m.out.web_name)} → ${esc(m.inn.web_name)}`).join(", ") : "roll"}`).join("; ");
+    const seqNote = S ? `<p class="note">Searched ${S.n} sequences for GW${gwNext + 1}–${gwNext + 2}, each scored by the best XI it fields over GW${gwNext + 1}–${Math.min(38, gwNext + S.H)}, less hits, plus ${(1.2 * xferRollF()).toFixed(1)} per extra free transfer left <span class="lab lab-asm">Assumption</span>.${gScore != null ? ` This plan ${S.best.score - gScore >= 0.05 ? `beats the one-move-at-a-time plan by <strong>${(S.best.score - gScore).toFixed(1)} xP</strong>` : "matches the one-move-at-a-time plan"}.` : ""}${S.roll && S.roll !== S.best ? ` Rolling both weeks: ${(S.roll.score - S.best.score).toFixed(1)} xP against it.` : ""}${S.alts.length ? ` Next best: ${S.alts.slice(0, 2).map((a) => `${pathTxt(a)} (${(a.score - S.best.score).toFixed(1)})`).join(" · ")}.` : ""}</p>` : "";
     const nm = (e) => esc(e.web_name);
     box.innerHTML = `<div class="panel-head"><h2>3-gameweek transfer plan</h2><span class="note">GW${gwNext}–${Math.min(38, gwNext + 2)}, sequenced so free transfers and money aren't wasted</span></div>
       <div class="seq">${weeks.map((w, i) => `<div class="seq-wk"><div class="seq-h"><strong>GW${w.g}</strong><span class="note">${w.ftHad} free transfer${w.ftHad === 1 ? "" : "s"}${w.moves.length ? `, ${w.ftUsed} used` : ""}</span></div>
         ${w.moves.length ? `<ul>${w.moves.map((m) => `<li><span class="down">${nm(m.out)}</span> → <span class="up">${nm(m.inn)}</span> <span class="note">(${tShort(m.inn.team)}, £${price(m.inn.now_cost)}m)</span> <strong class="up">+${m.gain.toFixed(1)}</strong>${m.hit ? ' <span class="pill sev3">−4</span>' : ""}</li>`).join("")}</ul>` : `<p class="note">${i === 0 ? "No transfer: roll it." : "Roll: nothing gains enough."}</p>`}
         ${w.holds && w.holds.length ? `<p class="note">Kept this week: ${w.holds.map(nm).join(", ")} (form and fixture).</p>` : ""}
         <p class="note">Bank after: £${price(w.bank)}m</p></div>`).join("")}</div>
-      <p class="note">Week 1 is the same plan as the Current gameweek tab. Weeks 2–3 then pick the move that most improves your best XI over the following 5 gameweeks: free transfers first, a −4 only when it still gains 4+. Free transfers roll over (up to 5), and the money freed in week 1 is spent in later weeks. It assumes today's prices and fitness, so it will change as news comes in. <span class="lab lab-proj">Projection</span> <span class="lab lab-asm">Assumption</span></p>`;
+      ${seqNote}<p class="note">Week 1 is the same plan as the Current gameweek tab. Weeks 2–3 come from the search above. Free transfers roll over (up to 5), and the money freed in week 1 is spent in later weeks. It assumes today's prices and fitness, so it will change as news comes in. <span class="lab lab-proj">Projection</span> <span class="lab lab-asm">Assumption</span></p>`;
   }
 
   // =====================================================================================

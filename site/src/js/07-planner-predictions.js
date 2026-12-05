@@ -135,6 +135,7 @@
       ${plan.length ? `<ul class="moves">${plan.map(({ out, inn }, i) => `<li><span><span class="down">${esc(E[out].web_name)}</span> → <span class="up">${esc(E[inn].web_name)}</span> <span class="note">sells £${price(sellPrice(out))}m → costs £${price(E[inn].now_cost)}m</span></span><button class="btn sm" data-undo="${i}">Undo</button></li>`).join("")}</ul><div class="controls"><button class="btn" id="reset">Clear plan</button></div>` : ""}
 
       <div class="panel" id="seqPlan"><p class="empty">Planning the next 3 gameweeks…</p></div>
+      <div class="panel" id="chipPlan"><p class="empty">Planning your chips…</p></div>
       <div class="panel">
         <div class="panel-head"><h2>Squad</h2><span class="note">Tap a player to see replacements. Plans are saved in this browser only.</span></div>
         <div class="sq-sum">
@@ -177,7 +178,7 @@
     renderTargets(sq.map((x) => x.el), bank);
     renderTop10(sq.map((x) => x.el));
     renderCompare(sq.map((x) => x.el), bank, ft, plan.length);
-    renderSeqPlan().catch(() => {});
+    renderSeqPlan().catch(() => {}).then(() => renderChipPlan()).catch((e) => console.error(e));
     const q = $("#q"); if (q) q.addEventListener("input", debounce(() => { const pos = q.selectionStart; renderPlanner(); const nq = $("#q"); nq.focus(); nq.setSelectionRange(pos, pos); }, 250));
   }
 
@@ -608,7 +609,9 @@
   function modelPts(e, n, TO) {
     const t = e.element_type, S = SCORE[t];
     const PM = posMean(t), wM = e.minutes / (e.minutes + 900);
-    const xg = shrink(+e.expected_goals_per_90 || 0, PM.xg, wM), xa = shrink(+e.expected_assists_per_90 || 0, PM.xa, wM), xgc = +e.expected_goals_conceded_per_90 || 1.3;
+    // Opponent-adjusted (GW15): xG and xA per 90 divided by how easy the defences he faced were, xG conceded by how strong
+    // the attacks were (sosA/sosD from modelTune, 1 until learned).
+    const xg = shrink(+e.expected_goals_per_90 || 0, PM.xg, wM) / sosA(e), xa = shrink(+e.expected_assists_per_90 || 0, PM.xa, wM) / sosA(e), xgc = (+e.expected_goals_conceded_per_90 || 1.3) / sosD(e);
     const dc = +e.defensive_contribution_per_90 || 0, sv = +e.saves_per_90 || 0;
     const share = Math.min(1, minutesInfo(e).avg / 90);
     // Appearance and clean sheet points only come if he plays (60+ minutes for the second point and the clean sheet).
@@ -621,9 +624,9 @@
       let pts = 0;
       (teamFx[e.team][g] || []).forEach((f, k) => {
         const o = i === 0 && k === 0 ? TO[e.team] : null;
-        const am = o ? oddsAttMult(e.team, o) : FDR_MULT[f.fdr];
-        const conceded = o ? -Math.log(Math.max(0.01, o.cs)) : xgc * DEF_MULT[f.fdr];
-        pts += rPlay + r60 + (xg * S.g + xa * 3) * am * share + r60 * S.cs * Math.exp(-conceded) + 2 * dcP * share + (t === 1 ? (sv / 3) * share : 0) + bonus90 * Math.sqrt(am) * share - (t <= 2 ? (conceded / 2) * 0.6 * share : 0);
+        const am = o ? oddsAttMult(e.team, o) : fxAttMult(f);
+        const conceded = o ? -Math.log(Math.max(0.01, o.cs)) : xgc * fxDefMult(f);
+        pts += rPlay + r60 + (xg * S.g + xa * 3) * am * share + r60 * S.cs * Math.exp(-conceded) * (o ? 1 : csCal()) + 2 * dcP * share + (t === 1 ? (sv / 3) * share : 0) + bonus90 * Math.sqrt(am) * share - (t <= 2 ? (conceded / 2) * 0.6 * share : 0);
       });
       tot += pts * availFor(e, g, i) * (1 - banMiss(e, i)) * compFactor(e, i);
     }
