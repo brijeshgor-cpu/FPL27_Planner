@@ -260,7 +260,7 @@
     const WC = {}, win = (k) => { const m = (WC[k] ||= {}); return (e) => (m[e.id] ??= windowXp(e, k)); };
     const XC = {}, xiW = (ids, k) => { const key = k + ":" + [...ids].sort().join(); return (XC[key] ??= bestXI(ids, val(k)).sum); };
     const POOL = {};
-    const pool = (k, t) => ((POOL[k + ":" + t]) ||= Object.values(E).filter((e) => e.element_type === t && isFit(e) && e.minutes >= 450 && buySecure(e).ok).sort((a, b) => win(k)(b) - win(k)(a)).slice(0, 12));
+    const pool = (k, t) => ((POOL[k + ":" + t]) ||= Object.values(E).filter((e) => e.element_type === t && isFit(e) && e.minutes >= minMins() && buySecure(e).ok).sort((a, b) => win(k)(b) - win(k)(a)).slice(0, 12));
     const opts = (cur, bank, k, n) => {
       const f = win(k), base = bestXI(cur, f).sum, tc = {}; cur.forEach((id) => (tc[E[id].team] = (tc[E[id].team] || 0) + 1)); const all = [];
       cur.forEach((id, slot) => { const e = E[id]; if (hasTag(id, "hold") || (e.element_type === 1 && slot === 11 && availability(e) > 0)) return;
@@ -301,7 +301,7 @@
   function xferPriceHTML() {
     const ids = baseSquad().map((p) => p[0]);
     const falls = ids.map((id) => E[id]).filter((e) => e && priceMove(e).cls === "down"), rises = ids.map((id) => E[id]).filter((e) => e && priceMove(e).cls === "up");
-    const tgt = Object.values(E).filter((e) => !ids.includes(e.id) && priceMove(e).cls === "up" && isFit(e) && e.minutes >= 450 && buySecure(e).ok).sort((a, b) => gp5(b) - gp5(a)).slice(0, 6);
+    const tgt = Object.values(E).filter((e) => !ids.includes(e.id) && priceMove(e).cls === "up" && isFit(e) && e.minutes >= minMins() && buySecure(e).ok).sort((a, b) => gp5(b) - gp5(a)).slice(0, 6);
     const pm = (e) => priceMove(e).txt;
     const ins = [];
     if (falls.length) ins.push(insLi("warn", `Price falls coming: ${falls.map((e) => esc(e.web_name)).join(", ")}`, "Projection", `${falls.map((e) => `${esc(e.web_name)} (${pm(e)})`).join("; ")}. If you're selling one of them this week, do it before the overnight update; if not, a £0.1m fall costs only future budget.`, "FPL's price projections move with transfers through the day."));

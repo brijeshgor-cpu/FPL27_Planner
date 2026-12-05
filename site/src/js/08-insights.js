@@ -525,8 +525,8 @@
     const box = $("#insSummary"); if (!box) return;
     if (D.source === "live" && !INS.poolFetched) {
       INS.poolFetched = true;
-      const att0 = Object.values(E).filter((e) => e.element_type >= 3 && e.minutes >= 450 && (+e.expected_goals_per_90) >= 0.25).sort((a, b) => (a.goals_scored - (+a.expected_goals || 0)) - (b.goals_scored - (+b.expected_goals || 0))).slice(0, 10);
-      const bps0 = Object.values(E).filter((e) => e.minutes >= 450).sort((a, b) => b.bps / b.minutes - a.bps / a.minutes).slice(0, 10);
+      const att0 = Object.values(E).filter((e) => e.element_type >= 3 && e.minutes >= minMins() && (+e.expected_goals_per_90) >= 0.25).sort((a, b) => (a.goals_scored - (+a.expected_goals || 0)) - (b.goals_scored - (+b.expected_goals || 0))).slice(0, 10);
+      const bps0 = Object.values(E).filter((e) => e.minutes >= minMins()).sort((a, b) => b.bps / b.minutes - a.bps / a.minutes).slice(0, 10);
       const val0 = INS.value ? INS.value.best.slice(0, 10).map((d) => d.e) : [];
       fetchSumm([...att0, ...bps0, ...val0].map((e) => e.id)).then(prefetchBuyPool).then(() => { if (view === "insights") renderSummary(); }).catch(() => {});
     }
@@ -579,7 +579,7 @@
       }
     }
     // 3. Due a goal / hot streak
-    const att = Object.values(E).filter((e) => e.element_type >= 3 && e.minutes >= 450);
+    const att = Object.values(E).filter((e) => e.element_type >= 3 && e.minutes >= minMins());
     const gap = (e) => e.goals_scored - (+e.expected_goals || 0);
     // Buy suggestions only include secure starters; anyone skipped is named with the reason.
     const pickSecure = (list) => { const skipped = []; for (const e of list.slice(0, 10)) { const s = buySecure(e); if (s.ok) return { e, s, skipped }; skipped.push({ e, why: s.why }); } return { e: null, skipped }; };
@@ -591,10 +591,10 @@
     if (hot && gap(hot) >= 1.5) cards.push({ k: "watch", label: "Hot streak in your squad", head: hot.web_name, mine: true, sub: `${hot.goals_scored} goal${hot.goals_scored === 1 ? "" : "s"} from ${(+hot.expected_goals).toFixed(2)} xG (+${gap(hot).toFixed(1)})`, foot: "Finishing above his chances; returns may slow down" });
     // 4. Defence target and bonus magnet
     const g90 = (e) => (e.minutes ? (+e.expected_goals_conceded || 0) / e.minutes * 90 : 9);
-    const defSel = pickSecure(Object.values(E).filter((e) => e.element_type === 2 && e.minutes >= 450 && okFit(e) && !mine.has(e.id)).sort((a, b) => expertScore(b, 4, TO) - expertScore(a, 4, TO)));
+    const defSel = pickSecure(Object.values(E).filter((e) => e.element_type === 2 && e.minutes >= minMins() && okFit(e) && !mine.has(e.id)).sort((a, b) => expertScore(b, 4, TO) - expertScore(a, 4, TO)));
     const def = defSel.e ? { e: defSel.e } : null;
     if (def) cards.push({ k: "buy", label: "Defence target", head: def.e.web_name, sub: `xGA ${g90(def.e).toFixed(2)}/90 · defcon in ~${pct(poisAtLeast(+def.e.defensive_contribution_per_90 || 0, 10))} of games · £${price(def.e.now_cost)}m · ${minsLine(defSel.s)}`, foot: `${tShort(def.e.team)} next 3: ${[0, 1, 2].map((i) => { const l = teamFx[def.e.team][gwNext + i] || []; return l.length ? tShort(l[0].opp) + (l[0].home ? " (H)" : " (A)") : "blank"; }).join(", ")}.${skipTxt(defSel.skipped)}` });
-    const bpsSel = pickSecure(Object.values(E).filter((e) => e.minutes >= 450 && okFit(e) && !mine.has(e.id)).sort((a, b) => b.bps / b.minutes - a.bps / a.minutes));
+    const bpsSel = pickSecure(Object.values(E).filter((e) => e.minutes >= minMins() && okFit(e) && !mine.has(e.id)).sort((a, b) => b.bps / b.minutes - a.bps / a.minutes));
     const bps = bpsSel.e;
     if (bps) cards.push({ k: "diff", label: "Bonus magnet you don't own", head: bps.web_name, sub: `${((bps.bps / bps.minutes) * 90).toFixed(1)} BPS per 90 · ${bps.bonus} bonus pts · ${bps.total_points} total · ${minsLine(bpsSel.s)}`, foot: `${POSN(bps)} · £${price(bps.now_cost)}m · ${lgOwn[bps.id] || 0} of ${N} in league own.${skipTxt(bpsSel.skipped)}` });
     // 5. Price and form trends in your squad
@@ -764,13 +764,13 @@
     const rivals = [...members].sort((a, b) => a.rank - b.rank).filter((x) => x.entry !== me).slice(0, meRank <= 10 ? 9 : 10);
     const ownersOf = (id) => rivals.filter((x) => squadOf(x.m).some((p) => p[0] === id));
     const g90 = (e) => (e.minutes ? (+e.expected_goals_conceded || 0) / e.minutes * 90 : 9);
-    const list = Object.values(E).filter((e) => e.element_type === 2 && e.minutes >= 450)
+    const list = Object.values(E).filter((e) => e.element_type === 2 && e.minutes >= minMins())
       .sort((a, b) => Math.round(g90(a) * 10) - Math.round(g90(b) * 10) || (+b.defensive_contribution_per_90) - (+a.defensive_contribution_per_90) || (+b.expected_goal_involvements) - (+a.expected_goal_involvements))
       .slice(0, n);
     return `
       <div class="panel-head"><h3>Defenders: xGA, clean sheets, defensive contributions and attacking threat</h3>
         <div class="seg" role="group" aria-label="How many">${[20, 40].map((v) => `<button data-defn="${v}" aria-pressed="${v === n}">Top ${v}</button>`).join("")}</div></div>
-      <p class="note">Defenders with 450+ minutes. Ranked by expected goals against per 90 (lower is better, in bands of 0.1), then defensive contributions per 90, then xGI. "Owned by" shows you and your top-10 rivals (${rivals.map((x) => esc(firstName(x))).join(", ")}).</p>
+      <p class="note">Defenders with ${minMins()}+ minutes (half the minutes possible so far, rising 45 a gameweek). Ranked by expected goals against per 90 (lower is better, in bands of 0.1), then defensive contributions per 90, then xGI. "Owned by" shows you and your top-10 rivals (${rivals.map((x) => esc(firstName(x))).join(", ")}).</p>
       <div class="tbl-wrap"><table class="cards-sm def-tbl">
         <thead><tr><th class="n">#</th><th>Player</th><th class="n">xGA per 90</th><th class="n">xCS chance</th><th class="n">xCS / CS</th><th class="n">Defcons per 90</th><th class="n">xGI</th><th class="n">xA</th><th class="n">Mins</th><th class="n">Price</th><th>Next 3</th><th>Owned by</th></tr></thead>
         <tbody>${list.map((e, i) => {
@@ -792,13 +792,13 @@
       </table></div>
       <p class="note">xGA is expected goals against while he is on the pitch (Opta, via FPL). xCS chance is the estimated chance of a clean sheet in a full game from that rate; xCS / CS compares expected clean sheets so far with actual ones. Defenders earn 2 points for 10+ defensive contributions (clearances, blocks, interceptions and tackles) in a match; the small figure is the estimated share of games where he reaches it.</p>`;
   }
-  // Goals vs expected goals: midfielders and forwards with 450+ minutes, split into over- and under-performers.
+  // Goals vs expected goals: midfielders and forwards with minMins()+ minutes, split into over- and under-performers.
   function goalsVsXgHTML() {
     const mine = new Set(baseSquad().map((p) => p[0]));
     const lgOwn = {}; members.forEach((x) => squadOf(x.m).forEach((p) => (lgOwn[p[0]] = (lgOwn[p[0]] || 0) + 1)));
     const N = members.length;
     const gap = (e) => e.goals_scored - (+e.expected_goals || 0);
-    const pool = Object.values(E).filter((e) => (e.element_type === 3 || e.element_type === 4) && e.minutes >= 450);
+    const pool = Object.values(E).filter((e) => (e.element_type === 3 || e.element_type === 4) && e.minutes >= minMins());
     const pick = (type, dir) => pool.filter((e) => e.element_type === type && (dir > 0 ? gap(e) > 0 : gap(e) < 0))
       .sort((a, b) => dir * (gap(b) - gap(a))).slice(0, 10);
     const row = (e) => `<tr class="${mine.has(e.id) ? "me" : ""}">
@@ -815,7 +815,7 @@
       <tbody>${[[3, "Midfielders"], [4, "Forwards"]].map(([t, label]) => `<tr class="half"><td colspan="7">${label}</td></tr>` + (pick(t, dir).map(row).join("") || `<tr><td colspan="7" class="empty">None</td></tr>`)).join("")}</tbody>
     </table></div>`;
     return `
-      <div class="panel-head"><h3>Goals vs expected goals</h3><span class="note">Midfielders and forwards with 450+ minutes, top 10 of each</span></div>
+      <div class="panel-head"><h3>Goals vs expected goals</h3><span class="note">Midfielders and forwards with ${minMins()}+ minutes (half the minutes possible so far), top 10 of each</span></div>
       <div class="gxg-grid">
         <div><h3 class="gxg-h up">Scoring above their xG</h3><p class="note">Finishing better than their chances suggest. Good form, but goals may slow down.</p>${table(1)}</div>
         <div><h3 class="gxg-h down">Scoring below their xG</h3><p class="note">Getting the chances without the goals. Often due a return if the chances keep coming.</p>${table(-1)}</div>

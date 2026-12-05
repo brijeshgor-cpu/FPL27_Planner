@@ -196,7 +196,7 @@
         const TO0 = teamOdds();
         const xi = squadOf(myM).filter((p) => p[1] <= 11 && E[p[0]].element_type > 1).map((p) => E[p[0]]).sort((a, b) => expertScore(a, 5, TO0) - expertScore(b, 5, TO0));
         const a = xi[0] || E[squadIds[0]];
-        const b = Object.values(E).filter((e) => e.element_type === a.element_type && !mine.has(e.id) && isFit(e) && e.minutes >= 450).sort((x, y) => expertScore(y, 5, TO0) - expertScore(x, 5, TO0))[0];
+        const b = Object.values(E).filter((e) => e.element_type === a.element_type && !mine.has(e.id) && isFit(e) && e.minutes >= minMins()).sort((x, y) => expertScore(y, 5, TO0) - expertScore(x, 5, TO0))[0];
         sel = [a.id, (b || a).id];
       }
     }

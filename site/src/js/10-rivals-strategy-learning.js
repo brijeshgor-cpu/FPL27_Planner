@@ -179,7 +179,7 @@
   function windowXp(e, k, n = 5) { let s = 0; for (let j = 0; j < n && gwNext + k + j <= 38; j++) s += predPer(e, k + j); return s; }
   function weekMoves(cur, bank, ft, k, sellFor, maxMoves) {
     const f = (e) => windowXp(e, k), moves = [];
-    const pool = {}; [1, 2, 3, 4].forEach((t) => (pool[t] = Object.values(E).filter((e) => e.element_type === t && isFit(e) && e.minutes >= 450 && buySecure(e).ok).sort((a, b) => f(b) - f(a)).slice(0, 18)));
+    const pool = {}; [1, 2, 3, 4].forEach((t) => (pool[t] = Object.values(E).filter((e) => e.element_type === t && isFit(e) && e.minutes >= minMins() && buySecure(e).ok).sort((a, b) => f(b) - f(a)).slice(0, 18)));
     for (let m = 0; m < maxMoves; m++) {
       const base = bestXI(cur, f).sum, tc = {}; cur.forEach((id) => (tc[E[id].team] = (tc[E[id].team] || 0) + 1));
       let best = null;

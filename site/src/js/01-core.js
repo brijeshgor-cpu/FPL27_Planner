@@ -198,6 +198,10 @@
     }
     return tot;
   }
+  // Minutes a player needs to appear in shortlists and buy pools (owner, GW15): half the minutes possible so far
+  // (finished gameweeks × 90 × 0.5), so it rises 45 a gameweek and favours players who keep getting minutes; never
+  // under 450. Reference pools (position averages, percentiles) stay at 450 so they keep enough players.
+  const minMins = () => Math.max(450, Math.round(45 * D.events.filter((x) => x.finished).length));
   function chipsLeft(m) {
     const used = m.chips;
     const g = gwNext;

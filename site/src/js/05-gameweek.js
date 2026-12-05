@@ -320,7 +320,7 @@
   async function prefetchBuyPool(per = 12) {
     if (D.source !== "live") return;
     const TO = teamOdds();
-    const ids = [1, 2, 3, 4].flatMap((t) => Object.values(E).filter((e) => e.element_type === t && isFit(e) && e.minutes >= 450).sort((a, b) => expertScore(b, 5, TO) - expertScore(a, 5, TO)).slice(0, per).map((e) => e.id));
+    const ids = [1, 2, 3, 4].flatMap((t) => Object.values(E).filter((e) => e.element_type === t && isFit(e) && e.minutes >= minMins()).sort((a, b) => expertScore(b, 5, TO) - expertScore(a, 5, TO)).slice(0, per).map((e) => e.id));
     await fetchSumm(ids);
   }
   const newsDate = (e) => (e.news_added ? new Date(e.news_added).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");

@@ -205,7 +205,7 @@
     const B = eng.base, adv = eng.adv, cap = adv.find((x) => x.sec === "cap" && x.capId);
     const bx = bestXI(B.ids);
     const buys = adv.filter((x) => x.act && x.act.a === "xfer").map((x) => ({ out: x.act.out, inn: x.act.inn, gain: +x.act.gain.toFixed(2), hit: x.act.hit }));
-    const pool = new Set([...B.ids, ...buys.map((b) => b.inn), ...Object.values(E).filter((e) => isFit(e) && e.minutes >= 450).sort((a, b) => gp1(b) - gp1(a)).slice(0, 90).map((e) => e.id), ...[1, 2, 3, 4].flatMap((t) => Object.values(E).filter((e) => e.element_type === t && isFit(e) && e.minutes >= 450).sort((a, b) => gp1(b) - gp1(a)).slice(0, 15).map((e) => e.id))]);
+    const pool = new Set([...B.ids, ...buys.map((b) => b.inn), ...Object.values(E).filter((e) => isFit(e) && e.minutes >= minMins()).sort((a, b) => gp1(b) - gp1(a)).slice(0, 90).map((e) => e.id), ...[1, 2, 3, 4].flatMap((t) => Object.values(E).filter((e) => e.element_type === t && isFit(e) && e.minutes >= minMins()).sort((a, b) => gp1(b) - gp1(a)).slice(0, 15).map((e) => e.id))]);
     // Each prediction keeps the inputs needed to classify its error afterwards.
     const TO = gwTO(), preds = {};
     pool.forEach((id) => {
