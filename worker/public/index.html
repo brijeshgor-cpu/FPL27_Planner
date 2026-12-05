@@ -1593,7 +1593,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
   const seasonSum = (m, idx) => m.history.reduce((a, r) => a + r[idx], 0);
 
   // Debug hook for checking the model from the browser console (only with ?debug in the address).
-  if (/[?&]debug\b/.test(location.search)) window.FC27 = { routes: () => NAV.flatMap((t) => t.subs.map((x) => t.id + "-" + x.id)), modelSum: () => { let t = 0; Object.values(E).forEach((e) => (t += gp1(e))); return t; }, gwInfo: () => ({ next: gwNext, fin: D.events.filter((e) => e.finished).map((e) => e.id).slice(-3), nFx: Object.fromEntries(D.events.map((e) => [e.id, D.fixtures.filter((f) => f[1] === e.id).length])) }), get E() { return E; }, get OS() { return OS; }, gp1: (e) => gp1(e), modelPts: (e, n) => modelPts(e, n, teamOdds()), proj: (e, n) => proj(e, n, teamOdds()), scoreCore: (e, n) => scoreCore(e, n, teamOdds()), expertScore: (e, n) => expertScore(e, n, teamOdds()), minutesProfile: (e) => minutesProfile(e), teamOdds: () => teamOdds(), deservedPts: (t, a) => deservedPts(t, a), loadOptaGws: () => loadOptaGws(), ensureFA: (ids) => ensureFA(ids), noteFactor: (e) => noteFactor(e), layerBreakdown: (e) => layerBreakdown(e) };
+  if (/[?&]debug\b/.test(location.search)) window.FC27 = { formRows: () => formRows(), pl: (id) => E[id], base: () => baseSquad(), routes: () => NAV.flatMap((t) => t.subs.map((x) => t.id + "-" + x.id)), modelSum: () => { let t = 0; Object.values(E).forEach((e) => (t += gp1(e))); return t; }, gwInfo: () => ({ next: gwNext, fin: D.events.filter((e) => e.finished).map((e) => e.id).slice(-3), nFx: Object.fromEntries(D.events.map((e) => [e.id, D.fixtures.filter((f) => f[1] === e.id).length])) }), get E() { return E; }, get OS() { return OS; }, gp1: (e) => gp1(e), modelPts: (e, n) => modelPts(e, n, teamOdds()), proj: (e, n) => proj(e, n, teamOdds()), scoreCore: (e, n) => scoreCore(e, n, teamOdds()), expertScore: (e, n) => expertScore(e, n, teamOdds()), minutesProfile: (e) => minutesProfile(e), teamOdds: () => teamOdds(), deservedPts: (t, a) => deservedPts(t, a), loadOptaGws: () => loadOptaGws(), ensureFA: (ids) => ensureFA(ids), noteFactor: (e) => noteFactor(e), layerBreakdown: (e) => layerBreakdown(e) };
   // ---------- routing: six tabs, each with sub-tabs ----------
   // Each sub-tab draws one of the original views (src) and then shows or hides its sections (show / hide rules:
   // "#id" or ".class" selectors, or a RegExp on the section heading). inject adds a section from another view.
@@ -6342,10 +6342,12 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
     if (OFF === undefined) await loadOfficial().catch(() => null);
   }
   function formRows() {
-    const fin = new Set(D.fixtures.filter((f) => f[7]).map((f) => f[0]));
-    Object.values(OS.gw).forEach((G) => (G && G.fxs || []).forEach((f) => { if (f[2]) fin.add(f[0]); }));
+    // finished matches, plus matches in progress (a live gameweek's goals count straight away, marked live)
+    const fin = new Set(D.fixtures.filter((f) => f[7]).map((f) => f[0])), live = new Set();
+    Object.values(OS.gw).forEach((G) => (G && G.fxs || []).forEach((f) => { if (f[2]) fin.add(f[0]); else if (f[1]) live.add(f[0]); }));
+    live.forEach((id) => fin.has(id) && live.delete(id));
     const mine = new Set(baseSquad().map((p) => p[0])), teamG = {};
-    for (let g = gwCur; g >= Math.max(1, gwCur - 6); g--) D.fixtures.filter((f) => f[1] === g && fin.has(f[0])).forEach((f) => [f[2], f[3]].forEach((t) => { const a = (teamG[t] ||= []); if (!a.includes(g) && a.length < FORM_N) a.push(g); }));
+    for (let g = gwCur; g >= Math.max(1, gwCur - 6); g--) D.fixtures.filter((f) => f[1] === g && (fin.has(f[0]) || live.has(f[0]))).forEach((f) => [f[2], f[3]].forEach((t) => { const a = (teamG[t] ||= []); if (!a.includes(g) && a.length < FORM_N) a.push(g); }));
     const TO = gwTO(), x5 = {}, rows = [];
     const fit = Object.values(E).filter((e) => isFit(e) && e.minutes >= 270);
     [1, 2, 3, 4].forEach((t) => fit.filter((e) => e.element_type === t).sort((a, b) => gp5(b) - gp5(a)).forEach((e, i) => (x5[e.id] = i + 1)));
@@ -6359,7 +6361,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
         s.pts += r[OI.PTS]; s.m += r[OI.M]; s.st += r[OI.ST] > 0 ? 1 : 0; s.g += r[OI.G]; s.a += r[OI.A]; s.xg += r[OI.XG]; s.xa += r[OI.XA]; s.cs += r[OI.M] >= 60 ? r[OI.CS] : 0; s.b += r[OI.B];
         s.dc += r[OI.DC]; if (e.element_type > 1 && r[OI.DC] >= dcT) s.dcH++;
         if (r[OI.G] + r[OI.A] > 0 || (e.element_type <= 2 && r[OI.CS] && r[OI.M] >= 60) || r[OI.PTS] >= 6) s.ret++;
-        s.per.push([g, r[OI.PTS], r[OI.M]]); });
+        s.per.push([g, r[OI.PTS], r[OI.M], (r[OI.FX] || []).some((x) => live.has(x)) ? 1 : 0]); });
       const n = gs.length; if (s.st < 2 || s.pts / n < 5) return;
       const t = e.element_type, ga = s.g + s.a, xgi = s.xg + s.xa;
       const backed = t >= 3 ? xgi >= 0.35 * n : (s.cs >= 2 || s.dcH >= 2 || (t === 2 && xgi >= 0.25 * n));
@@ -6367,14 +6369,19 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
       const fx = [0, 1, 2].map((k) => (teamFx[e.team] || {})[gwNext + k] || []), fd = fx.flat().map((f) => f.fdr), fAvg = fd.length ? fd.reduce((a, b) => a + b, 0) / fd.length : 3;
       const bs = buySecure(e), rk = x5[e.id] || 99, lo = own[e.id] || 0;
       let v, k, lab = "Projection";
-      if (!bs.ok) { v = `Not yet: ${bs.why}`; k = "warn"; }
+      // Back from an absence: the start rate counts the games he missed, but if he's started each of his last 2 matches
+      // (60+ minutes, or still on in a live match) he's treated as a starter here, labelled an Assumption.
+      const p2 = s.per.filter((p) => p[2] > 0).slice(0, 2), back = !bs.ok && /regular starter/.test(bs.why) && p2.length === 2 && p2.every((p) => p[2] >= 60 || p[3]) && s.per[0][2] > 0;
+      if (back) lab = "Assumption";
+      if (!bs.ok && !back) { v = `Not yet: ${bs.why}`; k = "warn"; }
       else if (hot && !backed) { v = "Running hot: likely to cool"; k = "warn"; lab = "Assumption"; }
       else if (fAvg >= 3.6) { v = "Wait: tough fixtures next"; k = "warn"; }
       else if (rk <= 10) { v = "Buy candidate"; k = "good"; }
       else { v = "Watch"; k = "info"; }
       const line = t >= 3 ? `${s.g ? `${s.g} goal${s.g > 1 ? "s" : ""}` : ""}${s.g && s.a ? ", " : ""}${s.a ? `${s.a} assist${s.a > 1 ? "s" : ""}` : ""}${!ga ? `${s.b} bonus, ${s.dcH} defcon` : ""} in his last ${n} (xG ${s.xg.toFixed(1)}, xA ${s.xa.toFixed(1)})`
         : `${s.cs} clean sheet${s.cs === 1 ? "" : "s"}${t === 2 ? `, ${s.dcH} defcon` : ""}${ga ? `, ${s.g ? s.g + " goal" + (s.g > 1 ? "s" : "") : ""}${s.g && s.a ? ", " : ""}${s.a ? s.a + " assist" + (s.a > 1 ? "s" : "") : ""}` : ""}${s.b ? `, ${s.b} bonus` : ""} in his last ${n}`;
-      rows.push({ e, n, s, xgi, backed, hot, fx, fAvg, bs, rk, lo, v, k, lab, line, x5: gp5(e), x1: gp1(e) });
+      const isLive = s.per.some((p) => p[3]);
+      rows.push({ e, n, isLive, back, s, xgi, backed, hot, fx, fAvg, bs, rk, lo, v, k, lab, line, x5: gp5(e), x1: gp1(e) });
     });
     return rows.sort((a, b) => b.s.pts - a.s.pts || b.x5 - a.x5);
   }
@@ -6383,8 +6390,8 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
   function formCard(r) {
     const e = r.e, nm = `<span data-pid="${e.id}">${esc(e.web_name)}</span>`;
     return `<li class="${r.k}"><div><div class="t"><strong>${r.k === "good" ? "Consider" : r.k === "warn" ? "Hold off on" : "Keep an eye on"} ${nm}</strong> <small class="note">${tShort(e.team)} · ${POSN(e)} · £${price(e.now_cost)}m</small> <span class="lab ${r.lab === "Assumption" ? "lab-asm" : "lab-proj"}">${r.lab}</span></div>
-      <div class="d"><strong>${r.s.pts} pts</strong> (${r.s.per.map((p) => p[1]).reverse().join(" · ")}): ${r.line}. ${r.backed ? "Backed by the underlying numbers." : r.hot ? "Scoring well above his underlying numbers." : ""} Next: ${r.fx.map((fs) => fs.map(fxLabel).join(" + ") || "blank").join(", ")}. ${r.x5.toFixed(1)} xP over 5 GWs (#${r.rk} ${POSN(e)}). ${Math.round(r.lo * 100)}% of your league own him${r.lo <= 0.1 ? ": a differential" : ""}.</div>
-      <div class="unc"><strong>Main uncertainty:</strong> ${r.bs.ok ? (r.hot ? "three gameweeks is a small sample and his goals are ahead of his chances" : "form over three gameweeks can fade; check he keeps his place and role") : `he fails the buy check (${r.bs.why})`}.</div></div></li>`;
+      <div class="d"><strong>${r.s.pts} pts</strong> (${r.s.per.map((p) => p[1] + (p[3] ? " live" : "")).reverse().join(" · ")}): ${r.line}. ${r.backed ? "Backed by the underlying numbers." : r.hot ? "Scoring well above his underlying numbers." : ""} Next: ${r.fx.map((fs) => fs.map(fxLabel).join(" + ") || "blank").join(", ")}. ${r.x5.toFixed(1)} xP over 5 GWs (#${r.rk} ${POSN(e)}). ${Math.round(r.lo * 100)}% of your league own him${r.lo <= 0.1 ? ": a differential" : ""}.</div>
+      <div class="unc"><strong>Main uncertainty:</strong> ${r.back ? `the buy check counts the games he missed (${r.bs.why}); he's started his last 2 since coming back, so he's treated as a starter here` : r.bs.ok ? (r.hot ? "three gameweeks is a small sample and his goals are ahead of his chances" : "form over three gameweeks can fade; check he keeps his place and role") : `he fails the buy check (${r.bs.why})`}.</div></div></li>`;
   }
   async function renderForm() {
     const app = $("#app");
@@ -6394,16 +6401,16 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
     const rows = formRows(), P = store.get("formPos", 0), list = rows.filter((r) => !P || r.e.element_type === P);
     const top = [...rows].filter((r) => r.k === "good").slice(0, 3), seen = new Set(top.map((r) => r.e.id));
     rows.filter((r) => !seen.has(r.e.id) && r.k !== "good").slice(0, Math.max(0, 3 - top.length)).forEach((r) => top.push(r));
-    app.innerHTML = `<section class="view"><div class="panel-head"><h2>Players on form</h2><span class="note">Players you don't own, over their club's last ${FORM_N} finished gameweeks</span></div>
+    app.innerHTML = `<section class="view"><div class="panel-head"><h2>Players on form</h2><span class="note">Players you don't own, over their club's last ${FORM_N} gameweeks (matches in progress included)</span></div>
       <p class="lede">Who's scoring right now, and is it real? Each player is checked against his underlying numbers, his next 3 fixtures, the buy checks and the model's 5-gameweek projection.</p>
       ${top.length ? `<ul class="insights">${top.map(formCard).join("")}</ul>` : ""}
       <div class="panel"><div class="panel-head"><h3>On form now</h3><div class="seg" role="group" aria-label="Position">${["All", "GK", "DEF", "MID", "FWD"].map((x, i) => `<button type="button" data-fpos="${i}" aria-pressed="${i === P}">${x}</button>`).join("")}</div></div>
       ${list.length ? `<div class="tbl-wrap cmpct" data-cl="pts, last ${FORM_N}"><table class="fm-tbl"><thead><tr><th>Player</th><th class="n">Last ${FORM_N}</th><th>Returns</th><th class="n">xGI</th><th>Next 3</th><th class="n">xP 5 GWs</th><th class="n">League own</th><th>Verdict</th></tr></thead><tbody>
-        ${list.slice(0, 30).map((r) => `<tr data-pid="${r.e.id}" data-cv="${r.s.pts}"><td><b>${esc(r.e.web_name)}</b> <small class="note">${tShort(r.e.team)} · ${POSN(r.e)} · £${price(r.e.now_cost)}m</small></td>
-          <td class="n"><strong>${r.s.pts}</strong> <small class="note">${r.s.per.map((p) => p[1]).reverse().join("·")}</small></td><td><small>${r.line.replace(/ in his last \d.*$/, "")}</small></td><td class="n">${r.xgi.toFixed(1)}</td>
+        ${list.slice(0, 30).map((r) => `<tr data-pid="${r.e.id}" data-cv="${r.s.pts}" data-cl="${r.k === "good" ? "pts · buy" : r.v.startsWith("Running") ? "pts · hot" : r.v.startsWith("Not yet") ? "pts · not yet" : r.v.startsWith("Wait") ? "pts · wait" : "pts · watch"}"><td><b>${esc(r.e.web_name)}</b> <small class="note">${tShort(r.e.team)} · ${POSN(r.e)} · £${price(r.e.now_cost)}m</small></td>
+          <td class="n"><strong>${r.s.pts}</strong> <small class="note">${r.s.per.map((p) => p[1] + (p[3] ? "*" : "")).reverse().join("·")}</small></td><td><small>${r.line.replace(/ in his last \d.*$/, "")}</small></td><td class="n">${r.xgi.toFixed(1)}</td>
           <td><span class="cts">${formFx(r)}</span></td><td class="n">${r.x5.toFixed(1)} <small class="note">#${r.rk}</small></td><td class="n">${Math.round(r.lo * 100)}%</td><td>${formLab(r)}</td></tr>`).join("")}</tbody></table></div>`
         : `<p class="empty">Nobody you don't own has averaged 5+ points over the last ${FORM_N} gameweeks${P ? " in this position" : ""}.</p>`}
-      <p class="note">On form: 2+ starts and 5+ points a gameweek over his club's last ${FORM_N} finished gameweeks, fit, and not in your squad. Backed: attackers 0.35+ xG + xA a game; defenders and keepers 2+ clean sheets or 2+ defensive contribution hauls. Running hot: goals and assists well above xG + xA (an Assumption that it cools). Buy candidate: passes the buy checks, fixtures not tough (average FDR under 3.6) and top 10 in his position on 5-gameweek xP. <span class="lab lab-fact">Fact</span> for the points, <span class="lab lab-proj">Projection</span> for xP.</p></div>
+      <p class="note">${rows.some((r) => r.isLive) ? "* a match in progress: its points count already and will change. " : ""}On form: 2+ starts and 5+ points a gameweek over his club's last ${FORM_N} finished gameweeks, fit, and not in your squad. Backed: attackers 0.35+ xG + xA a game; defenders and keepers 2+ clean sheets or 2+ defensive contribution hauls. Running hot: goals and assists well above xG + xA (an Assumption that it cools). Buy candidate: passes the buy checks, fixtures not tough (average FDR under 3.6) and top 10 in his position on 5-gameweek xP. <span class="lab lab-fact">Fact</span> for the points, <span class="lab lab-proj">Projection</span> for xP.</p></div>
       ${freshness()}</section>`;
     app.querySelectorAll("[data-fpos]").forEach((b) => b.addEventListener("click", () => { store.set("formPos", +b.dataset.fpos); renderForm(); }));
   }
@@ -6415,7 +6422,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
     if (!pick.length) { box.hidden = true; return; }
     box.innerHTML = `<div class="panel-head"><h3>Players on form</h3><a class="note" href="#players-form">All on-form players →</a></div>
       <ul class="fm-home">${pick.map((r) => `<li><a class="pri-row" href="#players-form"><span class="pri-ic ${r.k === "good" ? "" : "warn"}" aria-hidden="true">${r.s.pts}</span><span class="pri-txt"><b>${esc(r.e.web_name)}</b> <small class="note" style="display:inline">${tShort(r.e.team)} · ${POSN(r.e)} · £${price(r.e.now_cost)}m</small> ${formLab(r)}<small>${r.line}. Next: <span class="cts">${formFx(r)}</span></small></span><span class="pri-go" aria-hidden="true">›</span></a></li>`).join("")}</ul>
-      <p class="note">Points over their club's last ${FORM_N} gameweeks, players you don't own. <span class="lab lab-fact">Fact</span></p>`;
+      <p class="note">Points over their club's last ${FORM_N} gameweeks, players you don't own${rows.some((r) => r.isLive) ? "; a match in progress counts already" : ""}. <span class="lab lab-fact">Fact</span></p>`;
   }
   // ---------- fixtures ----------
   // FDR over a window; a blank gameweek counts as the hardest rating (5) so it ranks low.

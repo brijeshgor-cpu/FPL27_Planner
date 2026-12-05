@@ -314,6 +314,14 @@ bench order, transfers or chip before the deadline?*
 
   Match data comes from `element-summary` (`pcHist`). xPts for a match is `deservedPts()` on its
   underlying numbers. A small-sample warning shows under 270 minutes.
+- **Players on form (owner, GW15):** Players → On form (`renderForm()`, view `form`) and a Home panel after the
+  priorities (`fillHomeForm()`, `#homeForm`, top 3). `formRows()`: players you don't own (`baseSquad()`), fit, with 2+
+  starts and 5+ points a gameweek over their club's last 3 gameweeks, counting matches in progress (marked live; `fxs`
+  started but not finished). Backed: attackers 0.35+ xG + xA a game, defenders/keepers 2+ clean sheets or 2+ defcon hauls;
+  running hot: goals + assists > 1.8 × xGI + 0.3. Verdicts: Not yet (fails `buySecure`), Running hot (Assumption), Wait
+  (next-3 average FDR 3.6+), Buy candidate (top 10 in position on 5-GW xP), Watch. Back from an absence: if the only
+  buy-check failure is the start rate but he started (60+ or live) his last 2 matches, he's treated as a starter there,
+  labelled an Assumption (Mateta, GW14). `?debug` adds `FC27.formRows()`, `FC27.pl(id)`, `FC27.base()`.
 - **Opta stats tab:** `renderOpta()` (`#opta`) and `drawOptaTable()`, state in `OS`. Data comes from the Worker's
   `/api/gwstats/{gw}`: every player's full live stats for a gameweek, with fixture ids, indexed by `OI`, and KV-cached
   once the gameweek is final. `optaRows()` sums the records over the Gameweeks, Venue and Fixture difficulty filters
