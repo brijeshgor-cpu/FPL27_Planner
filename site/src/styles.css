@@ -1257,7 +1257,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
 .pri-row { display: flex; align-items: center; gap: 12px; padding: 11px 2px; color: var(--ink); text-decoration: none; }
 .pri-row:hover .pri-go { color: var(--accent); }
 .pri-ic { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .95rem; color: #fff; background: var(--accent); }
-.pri-ic.xfer { background: var(--forest); } .pri-ic.warn { background: var(--warn); } .pri-ic.bad { background: var(--bad); }
+.pri-ic.xfer { background: var(--forest); } .pri-ic.form { background: #2fa36b; font-size: 1.1rem; } .pri-ic.warn { background: var(--warn); } .pri-ic.bad { background: var(--bad); }
 :root[data-theme="dark"] .pri-ic.xfer { background: #2b5a48; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pri-ic.xfer { background: #2b5a48; } }
 .pri-txt { flex: 1; min-width: 0; } .pri-txt b { font-weight: 650; } .pri-txt small { display: block; color: var(--muted); font-size: .82rem; margin-top: 2px; }

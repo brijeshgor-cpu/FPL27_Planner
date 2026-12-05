@@ -435,6 +435,25 @@
     const wr = (x) => { const r = x.jw ? warnRate(x.jw.y) : null; return r != null && r < 0.4 && x.k !== "bad" ? -1 : 0; }; // learned: types that keep being wrong drop down
     const risk = A.filter((x) => (x.k === "bad" || x.k === "warn") && x.sec !== "cap" && x !== buy).sort((a, b) => wr(b) - wr(a) || (R[b.k] ?? 1) - (R[a.k] ?? 1))[0];
     if (risk) rows.push({ ic: "!", cls: risk.k === "bad" ? "bad" : "warn", x: risk, href: risk.sec === "risk" ? "#gameweek-news" : "#gameweek-decision" });
+    // On form (owner, GW15): a player you don't own who's on form and the model rates a buy (strict buy check, top 10 in
+    // his position on 5-GW xP), shown only if swapping him in is affordable and lifts your best XI's 5-GW xP by 1+.
+    try {
+      await ensureFormData();
+      const B = GWE.base, buyId = buy && buy.act ? buy.act.inn : null;
+      if (B && document.body.contains(box)) {
+        const ids = [...B.ids], base5 = bestXI(ids, gp5).sum, tc = {}; ids.forEach((id) => (tc[E[id].team] = (tc[E[id].team] || 0) + 1));
+        let best = null;
+        formRows().filter((r) => r.k === "good" && r.bs.ok && r.e.id !== buyId).forEach((r) => ids.forEach((id) => {
+          const o = E[id]; if (o.element_type !== r.e.element_type || r.e.now_cost > B.bank + (B.sell[id] ?? o.now_cost) || ((tc[r.e.team] || 0) - (o.team === r.e.team ? 1 : 0)) >= 3) return;
+          const g = bestXI(ids.map((x) => (x === id ? r.e.id : x)), gp5).sum - base5;
+          if (g >= 1 && (!best || g > best.g)) best = { r, out: o, g };
+        }));
+        if (best) { const r = best.r;
+          rows.push({ ic: "↑", cls: "form", href: "#players-form", x: { t: `On form: ${r.e.web_name} (${tShort(r.e.team)}, £${price(r.e.now_cost)}m) for ${best.out.web_name}`, lab: "Projection",
+            d: `${r.s.pts} pts in his last ${r.n}: ${r.line.replace(/ in his last \d+/, "")}. The swap adds ${best.g.toFixed(1)} xP over 5 GWs to your best XI${B.unlimited ? "" : !B.ft ? " (it would cost a hit)" : buy && buy.act && B.ft <= 1 ? "; with one free transfer it's an alternative to the move above, not as well as it" : ""}; ${Math.round(r.lo * 100)}% of your league own him.` } }); }
+      }
+    } catch (e) { /* on-form data unavailable */ }
+    if (!document.body.contains(box)) return;
     const strip = (h) => String(h || "").replace(/<[^>]+>/g, "");
     const lab = (l) => l ? `<span class="lab ${{ Fact: "lab-fact", Projection: "lab-proj", Assumption: "lab-asm" }[l] || "lab-proj"}">${l}</span>` : "";
     box.innerHTML = `<div class="panel-head"><h3>Your GW${gwNext} priorities</h3><span class="note">From the gameweek engine · tap for the detail</span></div>

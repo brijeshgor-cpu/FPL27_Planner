@@ -239,7 +239,9 @@ bench order, transfers or chip before the deadline?*
   `#homePhase` gets `.is-live` (forest scoreboard, big points, your row in emerald; on phones the Left and Total columns are
   hidden so Captain fits). Key numbers are separate cards; panels have 12px corners.
 - **Home "Your GW priorities"** (`fillHomePri()`, `#homePri`, after the quick links): captain, the best transfer and the
-  biggest warning from the GW engine's advice, each with an icon, label and a › link to its tab. Hidden in the last 24
+  biggest warning from the GW engine's advice, each with an icon, label and a › link to its tab. A fourth item, "On form" (owner, GW15),
+  adds the best `formRows()` Buy candidate (strict `buySecure`, not the Model's pick buy) whose affordable swap (bank +
+  sale price, 3-per-club) lifts the best XI's 5-GW xP by 1+; it links to Players → On form. Hidden in the last 24
   hours, when the deadline checklist covers it.
 - **Theme:** `wireTheme()`/`applyTheme()`: a header button cycles Auto, Light and Dark (`store "theme"`, sets
   `data-theme` on `<html>`; the CSS already defines both).
