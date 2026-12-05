@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-05T22:27:00.760428Z",
+ "checked_at": "2026-12-05T22:29:04.388092Z",
  "fails": [],
  "files": 80,
  "freshness": {
@@ -213,7 +213,5 @@
   }
  },
  "ok": true,
- "warnings": [
-  "80 data file(s) not committed yet (immutability checked once committed)"
- ]
+ "warnings": []
 }
