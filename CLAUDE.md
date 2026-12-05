@@ -152,7 +152,10 @@ bench order, transfers or chip before the deadline?*
   - **Faster sub-tabs:** `renderInsights` only builds the panels of the sub-tab in view (`CUR.id`: leaders, targets,
     form, review).
   - **Header:** `#subnav` lives inside `header.bar`; on phones (≤700px) the header is one compact row and scrolling
-    down past 140px adds `body.hdr-slim`, which hides the top row and keeps the tab pills in reach.
+    down adds `body.hdr-slim`, which slides the header up by the top row's height (`--hdr-top`, a transform, so the
+    layout never changes height) and keeps the tabs and pills in reach. It needs 40px of travel in one direction to
+    switch and always shows near the top. Don't hide the row with `display: none`: the page jumps, the scroll
+    position flips, and the bar shakes (fixed GW14).
   - **One player page:** anything with `data-pid` opens `openPlayer(id)` → `#players-stats-{id}` (`OPEN_PID`, read
     by `renderOpta`). Tag player names with it (not in the team editor or pickers, which have their own clicks).
   - **Player search:** `wireSearch()` (`#psq`/`#psr` in the header): accent-free match, top 8, arrows/Enter/Esc.

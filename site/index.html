@@ -116,7 +116,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .psearch { flex: 1; } .psearch input { width: 100%; padding: 6px 10px; }
   .deadline { flex-direction: column; align-items: flex-end; gap: 0; } .deadline .lbl { font-size: .6rem; } .deadline .cd { font-size: 1.05rem; line-height: 1.1; }
   .subnav { flex-wrap: nowrap; padding-block: 6px 8px; } .subnav .sn-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .subnav .sn-pills::-webkit-scrollbar { display: none; }
-  body.hdr-slim .bar-inner { display: none; }
+  /* Slide the header's top row out of view rather than removing it: the layout never changes height, so the page
+     can't jump and flip the bar back (that loop made it shake). */
+  .bar { transition: transform .22s ease; will-change: transform; }
+  body.hdr-slim .bar { transform: translateY(calc(-1 * var(--hdr-top, 0px))); }
 }
 .subnav:empty { display: none; }
 .subnav .sn-pills { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1433,7 +1436,20 @@ td.fx2-c { padding: 4px 3px; }
     ev.preventDefault(); openPlayer(+t.dataset.pid);
   });
   // Phones: the brand row hides while scrolling down and comes back on the way up, so tabs and sub-tabs stay in reach.
-  { let lastY = 0; addEventListener("scroll", () => { const y = scrollY; if (Math.abs(y - lastY) < 8) return; document.body.classList.toggle("hdr-slim", y > lastY && y > 140); lastY = y; }, { passive: true }); }
+  // Phones: scrolling down hides the header's top row (search, deadline) and keeps the tab pills; scrolling up brings
+  // it back. It needs 40px of travel in one direction before it switches, so iOS bounce and small jitters don't toggle it.
+  { let anchor = 0, slim = false, lastY = scrollY;
+    const topH = () => { const r = document.querySelector(".bar-inner"); document.documentElement.style.setProperty("--hdr-top", (r ? r.offsetHeight : 0) + "px"); };
+    topH(); addEventListener("resize", topH);
+    addEventListener("scroll", () => {
+      const y = Math.max(0, scrollY), dir = y > lastY ? 1 : y < lastY ? -1 : 0; lastY = y;
+      if (!dir) return;
+      if (y < 80) { if (slim) { slim = false; document.body.classList.remove("hdr-slim"); } anchor = y; return; }
+      if ((dir > 0 && slim) || (dir < 0 && !slim)) { anchor = y; return; }
+      if (Math.abs(y - anchor) < 40) return;
+      if (dir > 0 && !PHONE.matches) return;
+      slim = dir > 0; if (slim) topH(); document.body.classList.toggle("hdr-slim", slim); anchor = y;
+    }, { passive: true }); }
   // Player search in the header.
   function wireSearch() {
     const q = $("#psq"), r = $("#psr"); if (!q || q.dataset.w) return; q.dataset.w = 1;
