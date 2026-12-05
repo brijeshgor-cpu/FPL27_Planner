@@ -300,6 +300,9 @@ bench order, transfers or chip before the deadline?*
     `buySecure`), your player running hot, and your weakest underlying numbers.
   - Not in FPL's free data: shots, shots on target, shots in the box, big chances, key passes, big chances created
     and passing. Non-penalty xG needs penalty xG per match, which FPL doesn't publish.
+  - **Search results (GW15):** when the search finds 1–5 players (e.g. "Full Opta stats" from a player page sets `OS.q`),
+    `drawOptaTable()` shows them first and the insights after; on phones each gets an `.os-card` with every column of the
+    category in a 3-column grid (the table and compact rows are hidden), on desktop the full table.
 - **Opta stats: player page:** click a player row (`[data-opid]`) to open `renderOptaPlayer(id)`, state in `OP`.
   - Header: photo (Worker `/photo/{code}.png`, falling back to the kit), tags, season points, points per game,
     ownership (overall and league) and minutes per start.

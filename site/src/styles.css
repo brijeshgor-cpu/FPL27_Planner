@@ -1165,3 +1165,17 @@ td.fx2-c { padding: 4px 3px; }
 body:not(.tab-players) .psearch { display: none; }
 body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
 @media (max-width: 700px) { .psr { position: fixed; left: 12px; right: 12px; width: auto; max-height: 60vh; overflow-y: auto; } }
+/* Opta stats: a search that finds a few players shows a stat card each on phones (GW15). */
+.os-cards { display: none; }
+@media (max-width: 700px) {
+  .os-cards { display: grid; gap: 10px; margin-bottom: 12px; }
+  .os-wrap.os-found { display: none; }
+  .os-card { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); padding: 10px 12px; }
+  .os-card.mine { border-left: 3px solid var(--accent); }
+  .os-card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 8px; }
+  .os-card-h .os-pl { display: flex; align-items: center; gap: 8px; } .os-card-h small { display: block; color: var(--muted); }
+  .os-card-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px; }
+  .os-card-g > div { display: flex; flex-direction: column; min-width: 0; }
+  .os-card-g .k { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .os-card-g b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+}

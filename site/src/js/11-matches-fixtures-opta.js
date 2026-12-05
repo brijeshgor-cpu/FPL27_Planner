@@ -484,13 +484,18 @@
     const nameCell = (r) => OS.unit === "teams"
       ? `<td class="os-name"><span class="os-pl">${T[r.team]?.code != null ? `<img src="kit/${T[r.team].code}.png" alt="" width="26" height="26" loading="lazy" onerror="this.remove()">` : ""}<span><strong>${esc(r.name)}</strong><small>${esc(r.short)}</small></span></span></td>`
       : `<td class="os-name"><span class="os-pl"><span class="os-pos p${r.e.element_type}">${POSN(r.e)}</span><span><strong>${esc(r.e.web_name)}</strong>${r.mine ? ` <span class="pill acc">Yours</span>` : ""}<small>${tShort(r.e.team)}</small></span></span></td>`;
-    box.innerHTML = `${OS.unit === "players" ? optaInsights(all) : ""}
-      <div class="tbl-wrap os-wrap ${OS.unit === "players" ? "cmpct" : ""}" data-cl="${esc(sc ? sc[1] : "")}"><table class="os-tbl">
+    // A search that finds a few players (e.g. "Full Opta stats" from a player's page) shows their full stats first, as the
+    // table (sideways scroll on phones) rather than one-line rows, with the general insights below it (fixed GW15).
+    const found = OS.unit === "players" && !!OS.q && shown.length > 0 && shown.length <= 5, ins = OS.unit === "players" ? optaInsights(all) : "";
+    box.innerHTML = `${found ? "" : ins}
+      ${found ? `<div class="os-cards">${shown.map((r) => `<div class="os-card ${r.mine ? "mine" : ""}"><div class="os-card-h" data-opid="${r.e.id}" role="link" tabindex="0">${nameCell(r).replace(/^<td class="os-name">|<\/td>$/g, "")}<span class="note">Open his page →</span></div>
+        <div class="os-card-g">${cols.map((c) => `<div><span class="k" title="${esc(c[6])}">${c[1]}</span><b>${c[0] === "price" ? `£${r.price.toFixed(1)}m` : fmt(optaVal(r, c), c)}</b></div>`).join("")}</div></div>`).join("")}</div>` : ""}
+      <div class="tbl-wrap os-wrap ${OS.unit === "players" && !found ? "cmpct" : ""} ${found ? "os-found" : ""}" data-cl="${esc(sc ? sc[1] : "")}"><table class="os-tbl">
         <thead><tr class="os-grp"><th class="os-name"></th>${groups.map((g, i) => `<th colspan="${g.n}" class="${gcls[i]} ${g.g ? "g-start" : ""}">${esc(g.g)}</th>`).join("")}</tr>
         <tr><th class="os-name">${OS.unit === "teams" ? "Team" : "Player"}</th>${cols.map((c, i) => `<th class="n ${colCls[i]} ${OS.sort === c[0] ? "on" : ""}" title="${esc(c[6])}"><button data-ossort="${c[0]}">${OS.unit === "teams" && c[0] === "apps" ? "Games" : c[1]}<span class="ar">${OS.sort === c[0] ? (OS.dir < 0 ? "▼" : "▲") : "↕"}</span></button></th>`).join("")}</tr></thead>
         <tbody>${shown.map((r) => `<tr class="${r.mine ? "mine" : ""} ${OS.unit === "players" ? "os-click" : ""}" ${OS.unit === "players" ? `data-opid="${r.e.id}" data-cid="${r.e.id}" data-cv="${esc(sc[0] === "price" ? "£" + r.price.toFixed(1) + "m" : fmt(optaVal(r, sc), sc))}" tabindex="0" title="Open ${esc(r.e.web_name)}'s page"` : ""}>${nameCell(r)}${cols.map((c, i) => `<td class="n ${colCls[i]} ${OS.sort === c[0] ? "on" : ""}">${c[0] === "price" ? `£${r.price.toFixed(1)}m` : fmt(optaVal(r, c), c)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cols.length + 1}" class="note">No ${OS.unit} match these filters.</td></tr>`}</tbody>
       </table></div>
-      <div class="os-foot"><span class="note">Showing ${shown.length} of ${list.length} ${OS.unit}</span>${list.length > shown.length ? `<button class="btn sm" id="osMore">Show 50 more</button>` : ""}</div>`;
+      <div class="os-foot"><span class="note">Showing ${shown.length} of ${list.length} ${OS.unit}</span>${list.length > shown.length ? `<button class="btn sm" id="osMore">Show 50 more</button>` : ""}</div>${found ? ins : ""}`;
     box.querySelectorAll("[data-ossort]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.ossort; if (OS.sort === k) OS.dir *= -1; else { OS.sort = k; OS.dir = ["gc", "xgc", "yc", "rc", "og", "pm", "price"].includes(k) ? 1 : -1; } drawOptaTable(); }));
     $("#osMore")?.addEventListener("click", () => { OS.n += 50; drawOptaTable(); });
     box.querySelectorAll("[data-opid]").forEach((tr) => { const go = () => renderOptaPlayer(+tr.dataset.opid); tr.addEventListener("click", go); tr.addEventListener("keydown", (ev) => { if (ev.key === "Enter") go(); }); });
