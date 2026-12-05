@@ -503,14 +503,18 @@
       const t = ev.changedTouches && ev.changedTouches[0]; if (t) { x1 = t.clientX; y1 = t.clientY; }
       const dx = x1 - x0, dy = y1 - y0;
       log(`${ev.type}: dx=${Math.round(dx)} dy=${Math.round(dy)} t=${Date.now() - t0}ms`);
-      if (Math.abs(dx) < 60 || Math.abs(dx) < 1.4 * Math.abs(dy) || Date.now() - t0 > 900) return;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < 1.4 * Math.abs(dy) || Date.now() - t0 > 900) return;
       if (x0 < 18 || x0 > innerWidth - 18) return; // the screen edge belongs to the browser's back/forward swipe
       go(dx);
     };
     let lastSwipe = 0;
     const go = (dx) => {
       if (!CUR_TAB || CUR_TAB.subs.length < 2 || Date.now() - lastSwipe < 500) return;
-      const i = CUR_TAB.subs.indexOf(CUR), j = i + (dx < 0 ? 1 : -1); if (j < 0 || j >= CUR_TAB.subs.length) return;
+      const i = CUR_TAB.subs.indexOf(CUR), j = i + (dx < 0 ? 1 : -1);
+      if (j < 0 || j >= CUR_TAB.subs.length) {   // the end of the row: say so and bounce, so it doesn't feel broken
+        lastSwipe = Date.now(); log(dx > 0 ? "swiped right: already on the first sub-tab" : "swiped left: already on the last sub-tab");
+        const c = dx > 0 ? "sw-end-r" : "sw-end-l"; document.body.classList.add(c); setTimeout(() => document.body.classList.remove(c), 320); return;
+      }
       lastSwipe = Date.now(); log(`→ ${CUR_TAB.subs[j].name}`);
       document.body.classList.add(dx < 0 ? "sw-l" : "sw-r"); setTimeout(() => document.body.classList.remove("sw-l", "sw-r"), 260);
       location.hash = `#${CUR_TAB.id}-${CUR_TAB.subs[j].id}`; window.scrollTo(0, 0);
@@ -527,7 +531,7 @@
       const dx = (ev.clientX || q.x1 || q.x) - q.x, dy = (ev.clientY || q.y1 || q.y) - q.y;
       log(`pointer ${ev.type}: dx=${Math.round(dx)} dy=${Math.round(dy)} t=${Date.now() - q.t}ms moves=${q.n}`);
       if (!q.ok || Date.now() - lastSwipe < 500) return;
-      if (Math.abs(dx) < 60 || Math.abs(dx) < 1.4 * Math.abs(dy) || Date.now() - q.t > 900 || q.x < 18 || q.x > innerWidth - 18) return;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < 1.4 * Math.abs(dy) || Date.now() - q.t > 900 || q.x < 18 || q.x > innerWidth - 18) return;
       go(dx);
     };
     app.addEventListener("pointerup", pend, { passive: true });

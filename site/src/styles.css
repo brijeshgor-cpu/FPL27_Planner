@@ -1327,3 +1327,9 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { body.sw-l #app, body.sw-r #app, #homePhase tr.flash td { animation: none; } }
 /* Players on form (owner, GW15) */
 .fm-tbl td { vertical-align: middle; } .fm-tbl tbody tr { cursor: pointer; }
+
+/* Swipe past the first or last sub-tab: a short bounce */
+@keyframes swEndR { 0%,100% { transform: none; } 40% { transform: translateX(14px); } }
+@keyframes swEndL { 0%,100% { transform: none; } 40% { transform: translateX(-14px); } }
+body.sw-end-r #app { animation: swEndR .3s ease-out; }
+body.sw-end-l #app { animation: swEndL .3s ease-out; }
