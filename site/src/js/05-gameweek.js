@@ -98,7 +98,9 @@
     GWE.TO = null;
     try { await fetchSumm(GWE.base.ids); } catch (e) { /* season minutes used */ }
     const B = GWE.base;
-    return { base: B, adv: gwAdvice({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }) };
+    const adv = gwAdvice({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] });
+    if (gwPhase() !== "deadline") navBadge(adv.filter((x) => x.k === "bad").length);
+    return { base: B, adv };
   }
   // ---- editor model ----
   const gwTO = () => GWE.TO || (GWE.TO = teamOdds());

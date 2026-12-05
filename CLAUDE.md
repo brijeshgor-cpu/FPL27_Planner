@@ -159,7 +159,16 @@ bench order, transfers or chip before the deadline?*
     old Mini League analysis is merged into Rivals with its leader/friends/family picks). Old addresses (`#gw`,
     `#insights`, `#analysis`, …) redirect through `NAV_ALIAS`. When adding a section, give it one home in `NAV`.
 - **UI layer (from GW14, the owner's 9 changes):**
-  - **Faster sub-tabs:** `renderInsights` only builds the panels of the sub-tab in view (`CUR.id`: leaders, targets,
+  - **Phone bottom bar (owner, GW15):** on ≤700px the six tabs move to `#bnav` (body.html, after `#app`; icons, fixed at the
+    bottom, safe-area padding) and `nav.tabs` is hidden; `route()` marks both. Home's empty sub-nav strip is hidden.
+    `navBadge(n)` puts a red count on Gameweek: red warnings from `gwEngine()`, or unchecked items in the deadline checklist.
+    Desktop and iPad keep the top tabs.
+  - **Swipe (`wireSwipe()`):** a 70px+ mostly horizontal swipe on `#app` moves to the next or previous sub-tab, except from
+    inputs, buttons, `.seg`, charts, the pitch or anything that scrolls sideways.
+  - **Live refresh:** during a gameweek Home's live panel refetches `/api/gwstats` every 90 seconds while visible
+    (`LIVE_TIMER`), shows "· updated HH:MM", and a row whose points rose flashes green (`tr.flash`, box-shadow so it beats
+    the `!important` backgrounds). While Locked, the page reloads itself every 3 minutes (max 20, `sessionStorage lockReload`).
+- **Faster sub-tabs:** `renderInsights` only builds the panels of the sub-tab in view (`CUR.id`: leaders, targets,
     form, review).
   - **Header:** `#subnav` lives inside `header.bar`; on phones (≤700px) the header is one compact row and scrolling
     down adds `body.hdr-slim`, which slides the header up by the top row's height (`--hdr-top`, a transform, so the

@@ -105,7 +105,7 @@
     CUR = sub; CUR_TAB = tab; view = sub.src;
     // The player search lives on the Players tab only (owner, GW15).
     document.body.classList.toggle("tab-players", tab.id === "players"); if (tab.id !== "players") { const q = $("#psq"), r = $("#psr"); if (q) q.value = ""; if (r) r.hidden = true; }
-    document.querySelectorAll(".tabs a").forEach((a) => { if (a.dataset.t === tab.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    document.querySelectorAll(".tabs a, .bnav a").forEach((a) => { if (a.dataset.t === tab.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("#subnav").innerHTML = tab.subs.length > 1 ? `<div class="sn-pills" role="navigation" aria-label="${esc(tab.name)} sections">${tab.subs.map((x) => `<a href="#${tab.id}-${x.id}" ${x === sub ? 'aria-current="page"' : ""}>${esc(x.name)}</a>`).join("")}</div><p class="sn-q">${esc(tab.q)}</p>` : `<p class="sn-q">${esc(tab.q)}</p>`;
     const act = $("#subnav .sn-pills a[aria-current]"); if (act) { const box = act.parentElement; box.scrollLeft = act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2; }
     document.body.classList.remove("hdr-slim");
@@ -249,14 +249,31 @@
     if (cur && Date.parse(cur.deadline) <= now && !cur.finished) return "live";
     return "plan";
   }
+  let LIVE_TIMER = 0;
   async function fillHomePhase() {
     const box = $("#homePhase"); if (!box) return;
     const ph = gwPhase();
     box.classList.toggle("is-live", ph === "live");
     if (ph === "live") {
       const [lp, gs] = await Promise.all([leaguePicksFor(gwCur).catch(() => null), liveGwStats(gwCur)]);
-      const draw = () => { if (!document.body.contains(box)) return; box.innerHTML = homeLiveHTML(lp, gs); box.querySelector("#liveAll")?.addEventListener("click", () => { LIVE_ALL = !LIVE_ALL; draw(); }); };
-      draw(); return;
+      let g = gs;
+      // Live refresh (owner, GW15): new FPL live stats every 90 seconds while Home is open and visible; a row whose
+      // points went up flashes green.
+      const draw = (flash) => {
+        if (!document.body.contains(box)) return;
+        const before = {}; if (flash) box.querySelectorAll("tr[data-en]").forEach((r) => (before[r.dataset.en] = +r.dataset.p));
+        box.innerHTML = homeLiveHTML(lp, g); box.querySelector("#liveAll")?.addEventListener("click", () => { LIVE_ALL = !LIVE_ALL; draw(); });
+        if (flash) box.querySelectorAll("tr[data-en]").forEach((r) => { if (before[r.dataset.en] != null && +r.dataset.p > before[r.dataset.en]) r.classList.add("flash"); });
+        const st = box.querySelector(".lv-upd"); if (st) st.textContent = `· updated ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+      };
+      draw();
+      clearInterval(LIVE_TIMER);
+      LIVE_TIMER = setInterval(async () => {
+        if (!document.body.contains(box)) { clearInterval(LIVE_TIMER); return; }
+        if (document.visibilityState !== "visible") return;
+        const n = await liveGwStats(gwCur); if (n && n.els) { g = n; draw(true); }
+      }, 90e3);
+      return;
     }
     if (ph === "plan") { box.innerHTML = homePlanHTML(); return; }
     box.innerHTML = `<p class="empty">Checking your FPL team against the advice for GW${gwNext}…</p>`;
@@ -289,6 +306,7 @@
     rows.unshift({ id: "news", st: "warn", manual: true, t: "Team news checked", d: "Read the press conferences and check \"Your players: will they start?\" for late doubts.", lab: "Assumption", href: "#gameweek-news", go: "Team news" });
     rows.forEach((r) => { if (r.st !== "ok" && mine[r.id]) { r.st = "ok"; r.you = true; } });
     const done = rows.filter((r) => r.st === "ok").length, n = rows.length, left = n - done, C = 2 * Math.PI * 26;
+    navBadge(left);
     const ev = D.events.find((e) => e.id === gwNext), dl = ev ? new Date(ev.deadline).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }) : "";
     const tag = (r) => r.you ? `<span class="lab lab-fact">You checked</span>` : r.st === "bad" ? `<span class="lab hp-fix">Fix</span>` : r.st === "warn" ? `<span class="lab hp-chk">Check</span>` : `<span class="lab ${{ Fact: "lab-fact", Projection: "lab-proj", Assumption: "lab-asm" }[r.lab] || "lab-proj"}">${r.lab}</span>`;
     box.innerHTML = `<div class="hp-head"><svg class="hp-ring" viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="26" fill="none" stroke="var(--surface-2)" stroke-width="7"/><circle cx="31" cy="31" r="26" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" transform="rotate(-90 31 31)" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - done / n)).toFixed(1)}"/><text x="31" y="36" text-anchor="middle">${done}/${n}</text></svg>
@@ -385,10 +403,10 @@
       if (mr.subs.length) lines.push(`Automatic subs: ${mr.subs.map(([a, b]) => `${nm(b)} for ${nm(a)}`).join(", ")}.`);
       if (mr.bonus) lines.push(`Provisional bonus: +${mr.bonus} if it holds (${mr.withB} in all), from matches past the hour. FPL adds it when each match finishes.`);
     }
-    return `<div class="panel-head"><h2>GW${gwCur} live</h2><span class="note">${has ? "FPL's live points with automatic subs, vice-captain cover and hits; provisional bonus shown separately" : "As FPL's league table reports it"}. Reload for the latest</span></div>
+    return `<div class="panel-head"><h2>GW${gwCur} live</h2><span class="note">${has ? "FPL's live points with automatic subs, vice-captain cover and hits; provisional bonus shown separately" : "As FPL's league table reports it"}. Updates every 90 seconds <span class="lv-upd"></span></span></div>
       <div class="hp-live"><div><span class="k">Your GW${gwCur} points</span><strong>${meRow.event_total}</strong><span class="note">${!LE.anyStarted ? "No match has kicked off yet" : `${ordinal(gwRank)} of ${ms.length} this gameweek · league average ${avg.toFixed(0)}`}</span></div>
         ${lines.length ? `<ul class="hp-lines">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : ""}</div>
-      <div class="tbl-wrap"><table class="hp-tbl"><thead><tr><th>Manager</th><th class="n">GW${gwCur}</th><th class="n" title="Players still to play">Left</th><th>Captain</th><th class="n">Total</th><th class="n">vs you</th></tr></thead><tbody>${near.map((x) => `<tr class="${x.entry === me ? "me" : ""}"><td>${x.rank}. ${esc(x.player_name)}${x.r && x.r.hits ? ` <small class="note">−${x.r.hits}</small>` : ""}</td><td class="n"><strong>${x.event_total}</strong></td><td class="n">${x.r ? x.r.left : "–"}</td><td>${capTxt(x.r)}</td><td class="n">${fmt(x.total)}</td><td class="n ${x.total - meRow.total > 0 ? "down" : x.total - meRow.total < 0 ? "up" : ""}">${x.entry === me ? "–" : sign(x.total - meRow.total)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="tbl-wrap"><table class="hp-tbl"><thead><tr><th>Manager</th><th class="n">GW${gwCur}</th><th class="n" title="Players still to play">Left</th><th>Captain</th><th class="n">Total</th><th class="n">vs you</th></tr></thead><tbody>${near.map((x) => `<tr class="${x.entry === me ? "me" : ""}" data-en="${x.entry}" data-p="${x.event_total}"><td>${x.rank}. ${esc(x.player_name)}${x.r && x.r.hits ? ` <small class="note">−${x.r.hits}</small>` : ""}</td><td class="n"><strong>${x.event_total}</strong></td><td class="n">${x.r ? x.r.left : "–"}</td><td>${capTxt(x.r)}</td><td class="n">${fmt(x.total)}</td><td class="n ${x.total - meRow.total > 0 ? "down" : x.total - meRow.total < 0 ? "up" : ""}">${x.entry === me ? "–" : sign(x.total - meRow.total)}</td></tr>`).join("")}</tbody></table></div>
       <p class="note"><button class="btn sm" id="liveAll">${LIVE_ALL ? "Show the managers around you" : `Show all ${ms.length}`}</button> <a href="#fixtures-matches">Your players' minutes and points, match by match →</a> · <a href="#league-rivals">Rivals →</a></p>
       <p class="note">Live estimate <span class="lab lab-proj">Projection</span>: the points are FPL's live points (bonus included once FPL adds it, when a match finishes); provisional bonus is worked out from BPS for matches past the hour and not counted until then; a substitute only comes on once his own match has been played.</p>`;
   }
@@ -438,20 +456,41 @@
     </div>`;
   }
 
+  // Phone bottom bar (owner, GW15): a red count on Gameweek for things that need you (red warnings; unchecked deadline items).
+  function navBadge(n) { const b = $("#bnavBdg"); if (!b) return; b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n || ""); }
+  // Swipe left or right on a phone to move between a tab's sub-tabs; not from inside anything that scrolls sideways,
+  // a form control or the pitch.
+  function wireSwipe() {
+    let x0 = 0, y0 = 0, t0 = 0, ok = false;
+    const app = $("#app");
+    app.addEventListener("touchstart", (ev) => {
+      ok = false; if (!PHONE.matches || ev.touches.length !== 1) return;
+      let el = ev.target; while (el && el !== app) { if (el.matches("input, select, textarea, button, .seg, canvas, svg, .pitch")) return; if (el.scrollWidth > el.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) return; el = el.parentElement; }
+      x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; t0 = Date.now(); ok = true;
+    }, { passive: true });
+    app.addEventListener("touchend", (ev) => {
+      if (!ok || !CUR_TAB || CUR_TAB.subs.length < 2) return; ok = false;
+      const dx = ev.changedTouches[0].clientX - x0, dy = ev.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - t0 > 600) return;
+      const i = CUR_TAB.subs.indexOf(CUR), j = i + (dx < 0 ? 1 : -1); if (j < 0 || j >= CUR_TAB.subs.length) return;
+      document.body.classList.add(dx < 0 ? "sw-l" : "sw-r"); setTimeout(() => document.body.classList.remove("sw-l", "sw-r"), 260);
+      location.hash = `#${CUR_TAB.id}-${CUR_TAB.subs[j].id}`; window.scrollTo(0, 0);
+    }, { passive: true });
+  }
   // Header: the gameweek stage (owner, GW15). Nine stages, from FPL's events and fixtures; during a gameweek the fixture
   // states are refreshed from /api/gwstats every 2 minutes, so Live / In progress / Finalising move without a reload.
   const STAGES = {
     upcoming: ["Upcoming", "Upcoming", "Between gameweeks: preparing for the next deadline"],
     approaching: ["Deadline approaching", "Deadline <24h", "Less than 24 hours until the deadline"],
     soon: ["Deadline soon", "Deadline soon", "Less than 60 minutes until the deadline"],
-    locked: ["Locked", "Locked", "Deadline passed, waiting for FPL to update: reload in a few minutes"],
+    locked: ["Locked", "Locked", "Deadline passed, waiting for FPL to update: the page reloads itself every 3 minutes"],
     ready: ["Ready", "Ready", "Teams and rival selections are available, awaiting kick-off"],
     live: ["Live", "Live", "Matches are being played now"],
     progress: ["In progress", "In progress", "Between matches, with more fixtures to come"],
     finalising: ["Finalising", "Finalising", "All matches finished, awaiting final bonus points and automatic substitutions"],
     complete: ["Complete", "Complete", "All points and gameweek results confirmed"],
   };
-  let STG_FX = null, STG_AT = 0;
+  let STG_FX = null, STG_AT = 0; const BOOT_AT = Date.now();
   function gwStage(now = Date.now()) {
     const nx = D.events.find((e) => e.id === gwNext), cur = D.events.find((e) => e.id === gwCur);
     const dlN = nx ? Date.parse(nx.deadline) : Infinity, left = dlN - now;
@@ -484,7 +523,12 @@
     const html = `<span class="stg-dot" aria-hidden="true"></span><span class="stg-l">GW${g.gw} ${L[0]}</span><span class="stg-s">GW${g.gw} ${L[1]}</span>`;
     if (lb.dataset.k !== g.k + g.gw) { lb.innerHTML = html; lb.dataset.k = g.k + g.gw; lb.className = "lbl stg stg-" + g.k; lb.title = L[2]; }
     let t;
-    if (g.k === "locked") t = "Reload soon";
+    // Locked: FPL hasn't moved on yet. Reload by itself every 3 minutes while the page is open (at most 20 times).
+    if (g.k === "locked" && document.visibilityState === "visible" && Date.now() - BOOT_AT > 180e3 && !document.activeElement?.matches("input, textarea")) {
+      let n = 0; try { n = +sessionStorage.getItem("lockReload") || 0; } catch (e) { /* private mode */ }
+      if (n < 20) { try { sessionStorage.setItem("lockReload", n + 1); } catch (e) { /* private mode */ } location.reload(); return; }
+    }
+    if (g.k === "locked") t = "Updating soon";
     else if (g.k === "ready") t = g.nextKo ? `Kick-off ${g.nextKo - Date.now() > 0 ? "in " + durTxt(g.nextKo - Date.now()) : "now"}` : "Awaiting kick-off";
     else if (g.k === "live" || g.k === "progress") t = `${g.played} of ${g.n} played`;
     else if (g.k === "finalising") t = "Bonus pending";
