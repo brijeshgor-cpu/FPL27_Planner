@@ -210,7 +210,7 @@ bench order, transfers or chip before the deadline?*
     players you own but bench, and your edges.
 - **Home "Your squad" (from GW15, owner's request):** `pitchHTML(myM, null, gwCur)` shows the current gameweek's team with
   that gameweek's fixture on each card (the `gw` argument; without it, the next fixture), and `squadTotalHTML(m)` puts the
-  GW total in the panel head: event points × multiplier (captain doubled, bench 0) less the hit, before automatic subs.
+  GW total in the panel head. Each whole player card (`.pc`) carries `data-pid`, so tapping it opens his page. The event points × multiplier (captain doubled, bench 0) less the hit, before automatic subs.
 - **What the league tells you (Home, `insights()`):** compares you with the top 6, the paid places (`PAID`; owner, GW15),
   and gives the gap to 7th (first unpaid place) when you're in the money, or to 6th when you're not.
 - **Overall rank chart (Home):** `rankChartHTML()` from `myM.history` (overall rank, log scale, best and last move).

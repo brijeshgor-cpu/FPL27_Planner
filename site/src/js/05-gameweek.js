@@ -1026,10 +1026,10 @@
       const flag = a < 1 ? `<span class="flag ${a === 0 ? "out" : ""}" title="${esc(e.news)}">!</span>` : "";
       const pts = e.event_points * (mult || 1);
       const code = T[e.team]?.code;
-      return `<div class="pc" title="${esc(e.first_name + " " + e.second_name)} · ${esc(T[e.team]?.name)} · £${price(e.now_cost)}m${e.news ? " · " + esc(e.news) : ""}">
+      return `<div class="pc" data-pid="${e.id}" role="link" tabindex="0" title="Open his page · ${esc(e.first_name + " " + e.second_name)} · ${esc(T[e.team]?.name)} · £${price(e.now_cost)}m${e.news ? " · " + esc(e.news) : ""}">
         <span class="kit">${cap ? '<span class="badge">C</span>' : vc ? '<span class="badge vc">V</span>' : ""}${flag}${code != null ? `<img src="kit/${code}${e.element_type === 1 ? "_1" : ""}.png" alt="${esc(T[e.team]?.name)} ${e.element_type === 1 ? "goalkeeper " : ""}kit" width="56" height="56" decoding="async" onerror="this.parentNode.classList.add('nokit');this.remove()">` : ""}</span>
         <span class="plate">
-          <span class="nm" data-pid="${e.id}">${esc(e.web_name)}</span>
+          <span class="nm">${esc(e.web_name)}</span>
           <span class="pts">${proj ? (proj[el] || 0).toFixed(1) : mult === 0 && p[1] <= 11 ? "–" : pts}</span>
           <span class="fx fdr${f ? f.fdr : 0}">${f ? fxLabel(f) + (nf.list.length > 1 ? " +1" : "") : gw ? "No match" : "No fixture"}</span>
           <span class="meta">${Math.round((own[el] || 0) * 100)}% league</span>

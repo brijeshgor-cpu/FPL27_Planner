@@ -1179,3 +1179,5 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
   .os-card-g .k { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .os-card-g b { font-size: 1rem; font-variant-numeric: tabular-nums; }
 }
+/* Home squad: tap a player card to open his page (GW15). */
+.pc[data-pid]:hover { text-decoration: none; } .pc[data-pid]:hover .plate { box-shadow: 0 0 0 2px var(--accent); }
