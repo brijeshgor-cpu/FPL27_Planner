@@ -82,11 +82,12 @@ async function ownsNick(env, name, key) {
 const pKey = n => `p:${n.toLowerCase()}`;
 // "players:v2" indexes every player: total points, latest day and its points (for yesterday's ranking),
 // and their play streak (sc: run ending on sl, their last day; sb: best run). Rebuilt from the daily boards if missing.
-const PIDX = "players:v2";
+const PIDX = "players:v3";
 function indexEntry(doc) {
   const pdOf = g => g.pd ?? g.d, lastPd = Math.max(...doc.games.map(pdOf));
   return {
     name: doc.name, pts: doc.games.reduce((t, g) => t + g.pts, 0),
+    played: doc.games.length, wins: doc.games.filter(g => g.won).length, s: doc.games.reduce((t, g) => t + g.s, 0),
     d: lastPd, dp: doc.games.filter(g => pdOf(g) === lastPd).reduce((t, g) => t + g.pts, 0),
     ...streakOf(doc.games.filter(g => !g.arc).map(g => g.d)),
   };
@@ -229,8 +230,10 @@ export default {
       return json({ name: c.name, key });
     }
     if (req.method === "GET" && url.pathname === "/api/alltime") {
-      const [top, idx] = await Promise.all([allTime(env, lb), playerIndex(env)]);
-      return json({ entries: withStreaks(top, idx, Number.isInteger(day) ? day : utcDay()) });
+      // All-time: every player's total points across all their Daily games (on the day and archive), then least total time.
+      const idx = await playerIndex(env);
+      const rows = Object.values(idx).map(p => ({ name: p.name, played: p.played, wins: p.wins, pts: p.pts, s: p.s })).sort(periodCmp);
+      return json({ entries: withStreaks(rows, idx, Number.isInteger(day) ? day : utcDay()) });
     }
     if (req.method === "GET" && url.pathname === "/api/streaks") {
       const today = Number.isInteger(day) ? day : utcDay(), idx = await playerIndex(env);

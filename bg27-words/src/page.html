@@ -279,7 +279,7 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
   <h3>Streaks and badges</h3>
   <p class="muted">Post a Daily result on consecutive days, win or miss, to build a streak. Badges: Getting Started (3 days), Bronze (7), Silver (14), Gold (30), Diamond (60), Elite (100) and Legend (365). Badges stay once earned. Your current streak shows beside your name on the leaderboard, and the Streaks tab ranks everyone.</p>
   <h3>Daily leaderboard</h3>
-  <p class="muted">Points: 1 guess 600, 2 guesses 500, 3 guesses 400, 4 guesses 300, 5 guesses 200, 6 guesses 100, a miss 0. Each day ranks by fewest guesses, then fastest time, and identical results share a place. Weekly and Monthly add up your points. All-time shows each player's best single game, top 10.</p>
+  <p class="muted">Points: 1 guess 600, 2 guesses 500, 3 guesses 400, 4 guesses 300, 5 guesses 200, 6 guesses 100, a miss 0. Each day ranks by fewest guesses, then fastest time, and identical results share a place. Weekly and Monthly add up your points. All-time adds up every Daily game you have played. Weekly, Monthly and All-time show how many games each player has played.</p>
   <h3>Your stats and devices</h3>
   <p class="muted">There's no login. The first device to post with a nickname owns it, so nobody else can post as you. Tap <b>Stats</b> to see your global rank, win rate, streaks and points. To play on another device, open Stats, tap <b>Get a link code</b> and enter the code on the new device. Tap any name on the leaderboard to see their stats.</p>
 </dialog>
@@ -711,7 +711,7 @@ const LB_NOTES = {
   today: "Fewest guesses first, then fastest time. Identical results share a place.",
   week: "Total points this week, then least total time. A new week starts on Monday.",
   month: "Total points this month, then least total time.",
-  alltime: "Each player's best single game, top 10: fewest guesses, then fastest time.",
+  alltime: "Total points from every Daily game played (on the day and from the archive), then least total time.",
   streaks: "Days in a row with a Daily result posted, win or miss. Miss a day and the streak starts again; badges you've earned stay.",
 };
 const fmtDate = (d, o) => new Date(d * 864e5).toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
@@ -728,10 +728,10 @@ async function openBoard(view, which) {
     today: `Puzzle #${puzzleNo()} · ${fmtDate(dayNo, { day: "numeric", month: "long" })}`,
     week: `Week of ${fmtDate(ws, { day: "numeric", month: "long" })}`,
     month: fmtDate(dayNo, { month: "long", year: "numeric" }),
-    alltime: "Top 10 players' best games",
+    alltime: "Every Daily game since 28 November",
     streaks: "Days in a row playing the Daily word",
   }[lbView];
-  const period = lbView === "week" || lbView === "month";
+  const period = lbView === "week" || lbView === "month" || lbView === "alltime";
   const streaks = lbView === "streaks";
   $("lbHead").innerHTML = streaks
     ? `<tr><th class="rank">Rank</th><th>Player</th><th class="num">Current</th><th class="num">Best</th></tr>`
@@ -751,7 +751,7 @@ async function openBoard(view, which) {
       const tr = document.createElement("tr"), mine = me && e.name.toLowerCase() === me;
       if (mine) tr.className = "me";
       cell(tr, String(rk[i]), "rank" + (rk[i] <= 3 && (streaks ? e.st > 0 : e.pts > 0) ? " r" + rk[i] : ""));
-      cell(tr, "", "name", lbView === "alltime" && e.day ? fmtDate(e.day, { day: "2-digit", month: "2-digit", year: "2-digit" }) : "");
+      cell(tr, "", "name", "");
       // Player stats cover Daily games, so only Daily names open them.
       const nb = document.createElement(lbMode === "daily" ? "button" : "span"); if (lbMode === "daily") { nb.type = "button"; nb.dataset.player = e.name; }
       nb.textContent = e.name + (mine ? " (You)" : "");
