@@ -44,6 +44,29 @@ function monthRange(day) {
   return [Date.UTC(y, m, 1) / 864e5, Date.UTC(y, m + 1, 0) / 864e5];
 }
 
+// Champions: whoever tops the final Weekly or Monthly table (Daily) once that week or month is over.
+// Finished periods never change, so winners are worked out once and kept in "champs:v1".
+// A period counts as over a day after it ends, so players a time zone ahead have finished too.
+async function champions(env) {
+  const saved = (await env.BG27_WORDS.get("champs:v1", "json")) || { weeks: {}, months: {} };
+  const over = utcDay() - 1, winners = t => t.length && t[0].pts > 0 ? t.filter(e => periodCmp(e, t[0]) === 0).map(e => e.name) : [];
+  let changed = false;
+  for (let ws = weekStart(LAUNCH); ws + 6 < over; ws += 7) {
+    if (saved.weeks[ws]) continue;
+    saved.weeks[ws] = winners(await periodTable(env, ws, ws + 6)); changed = true;
+  }
+  for (let [first, last] = monthRange(LAUNCH); last < over; [first, last] = monthRange(last + 1)) {
+    if (saved.months[first]) continue;
+    saved.months[first] = winners(await periodTable(env, first, last)); changed = true;
+  }
+  if (changed) await env.BG27_WORDS.put("champs:v1", JSON.stringify(saved));
+  return saved;
+}
+function titlesFor(champs, name) {
+  const me = name.toLowerCase(), won = o => Object.entries(o).filter(([, names]) => names.some(n => n.toLowerCase() === me)).map(([d]) => Number(d)).sort((a, b) => b - a);
+  return { weeks: won(champs.weeks), months: won(champs.months) };
+}
+
 // All-time: each player once, with their best single game (fewest guesses, then fastest), top 10.
 function bestPerPlayer(games) {
   const best = new Map();
@@ -205,10 +228,10 @@ export default {
     }
     if (req.method === "GET" && url.pathname === "/api/player") {
       const name = String(url.searchParams.get("name") || "").slice(0, 32);
-      const idx = await playerIndex(env);
+      const [idx, champs] = await Promise.all([playerIndex(env), champions(env)]);
       const doc = name && await env.BG27_WORDS.get(pKey(name), "json");
       if (!doc) return json({ error: "No Daily scores for that nickname yet." }, 404);
-      return json(playerStats(doc, idx, Number.isInteger(day) ? day : utcDay()));
+      return json({ ...playerStats(doc, idx, Number.isInteger(day) ? day : utcDay()), titles: titlesFor(champs, doc.name) });
     }
     if (req.method === "POST" && url.pathname === "/api/transfer") {
       let b; try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }

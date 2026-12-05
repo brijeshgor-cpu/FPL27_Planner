@@ -278,6 +278,8 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
   <p class="muted">Tap the calendar to play any past Daily or category puzzle you missed. Daily archive games count for Weekly, Monthly and your global rank, but not that day's board, All-time or your streak. Each puzzle can only be played once.</p>
   <h3>Streaks and badges</h3>
   <p class="muted">Post a Daily result on consecutive days, win or miss, to build a streak. Badges: Getting Started (3 days), Bronze (7), Silver (14), Gold (30), Diamond (60), Elite (100) and Legend (365). Badges stay once earned. Your current streak shows beside your name on the leaderboard, and the Streaks tab ranks everyone.</p>
+  <h3>Champion titles</h3>
+  <p class="muted">Top the Weekly leaderboard when the week ends (Sunday night) to earn 🏅 Weekly champion, or the Monthly one to earn 🎖️ Monthly champion. Titles add up on your Stats page.</p>
   <h3>Daily leaderboard</h3>
   <p class="muted">Points: 1 guess 600, 2 guesses 500, 3 guesses 400, 4 guesses 300, 5 guesses 200, 6 guesses 100, a miss 0. Each day ranks by fewest guesses, then fastest time, and identical results share a place. Weekly and Monthly add up your points. All-time adds up every Daily game you have played. Weekly, Monthly and All-time show how many games each player has played.</p>
   <h3>Your stats and devices</h3>
@@ -619,13 +621,23 @@ function dashTiles(st) {
   const move = ch == null ? `<em>of ${st.players} players</em>` : ch > 0 ? `<em class="up">↑ ${ch} place${ch > 1 ? "s" : ""}</em>` : ch < 0 ? `<em class="down">↓ ${-ch} place${ch < -1 ? "s" : ""}</em>` : `<em>No change</em>`;
   const t = (label, value, extra = "") => `<div class="tile-stat"><span>${label}</span><b>${value}</b>${extra}</div>`;
   return `<div class="tiles">${t("Global rank", "#" + st.rank, move)}${t("Win rate", st.winRate + "%", `<em>${st.wins} of ${st.played}</em>`)}${t("Average guesses", st.avgGuesses == null ? "–" : st.avgGuesses.toFixed(1))}
-    ${t("Current streak", st.current ? "🔥 " + st.current : 0, "<em>days in a row</em>")}${t("Longest streak", st.longest)}${t("Total points", st.points.toLocaleString("en-GB"))}</div>${metricsHTML(st)}${ladderHTML(st.current, st.longest)}<hr class="dash-sep">`;
+    ${t("Current streak", st.current ? "🔥 " + st.current : 0, "<em>days in a row</em>")}${t("Longest streak", st.longest)}${t("Total points", st.points.toLocaleString("en-GB"))}</div>${titlesHTML(st.titles)}${metricsHTML(st)}${ladderHTML(st.current, st.longest)}<hr class="dash-sep">`;
 }
 // Key metrics: speed, scoring and how you play.
 function metricsHTML(st) {
   const m = (label, v) => `<div class="metric"><span>${label}</span><b>${v}</b></div>`;
   const t = st.totalTime || 0, tt = t >= 3600 ? `${Math.floor(t / 3600)}h ${Math.round(t % 3600 / 60)}m` : fmt(t);
   return `<h3>Overall</h3><div class="metrics">${m("Games played", st.played)}${m("Wins", st.wins)}${m("Missed", st.played - st.wins)}${m("Avg solve time", st.avgTime == null ? "–" : fmt(st.avgTime))}${m("Fastest solve", st.fastest == null ? "–" : fmt(st.fastest))}${m("Time played", tt)}${m("Points per game", st.ppg)}${m("First-guess wins", st.firstTry || 0)}${m("Archive games", st.archive || 0)}</div>`;
+}
+// Champion titles: earned by topping the final Weekly or Monthly table.
+function titlesHTML(t) {
+  if (!t) return "";
+  const w = t.weeks || [], m = t.months || [];
+  const row = (icon, name, list, when) => `<div class="rung got"><span class="ic">${icon}</span><span><b>${name}${list.length > 1 ? " ×" + list.length : ""}</b><small>${list.map(when).join(", ")}</small></span><span class="dd">${list.length}</span></div>`;
+  const body = w.length || m.length
+    ? (m.length ? row("🎖️", "Monthly champion", m, d => fmtDate(d, { month: "long", year: "numeric" })) : "") + (w.length ? row("🏅", "Weekly champion", w, d => "w/c " + fmtDate(d, { day: "numeric", month: "short" })) : "")
+    : `<p class="muted" style="margin:0">Finish top of the Weekly or Monthly leaderboard to earn a champion badge. Titles are awarded once the week or month is over.</p>`;
+  return `<h3>Champion titles</h3><div class="ladder">${body}</div>`;
 }
 // Streak badges: earned ones in colour (by best streak), the next one outlined with progress from the current streak.
 function ladderHTML(current, best) {
