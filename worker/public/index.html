@@ -990,6 +990,24 @@ td.fx2-c { padding: 4px 3px; }
 .os-wrap { margin-top: 4px; } .os-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
 .os-ins { margin-bottom: 14px; }
 @media (max-width: 600px) { .os-tbl .os-name { min-width: 118px; max-width: 140px; } .os-tbl .os-name strong { display: inline-block; max-width: 92px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; } .os-tbl th, .os-tbl td { padding: 7px 6px; } .os-tbl .os-name .pill { font-size: .58rem; padding: 1px 5px; } }
+.ms-panel { margin-top: 16px; }
+.ms-tops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.ms-top { position: relative; display: flex; gap: 10px; align-items: flex-end; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); padding: 10px 10px 8px; min-width: 0; }
+.ms-top .ms-rk { position: absolute; top: 6px; left: 8px; font-weight: 700; color: var(--muted); font-size: 12px; }
+.ms-ph { width: 64px; height: 82px; object-fit: contain; flex: none; } .ms-ph.kit { height: 64px; }
+.ms-tx { display: flex; flex-direction: column; min-width: 0; } .ms-nm { display: flex; gap: 6px; align-items: center; min-width: 0; } .ms-tx strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-big { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--accent); }
+.ms-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.ms-dot.g { background: var(--good); } .ms-dot.o { background: var(--warn); } .ms-dot.r { background: var(--bad); }
+.ms-ctl { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.ms-tbl { width: 100%; border-collapse: collapse; } .ms-tbl th, .ms-tbl td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.ms-tbl .n { text-align: right; } .ms-tbl th { font-size: 12px; color: var(--muted); }
+.ms-tbl tr.mine td { box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--accent) 7%, transparent); }
+.ms-pl { display: flex; align-items: center; gap: 8px; } .ms-pl small { color: var(--muted); }
+.ms-g { display: inline-block; min-width: 46px; padding: 2px 6px; border-radius: 6px; font-weight: 700; background: color-mix(in srgb, var(--accent) calc(var(--p) * 45%), transparent); }
+.ms-more { margin-top: 10px; }
+@media (max-width: 900px) { .ms-tops { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .ms-x { display: none; } .ms-tbl th, .ms-tbl td { padding: 6px 5px; } .ms-big { font-size: 22px; } .ms-ph { width: 48px; height: 62px; } }
 .og-panel { margin-top: 16px; }
 .og-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .og-heads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -6940,6 +6958,109 @@ td.fx2-c { padding: 4px 3px; }
       $("#app").innerHTML = `<section class="view"><div class="panel-head"><h2>GW${gwNext} bookmaker odds</h2></div><div class="err">${msg}</div></section>`;
     });
   }
+  // ---------- Odds tab: market projected goals (anytime goalscorer odds) ----------
+  // /api/scorers gives each player's average implied chance to score across UK bookmakers. Those prices carry a margin
+  // and assume he starts, so each team's players are scaled so the projected starters' expected goals add up to 97%
+  // of the team's goals from the match odds (the rest is own goals and substitutes). prGOALS = −ln(1 − p) after that.
+  let scorersCache = null; const MS = { pos: "att", mine: false, all: false, likely: true };
+  function loadScorers() {
+    if (scorersCache) return Promise.resolve(scorersCache);
+    return fetch("api/scorers", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => (scorersCache = j));
+  }
+  // Bookmaker full names ("Alvaro Daniel Rodriguez Munoz") to FPL players of the two clubs in the match.
+  function matchBookName(name, teams) {
+    const nn = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+    const full = nn(name), toks = full.split(" "), last = toks[toks.length - 1];
+    let best = null, bs = 0;
+    Object.values(E).forEach((e) => {
+      if (!teams.includes(e.team)) return;
+      const fn = nn(e.first_name), sn = nn(e.second_name), wn = nn(e.web_name), lastTok = sn.split(" ").pop();
+      let sc = 0;
+      if (full === `${fn} ${sn}`) sc = 5;
+      else if (sn.length >= 3 && (full.endsWith(" " + sn) || full === sn)) sc = 4;
+      else if (wn.length >= 3 && (full === wn || full.endsWith(" " + wn) || toks.includes(wn) && toks[0] === fn.split(" ")[0])) sc = 3.5;
+      else if (lastTok.length >= 3 && last === lastTok && toks[0] === fn.split(" ")[0]) sc = 3;
+      else if (lastTok.length >= 4 && toks.includes(lastTok) && toks[0] === fn.split(" ")[0]) sc = 2.5;
+      else if (wn.length >= 4 && toks.includes(wn)) sc = 2;
+      if (sc && sc + Math.min(0.9, e.minutes / 5000) > bs) { bs = sc + Math.min(0.9, e.minutes / 5000); best = e; }
+    });
+    return best;
+  }
+  function scorerRows(sj, rows) {
+    const out = {}; let unmatched = 0;
+    (sj.events || []).forEach((ev) => {
+      const h = oddsTeamId(ev.home), a = oddsTeamId(ev.away), r = rows.find((x) => x.o && x.f[2] === h && x.f[3] === a);
+      if (!h || !a || !r) return;
+      const ps = ev.players.filter((x) => x.p > 0.005 && x.p < 0.85)
+        .map((x) => ({ ...x, e: matchBookName(x.name, [h, a]) })).filter((x) => (x.e ? true : (unmatched++, false)) && x.e.element_type > 1);
+      [[h, r.lh, a, true], [a, r.la, h, false]].forEach(([t, lam, opp, home]) => {
+        const mine = ps.filter((x) => x.e.team === t).map((x) => ({ ...x, raw: -Math.log(1 - x.p), mp: minutesProfile(x.e) }));
+        if (!mine.length) return;
+        let xi = mine.filter((x) => x.mp.pStart >= 0.5); if (xi.length < 7) xi = [...mine].sort((p, q) => q.p - p.p).slice(0, 10);
+        const k = Math.max(0.5, Math.min(1, (0.97 * lam) / Math.max(0.01, xi.reduce((s2, x) => s2 + x.raw, 0))));
+        mine.forEach((x) => {
+          const g = k * x.raw, o = (out[x.e.id] ||= { e: x.e, mp: x.mp, g: 0, teamLam: 0, fx: [], books: 0, k });
+          o.g += g; o.teamLam += lam; o.fx.push({ opp, home }); o.books = Math.max(o.books, x.books);
+        });
+      });
+    });
+    const TO = teamOdds();
+    const list = Object.values(out).map((o) => {
+      const p = 1 - Math.exp(-o.g), mp = o.mp, sub = Math.max(0, (mp.pCameo || 0));
+      const real = Math.min(p, mp.pStart * p + sub * (1 - Math.exp(-o.g * 0.25)));
+      const sc = scoreChance(o.e, TO);
+      return { ...o, p, share: o.g / Math.max(0.01, o.teamLam), real, model: sc ? sc.p : null };
+    }).sort((a, b) => b.g - a.g);
+    return { list, unmatched };
+  }
+  function drawScorers(sj, rows) {
+    const box = $("#oddsSc"); if (!box) return;
+    if (!sj || sj.error || !(sj.events || []).some((e) => e.players.length)) { box.innerHTML = sj && sj.error === "not_configured" ? "" : `<div class="panel"><div class="panel-head"><h2>Market projected goals</h2></div><p class="note">Anytime goalscorer odds aren't published for GW${gwNext} yet. They're fetched 3 days and 1 day before the deadline.</p></div>`; return; }
+    const { list: full, unmatched } = scorerRows(sj, rows), list = MS.likely ? full.filter((o) => o.mp.pStart >= 0.25 || baseSquad().some((p) => p[0] === o.e.id)) : full, mine = new Set(baseSquad().map((p) => p[0]));
+    const uk = (t) => new Date(t).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const fxT = (o) => o.fx.map((f) => `${esc(T[f.opp].short)} (${f.home ? "H" : "A"})`).join(" + ");
+    const dot = (mp) => { const c = mp.pStart >= 0.75 ? "g" : mp.pStart >= 0.45 ? "o" : "r"; return `<span class="ms-dot ${c}" title="Start chance ${pct(mp.pStart)} (model)"></span>`; };
+    const kit = (e, sz) => `<img src="kit/${T[e.team]?.code}${e.element_type === 1 ? "_1" : ""}.png" alt="" width="${sz}" height="${sz}" loading="lazy" onerror="this.remove()">`;
+    const posOk = (o) => MS.pos === "all" || (MS.pos === "att" ? o.e.element_type >= 3 : o.e.element_type === { fwd: 4, mid: 3, def: 2 }[MS.pos]);
+    const shown = list.filter((o) => posOk(o) && (!MS.mine || mine.has(o.e.id)));
+    const rowsShown = MS.all || MS.mine ? shown : shown.slice(0, 25);
+    const top4 = list.filter((o) => o.mp.pStart >= 0.45).slice(0, 4);
+    // the analyst read
+    const ins = [], LB = { Fact: "lab-fact", Projection: "lab-proj", Assumption: "lab-asm" }, rank = (o) => list.indexOf(o) + 1;
+    const t1 = top4[0];
+    if (t1) ins.push({ k: "good", lab: "Projection", t: `Biggest goal threat: ${esc(t1.e.web_name)}${mine.has(t1.e.id) ? " (yours)" : ""}`,
+      d: `${t1.g.toFixed(2)} projected goals and ${pct(t1.p)} to score v ${fxT(t1)}, ${pct(t1.share)} of ${esc(T[t1.e.team].short)}'s ${t1.teamLam.toFixed(2)} expected goals. Then ${top4.slice(1).map((o) => `${esc(o.e.web_name)} ${pct(o.p)}`).join(", ")}.${mine.has(t1.e.id) ? " He's the market's best captain route to a goal." : ""}` });
+    const myA = list.filter((o) => mine.has(o.e.id) && o.e.element_type >= 3);
+    if (myA.length) ins.push({ k: "info", lab: "Projection", t: `Your attackers: best is ${esc(myA[0].e.web_name)}, #${rank(myA[0])} in the market`,
+      d: `${myA.slice(0, 6).map((o) => `${esc(o.e.web_name)} ${pct(o.p)} (#${rank(o)})`).join(", ")}. Close bench or captain calls can lean on the higher market chance, since it prices in team news the model can't see.` });
+    // market against the model, both with minutes
+    const cmp = list.filter((o) => o.model != null && o.mp.pStart >= 0.6 && o.e.element_type >= 3).slice(0, 60).map((o) => ({ o, d: o.real - o.model }));
+    const up = [...cmp].sort((a, b) => b.d - a.d)[0], dn = [...cmp].sort((a, b) => a.d - b.d)[0];
+    if (up && up.d > 0.06) ins.push({ k: "info", lab: "Assumption", t: `The market rates ${esc(up.o.e.web_name)} higher than the model`,
+      d: `${pct(up.o.real)} to score with his minutes against the model's ${pct(up.o.model)}${mine.has(up.o.e.id) ? " (yours)" : ""}. Bookmakers often know about a role or penalty change first: if he's a transfer or captain candidate, check his recent role before trusting the lower number.${dn && dn.d < -0.06 ? ` The other way: ${esc(dn.o.e.web_name)} at ${pct(dn.o.real)} against the model's ${pct(dn.o.model)}.` : ""}` });
+    ins.push({ k: "warn", lab: "Fact", t: "Main uncertainty: these prices assume he starts",
+      d: `An orange or red dot means the model isn't sure he starts, so the chance to score that counts is lower (the "With minutes" column). Odds from ${uk(sj.fetched)}; a line-up surprise moves them, so check team news before the deadline.` });
+    const card = (o, i) => `<div class="ms-top"><span class="ms-rk">${i + 1}</span><img class="ms-ph" src="photo/${o.e.code}.png" alt="" width="64" height="82" onerror="this.replaceWith(Object.assign(document.createElement('img'),{className:'ms-ph kit',src:'kit/${T[o.e.team]?.code}.png',width:64,height:64}))">
+      <div class="ms-tx"><span class="ms-nm"><strong>${esc(o.e.web_name)}</strong>${mine.has(o.e.id) ? ` <span class="pill acc">Yours</span>` : ""}</span><span class="note">${esc(T[o.e.team].short)} v ${fxT(o)}</span>
+      <span class="ms-big">${o.g.toFixed(2)}</span><span class="note">${pct(o.p)} to score · ${pct(o.share)} share ${dot(o.mp)}</span></div></div>`;
+    box.innerHTML = `<div class="panel ms-panel"><div class="panel-head"><h2>Market projected goals GW${sj.gw || gwNext}</h2><span class="note">Anytime goalscorer odds, ${(sj.events || []).length} matches, refreshed ${uk(sj.fetched)}</span></div>
+      <ul class="insights">${ins.map((i) => `<li class="${i.k}"><div><div class="t">${i.t} <span class="lab ${LB[i.lab]}">${i.lab}</span></div><div class="d">${i.d}</div></div></li>`).join("")}</ul>
+      <div class="ms-tops">${top4.map(card).join("")}</div>
+      <div class="controls ms-ctl"><div class="seg" role="group" aria-label="Position">${[["att", "MID+FWD"], ["fwd", "FWD"], ["mid", "MID"], ["def", "DEF"], ["all", "All"]].map(([v, l]) => `<button data-mspos="${v}" aria-pressed="${MS.pos === v}">${l}</button>`).join("")}</div>
+        <label class="note"><input type="checkbox" id="msMine" ${MS.mine ? "checked" : ""}> Your players</label>
+        <label class="note"><input type="checkbox" id="msLikely" ${MS.likely ? "checked" : ""}> Likely starters only</label></div>
+      <div class="tbl-wrap"><table class="ms-tbl">
+        <thead><tr><th>#</th><th>Player</th><th>Opp</th><th class="n" title="Market expected goals, margin removed">prGOALS</th><th class="n" title="Chance to score at least once, if he starts">1+</th><th class="n" title="His share of the team's expected goals">Share</th><th class="n" title="Model start chance">Start</th><th class="n ms-x" title="Market chance to score, weighted by the model's start and cameo chances">With minutes</th><th class="n ms-x" title="The model's own chance to score, minutes-adjusted">Model</th></tr></thead>
+        <tbody>${rowsShown.map((o) => `<tr class="${mine.has(o.e.id) ? "mine" : ""}"><td class="note">${rank(o)}</td><td><span class="ms-pl">${kit(o.e, 22)}<span><strong>${esc(o.e.web_name)}</strong> <small>${POSN(o.e)} · £${price(o.e.now_cost)}m${mine.has(o.e.id) ? " · yours" : ""}</small></span></span></td>
+          <td class="note">${fxT(o)}</td><td class="n"><span class="ms-g" style="--p:${Math.min(1, o.g / 0.75).toFixed(3)}">${o.g.toFixed(2)}</span></td><td class="n">${pct(o.p)}</td><td class="n">${pct(o.share)}</td>
+          <td class="n">${dot(o.mp)} <small class="note">${pct(o.mp.pStart)}</small></td><td class="n ms-x">${pct(o.real)}</td><td class="n ms-x note">${o.model != null ? pct(o.model) : "–"}</td></tr>`).join("") || `<tr><td colspan="9" class="note">No players match.</td></tr>`}</tbody></table></div>
+      ${!MS.all && !MS.mine && shown.length > 25 ? `<button class="btn ms-more" id="msAll">Show all ${shown.length}</button>` : ""}
+      <p class="note">prGOALS: the market's expected goals for the player, from the average anytime-scorer price across UK bookmakers (${list.length ? Math.round(list.reduce((s2, o) => s2 + o.books, 0) / list.length) : 0} books per player on average). The prices carry a margin, so each team's projected starters are scaled to add up to 97% of the team's expected goals from the match odds above. 1+: chance to score at least once. Share: his part of the team's expected goals. All markets assume a player starts; the dot is the model's start chance (green 75%+, orange 45–75%, red under 45%). "Likely starters only" hides players the model gives under 25% to start (bookmakers still price them as if they start), apart from your own. With minutes: the market chance after the model's start and cameo chances. Model: the model's own chance to score, for comparison. Projection.${unmatched ? ` ${unmatched} bookmaker names didn't match an FPL player and are left out.` : ""}${sj.gw && sj.gw !== gwNext ? ` These odds are for GW${sj.gw}.` : ""}</p></div>`;
+    box.querySelectorAll("[data-mspos]").forEach((b) => b.addEventListener("click", () => { MS.pos = b.dataset.mspos; MS.all = false; drawScorers(sj, rows); }));
+    const mc = box.querySelector("#msMine"); if (mc) mc.addEventListener("change", () => { MS.mine = mc.checked; drawScorers(sj, rows); });
+    const ml = box.querySelector("#msLikely"); if (ml) ml.addEventListener("change", () => { MS.likely = ml.checked; MS.all = false; drawScorers(sj, rows); });
+    const ma = box.querySelector("#msAll"); if (ma) ma.addEventListener("click", () => { MS.all = true; drawScorers(sj, rows); });
+  }
   // ---------- Odds tab: targets for goals and clean sheets this gameweek ----------
   function oddsTargets(rows) {
     const by = {};
@@ -7040,6 +7161,7 @@ td.fx2-c { padding: 4px 3px; }
         }).join("")}</div>
         <p class="note">GLS: expected goals for the team. CS%: chance of a clean sheet. The small % by each team is its chance to win. GLS and CS% come from a goals model fitted to the margin-free result and over/under 2.5 prices; darker means a better target. Numbered badges mark teams you own players from.</p>
       </div>
+      <div id="oddsSc"></div>
       <details class="og-more"><summary>Full result odds (home, draw, away)</summary>
       <div class="tbl-wrap"><table class="odds-tbl cards-sm">
         <thead>
@@ -7057,6 +7179,7 @@ td.fx2-c { padding: 4px 3px; }
       if (FA.odds === undefined || !FA.odds) FA.odds = j;
       const TO = teamOdds();
       const ids = got.flatMap((r) => [r.f[2], r.f[3]]).flatMap((t) => Object.values(E).filter((e) => e.team === t && e.minutes >= 180).sort((a, b) => expertScore(b, 1, TO) - expertScore(a, 1, TO)).slice(0, 6).map((e) => e.id));
+      loadScorers().then((sj) => { if (view === "odds") drawScorers(sj, rows); });
       ensureFA(ids).catch(() => null).then(() => { const box = $("#oddsIns"); if (box && view === "odds") { try { box.innerHTML = oddsInsightsHTML(rows, j); } catch (err) { console.error(err); box.innerHTML = ""; } } });
     }
   }

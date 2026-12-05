@@ -55,6 +55,7 @@ export default {
     if (path === "odds" || path === "odds/") return odds(env);
     if (path === "news" || path === "news/") return news();
     if (path === "teamnews" || path === "teamnews/") return teamNews();
+    if (path === "scorers" || path === "scorers/") return scorers(env);
     if (path === "midweek" || path === "midweek/") return midweek(env, url.searchParams.get("debug"));
     if (path === "my-team" || path === "my-team/") return myTeamResponse(env);
     const gpl = /^gwplayers\/(\d+)\/?$/.exec(path);
@@ -341,6 +342,50 @@ async function midweek(env, debug) {
   const out = { fetched: Date.now(), range, pending: evs.filter((e) => !e.done).map((e) => ({ comp: e.label, date: e.date, teams: e.teams })), matches: matches.filter((m) => m.players.length) };
   if (env.ODDS) await env.ODDS.put(key, JSON.stringify(out));
   return json(out, 200);
+}
+
+// ---------- Anytime goalscorer odds for the next gameweek (Odds tab: market projected goals) ----------
+// One credit per match, so they refresh at the same points as the deadline refreshes (3 days and 1 day before),
+// not daily: about 20 credits a gameweek. Stored in KV per gameweek; each player keeps the average implied
+// chance across UK bookmakers (margin is removed in the page, against the team's goals from the match odds).
+async function scorers(env) {
+  if (!env.ODDS_API_KEY) return json({ error: "not_configured" }, 503);
+  let dl = null; try { dl = await nextDeadline(env); } catch (e) { /* no deadline info */ }
+  if (!dl) return json({ error: "no_deadline" }, 200);
+  const key = `scorers2:${dl.gw}`, cached = env.ODDS ? await env.ODDS.get(key, "json") : null;
+  const points = REFRESH_POINTS.map((days) => dl.deadline - days * DAY).filter((t) => t <= Date.now());
+  const due = points.length ? Math.max(...points) : null;
+  const nextPt = REFRESH_POINTS.map((days) => ({ days, at: dl.deadline - days * DAY })).filter((p) => p.at > Date.now()).sort((a, b) => a.at - b.at)[0] || null;
+  const meta = { gw: dl.gw, deadline: dl.deadline, nextRefresh: nextPt };
+  // fetch when nothing is stored for this gameweek yet, or a refresh point has passed since the last fetch
+  if (cached && !(due && cached.fetched < due)) return json({ ...cached, ...meta }, 200);
+  const list = (await env.ODDS.get("deadlines", "json"))?.list || [];
+  const after = list.find(([g]) => g === dl.gw + 1), end = after ? after[1] : dl.deadline + 7 * DAY;
+  let evs = [];
+  try { evs = await fetch(`https://api.the-odds-api.com/v4/sports/soccer_epl/events?apiKey=${encodeURIComponent(env.ODDS_API_KEY)}`).then((r) => r.json()); } catch (e) { evs = []; }
+  const gwEvs = (Array.isArray(evs) ? evs : []).filter((e) => { const t = Date.parse(e.commence_time); return t >= dl.deadline && t < end; }).slice(0, 12);
+  if (!gwEvs.length) return json(cached ? { ...cached, ...meta, stale: true } : { ...meta, events: [], fetched: null }, 200);
+  let remaining = null;
+  const events = await Promise.all(gwEvs.map(async (ev) => {
+    try {
+      const r = await fetch(`https://api.the-odds-api.com/v4/sports/soccer_epl/events/${ev.id}/odds?apiKey=${encodeURIComponent(env.ODDS_API_KEY)}&regions=uk&markets=player_goal_scorer_anytime&oddsFormat=decimal`);
+      remaining = r.headers.get("x-requests-remaining") || remaining;
+      if (!r.ok) return { home: ev.home_team, away: ev.away_team, commence: ev.commence_time, players: [] };
+      const j = await r.json(), acc = {};
+      // exchanges (thin, one-sided "Yes" prices on fringe players) are left out; each player keeps every book's price
+      (j.bookmakers || []).filter((b) => !/betfair_ex|matchbook|smarkets/.test(b.key)).forEach((b) => (b.markets || []).forEach((m) => (m.outcomes || []).forEach((o) => {
+        if (o.name !== "Yes" || !o.description || !(o.price > 1)) return;
+        ((acc[o.description] ||= {})[b.key] = +(1 / o.price).toFixed(4));
+      })));
+      return { home: ev.home_team, away: ev.away_team, commence: ev.commence_time, players: Object.entries(acc).map(([name, by]) => {
+        const ps = Object.values(by).sort((a, b) => a - b), mid = ps.length % 2 ? ps[(ps.length - 1) / 2] : (ps[ps.length / 2 - 1] + ps[ps.length / 2]) / 2;
+        return { name, p: +mid.toFixed(4), books: ps.length, by };
+      }) };
+    } catch (e) { return { home: ev.home_team, away: ev.away_team, commence: ev.commence_time, players: [] }; }
+  }));
+  const out = { fetched: Date.now(), remaining, events };
+  if (env.ODDS) await env.ODDS.put(key, JSON.stringify(out));
+  return json({ ...out, ...meta }, 200);
 }
 
 // ---------- club kit images (FPL's official shirt artwork) ----------

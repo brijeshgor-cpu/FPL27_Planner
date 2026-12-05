@@ -234,6 +234,18 @@ bench order, transfers or chip before the deadline?*
   fixture in kick-off order: kit, the team's expected goals (GLS, shaded blue) and clean sheet chance (CS%,
   shaded amber), its win chance and your-player badges. Two columns on desktop, one on phone. The full
   home/draw/away table sits under it in a collapsible `details.og-more`.
+- **Odds tab: Market projected goals:** `drawScorers(sj, rows)` into `#oddsSc` (under the goals and clean-sheet grid), data from
+  the Worker's `/api/scorers` (`loadScorers()`, `scorersCache`). The Worker fetches The Odds API's `player_goal_scorer_anytime`
+  per match (1 credit each, about 10 a gameweek) only at the 3-day and 1-day pre-deadline refreshes, leaves out exchanges
+  (Betfair, Matchbook, Smarkets: their thin "Yes" prices on fringe players were wildly high), keeps each book's chance and
+  the median, and stores it in KV as `scorers2:{gw}`.
+  - `matchBookName()` matches bookmaker full names to FPL players of the two clubs; `scorerRows()` removes the margin by
+    scaling each team's projected starters (`pStart` 50%+) to 97% of the team's goals λ from the match odds (k in 0.5–1).
+  - Columns: prGOALS (λ), 1+ (chance to score, if he starts), Share of the team's λ, a start dot from `minutesProfile`
+    (green 75%+, orange 45–75%, red under 45%), With minutes (market chance × start and cameo chances) and Model
+    (`scoreChance`). Top-4 cards with photos; filters MID+FWD/FWD/MID/DEF/All, Your players, Likely starters only (25%+).
+  - Insights: the biggest goal threat, your attackers' market ranks, the biggest market-vs-model gap (Assumption) and the
+    main uncertainty (markets assume he starts).
 - **Matches tab:** `renderMatches()`. It shows every fixture of a gameweek from FPL's `fixtures/` data:
   the score, scorers, assists, own goals, penalties, red cards and bonus. A "Your players" panel per
   fixture gives that gameweek's squad, from `myPicksFor(gw)`, with minutes, points and Opta stats
