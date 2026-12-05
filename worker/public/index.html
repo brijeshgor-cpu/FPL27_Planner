@@ -1302,6 +1302,12 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
   .bar-inner .deadline .lbl.stg { padding: 2px 8px 2px 6px; font-size: .58rem; gap: 5px; }
   .deadline .cd { white-space: nowrap; }
 }
+/* KPI movement lines (owner, GW15): a rise in light green, a fall in red */
+:root { --up-lt: #1f9e63; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --up-lt: #4ade80; } }
+:root[data-theme="dark"] { --up-lt: #4ade80; }
+.kpi .s.up, .kpi .s.up strong { color: var(--up-lt); }
+.kpi .s.down, .kpi .s.down strong { color: var(--bad); }
 </style>
 
 <header class="bar">
