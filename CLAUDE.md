@@ -315,6 +315,11 @@ bench order, transfers or chip before the deadline?*
   points, starts). Fixed: Opta Teams goals now add opponents' own goals (11 clubs were 1–3 short); Value's "Target" list and
   its fallback upgrade pass `buySecure` (they didn't); Captaincy decisions give the armband to the vice when the captain
   played 0 minutes (yours and the top 10's). `?debug` adds `FC27.optaRows(o)`, `FC27.D`, `FC27.OI()`, `FC27.teamProfile(t)`.
+- **One decision across the site (GW15 consistency check):** cards outside the GW engine that suggest a different move
+  name the plan's move with `planMovesTxt(skipId)` (fills a `.plan-txt` placeholder once `gwEngine()` loads): Home's
+  "Biggest exposure gaps", Rivals' "Consider covering". Stat leaders' "Weakest underlying numbers" says when the plan sells
+  someone else first or starts him this week. Fixtures → Compare teams' headline is "Of these two: …" (it's a two-team
+  comparison, not the GW's targets). Value's Target list leaves out your own players (named under it instead).
 - **Minutes threshold for shortlists (owner, GW15):** `minMins()` = max(450, 45 × finished gameweeks), half the minutes
   possible so far, so it rises each gameweek (585 after GW13). Used by Stat leaders (defenders, goals vs xG), Insights'
   buy picks and every buy pool (GW engine, planner, sequence search, price watch, advice prediction pool). Position

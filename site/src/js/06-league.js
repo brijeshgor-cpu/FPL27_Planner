@@ -98,7 +98,7 @@
 
     // 6. Effective ownership risk next gameweek (captain counts double)
     const eoRisk = Object.keys(eo10).map(Number).filter((el) => E[el] && availability(E[el]) > 0).map((el) => ({ el, eo: eo10[el] / T10, mineMult: (myPicks.find((p) => p[0] === el) || [0, 0, 0])[2] })).filter((x) => x.eo - x.mineMult >= 0.6).sort((a, b) => (b.eo - b.mineMult) - (a.eo - a.mineMult)).slice(0, 3);
-    if (eoRisk.length) out.push({ k: "warn", t: "Biggest exposure gaps to the top 6", d: eoRisk.map((x) => `<strong>${esc(E[x.el].web_name)}</strong>: top-6 effective ownership ${pct(x.eo)} vs your ${pct(x.mineMult)}${mine.has(x.el) && x.mineMult === 0 ? " (he's on your bench)" : ""}`).join("; ") + ". Effective ownership counts starters, with captains double. If these players haul, you lose ground on the pack; start or cover the biggest one, or go against it knowingly." });
+    if (eoRisk.length) out.push({ k: "warn", t: "Biggest exposure gaps to the top 6", d: eoRisk.map((x) => `<strong>${esc(E[x.el].web_name)}</strong>: top-6 effective ownership ${pct(x.eo)} vs your ${pct(x.mineMult)}${mine.has(x.el) && x.mineMult === 0 ? " (he's on your bench)" : ""}`).join("; ") + ". Effective ownership counts starters, with captains double. If these players haul, you lose ground on the pack; start or cover the biggest one, or go against it knowingly." + (eoRisk.some((x) => !mine.has(x.el)) ? planMovesTxt(eoRisk.find((x) => !mine.has(x.el)).el) : "") });
 
     // 7. Chips
     const myLeft = chipsLeft(myM).filter((c) => !c.used);

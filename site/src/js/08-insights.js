@@ -678,8 +678,9 @@
     pts.forEach((d) => (d.res = d.y - (icpt + slope * d.x)));
     // Targets must pass the buy checks (owner's rule; GW15: this list didn't check them). Your own players stay in.
     const ranked = [...pts].sort((a, b) => b.res - a.res).filter((d) => d.res > 0);
-    const best = ranked.filter((d) => mine.has(d.e.id) || buySecure(d.e).ok).slice(0, 5);
-    const skipped = ranked.slice(0, ranked.indexOf(best[best.length - 1]) + 1).filter((d) => !best.includes(d)).map((d) => `${esc(d.e.web_name)} (${buySecure(d.e).why || "fails the buy checks"})`);
+    // Targets are players you don't own (GW15: the list was all your own players); yours above the line are named under it.
+    const best = ranked.filter((d) => !mine.has(d.e.id) && buySecure(d.e).ok).slice(0, 5), myGood = ranked.filter((d) => mine.has(d.e.id)).slice(0, 5);
+    const skipped = ranked.slice(0, ranked.indexOf(best[best.length - 1]) + 1).filter((d) => !best.includes(d) && !mine.has(d.e.id)).map((d) => `${esc(d.e.web_name)} (${buySecure(d.e).why || "fails the buy checks"})`);
     const worst = pts.filter((d) => d.x >= mx).sort((a, b) => a.res - b.res).slice(0, 5);
     INS.value = { pts, best, worst, slope, icpt };
 
@@ -724,7 +725,7 @@
       <div style="overflow-x:auto"><div class="chart v-chart" style="min-width:640px"><svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Scatter chart of price against projected points for ${pts.length} players">${g}</svg></div></div>
       <div class="legend"><span><i style="background:var(--c-bank)"></i>Defender</span><span><i style="background:var(--c-solid)"></i>Midfielder</span><span><i style="background:var(--c-punt)"></i>Forward</span><span><i class="ring"></i>You own</span></div>
       <div class="v-lists">
-        <div class="v-box good"><h3>Target: best value picks</h3>${list(best, "good")}${skipped.length ? `<p class="note">Skipped (buy checks): ${skipped.join("; ")}.</p>` : ""}</div>
+        <div class="v-box good"><h3>Target: best value picks</h3>${list(best, "good")}${myGood.length ? `<p class="note">Already yours and above the line: ${myGood.map((d) => esc(d.e.web_name)).join(", ")}.</p>` : ""}${skipped.length ? `<p class="note">Skipped (buy checks): ${skipped.join("; ")}.</p>` : ""}</div>
         <div class="v-box bad"><h3>Avoid: overpriced for the return</h3>${list(worst, "bad")}</div>
       </div>
       <p class="note">Projected points use the site's expert score (xG, xA, clean sheet chance, defensive contributions, bonus, fixtures, bookmaker odds, minutes, injuries and news) over GW${gwNext}–${gwNext + H - 1}. "vs line" is points above or below what a player of that price typically projects (a straight-line fit across these ${pts.length} players). Injured, suspended and doubtful players are left out. A projection, not a guarantee. Updated on every reload.</p>`;

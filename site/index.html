@@ -4362,7 +4362,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
 
     // 6. Effective ownership risk next gameweek (captain counts double)
     const eoRisk = Object.keys(eo10).map(Number).filter((el) => E[el] && availability(E[el]) > 0).map((el) => ({ el, eo: eo10[el] / T10, mineMult: (myPicks.find((p) => p[0] === el) || [0, 0, 0])[2] })).filter((x) => x.eo - x.mineMult >= 0.6).sort((a, b) => (b.eo - b.mineMult) - (a.eo - a.mineMult)).slice(0, 3);
-    if (eoRisk.length) out.push({ k: "warn", t: "Biggest exposure gaps to the top 6", d: eoRisk.map((x) => `<strong>${esc(E[x.el].web_name)}</strong>: top-6 effective ownership ${pct(x.eo)} vs your ${pct(x.mineMult)}${mine.has(x.el) && x.mineMult === 0 ? " (he's on your bench)" : ""}`).join("; ") + ". Effective ownership counts starters, with captains double. If these players haul, you lose ground on the pack; start or cover the biggest one, or go against it knowingly." });
+    if (eoRisk.length) out.push({ k: "warn", t: "Biggest exposure gaps to the top 6", d: eoRisk.map((x) => `<strong>${esc(E[x.el].web_name)}</strong>: top-6 effective ownership ${pct(x.eo)} vs your ${pct(x.mineMult)}${mine.has(x.el) && x.mineMult === 0 ? " (he's on your bench)" : ""}`).join("; ") + ". Effective ownership counts starters, with captains double. If these players haul, you lose ground on the pack; start or cover the biggest one, or go against it knowingly." + (eoRisk.some((x) => !mine.has(x.el)) ? planMovesTxt(eoRisk.find((x) => !mine.has(x.el)).el) : "") });
 
     // 7. Chips
     const myLeft = chipsLeft(myM).filter((c) => !c.used);
@@ -6315,8 +6315,9 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     pts.forEach((d) => (d.res = d.y - (icpt + slope * d.x)));
     // Targets must pass the buy checks (owner's rule; GW15: this list didn't check them). Your own players stay in.
     const ranked = [...pts].sort((a, b) => b.res - a.res).filter((d) => d.res > 0);
-    const best = ranked.filter((d) => mine.has(d.e.id) || buySecure(d.e).ok).slice(0, 5);
-    const skipped = ranked.slice(0, ranked.indexOf(best[best.length - 1]) + 1).filter((d) => !best.includes(d)).map((d) => `${esc(d.e.web_name)} (${buySecure(d.e).why || "fails the buy checks"})`);
+    // Targets are players you don't own (GW15: the list was all your own players); yours above the line are named under it.
+    const best = ranked.filter((d) => !mine.has(d.e.id) && buySecure(d.e).ok).slice(0, 5), myGood = ranked.filter((d) => mine.has(d.e.id)).slice(0, 5);
+    const skipped = ranked.slice(0, ranked.indexOf(best[best.length - 1]) + 1).filter((d) => !best.includes(d) && !mine.has(d.e.id)).map((d) => `${esc(d.e.web_name)} (${buySecure(d.e).why || "fails the buy checks"})`);
     const worst = pts.filter((d) => d.x >= mx).sort((a, b) => a.res - b.res).slice(0, 5);
     INS.value = { pts, best, worst, slope, icpt };
 
@@ -6361,7 +6362,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
       <div style="overflow-x:auto"><div class="chart v-chart" style="min-width:640px"><svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Scatter chart of price against projected points for ${pts.length} players">${g}</svg></div></div>
       <div class="legend"><span><i style="background:var(--c-bank)"></i>Defender</span><span><i style="background:var(--c-solid)"></i>Midfielder</span><span><i style="background:var(--c-punt)"></i>Forward</span><span><i class="ring"></i>You own</span></div>
       <div class="v-lists">
-        <div class="v-box good"><h3>Target: best value picks</h3>${list(best, "good")}${skipped.length ? `<p class="note">Skipped (buy checks): ${skipped.join("; ")}.</p>` : ""}</div>
+        <div class="v-box good"><h3>Target: best value picks</h3>${list(best, "good")}${myGood.length ? `<p class="note">Already yours and above the line: ${myGood.map((d) => esc(d.e.web_name)).join(", ")}.</p>` : ""}${skipped.length ? `<p class="note">Skipped (buy checks): ${skipped.join("; ")}.</p>` : ""}</div>
         <div class="v-box bad"><h3>Avoid: overpriced for the return</h3>${list(worst, "bad")}</div>
       </div>
       <p class="note">Projected points use the site's expert score (xG, xA, clean sheet chance, defensive contributions, bonus, fixtures, bookmaker odds, minutes, injuries and news) over GW${gwNext}–${gwNext + H - 1}. "vs line" is points above or below what a player of that price typically projects (a straight-line fit across these ${pts.length} players). Injured, suspended and doubtful players are left out. A projection, not a guarantee. Updated on every reload.</p>`;
@@ -7003,7 +7004,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     const edges = myPk.filter((p) => p[1] <= 11 && E[p[0]]).map((p) => { const e = E[p[0]], xp = gp1(e); return { e, xp, sw: ((myMult[e.id] || 0) - (eo[e.id] || 0)) * xp }; }).filter((r) => r.sw > 0.4).sort((a, b) => b.sw - a.sw).slice(0, 4);
     const t1 = threats[0], ins = [];
     if (t1) ins.push(insLi(t1.sw >= 3 ? "warn" : "info", `${t1.bs && t1.bs.ok ? "Consider covering" : "Biggest threat"}: ${esc(t1.e.web_name)}, started by ${who[t1.e.id].length} of the ${grp.length} managers around you`, "Projection",
-      `${esc(t1.e.web_name)} (${tShort(t1.e.team)}, £${price(t1.e.now_cost)}m) projects ${t1.xp.toFixed(1)} in GW${gwNext}; with ${who[t1.e.id].join(", ")} starting him, he swings about ${t1.sw.toFixed(1)} points their way on average, more if he hauls. ${t1.bs && !t1.bs.ok ? `He fails the buy check: ${t1.bs.why}.` : "He passes the buy check."}`,
+      `${esc(t1.e.web_name)} (${tShort(t1.e.team)}, £${price(t1.e.now_cost)}m) projects ${t1.xp.toFixed(1)} in GW${gwNext}; with ${who[t1.e.id].join(", ")} starting him, he swings about ${t1.sw.toFixed(1)} points their way on average, more if he hauls. ${t1.bs && !t1.bs.ok ? `He fails the buy check: ${t1.bs.why}.` : `He passes the buy check.${planMovesTxt(t1.e.id)} Cover him only to protect against these rivals (Assumption).`}`,
       `their GW${gwNext} transfers and captains stay hidden until the deadline; these are the teams they last played.`));
     if (benchRisk.length) ins.push(insLi("info", `You own ${benchRisk.map((r) => esc(r.e.web_name)).join(" and ")} but bench ${benchRisk.length > 1 ? "them" : "him"}`, "Projection", `Starting ${benchRisk.length > 1 ? "them" : "him"} would cancel ${benchRisk.reduce((a, r) => a + r.sw, 0).toFixed(1)} points of swing the rivals around you have; worth it only if it doesn't cost a stronger starter.`, ""));
     if (edges.length) ins.push(insLi("good", `Your edges: ${edges.slice(0, 3).map((r) => esc(r.e.web_name)).join(", ")}`, "Projection", `Players you start that most of them don't: worth ${edges.reduce((a, r) => a + r.sw, 0).toFixed(1)} projected points of swing your way in GW${gwNext}.`, ""));
@@ -7663,7 +7664,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     const ins = [];
     const att = A.pg.xg - B.pg.xg, def = A.pg.xga - B.pg.xga, fin = (r) => r.gf - r.xg;
     { const aS = A.pg.xg + (A.odds ? A.odds.lam : A.pg.xg) - (B.pg.xg + (B.odds ? B.odds.lam : B.pg.xg)), dS = (B.pg.xga - A.pg.xga) + (A.odds && B.odds ? (A.odds.cs - B.odds.cs) * 2 : 0) + (B.fdr5 - A.fdr5) * 0.2;
-      ins.push({ k: "good", t: `Decision: attackers from ${nm(aS >= 0 ? a : b)}, defenders and keeper from ${nm(dS >= 0 ? a : b)}`, d: `Built from season xG and xG conceded per game, the GW${gwNext} odds and the next-5 FDR. ${Math.abs(aS) < 0.15 && Math.abs(dS) < 0.15 ? "Both calls are close, so let fixtures week by week decide." : ""}` }); }
+      ins.push({ k: "good", t: `Of these two: attackers from ${nm(aS >= 0 ? a : b)}, defenders and keeper from ${nm(dS >= 0 ? a : b)}`, d: `Built from season xG and xG conceded per game, the GW${gwNext} odds and the next-5 FDR. ${Math.abs(aS) < 0.15 && Math.abs(dS) < 0.15 ? "Both calls are close, so let fixtures week by week decide." : ""}` }); }
     if (Math.abs(att) >= 0.2) ins.push({ k: "", t: `Attack edge: ${nm(att > 0 ? a : b)}`, d: `${f2(Math.max(A.pg.xg, B.pg.xg))} xG a game against ${f2(Math.min(A.pg.xg, B.pg.xg))}. Their attackers have the better underlying chances.` });
     if (Math.abs(def) >= 0.2) ins.push({ k: "", t: `Defence edge: ${nm(def < 0 ? a : b)}`, d: `${f2(Math.min(A.pg.xga, B.pg.xga))} xG conceded a game against ${f2(Math.max(A.pg.xga, B.pg.xga))}: the safer source of clean sheets.` });
     [[a, A], [b, B]].forEach(([t, r]) => { const d = fin(r); if (Math.abs(d) >= 3) ins.push({ k: d > 0 ? "warn" : "good", t: `${nm(t)} are ${d > 0 ? "overperforming" : "underperforming"} their xG`, d: `${r.gf} goals from ${f1(r.xg)} xG (${d > 0 ? "+" : ""}${f1(d)}). ${d > 0 ? "Expect fewer goals if their chances don't improve." : "Goals should come if the chances keep coming."}` }); });
@@ -7821,7 +7822,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     const hot = [...mineL].sort((a, b) => (b.s[OI.PTS] - b.xpts) - (a.s[OI.PTS] - a.xpts))[0];
     if (hot && hot.s[OI.PTS] - hot.xpts >= 8) ins.push({ k: "warn", lab: "Projection", t: `Running hot: ${esc(hot.e.web_name)}`, d: `${hot.s[OI.PTS]} points from ${hot.xpts.toFixed(1)} expected. Good while it lasts, but don't pay a hit to keep him over a player with better underlying numbers.` });
     const cold = [...mineL].sort((a, b) => p90(a, a.xpts) - p90(b, b.xpts))[0];
-    if (cold) ins.push({ k: "info", lab: "Fact", t: `Weakest underlying numbers in your squad: ${esc(cold.e.web_name)}`, d: `${p90(cold, cold.xpts).toFixed(2)} expected points per 90 (${cold.s[OI.PTS]} actual points, ${cold.s[OI.M]} minutes). A candidate to replace when a transfer is free.` });
+    if (cold) ins.push({ k: "info", lab: "Fact", t: `Weakest underlying numbers in your squad: ${esc(cold.e.web_name)}`, d: `${p90(cold, cold.xpts).toFixed(2)} expected points per 90 (${cold.s[OI.PTS]} actual points, ${cold.s[OI.M]} minutes). ${(() => { const mv = GWE.eng ? GWE.eng.adv.filter((x) => x.act && x.act.a === "xfer") : null; if (!mv) return "A candidate to replace when a transfer is free."; if (mv.some((x) => x.act.out === cold.e.id)) return `Your GW${gwNext} plan sells him.`; return `A season-long figure that ignores fixtures: your GW${gwNext} plan ${mv.length ? `sells ${mv.map((x) => esc(E[x.act.out].web_name)).join(", ")} first` : "rolls the transfer"}${GWE.eng.adv.some((x) => x.jw && x.jw.y === "xi" && (x.jw.pairs || []).some((pr) => pr[1] === cold.e.id)) ? ` and starts ${esc(cold.e.web_name)} this week` : ""}. Replace him later if the numbers stay low.`; })()}` });
     const LB = { Fact: "lab-fact", Projection: "lab-proj" };
     return ins.length ? `<ul class="insights os-ins">${ins.map((i) => `<li class="${i.k}"><div><div class="t">${i.t} <span class="lab ${LB[i.lab]}">${i.lab}</span></div><div class="d">${i.d}</div></div></li>`).join("")}</ul>` : "";
   }
@@ -7829,6 +7830,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
   // tab's filters are set to.
   async function renderStatIns() {
     const box = $("#statIns"); if (!box) return;
+    if (!GWE.eng) GWE.eng = await gwEngine().catch(() => null); // the weakest-player card follows the GW plan
     const last = await loadOptaGws(); if (!document.body.contains(box)) return;
     const keep = { g0: OS.g0, g1: OS.g1, venue: OS.venue, f0: OS.f0, f1: OS.f1 };
     Object.assign(OS, { g0: 1, g1: last, venue: "all", f0: 1, f1: 5 });
@@ -9039,6 +9041,22 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     states.sort((a, b) => b.score - a.score);
     const rollAll = states.find((s) => s.path.every((p) => !p.length));
     return { best: states[0], alts: states.slice(1, 4), roll: rollAll, n: weeks <= 2 ? states.length : n, H, score, weeks };
+  }
+
+  // ---- One decision across the site (owner, GW15) ----
+  // The GW plan's transfers in words, for cards elsewhere that suggest a different move: "" if the engine isn't loaded.
+  // Without the engine loaded it leaves a placeholder and fills it once the plan is worked out.
+  let PLAN_P = null;
+  function planMovesTxt(skipId) {
+    const eng = GWE.eng;
+    if (!eng) {
+      PLAN_P ||= gwEngine().then((e) => { GWE.eng ||= e; document.querySelectorAll(".plan-txt").forEach((el) => (el.outerHTML = planMovesTxt(+el.dataset.skip || 0))); }).catch(() => null);
+      return `<span class="plan-txt" data-skip="${skipId || 0}"></span>`;
+    }
+    const mv = eng.adv.filter((x) => x.act && x.act.a === "xfer");
+    if (mv.some((x) => x.act.inn === skipId || x.act.out === skipId)) return "";
+    return mv.length ? ` Your GW${gwNext} plan uses ${mv.length > 1 ? "its transfers" : "the free transfer"} on ${mv.map((x) => `${esc(E[x.act.out].web_name)} → ${esc(E[x.act.inn].web_name)} (+${x.act.gain.toFixed(1)} xP over 5 GWs)`).join(", ")}, which the model rates higher; this would need another transfer.`
+      : ` Your GW${gwNext} plan rolls the transfer: nothing gains enough.`;
   }
 
   // ---- 7: price timing for each plan's buys and sales ----

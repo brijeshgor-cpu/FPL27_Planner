@@ -297,6 +297,22 @@
     return { best: states[0], alts: states.slice(1, 4), roll: rollAll, n: weeks <= 2 ? states.length : n, H, score, weeks };
   }
 
+  // ---- One decision across the site (owner, GW15) ----
+  // The GW plan's transfers in words, for cards elsewhere that suggest a different move: "" if the engine isn't loaded.
+  // Without the engine loaded it leaves a placeholder and fills it once the plan is worked out.
+  let PLAN_P = null;
+  function planMovesTxt(skipId) {
+    const eng = GWE.eng;
+    if (!eng) {
+      PLAN_P ||= gwEngine().then((e) => { GWE.eng ||= e; document.querySelectorAll(".plan-txt").forEach((el) => (el.outerHTML = planMovesTxt(+el.dataset.skip || 0))); }).catch(() => null);
+      return `<span class="plan-txt" data-skip="${skipId || 0}"></span>`;
+    }
+    const mv = eng.adv.filter((x) => x.act && x.act.a === "xfer");
+    if (mv.some((x) => x.act.inn === skipId || x.act.out === skipId)) return "";
+    return mv.length ? ` Your GW${gwNext} plan uses ${mv.length > 1 ? "its transfers" : "the free transfer"} on ${mv.map((x) => `${esc(E[x.act.out].web_name)} → ${esc(E[x.act.inn].web_name)} (+${x.act.gain.toFixed(1)} xP over 5 GWs)`).join(", ")}, which the model rates higher; this would need another transfer.`
+      : ` Your GW${gwNext} plan rolls the transfer: nothing gains enough.`;
+  }
+
   // ---- 7: price timing for each plan's buys and sales ----
   function priceTxt(moves) {
     const l = []; moves.forEach((m) => { const pi = priceMove(m.inn), po = priceMove(m.out);

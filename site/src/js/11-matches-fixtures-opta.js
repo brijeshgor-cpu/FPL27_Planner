@@ -301,7 +301,7 @@
     const ins = [];
     const att = A.pg.xg - B.pg.xg, def = A.pg.xga - B.pg.xga, fin = (r) => r.gf - r.xg;
     { const aS = A.pg.xg + (A.odds ? A.odds.lam : A.pg.xg) - (B.pg.xg + (B.odds ? B.odds.lam : B.pg.xg)), dS = (B.pg.xga - A.pg.xga) + (A.odds && B.odds ? (A.odds.cs - B.odds.cs) * 2 : 0) + (B.fdr5 - A.fdr5) * 0.2;
-      ins.push({ k: "good", t: `Decision: attackers from ${nm(aS >= 0 ? a : b)}, defenders and keeper from ${nm(dS >= 0 ? a : b)}`, d: `Built from season xG and xG conceded per game, the GW${gwNext} odds and the next-5 FDR. ${Math.abs(aS) < 0.15 && Math.abs(dS) < 0.15 ? "Both calls are close, so let fixtures week by week decide." : ""}` }); }
+      ins.push({ k: "good", t: `Of these two: attackers from ${nm(aS >= 0 ? a : b)}, defenders and keeper from ${nm(dS >= 0 ? a : b)}`, d: `Built from season xG and xG conceded per game, the GW${gwNext} odds and the next-5 FDR. ${Math.abs(aS) < 0.15 && Math.abs(dS) < 0.15 ? "Both calls are close, so let fixtures week by week decide." : ""}` }); }
     if (Math.abs(att) >= 0.2) ins.push({ k: "", t: `Attack edge: ${nm(att > 0 ? a : b)}`, d: `${f2(Math.max(A.pg.xg, B.pg.xg))} xG a game against ${f2(Math.min(A.pg.xg, B.pg.xg))}. Their attackers have the better underlying chances.` });
     if (Math.abs(def) >= 0.2) ins.push({ k: "", t: `Defence edge: ${nm(def < 0 ? a : b)}`, d: `${f2(Math.min(A.pg.xga, B.pg.xga))} xG conceded a game against ${f2(Math.max(A.pg.xga, B.pg.xga))}: the safer source of clean sheets.` });
     [[a, A], [b, B]].forEach(([t, r]) => { const d = fin(r); if (Math.abs(d) >= 3) ins.push({ k: d > 0 ? "warn" : "good", t: `${nm(t)} are ${d > 0 ? "overperforming" : "underperforming"} their xG`, d: `${r.gf} goals from ${f1(r.xg)} xG (${d > 0 ? "+" : ""}${f1(d)}). ${d > 0 ? "Expect fewer goals if their chances don't improve." : "Goals should come if the chances keep coming."}` }); });
@@ -459,7 +459,7 @@
     const hot = [...mineL].sort((a, b) => (b.s[OI.PTS] - b.xpts) - (a.s[OI.PTS] - a.xpts))[0];
     if (hot && hot.s[OI.PTS] - hot.xpts >= 8) ins.push({ k: "warn", lab: "Projection", t: `Running hot: ${esc(hot.e.web_name)}`, d: `${hot.s[OI.PTS]} points from ${hot.xpts.toFixed(1)} expected. Good while it lasts, but don't pay a hit to keep him over a player with better underlying numbers.` });
     const cold = [...mineL].sort((a, b) => p90(a, a.xpts) - p90(b, b.xpts))[0];
-    if (cold) ins.push({ k: "info", lab: "Fact", t: `Weakest underlying numbers in your squad: ${esc(cold.e.web_name)}`, d: `${p90(cold, cold.xpts).toFixed(2)} expected points per 90 (${cold.s[OI.PTS]} actual points, ${cold.s[OI.M]} minutes). A candidate to replace when a transfer is free.` });
+    if (cold) ins.push({ k: "info", lab: "Fact", t: `Weakest underlying numbers in your squad: ${esc(cold.e.web_name)}`, d: `${p90(cold, cold.xpts).toFixed(2)} expected points per 90 (${cold.s[OI.PTS]} actual points, ${cold.s[OI.M]} minutes). ${(() => { const mv = GWE.eng ? GWE.eng.adv.filter((x) => x.act && x.act.a === "xfer") : null; if (!mv) return "A candidate to replace when a transfer is free."; if (mv.some((x) => x.act.out === cold.e.id)) return `Your GW${gwNext} plan sells him.`; return `A season-long figure that ignores fixtures: your GW${gwNext} plan ${mv.length ? `sells ${mv.map((x) => esc(E[x.act.out].web_name)).join(", ")} first` : "rolls the transfer"}${GWE.eng.adv.some((x) => x.jw && x.jw.y === "xi" && (x.jw.pairs || []).some((pr) => pr[1] === cold.e.id)) ? ` and starts ${esc(cold.e.web_name)} this week` : ""}. Replace him later if the numbers stay low.`; })()}` });
     const LB = { Fact: "lab-fact", Projection: "lab-proj" };
     return ins.length ? `<ul class="insights os-ins">${ins.map((i) => `<li class="${i.k}"><div><div class="t">${i.t} <span class="lab ${LB[i.lab]}">${i.lab}</span></div><div class="d">${i.d}</div></div></li>`).join("")}</ul>` : "";
   }
@@ -467,6 +467,7 @@
   // tab's filters are set to.
   async function renderStatIns() {
     const box = $("#statIns"); if (!box) return;
+    if (!GWE.eng) GWE.eng = await gwEngine().catch(() => null); // the weakest-player card follows the GW plan
     const last = await loadOptaGws(); if (!document.body.contains(box)) return;
     const keep = { g0: OS.g0, g1: OS.g1, venue: OS.venue, f0: OS.f0, f1: OS.f1 };
     Object.assign(OS, { g0: 1, g1: last, venue: "all", f0: 1, f1: 5 });
