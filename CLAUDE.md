@@ -352,8 +352,9 @@ bench order, transfers or chip before the deadline?*
     (taker order), Defending (tackles, CBI, recoveries, DC, DC points), Goalkeeping, Discipline and FPL.
   - Players/Teams; Total / Per app / Per start / Per 90; search (with a Clear button, `#osClear`, also Esc); position (including Your squad); price slider;
     Hide low minutes (under 30% of possible minutes); Per £1m. Click a header to sort.
-  - xPts is `deservedPts()` per match. `optaInsights()` shows "due a goal", the best value threat (passes
-    `buySecure`), your player running hot, and your weakest underlying numbers.
+  - xPts is `deservedPts()` per match. `optaInsights()` ("due a goal", the best value threat passing `buySecure`, your
+    player running hot, your weakest underlying numbers) is no longer on the Opta tab (owner, GW15): it opens Players → Stat
+    leaders as "What the underlying numbers say" (`#statIns`, `renderStatIns()`, always GW1 to now, all venues and fixtures).
   - Not in FPL's free data: shots, shots on target, shots in the box, big chances, key passes, big chances created
     and passing. Non-penalty xG needs penalty xG per match, which FPL doesn't publish.
   - **Search results (GW15):** when the search finds 1–5 players (e.g. "Full Opta stats" from a player page sets `OS.q`),

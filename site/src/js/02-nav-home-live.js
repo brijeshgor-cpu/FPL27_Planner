@@ -21,7 +21,8 @@
       { id: "predictions", name: "Predictions", src: "predict" },
       { id: "form", name: "On form", src: "form" },
       { id: "stats", name: "Opta stats", src: "opta" },
-      { id: "leaders", name: "Stat leaders", src: "insights", show: ["#xgiTop", "#defTop", /^Goals vs expected/, /bonus points system/], title: "Stat leaders" },
+      { id: "leaders", name: "Stat leaders", src: "insights", show: ["#xgiTop", "#defTop", /^Goals vs expected/, /bonus points system/], title: "Stat leaders",
+        inject: [{ id: "statIns", after: "top", html: () => `<div class="panel" id="statIns"><p class="empty">Reading the season's underlying numbers…</p></div>`, run: () => renderStatIns().catch(() => {}) }] },
       { id: "targets", name: "Value & prices", src: "insights", show: ["#valueChart", "#setPieces", "#priceWatch", "#minSec"], title: "Value, prices and minutes", fold: ["#minSec"] }] },
     { id: "fixtures", name: "Fixtures", q: "Which teams and matches should I target?", subs: [
       { id: "fixtures", name: "Fixtures", src: "fixtures", pre: () => { FXS.mode = "all"; }, hideSel: [".panel-head .pr-mode"] },

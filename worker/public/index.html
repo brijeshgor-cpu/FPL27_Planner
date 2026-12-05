@@ -1668,7 +1668,8 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
       { id: "predictions", name: "Predictions", src: "predict" },
       { id: "form", name: "On form", src: "form" },
       { id: "stats", name: "Opta stats", src: "opta" },
-      { id: "leaders", name: "Stat leaders", src: "insights", show: ["#xgiTop", "#defTop", /^Goals vs expected/, /bonus points system/], title: "Stat leaders" },
+      { id: "leaders", name: "Stat leaders", src: "insights", show: ["#xgiTop", "#defTop", /^Goals vs expected/, /bonus points system/], title: "Stat leaders",
+        inject: [{ id: "statIns", after: "top", html: () => `<div class="panel" id="statIns"><p class="empty">Reading the season's underlying numbers…</p></div>`, run: () => renderStatIns().catch(() => {}) }] },
       { id: "targets", name: "Value & prices", src: "insights", show: ["#valueChart", "#setPieces", "#priceWatch", "#minSec"], title: "Value, prices and minutes", fold: ["#minSec"] }] },
     { id: "fixtures", name: "Fixtures", q: "Which teams and matches should I target?", subs: [
       { id: "fixtures", name: "Fixtures", src: "fixtures", pre: () => { FXS.mode = "all"; }, hideSel: [".panel-head .pr-mode"] },
@@ -7781,6 +7782,16 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
     const LB = { Fact: "lab-fact", Projection: "lab-proj" };
     return ins.length ? `<ul class="insights os-ins">${ins.map((i) => `<li class="${i.k}"><div><div class="t">${i.t} <span class="lab ${LB[i.lab]}">${i.lab}</span></div><div class="d">${i.d}</div></div></li>`).join("")}</ul>` : "";
   }
+  // Stat leaders: the same insights over the whole season (GW1 to now, all venues and fixtures), whatever the Opta
+  // tab's filters are set to.
+  async function renderStatIns() {
+    const box = $("#statIns"); if (!box) return;
+    const last = await loadOptaGws(); if (!document.body.contains(box)) return;
+    const keep = { g0: OS.g0, g1: OS.g1, venue: OS.venue, f0: OS.f0, f1: OS.f1 };
+    Object.assign(OS, { g0: 1, g1: last, venue: "all", f0: 1, f1: 5 });
+    let html = ""; try { html = optaInsights(optaRows()); } catch (e) { console.error(e); } finally { Object.assign(OS, keep); }
+    box.innerHTML = `<div class="panel-head"><h3>What the underlying numbers say</h3><span class="note">GW1–${last}, from FPL's Opta stats</span></div>${html || `<p class="note">Nothing stands out this week.</p>`}`;
+  }
   function drawOptaTable() {
     const nq = (x) => norm(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const box = $("#osTable"); if (!box) return;
@@ -7806,7 +7817,8 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
       : `<td class="os-name"><span class="os-pl"><span class="os-pos p${r.e.element_type}">${POSN(r.e)}</span><span><strong>${esc(r.e.web_name)}</strong>${r.mine ? ` <span class="pill acc">Yours</span>` : ""}<small>${tShort(r.e.team)}</small></span></span></td>`;
     // A search that finds a few players (e.g. "Full Opta stats" from a player's page) shows their full stats first, as the
     // table (sideways scroll on phones) rather than one-line rows, with the general insights below it (fixed GW15).
-    const found = OS.unit === "players" && !!OS.q && shown.length > 0 && shown.length <= 5, ins = OS.unit === "players" ? optaInsights(all) : "";
+    // The four player insights moved to Players → Stat leaders (owner, GW15): the Opta tab is the stats table only.
+    const found = OS.unit === "players" && !!OS.q && shown.length > 0 && shown.length <= 5, ins = "";
     box.innerHTML = `${found ? "" : ins}
       ${found ? `<div class="os-cards">${shown.map((r) => `<div class="os-card ${r.mine ? "mine" : ""}"><div class="os-card-h" data-opid="${r.e.id}" role="link" tabindex="0">${nameCell(r).replace(/^<td class="os-name">|<\/td>$/g, "")}<span class="note">Open his page →</span></div>
         <div class="os-card-g">${cols.map((c) => `<div><span class="k" title="${esc(c[6])}">${c[1]}</span><b>${c[0] === "price" ? `£${r.price.toFixed(1)}m` : fmt(optaVal(r, c), c)}</b></div>`).join("")}</div></div>`).join("")}</div>` : ""}
