@@ -1,6 +1,8 @@
 # FC27 FPL Planner: working notes for Claude
 
-The site is a single page (`site/index.html`) served by a Cloudflare Worker (`worker/src/index.js`).
+The site is a single page served by a Cloudflare Worker (`worker/src/index.js`). Its source is in `site/src/`
+(`head.html`, `styles.css`, `body.html`, `js/01-core.js` … `js/12-odds-news.js`); `scripts/build_site.py` joins them into
+`site/index.html`, which is generated: never edit it directly.
 `SETUP.md` covers hosting, secrets and deploys. Team FC27 (entry 1965328) is in mini-league "Bring It On!" (111899).
 
 ## The mission
@@ -132,7 +134,15 @@ Every recommendation item should carry:
 Every alert must pass one test: *would this make me change my starting XI, captain, vice-captain,
 bench order, transfers or chip before the deadline?*
 
-## Where the model lives in the code (`site/index.html`)
+## Where the model lives in the code (`site/src/`)
+- **Source files:** the script is one function split across `site/src/js/*.js` in file-name order (the IIFE opens in
+  `01-core.js` and closes at the end of `12-odds-news.js`), so every part shares one scope. Find a function with
+  `grep -n "function name" site/src/js/*.js`. Parts: 01 setup, loading, data prep · 02 navigation, theme, Home phase,
+  rank chart, model check, live gameweek · 03 overview, future analysis, news headlines · 04 expert score · 05 current
+  gameweek, minutes, midweek, transfers, chips, drawing · 06 league trend, mini league, standings · 07 planner,
+  predictions, targets · 08 insights, transfers made, captaincy, value · 09 fixtures stub, notes, Train · 10 Rivals
+  panels, rival watch, multi-week plan, layers, strategy, feedback loop · 11 matches, fixtures, rotation, Opta ·
+  12 odds, news, learning loops, market goals. A new section goes in the part it belongs to (or a new numbered file).
 - **Navigation (owner's layout, from GW14):** six tabs, each with sub-tabs (`NAV`, `route()`, `applyNav()`); addresses are
   `#tab-sub`, e.g. `#gameweek-transfers`, and each tab remembers its last sub-tab (`store "sub:{tab}"`).
   - Home (This week) · Gameweek (Decision & team, Transfers, Planner, Team news) · Players (Predictions, Opta stats,
@@ -173,6 +183,41 @@ bench order, transfers or chip before the deadline?*
     case away); the value on the right with a start dot. Opt in with `class="cmpct" data-cl="label"` on the
     wrapper and `data-cv` plus `data-pid` (or `data-cid` when the row has its own click) on each row. Used by
     Predictions, Opta stats, Stat leaders xGI, Planner targets, Minutes security and Market projected goals.
+- **Live gameweek (Home, during a gameweek):** `liveEngine(gw, gs)` rebuilds every manager's score from
+  `leaguePicksFor(gwCur)` (picks are `[element, multiplier, vice]` in pick order, with the GW's hit `cost`, `bank` and
+  `value`) and `liveGwStats()` (`/api/gwstats/{gw}`, whose `fxs` gives each fixture `[id, started, finished or
+  provisional, bonus confirmed]`). It adds provisional bonus (3-2-1 on BPS, ties shared as FPL does) for started matches
+  whose bonus isn't confirmed, makes automatic subs (only once the starter's matches are all finished with 0 minutes,
+  bench order, the sub must have played, GK for GK, formation at least 3-2-1), moves the captaincy to the vice when the
+  captain doesn't play, applies Bench Boost and Triple Captain and subtracts hits. `homeLiveHTML(lp, gs)` shows your
+  points, players left (and on the pitch), captain states, "their captain has played, yours hasn't" lines, the managers
+  around you or all (`LIVE_ALL`), labelled a live estimate.
+- **League → Rivals (from GW14):** order: `#titleOdds`, `#rivalPlan`, `#rivalRely`, `#rivalWatch`, then the rival picker.
+  - **Chances of winning** (`titleSim(chase)`, `renderTitleOdds()`): 8,000 seeded simulations to GW38. Each manager's
+    mean: next 5 GWs from his squad's projected best XI with captain (`bestXI(ids, gp5)`, relative to the league's average
+    squad, weight 0.65, plus 0.35 of season form), later weeks his season average pulled halfway to the league's;
+    first-half chips still to play add BB 7, TC 5, FH 5, WC 4 points (an Assumption). Spread: the league's own weekly
+    residual SD measured over 4-week blocks (so streaks count; floor 10), plus 2.5 points a week of uncertainty in each
+    manager's true level. "Chase the lead" (`store "toRK"`): your SD ×1.35 at −0.4 points a week. Shows win and top-3
+    bars, your finishing spread, and a Chase/Steady decision with its cost.
+  - **Who can make big moves** (`renderRivalPlan()`): free transfers (`freeTransfers(m, st)` Estimate; yours from
+    `OFF`), bank, value, hits, chips left this half (`chipsLeft`), a Watch column; Near you / Top 10 / All
+    (`store "rpF"`); two-line rows on phones.
+  - **Players your rivals rely on** (`renderRivalRely()`): for the leader and 2 above and 2 below, each player's
+    effective ownership in that group (captain double) minus yours, × his GW xP = swing. Threats with the buy check,
+    players you own but bench, and your edges.
+- **Overall rank chart (Home):** `rankChartHTML()` from `myM.history` (overall rank, log scale, best and last move).
+- **Theme:** `wireTheme()`/`applyTheme()`: a header button cycles Auto, Light and Dark (`store "theme"`, sets
+  `data-theme` on `<html>`; the CSS already defines both).
+- **Model check (Season → Learning, and before every deploy):** `renderModelCheck()` adds every player's GW projection
+  (`gp1`) and compares it, per match, with what FPL players really scored over the last 3 finished gameweeks
+  (`/api/gwstats`), by position too. 85–115% is healthy. `?debug` exposes `FC27.modelSum()`, `FC27.gwInfo()` and
+  `FC27.routes()` for the check script. It found the GW14 bug below; it also shows keepers projected well above what
+  they score (about 136%) and forwards well below (about 66%), which still needs recalibrating.
+- **Minutes from finished matches only (fixed GW14):** `fetchSumm()` keeps a player's `element-summary` rows only for
+  finished fixtures (or earlier rounds). FPL lists the live gameweek's unplayed fixture with 0 minutes, which had made
+  every player whose match hadn't kicked off look dropped: lower start chances, lower xP (all projections summed to 76%
+  of real scoring) and failed last-match buy checks.
 - **xP:** `expertScore(e, n, TO)`, which blends:
   - `modelPts`: FPL scoring rules applied to xG/xA per 90, clean sheets from xGA, defensive
     contributions, saves and bonus, with odds for the next gameweek and FDR after that;
@@ -502,8 +547,10 @@ bench order, transfers or chip before the deadline?*
   non-penalty xG is estimated by taking about 0.76 xG off per penalty for the first-choice taker.
 
 ## Working rules
-- Build with `python3 scripts/build_site.py`, deploy with wrangler (see `SETUP.md`), then check
-  desktop, iPad and iPhone in light and dark mode.
+- Edit `site/src/`, then run `scripts/deploy.sh` (or `--full` for every device in light and dark). It builds, runs
+  `scripts/check_site.cjs` (every sub-tab from `FC27.routes()`: no script or console errors, no sideways scrolling, no
+  empty page, and the model check within 75–125%, warning outside 85–115%) and only deploys if that passes. Then look
+  at anything new on desktop, iPad and iPhone in light and dark mode.
 - Commit and push to the development branch, then republish the claude.ai snapshot artifact
   (https://claude.ai/artifact/VtRnD4EKUNtXr9d6Xc35si) with `files: {"data.json": "site/data.json"}`.
 - Everything refreshes on every reload except the bookmaker odds, which refresh daily at about 11am UK time and 3 days and 1 day

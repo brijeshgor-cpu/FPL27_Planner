@@ -221,10 +221,12 @@ async function leaguePicks(env, league, gw) {
     const finished = stored && stored.finished ? true : await fplJson(`fixtures/?event=${gw}`).then((fx) => fx.length > 0 && fx.every((f) => f.finished));
     const managers = await Promise.all(members.map(async (m) => {
       const base = { entry: m.entry, name: m.player_name, team: m.entry_name };
-      if (finished && have.has(m.entry)) return { ...base, chip: have.get(m.entry).chip, picks: have.get(m.entry).picks };
+      if (finished && have.has(m.entry)) { const o = have.get(m.entry); return { ...base, chip: o.chip, picks: o.picks, cost: o.cost, bank: o.bank, value: o.value }; }
       try {
         const p = await fplJson(`entry/${m.entry}/event/${gw}/picks/`);
-        return { ...base, chip: p.active_chip, picks: p.picks.map((x) => [x.element, x.multiplier]) };
+        // [element, multiplier, vice-captain], in pick order (1–11 the XI, 12–15 the bench); the gameweek's hit cost and money too.
+        const h = p.entry_history || {};
+        return { ...base, chip: p.active_chip, picks: p.picks.map((x) => [x.element, x.multiplier, x.is_vice_captain ? 1 : 0]), cost: h.event_transfers_cost || 0, bank: h.bank, value: h.value };
       } catch (e) {
         // 404 = the manager hadn't joined by then; anything else = try again next time.
         return { ...base, chip: null, picks: / 404$/.test(e.message) ? [] : null };
@@ -430,7 +432,9 @@ async function gwData(env, gw) {
       els[e.id] = [st.minutes || 0, st.total_points || 0, +(+st.expected_goals || 0).toFixed(2), +(+st.expected_assists || 0).toFixed(2),
         +(+st.expected_goals_conceded || 0).toFixed(2), st.saves || 0, st.bonus || 0, st.defensive_contribution || 0, st.starts || 0];
     }
-    const out = { gw, final, els };
+    // Each fixture: [id, started, finished (provisional counts), bonus confirmed]; the live view uses it for automatic subs and provisional bonus.
+    const fxs = fx.map((f) => [f.id, f.started ? 1 : 0, f.finished || f.finished_provisional ? 1 : 0, (f.stats || []).some((s) => s.identifier === "bonus" && ((s.h || []).length || (s.a || []).length)) ? 1 : 0]);
+    const out = { gw, final, els, fxs };
     if (final && env.ODDS) await env.ODDS.put(key, JSON.stringify(out));
     return json(out, 200);
   } catch (e) {
@@ -461,7 +465,9 @@ async function gwStats(env, gw) {
         st.penalties_saved || 0, st.penalties_missed || 0, n(st.influence, 1), n(st.creativity, 1), n(st.threat, 1), st.total_points || 0,
         [...new Set((e.explain || []).map((x) => x.fixture))]];
     }
-    const out = { gw, final, els };
+    // Each fixture: [id, started, finished (provisional counts), bonus confirmed]; the live view uses it for automatic subs and provisional bonus.
+    const fxs = fx.map((f) => [f.id, f.started ? 1 : 0, f.finished || f.finished_provisional ? 1 : 0, (f.stats || []).some((s) => s.identifier === "bonus" && ((s.h || []).length || (s.a || []).length)) ? 1 : 0]);
+    const out = { gw, final, els, fxs };
     if (final && env.ODDS) await env.ODDS.put(key, JSON.stringify(out));
     return json(out, 200);
   } catch (e) {

@@ -1,0 +1,430 @@
+  // ---------- routing: six tabs, each with sub-tabs ----------
+  // Each sub-tab draws one of the original views (src) and then shows or hides its sections (show / hide rules:
+  // "#id" or ".class" selectors, or a RegExp on the section heading). inject adds a section from another view.
+  // The original view keeps running in full, so background saves and the learning loops work as before.
+  const NAV = [
+    { id: "home", name: "Home", q: "What do I need to know right now?", subs: [
+      { id: "week", name: "This week", src: "overview", hideIn: [["#future", /^(Best targets by position|What the top 6 have)/]],
+        fold: ["#gwStats", /^Your squad risk check/],
+        inject: [{ id: "homePhase", before: ".kpis", html: () => `<div class="panel hp-panel" id="homePhase"><p class="empty">Checking where the gameweek is…</p></div>`, run: () => fillHomePhase() },
+          { id: "homeJump", after: ".kpis", html: () => homeJumpHTML() },
+          { id: "rankChart", after: "#homeJump", html: () => rankChartHTML() }] }] },
+    { id: "gameweek", name: "Gameweek", q: "What should I do before the deadline?", subs: [
+      { id: "decision", name: "Decision & team", src: "gw", hide: ["#gwXfers"],
+        inject: [{ id: "capShort", after: ".adv", html: () => `<div class="panel" id="capShort"><div class="panel-head"><h3>GW${gwNext} captaincy shortlist</h3></div><p class="empty">Working out each player's chance of scoring…</p></div>`, run: () => renderCaptaincy() }] },
+      { id: "transfers", name: "Transfers", src: "gw", show: [".ed-sum", "#gwXfers"], title: () => `GW${gwNext} transfers to make` },
+      { id: "planner", name: "Planner", src: "planner", hide: [/^Captain shortlist/, "#top10"], fold: ["#cmpPanel"] },
+      { id: "news", name: "Team news", src: "news", hide: ["#nwLearn"] }] },
+    { id: "players", name: "Players", q: "Who's worth having?", subs: [
+      { id: "predictions", name: "Predictions", src: "predict" },
+      { id: "stats", name: "Opta stats", src: "opta" },
+      { id: "leaders", name: "Stat leaders", src: "insights", show: ["#xgiTop", "#defTop", /^Goals vs expected/, /bonus points system/], title: "Stat leaders" },
+      { id: "targets", name: "Value & prices", src: "insights", show: ["#valueChart", "#setPieces", "#priceWatch", "#minSec"], title: "Value, prices and minutes", fold: ["#minSec"] }] },
+    { id: "fixtures", name: "Fixtures", q: "Which teams and matches should I target?", subs: [
+      { id: "fixtures", name: "Fixtures", src: "fixtures", pre: () => { FXS.mode = "all"; }, hideSel: [".panel-head .pr-mode"] },
+      { id: "compare", name: "Compare teams", src: "fixtures", pre: () => { FXS.mode = "compare"; }, hideSel: [".panel-head .pr-mode"], title: "Compare two teams" },
+      { id: "form", name: "Form & clean sheets", src: "insights", show: ["#teamForm", "#csGrid"], title: "Team form and clean sheets" },
+      { id: "odds", name: "Odds", src: "odds" },
+      { id: "matches", name: "Matches", src: "matches" }] },
+    { id: "league", name: "League", q: "How am I doing against my rivals?", subs: [
+      { id: "standings", name: "Standings", src: "league", fold: [/^Gameweek winners/] },
+      { id: "rivals", name: "Rivals", src: "league", fold: [/^Gameweek points/] },
+      { id: "top", name: "Top managers", src: "insights", show: ["#t10moves"], title: "Top managers",
+        inject: [{ id: "top10", after: "top", html: () => `<div class="panel" id="top10"><p class="empty">Loading the top 10's squads…</p></div>`, run: () => renderTop10(baseSquad().map((p) => p[0])) }] }] },
+    { id: "season", name: "Season", q: "How are my decisions and the model doing?", subs: [
+      { id: "review", name: "Review", src: "insights", show: ["#insSummary", "#adviceScore", "#trMade", "#capCost", "#luck", ".tbl-wrap"], title: "Season review", fold: ["#trMade", "#capCost", "#luck"] },
+      { id: "train", name: "Train the model", src: "train", show: ["#stratPanel", "#notesPanel"] },
+      { id: "learning", name: "Learning", src: "train", show: [".tr-top", "#learning"], title: "What the model has learned",
+        inject: [{ id: "modelCheck", after: ".tr-top", html: () => `<div class="panel" id="modelCheck"><p class="empty">Adding up every player's projection…</p></div>`, run: () => renderModelCheck() },
+          { id: "nwLearn", after: "#learning", html: () => `<div class="panel" id="nwLearn">${newsLearnHTML()}</div>`, run: () => (NCAL ? Promise.resolve() : loadNewsCal()).then(() => { const b = $("#nwLearn"); if (b) b.innerHTML = newsLearnHTML(); }).catch(() => {}) }] }] },
+  ];
+  // old addresses (bookmarks and links inside the site) go to the new home of each section
+  const NAV_ALIAS = { overview: "home", gw: "gameweek-decision", news: "gameweek-news", planner: "gameweek-planner", analysis: "league-rivals",
+    predict: "players-predictions", opta: "players-stats", insights: "season-review", matches: "fixtures-matches", train: "season-train", odds: "fixtures-odds" };
+  const RENDER = () => ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, league: renderLeague, planner: renderPlanner,
+    predict: renderPredict, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds });
+  let CUR = null, CUR_TAB = null, navObs = null;
+  let OPEN_PID = null;
+  const FOLD = new Set(store.get("fold", []));
+  // One player page everywhere: anything with data-pid opens his Opta player page.
+  function openPlayer(id) { const h = `#players-stats-${id}`; if (location.hash === h) route(); else location.hash = h; }
+  document.addEventListener("click", (ev) => {
+    const t = ev.target.closest("[data-pid]"); if (!t || ev.target.closest("a[href], button, input, select, label") && !t.matches("button, a")) return;
+    ev.preventDefault(); openPlayer(+t.dataset.pid);
+  });
+  // Phones: the brand row hides while scrolling down and comes back on the way up, so tabs and sub-tabs stay in reach.
+  // Phones: scrolling down hides the header's top row (search, deadline) and keeps the tab pills; scrolling up brings
+  // it back. It needs 40px of travel in one direction before it switches, so iOS bounce and small jitters don't toggle it.
+  { let anchor = 0, slim = false, lastY = scrollY;
+    const topH = () => { const r = document.querySelector(".bar-inner"); document.documentElement.style.setProperty("--hdr-top", (r ? r.offsetHeight : 0) + "px"); };
+    topH(); addEventListener("resize", topH);
+    addEventListener("scroll", () => {
+      const y = Math.max(0, scrollY), dir = y > lastY ? 1 : y < lastY ? -1 : 0; lastY = y;
+      if (!dir) return;
+      if (y < 80) { if (slim) { slim = false; document.body.classList.remove("hdr-slim"); } anchor = y; return; }
+      if ((dir > 0 && slim) || (dir < 0 && !slim)) { anchor = y; return; }
+      if (Math.abs(y - anchor) < 40) return;
+      if (dir > 0 && !PHONE.matches) return;
+      slim = dir > 0; if (slim) topH(); document.body.classList.toggle("hdr-slim", slim); anchor = y;
+    }, { passive: true }); }
+  // Player search in the header.
+  function wireSearch() {
+    const q = $("#psq"), r = $("#psr"); if (!q || q.dataset.w) return; q.dataset.w = 1;
+    const nn = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    let hits = [], on = 0;
+    const draw = () => {
+      const v = nn(q.value.trim()); if (v.length < 2) { r.hidden = true; return; }
+      const mine = new Set(baseSquad().map((p) => p[0]));
+      hits = Object.values(E).map((e) => { const w = nn(e.web_name), f = nn(e.first_name + " " + e.second_name); const sc = w.startsWith(v) ? 3 : f.split(" ").some((x) => x.startsWith(v)) ? 2 : f.includes(v) || w.includes(v) ? 1 : 0; return { e, sc }; })
+        .filter((x) => x.sc).sort((a, b) => b.sc - a.sc || b.e.total_points - a.e.total_points).slice(0, 8).map((x) => x.e);
+      on = 0;
+      r.innerHTML = hits.length ? hits.map((e, i) => `<button type="button" data-hit="${e.id}" class="${i === on ? "on" : ""}"><span><strong>${esc(e.web_name)}</strong>${mine.has(e.id) ? ' <span class="pill acc">Yours</span>' : ""}</span><small>${esc(T[e.team]?.short)} ${POSN(e)} · £${price(e.now_cost)}m · ${e.total_points} pts</small></button>`).join("") : `<div class="none">No player matches “${esc(q.value)}”.</div>`;
+      r.hidden = false;
+      r.querySelectorAll("[data-hit]").forEach((b) => b.addEventListener("mousedown", (ev) => { ev.preventDefault(); go(+b.dataset.hit); }));
+    };
+    const go = (id) => { q.value = ""; r.hidden = true; q.blur(); openPlayer(id); };
+    q.addEventListener("input", draw);
+    q.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") { q.value = ""; r.hidden = true; return; }
+      if (!hits.length || r.hidden) return;
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); on = (on + (ev.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; r.querySelectorAll("[data-hit]").forEach((b, i) => b.classList.toggle("on", i === on)); }
+      if (ev.key === "Enter") { ev.preventDefault(); go(hits[on].id); }
+    });
+    q.addEventListener("blur", () => setTimeout(() => (r.hidden = true), 150));
+  }
+  function route() {
+    let h = (location.hash || "#home").slice(1); h = NAV_ALIAS[h] || h;
+    const [tid, sid, pid] = h.split("-");
+    OPEN_PID = tid === "players" && sid === "stats" && +pid ? +pid : null;
+    const tab = NAV.find((t) => t.id === tid) || NAV[0];
+    const sub = tab.subs.find((x) => x.id === sid) || tab.subs.find((x) => x.id === store.get("sub:" + tab.id, "")) || tab.subs[0];
+    store.set("sub:" + tab.id, sub.id);
+    CUR = sub; CUR_TAB = tab; view = sub.src;
+    document.querySelectorAll(".tabs a").forEach((a) => { if (a.dataset.t === tab.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    $("#subnav").innerHTML = tab.subs.length > 1 ? `<div class="sn-pills" role="navigation" aria-label="${esc(tab.name)} sections">${tab.subs.map((x) => `<a href="#${tab.id}-${x.id}" ${x === sub ? 'aria-current="page"' : ""}>${esc(x.name)}</a>`).join("")}</div><p class="sn-q">${esc(tab.q)}</p>` : `<p class="sn-q">${esc(tab.q)}</p>`;
+    const act = $("#subnav .sn-pills a[aria-current]"); if (act) { const box = act.parentElement; box.scrollLeft = act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2; }
+    document.body.classList.remove("hdr-slim");
+    if (sub.pre) sub.pre();
+    if (!navObs) { let q = false; navObs = new MutationObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; applyNav(); }); }); navObs.observe($("#app"), { childList: true, subtree: true }); }
+    RENDER()[sub.src]();
+    applyNav();
+  }
+  // Show or hide each section of the drawn view for the current sub-tab, and add sections from other views.
+  function applyNav() {
+    const S = CUR, sec = $("#app > section.view"); if (!S || !sec) return;
+    if (S.title) { const t = typeof S.title === "function" ? S.title() : S.title, h = sec.querySelector(":scope > .panel-head h2"); if (h && h.textContent !== t) h.textContent = t; }
+    (S.inject || []).forEach((j) => {
+      if (document.getElementById(j.id)) return;
+      const at = j.before ? sec.querySelector(j.before) : j.after === "top" ? sec.querySelector(":scope > .panel-head") : sec.querySelector(j.after); if (!at) return;
+      at.insertAdjacentHTML(j.before ? "beforebegin" : "afterend", j.html()); if (j.run) Promise.resolve().then(j.run).catch(() => {});
+    });
+    const head = (el) => { const h = el.matches("h2, h3, summary") ? el : el.querySelector("h2, h3, summary"); return h ? h.textContent.trim() : ""; };
+    const hit = (el, list) => list.some((r) => (typeof r === "string" ? el.matches(r) : r.test(head(el))));
+    const injected = new Set((S.inject || []).map((j) => j.id));
+    let prevKept = true;
+    [...sec.children].forEach((c, i) => {
+      const parts = c.matches(".grid-2, .ed-grid") && !(S.show || []).some((r) => typeof r === "string" && c.matches(r)) ? [...c.children] : [c];
+      let any = false;
+      parts.forEach((b) => {
+        let keep;
+        if (i === 0 && b === c && c.matches(".panel-head")) keep = true;
+        else if (b.matches("p.fresh, p.empty, .err")) keep = true;
+        else if (b.matches("p.note, p.lede")) keep = prevKept;
+        else if (injected.has(b.id)) keep = true;
+        else if (S.show) keep = hit(b, S.show);
+        else keep = !(S.hide && hit(b, S.hide));
+        b.classList.toggle("nv-off", !keep); any = any || keep;
+        if (!b.matches("p.note, p.lede, p.fresh")) prevKept = keep;
+      });
+      if (parts.length > 1 || parts[0] !== c) c.classList.toggle("nv-off", !any);
+    });
+    (S.hideSel || []).forEach((q) => sec.querySelectorAll(q).forEach((x) => x.classList.add("nv-off")));
+    // Long reference sections start folded to their heading; Show opens them (remembered on this device).
+    (S.fold || []).forEach((r) => {
+      const cands = typeof r === "string" ? [...sec.querySelectorAll(r)] : [...sec.querySelectorAll(".panel")].filter((pn) => { const h = pn.querySelector(":scope > .panel-head h2, :scope > .panel-head h3"); return h && r.test(h.textContent.trim()); });
+      cands.forEach((pn) => {
+        const hd = pn.querySelector(":scope > .panel-head"); if (!hd) return;
+        const key = S.id + ":" + (pn.id || (hd.querySelector("h2, h3") || hd).textContent.trim().slice(0, 40)), open = FOLD.has(key);
+        pn.classList.add("nv-fold"); pn.classList.toggle("open", open);
+        let b = hd.querySelector(":scope > .fold-btn");
+        if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "fold-btn"; hd.appendChild(b);
+          b.addEventListener("click", () => { if (FOLD.has(key)) FOLD.delete(key); else FOLD.add(key); store.set("fold", [...FOLD]); applyNav(); }); }
+        const txt = open ? "Hide" : "Show"; if (b.textContent !== txt) b.textContent = txt;
+      });
+    });
+    (S.hideIn || []).forEach(([scope, re]) => { const sc = sec.querySelector(scope); if (!sc) return;
+      sc.querySelectorAll("h2, h3").forEach((h) => { if (!re.test(h.textContent.trim())) return; const pnl = h.closest(".panel"); if (pnl && pnl !== sc && sc.contains(pnl)) pnl.classList.add("nv-off"); }); });
+    compactRows(sec);
+  }
+  // Phones: big tables become two-line rows (name; team, position, price, next 3 fixtures; the sorted value and a
+  // start-chance dot). A table opts in with class "cmpct" and data-cl (the value's label); each row carries
+  // data-pid and data-cv. Tapping a row opens the player page. Desktop and iPad keep the full table.
+  const PHONE = window.matchMedia("(max-width: 700px)");
+  PHONE.addEventListener?.("change", () => applyNav());
+  function compactRows(root) {
+    if (!PHONE.matches) return;
+    root.querySelectorAll(".cmpct").forEach((c) => {
+      const pidOf = (x) => x.dataset.cid || x.dataset.pid, items = [...c.querySelectorAll("[data-cv]")].filter(pidOf), sig = items.map((x) => pidOf(x) + ":" + x.dataset.cv).join(",");
+      const nx = c.nextElementSibling;
+      if (nx && nx.classList.contains("crows") && nx.dataset.sig === sig) return;
+      if (nx && nx.classList.contains("crows")) nx.remove();
+      const lbl = c.dataset.cl || "";
+      const html = items.map((x) => {
+        const e = E[+pidOf(x)]; if (!e) return "";
+        const mine = x.matches(".mine, .me") || x.dataset.mine === "1";
+        let dot = ""; try { const p = minutesProfile(e).pStart; dot = `<i class="sdot ${p >= 0.75 ? "g" : p >= 0.45 ? "o" : "r"}" title="Start chance ${pct(p)}"></i>`; } catch (er) { /* no profile */ }
+        const tiles = [0, 1, 2].map((k) => { const fx = (teamFx[e.team] || {})[gwNext + k] || []; return fx.length ? `<span class="ct fdr${Math.max(...fx.map((f) => f.fdr))}">${fx.map((f) => (f.home ? tShort(f.opp).toUpperCase() : tShort(f.opp).toLowerCase()).slice(0, 3)).join("+")}</span>` : `<span class="ct x-bl">–</span>`; }).join("");
+        return `<div class="crow ${mine ? "mine" : ""}" data-pid="${e.id}" role="link" tabindex="0"><span class="crow-a"><b>${esc(e.web_name)}${x.dataset.rk ? ` <small class="note">#${x.dataset.rk}</small>` : ""}</b><small>${tShort(e.team)} · ${POSN(e)} · £${price(e.now_cost)}m <span class="cts" title="Next 3 fixtures: capitals at home, lower case away">${tiles}</span></small></span><span class="crow-v"><b>${esc(x.dataset.cv)}</b><small>${dot}${esc(x.dataset.cl || lbl)}</small></span></div>`;
+      }).join("");
+      c.insertAdjacentHTML("afterend", `<div class="crows" data-sig="${esc(sig)}">${html}</div>`);
+    });
+  }
+  // ---------- Light or dark: Auto (follows the device), Light or Dark, remembered on this device ----------
+  const THEME_ICON = {
+    auto: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+    light: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>',
+    dark: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg>' };
+  const THEME_NAME = { auto: "Auto (follows your device)", light: "Light", dark: "Dark" };
+  function applyTheme(t) {
+    if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
+    const b = $("#themeBtn"); if (b) { b.innerHTML = THEME_ICON[t]; b.title = b.ariaLabel = `Colour theme: ${THEME_NAME[t]}. Tap to change`; }
+  }
+  function wireTheme() {
+    applyTheme(store.get("theme", "auto"));
+    $("#themeBtn")?.addEventListener("click", () => { const order = ["auto", "light", "dark"], t = order[(order.indexOf(store.get("theme", "auto")) + 1) % 3]; store.set("theme", t); applyTheme(t); });
+  }
+  // ---------- Home: your overall rank, gameweek by gameweek ----------
+  function rankChartHTML() {
+    const h = (myM.history || []).filter((r) => r[6] > 0).map((r) => ({ g: r[0], r: r[6], pts: r[1] - r[4] }));
+    if (h.length < 2) return "";
+    const W = 640, H = 190, L = 58, Rm = 16, T = 16, B = 28, lo = Math.log10(Math.min(...h.map((x) => x.r)) * 0.8), hi = Math.log10(Math.max(...h.map((x) => x.r)) * 1.25);
+    const X = (g) => L + ((g - h[0].g) / Math.max(1, h[h.length - 1].g - h[0].g)) * (W - L - Rm), Y = (r) => T + ((Math.log10(r) - lo) / (hi - lo)) * (H - T - B);
+    const ticks = []; for (let e = Math.floor(lo); e <= Math.ceil(hi); e++) [1, 2, 5].forEach((m) => { const v = m * 10 ** e; if (Math.log10(v) >= lo && Math.log10(v) <= hi) ticks.push(v); });
+    const short = (v) => (v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "m" : v >= 1e3 ? Math.round(v / 1e3) + "k" : String(v));
+    const best = h.reduce((a, x) => (x.r < a.r ? x : a)), now = h[h.length - 1], prev = h[h.length - 2], mv = prev.r - now.r;
+    const ev = D.events.find((e) => e.id === now.g), live = ev && !ev.finished;
+    const path = h.map((x, i) => `${i ? "L" : "M"}${X(x.g).toFixed(1)},${Y(x.r).toFixed(1)}`).join("");
+    const svg = `<svg viewBox="0 0 ${W} ${H}" class="rk-svg" role="img" aria-label="Overall rank by gameweek">
+      ${ticks.map((v) => `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" class="rk-grid"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" class="rk-ax">${short(v)}</text>`).join("")}
+      ${h.map((x) => `<text x="${X(x.g)}" y="${H - 8}" text-anchor="middle" class="rk-ax">${x.g}</text>`).join("")}
+      <path d="${path} L${X(now.g)},${H - B} L${X(h[0].g)},${H - B} Z" class="rk-area"/><path d="${path}" class="rk-line"/>
+      ${h.map((x) => `<circle cx="${X(x.g)}" cy="${Y(x.r)}" r="${x === now ? 5 : 3}" class="rk-dot ${x === now ? "now" : ""}"><title>GW${x.g}: ${fmt(x.r)} (${x.pts} pts)</title></circle>`).join("")}
+    </svg>`;
+    return `<div class="panel" id="rankChart"><div class="panel-head"><h2>Overall rank</h2><span class="note">${fmt(now.r)}${live ? " (live)" : ""} · <span class="${mv > 0 ? "up" : mv < 0 ? "down" : ""}">${mv > 0 ? "▲ " + fmt(mv) : mv < 0 ? "▼ " + fmt(-mv) : "no change"}</span> since GW${prev.g} · best ${fmt(best.r)} in GW${best.g}</span></div>${svg}
+      <p class="note">Higher is better; the scale is logarithmic, so a climb from 200k to 100k looks as big as one from 20k to 10k. Points are after hits.</p></div>`;
+  }
+  // ---------- Season → Learning: do the model's numbers still add up? ----------
+  // Every player's GW projection added together should match what FPL players really score in a gameweek, per match
+  // played. Far off means the calibration has drifted (the GW12 check found 81 projected against 56 for a squad).
+  async function renderModelCheck() {
+    const box = $("#modelCheck"); if (!box) return;
+    const fin = D.events.filter((e) => e.finished).map((e) => e.id).slice(-3);
+    const nFx = (g) => D.fixtures.filter((f) => f[1] === g).length;
+    const act = [];
+    for (const g of fin) { try { const r = await fetch(`api/gwstats/${g}`); if (!r.ok) continue; const j = await r.json(); const by = { 1: 0, 2: 0, 3: 0, 4: 0 }; let t = 0; Object.entries(j.els || {}).forEach(([id, v]) => { t += v[OI.PTS]; if (E[id]) by[E[id].element_type] += v[OI.PTS]; }); act.push({ g, t, by, n: nFx(g) }); } catch (e) { /* skip */ } }
+    if (!document.body.contains(box)) return;
+    const proj = { 1: 0, 2: 0, 3: 0, 4: 0 }; let pt = 0; Object.values(E).forEach((e) => { const v = gp1(e); pt += v; proj[e.element_type] += v; });
+    const nNext = nFx(gwNext) || 10;
+    if (!act.length) { box.innerHTML = `<div class="panel-head"><h2>Model check</h2></div><p class="note">Needs finished gameweeks from the live site.</p>`; return; }
+    const aPer = act.reduce((a, x) => a + x.t / x.n, 0) / act.length, pPer = pt / nNext, ratio = pPer / aPer;
+    const ok = ratio >= 0.85 && ratio <= 1.15, POS = { 1: "Goalkeepers", 2: "Defenders", 3: "Midfielders", 4: "Forwards" };
+    const rows = [1, 2, 3, 4].map((t) => { const a = act.reduce((s0, x) => s0 + x.by[t] / x.n, 0) / act.length, pp = proj[t] / nNext, r0 = pp / a; return `<tr><td>${POS[t]}</td><td class="n">${(pp * nNext).toFixed(0)}</td><td class="n">${(a * nNext).toFixed(0)}</td><td class="n ${r0 < 0.8 || r0 > 1.2 ? "down" : ""}"><strong>${Math.round(r0 * 100)}%</strong></td></tr>`; }).join("");
+    box.innerHTML = `<div class="panel-head"><h2>Model check: do the numbers add up?</h2><span class="note">Every player's GW${gwNext} projection added together, against what was really scored</span></div>
+      <ul class="insights">${insLi(ok ? "good" : "bad", ok ? `The projections add up: ${Math.round(ratio * 100)}% of real scoring` : `The projections are ${ratio > 1 ? "too high" : "too low"}: ${Math.round(ratio * 100)}% of real scoring`, "Projection",
+        `All players together project ${pt.toFixed(0)} points for GW${gwNext} (${nNext} matches), ${pPer.toFixed(1)} a match. Over GW${act.map((x) => x.g).join(", GW")}, FPL players really scored ${aPer.toFixed(1)} a match (${act.map((x) => `GW${x.g} ${x.t}`).join(", ")}). ${ok ? "Within 15%, so captain, transfer and bench calls stand on a sound scale." : "More than 15% out: every projection on the site is off by about that much, so compare players with each other, not with an absolute target, until it's recalibrated."}`,
+        "projections cover the players likely to play; a gameweek with many red cards, penalties or own goals scores differently.")}</ul>
+      <div class="tbl-wrap"><table class="cards-sm"><thead><tr><th>Position</th><th class="n">Projected GW${gwNext}</th><th class="n">Real (average, same number of matches)</th><th class="n">Projected vs real</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="note">Within 85–115% is healthy. A position far out on its own points to that part of the model (clean sheets for defenders and keepers, goals and assists for attackers).</p>`;
+  }
+  // ---------- Home changes with the gameweek: deadline checklist, live gameweek, or planning ----------
+  function gwPhase() {
+    const now = Date.now(), nx = D.events.find((e) => e.id === gwNext), cur = D.events.find((e) => e.id === gwCur);
+    const dl = nx ? Date.parse(nx.deadline) : 0;
+    if (dl > now && dl - now <= 24 * 3600e3) return "deadline";
+    if (cur && Date.parse(cur.deadline) <= now && !cur.finished) return "live";
+    return "plan";
+  }
+  async function fillHomePhase() {
+    const box = $("#homePhase"); if (!box) return;
+    const ph = gwPhase();
+    if (ph === "live") {
+      const [lp, gs] = await Promise.all([leaguePicksFor(gwCur).catch(() => null), liveGwStats(gwCur)]);
+      const draw = () => { if (!document.body.contains(box)) return; box.innerHTML = homeLiveHTML(lp, gs); box.querySelector("#liveAll")?.addEventListener("click", () => { LIVE_ALL = !LIVE_ALL; draw(); }); };
+      draw(); return;
+    }
+    if (ph === "plan") { box.innerHTML = homePlanHTML(); return; }
+    box.innerHTML = `<p class="empty">Checking your FPL team against the advice for GW${gwNext}…</p>`;
+    if (OFF === undefined) await loadOfficial().catch(() => null);
+    if (!GWE.eng) GWE.eng = await gwEngine().catch(() => null);
+    if (!document.body.contains(box)) return;
+    drawChecklist(box);
+  }
+  // The checklist ticks itself from your FPL Pick Team (via the GW engine's advice) where it can; you tick the rest.
+  function drawChecklist(box) {
+    const eng = GWE.eng, A = eng ? eng.adv : [], key = "chk:" + gwNext, mine = store.get(key, {});
+    const R = { bad: 3, warn: 2, "": 1, info: 1, good: 0 }, by = (sec) => A.filter((x) => x.sec === sec).sort((a, b) => (R[b.k] ?? 1) - (R[a.k] ?? 1));
+    const strip = (h) => String(h || "").replace(/<[^>]+>/g, "");
+    const rows = [];
+    if (eng) {
+      const risk = by("risk"), bad = risk.filter((x) => x.k === "bad" || x.k === "warn");
+      rows.push(bad.length ? { id: "risk", st: bad[0].k === "bad" ? "bad" : "warn", t: bad[0].t + (bad.length > 1 ? ` (+${bad.length - 1} more)` : ""), d: bad[0].d, lab: bad[0].lab, href: "#gameweek-news", go: "Team news" }
+        : { id: "risk", st: "ok", t: "Your XI is fit and starting", d: risk[0] ? risk[0].d : "", lab: "Projection" });
+      const xi = by("xi")[0]; if (xi) rows.push({ id: "xi", st: xi.k === "good" ? "ok" : "warn", t: xi.t, d: xi.d, lab: xi.lab, href: "#gameweek-decision", go: "Decision & team" });
+      const cap = A.find((x) => x.sec === "cap" && x.capId); if (cap) rows.push({ id: "cap", st: cap.k === "good" ? "ok" : "warn", t: cap.t, d: cap.d, lab: cap.lab, href: "#gameweek-decision", go: "Decision & team" });
+      const bw = by("bench").filter((x) => x.k === "warn");
+      rows.push(bw.length ? { id: "bench", st: "warn", t: bw[0].t, d: bw[0].d, lab: bw[0].lab, href: "#gameweek-decision", go: "Decision & team" } : { id: "bench", st: "ok", t: "Bench order is right", d: (by("bench")[0] || {}).d || "", lab: "Projection" });
+      const made = OFF ? OFF.made || 0 : 0, acts = A.filter((x) => x.sec === "buy" && x.act), roll = A.find((x) => x.sec === "buy" && !x.act && !x.hold);
+      rows.push(made ? { id: "xfer", st: "ok", t: `${made} transfer${made > 1 ? "s" : ""} made on FPL`, d: acts.length ? `The model would still add: ${strip(acts[0].t)}.` : "No further move adds enough to be worth it.", lab: "Fact" }
+        : acts.length ? { id: "xfer", st: "warn", t: acts[0].t, d: acts[0].d, lab: acts[0].lab, href: "#gameweek-transfers", go: "Transfers" }
+        : { id: "xfer", st: "ok", t: roll ? roll.t : "No transfer needed", d: roll ? roll.d : "", lab: roll ? roll.lab : "Projection" });
+      const chip = by("chip"), use = chip.find((x) => x.k === "warn");
+      rows.push(use ? { id: "chip", st: "warn", t: use.t, d: use.d, lab: use.lab, href: "#gameweek-decision", go: "Chips" } : { id: "chip", st: "ok", t: "No chip this week", d: chip.map((x) => strip(x.t)).join(" · "), lab: "Projection" });
+    }
+    rows.unshift({ id: "news", st: "warn", manual: true, t: "Team news checked", d: "Read the press conferences and check \"Your players: will they start?\" for late doubts.", lab: "Assumption", href: "#gameweek-news", go: "Team news" });
+    rows.forEach((r) => { if (r.st !== "ok" && mine[r.id]) { r.st = "ok"; r.you = true; } });
+    const done = rows.filter((r) => r.st === "ok").length, n = rows.length, left = n - done, C = 2 * Math.PI * 26;
+    const ev = D.events.find((e) => e.id === gwNext), dl = ev ? new Date(ev.deadline).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }) : "";
+    const tag = (r) => r.you ? `<span class="lab lab-fact">You checked</span>` : r.st === "bad" ? `<span class="lab hp-fix">Fix</span>` : r.st === "warn" ? `<span class="lab hp-chk">Check</span>` : `<span class="lab ${{ Fact: "lab-fact", Projection: "lab-proj", Assumption: "lab-asm" }[r.lab] || "lab-proj"}">${r.lab}</span>`;
+    box.innerHTML = `<div class="hp-head"><svg class="hp-ring" viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="26" fill="none" stroke="var(--surface-2)" stroke-width="7"/><circle cx="31" cy="31" r="26" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" transform="rotate(-90 31 31)" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - done / n)).toFixed(1)}"/><text x="31" y="36" text-anchor="middle">${done}/${n}</text></svg>
+      <div><h2>${left ? `Ready for GW${gwNext}?` : `All set for GW${gwNext}`}</h2><p class="note">${left ? `${left} thing${left > 1 ? "s" : ""} to check before the ${dl} deadline` : "Nothing left to check. Good luck!"}</p></div></div>
+      <ul class="hp-list">${rows.map((r) => `<li class="hp-item ${r.st}"><button type="button" class="hp-tick" data-chk="${r.id}" aria-label="${r.st === "ok" ? "Done" : "Mark as checked"}" ${r.st === "ok" && !r.you ? "disabled" : ""}>✓</button>
+        <div><div class="t">${r.t} ${tag(r)}</div>${r.d ? `<div class="d">${r.d}</div>` : ""}${r.st !== "ok" && r.href ? `<a class="hp-go" href="${r.href}">${r.go} →</a>` : ""}</div></li>`).join("")}</ul>
+      <p class="note">${eng ? `Checked against your FPL Pick Team${OFF && OFF.fetched ? ` from ${new Date(OFF.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}. Items tick themselves when your FPL team matches the advice; tick the rest once you've looked.` : "Your FPL team couldn't be loaded, so only the manual checks are shown."}</p>`;
+    box.querySelectorAll("[data-chk]").forEach((b) => b.addEventListener("click", () => { const m = store.get(key, {}); m[b.dataset.chk] = !m[b.dataset.chk]; store.set(key, m); drawChecklist(box); }));
+  }
+  // During a gameweek: your points against the league, as FPL reports them.
+  // ---------- Live gameweek: provisional bonus, automatic subs, vice-captain and hits ----------
+  // FPL's league table lags during a gameweek, so each manager's score is rebuilt from their picks and FPL's live
+  // player stats (/api/gwstats, with each fixture's status in fxs).
+  async function liveGwStats(gw) { try { const r = await fetch(`api/gwstats/${gw}`, { cache: "no-store" }); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+  function liveEngine(gw, gs) {
+    const fxs = {}; D.fixtures.filter((f) => f[1] === gw).forEach((f) => (fxs[f[0]] = { st: f[8], fin: f[7], bc: f[7] }));
+    (gs && gs.fxs || []).forEach(([id, st, fin, bc]) => (fxs[id] = { st, fin, bc }));
+    const tFx = {}; D.fixtures.filter((f) => f[1] === gw).forEach((f) => { (tFx[f[2]] ||= []).push(f[0]); (tFx[f[3]] ||= []).push(f[0]); });
+    const els = (gs && gs.els) || {};
+    // Provisional bonus: 3-2-1 on BPS in each started match whose bonus FPL hasn't added yet (ties share, as FPL does).
+    const prov = {}, byFx = {};
+    Object.entries(els).forEach(([id, r]) => { const f = r[OI.FX] || []; if (f.length === 1) (byFx[f[0]] ||= []).push([+id, r[OI.BPS]]); });
+    Object.entries(byFx).forEach(([fid, list]) => {
+      const fx = fxs[fid]; if (!fx || !fx.st || fx.bc) return;
+      let given = 0;
+      for (const v of [...new Set(list.map((x) => x[1]))].sort((a, b) => b - a)) {
+        if (given >= 3) break; const award = 3 - given, grp = list.filter((x) => x[1] === v);
+        grp.forEach(([id]) => (prov[id] = award)); given += grp.length;
+      }
+    });
+    const mins = (id) => (els[id] ? els[id][OI.M] : 0), pts = (id) => (els[id] ? els[id][OI.PTS] : 0) + (prov[id] || 0);
+    const fxOf = (id) => tFx[E[id]?.team] || [];
+    const done = (id) => fxOf(id).every((f) => fxs[f] && fxs[f].fin);
+    const started = (id) => fxOf(id).some((f) => fxs[f] && fxs[f].st);
+    const out = (id) => mins(id) === 0 && done(id);
+    const typ = (id) => E[id]?.element_type || 0;
+    function score(mgr) {
+      const pk = (mgr.picks || []).map(([el, mult, vc]) => ({ el, mult, vc }));
+      if (!pk.length) return null;
+      const bb = mgr.chip === "bboost", subs = [];
+      let xi = pk.slice(0, 11).map((p) => ({ ...p }));
+      if (!bb) {
+        const bench = pk.slice(11).map((p) => ({ ...p }));
+        xi.forEach((p, k) => {
+          if (!out(p.el)) return;
+          for (const b of bench) {
+            if (b.used || mins(b.el) === 0 || (typ(p.el) === 1) !== (typ(b.el) === 1)) continue;
+            const c = [0, 0, 0, 0, 0]; xi.forEach((q, j) => c[typ(j === k ? b.el : q.el)]++);
+            if (c[1] !== 1 || c[2] < 3 || c[3] < 2 || c[4] < 1) continue;
+            b.used = true; subs.push([p.el, b.el]); xi[k] = { ...b }; break;
+          }
+        });
+      }
+      const counted = (bb ? pk.map((p) => ({ ...p })) : xi).map((p) => ({ ...p, m: 1 }));
+      const cap = pk.find((p) => p.mult >= 2), vice = pk.find((p) => p.vc);
+      const capOut = cap && out(cap.el), who = capOut ? vice : cap;
+      const tgt = who && counted.find((p) => p.el === who.el);
+      if (tgt && !(capOut && out(tgt.el))) tgt.m = cap ? cap.mult : 2;
+      const bonus = counted.reduce((a, p) => a + (prov[p.el] || 0) * p.m, 0);
+      const raw = counted.reduce((a, p) => a + pts(p.el) * p.m, 0);
+      return { pts: raw - (mgr.cost || 0), raw, bonus, hits: mgr.cost || 0, subs, left: counted.filter((p) => fxOf(p.el).length && !done(p.el)).length,
+        playing: counted.filter((p) => started(p.el) && !done(p.el)).length, cap: tgt ? tgt.el : cap ? cap.el : null, capViceIn: !!capOut && !!tgt,
+        capState: tgt ? (done(tgt.el) ? "done" : started(tgt.el) ? "playing" : "to play") : "" };
+    }
+    return { score, prov, anyStarted: Object.values(fxs).some((f) => f.st) };
+  }
+  let LIVE_ALL = false;
+  function homeLiveHTML(lp, gs) {
+    const meRow0 = members.find((x) => x.entry === me); if (!meRow0) return "";
+    const LE = liveEngine(gwCur, gs), sc = {};
+    (lp && lp.managers || []).forEach((m) => { const r = LE.score(m); if (r) sc[m.entry] = r; });
+    const has = gs && Object.keys(sc).length > members.length / 2;
+    const ms = members.map((x) => { const r = has ? sc[x.entry] : null, gw = r ? r.pts : x.event_total; return { ...x, r, event_total: gw, total: x.total - x.event_total + gw }; });
+    const meRow = ms.find((x) => x.entry === me);
+    const byGw = [...ms].sort((a, b) => b.event_total - a.event_total), gwRank = byGw.findIndex((x) => x.entry === me) + 1;
+    const avg = ms.reduce((a, x) => a + x.event_total, 0) / ms.length;
+    const sorted = [...ms].sort((a, b) => b.total - a.total), i = sorted.findIndex((x) => x.entry === me);
+    sorted.forEach((x, k) => (x.rank = k + 1));
+    const near = LIVE_ALL ? sorted : [...new Set([sorted[0], ...sorted.slice(Math.max(0, i - 2), i + 3)])].filter(Boolean);
+    const nm = (id) => esc(E[id]?.web_name || "?"), mr = meRow.r;
+    const capTxt = (r) => (r && r.cap ? `${nm(r.cap)}${r.capViceIn ? " (vice)" : ""} <span class="note">${r.capState === "done" ? "played" : r.capState === "playing" ? "playing" : "to play"}</span>` : "–");
+    // what still to come: your captain against the rivals' around you
+    const cmpR = near.filter((x) => x.entry !== me && x.r).slice(0, 4);
+    const edge = mr ? cmpR.filter((x) => x.r.cap !== mr.cap && x.r.capState === "done" && mr.capState !== "done") : [];
+    const behind = mr ? cmpR.filter((x) => x.r.cap !== mr.cap && mr.capState === "done" && x.r.capState !== "done") : [];
+    const lines = [];
+    if (mr) {
+      lines.push(`${mr.left} of your players still to play${mr.playing ? ` (${mr.playing} on the pitch now)` : ""}; captain ${capTxt(mr)}.`);
+      if (edge.length) lines.push(`${edge.map((x) => esc(x.player_name.split(" ")[0])).join(", ")}: their captain has played and yours hasn't, so you have the last say.`);
+      if (behind.length) lines.push(`${behind.map((x) => esc(x.player_name.split(" ")[0])).join(", ")}: your captain has played and theirs hasn't, so they can still catch up.`);
+      if (mr.subs.length) lines.push(`Automatic subs: ${mr.subs.map(([a, b]) => `${nm(b)} for ${nm(a)}`).join(", ")}.`);
+      if (mr.bonus) lines.push(`Includes ${mr.bonus} provisional bonus point${mr.bonus === 1 ? "" : "s"}.`);
+    }
+    return `<div class="panel-head"><h2>GW${gwCur} live</h2><span class="note">${has ? "Live estimate: FPL's live points with provisional bonus, automatic subs, vice-captain cover and hits" : "As FPL's league table reports it"}. Reload for the latest</span></div>
+      <div class="hp-live"><div><span class="k">Your GW${gwCur} points</span><strong>${meRow.event_total}</strong><span class="note">${!LE.anyStarted ? "No match has kicked off yet" : `${ordinal(gwRank)} of ${ms.length} this gameweek · league average ${avg.toFixed(0)}`}</span></div>
+        ${lines.length ? `<ul class="hp-lines">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : ""}</div>
+      <div class="tbl-wrap"><table class="hp-tbl"><thead><tr><th>Manager</th><th class="n">GW${gwCur}</th><th class="n" title="Players still to play">Left</th><th>Captain</th><th class="n">Total</th><th class="n">vs you</th></tr></thead><tbody>${near.map((x) => `<tr class="${x.entry === me ? "me" : ""}"><td>${x.rank}. ${esc(x.player_name)}${x.r && x.r.hits ? ` <small class="note">−${x.r.hits}</small>` : ""}</td><td class="n"><strong>${x.event_total}</strong></td><td class="n">${x.r ? x.r.left : "–"}</td><td>${capTxt(x.r)}</td><td class="n">${fmt(x.total)}</td><td class="n ${x.total - meRow.total > 0 ? "down" : x.total - meRow.total < 0 ? "up" : ""}">${x.entry === me ? "–" : sign(x.total - meRow.total)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="note"><button class="btn sm" id="liveAll">${LIVE_ALL ? "Show the managers around you" : `Show all ${ms.length}`}</button> <a href="#fixtures-matches">Your players' minutes and points, match by match →</a> · <a href="#league-rivals">Rivals →</a></p>
+      <p class="note">Live estimate <span class="lab lab-proj">Projection</span>: bonus is provisional until FPL confirms it after each match; a substitute only comes on once his own match has been played.</p>`;
+  }
+  // Between gameweeks: how the last one went and when to plan the next.
+  function homePlanHTML() {
+    const meRow = members.find((x) => x.entry === me); if (!meRow) return "";
+    const avg = members.reduce((a, x) => a + x.event_total, 0) / members.length, gwRank = 1 + members.filter((x) => x.event_total > meRow.event_total).length;
+    const ev = D.events.find((e) => e.id === gwNext), dl = ev ? new Date(ev.deadline).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    const d = meRow.event_total - avg;
+    return `<div class="panel-head"><h2>GW${gwCur} done: ${meRow.event_total} points</h2><span class="note">GW${gwNext} deadline ${dl}</span></div>
+      <p>${d >= 0 ? `${d.toFixed(0)} above` : `${(-d).toFixed(0)} below`} the league average, ${ordinal(gwRank)} of ${members.length} this gameweek. The deadline checklist appears here 24 hours before the GW${gwNext} deadline.</p>
+      <p class="note"><a href="#season-review">How the advice did →</a> · <a href="#gameweek-transfers">Plan GW${gwNext} transfers →</a></p>`;
+  }
+  // Home: quick links to the places you act from, with a live fact on each.
+  function homeJumpHTML() {
+    const meRow = members.find((x) => x.entry === me), sorted = [...members].sort((a, b) => a.rank - b.rank), lead = sorted[0];
+    const gap = meRow && lead && lead.entry !== me ? `${lead.total - meRow.total} behind ${esc(lead.player_name.split(" ")[0])}` : "You lead the league";
+    const ev = D.events.find((e) => e.id === gwNext);
+    const dl = ev ? new Date(ev.deadline).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    const flagged = baseSquad().map((p) => E[p[0]]).filter((e) => e && (e.status !== "a" || (e.chance_of_playing_next_round != null && e.chance_of_playing_next_round < 100))).length;
+    const card = (href, k, t, n) => `<a href="${href}"><span class="k">${k}</span><strong>${t}</strong><span class="note">${n}</span></a>`;
+    return `<div class="home-jump" id="homeJump">
+      ${card("#gameweek-decision", `GW${gwNext} decision`, "Captain, line-up and chips", dl ? `Deadline ${dl}` : "")}
+      ${card("#gameweek-news", "Team news", flagged ? `${flagged} of your players flagged` : "No FPL flags in your squad", "Will your players start?")}
+      ${card("#league-rivals", "League", meRow ? `${ordinal(meRow.rank)} of ${members.length}` : "Standings", gap)}
+      ${card("#fixtures-odds", "Odds", "Who to target this gameweek", "Goals, clean sheets and scorers")}
+    </div>`;
+  }
+
+  function tick() {
+    const ev = D.events.find((e) => e.id === gwNext);
+    if (!ev) return;
+    const ms = new Date(ev.deadline) - Date.now();
+    $("#dlLbl").textContent = `GW${ev.id} deadline`;
+    if (ms <= 0) { $("#countdown").textContent = "passed"; return; }
+    const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), mi = Math.floor((ms % 36e5) / 6e4);
+    $("#countdown").classList.toggle("urgent", ms < 3 * 3600e3);
+    $("#countdown").textContent = d > 0 ? `${d}d ${h}h ${mi}m` : `${h}h ${mi}m ${Math.floor((ms % 6e4) / 1000)}s`;
+  }
+  function freshness() {
+    const mins = Math.round((Date.now() - new Date(D.generated_at)) / 6e4);
+    const when = mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : mins < 1440 ? `${Math.round(mins / 60)} h ago` : new Date(D.generated_at).toLocaleString("en-GB");
+    const gwState = `GW${gwCur} ${D.events.find((e) => e.id === gwCur)?.finished ? "finished" : "in progress"}.`;
+    const odT = FA.odds && FA.odds.fetched ? ` Bookmaker odds refreshed ${new Date(FA.odds.fetched).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` : "";
+    if (D.source === "live") return `<p class="fresh">Live from the official FPL API, loaded at ${new Date(D.generated_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. Reload the page for the latest. ${gwState}${odT}</p>`;
+    return `<p class="fresh">Saved snapshot from the official FPL API, taken ${when}${D.liveError ? ` (live data unavailable: ${esc(D.liveError)})` : ""}. ${gwState}</p>`;
+  }
+
