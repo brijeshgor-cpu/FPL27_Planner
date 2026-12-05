@@ -188,8 +188,9 @@ bench order, transfers or chip before the deadline?*
 - **Live gameweek (Home, during a gameweek):** `liveEngine(gw, gs)` rebuilds every manager's score from
   `leaguePicksFor(gwCur)` (picks are `[element, multiplier, vice]` in pick order, with the GW's hit `cost`, `bank` and
   `value`) and `liveGwStats()` (`/api/gwstats/{gw}`, whose `fxs` gives each fixture `[id, started, finished or
-  provisional, bonus confirmed]`). It adds provisional bonus (3-2-1 on BPS, ties shared as FPL does) for started matches
-  whose bonus isn't confirmed, makes automatic subs (only once the starter's matches are all finished with 0 minutes,
+  provisional, bonus confirmed]`). The headline and table are FPL's live points; provisional bonus (3-2-1 on BPS, ties shared
+  as FPL does) is shown separately (`withB`), only for matches past the hour and never where FPL has already filled the
+  bonus stat (it's then already in the points: counting it again double-counted; fixed GW15). It makes automatic subs (only once the starter's matches are all finished with 0 minutes,
   bench order, the sub must have played, GK for GK, formation at least 3-2-1), moves the captaincy to the vice when the
   captain doesn't play, applies Bench Boost and Triple Captain and subtracts hits. `homeLiveHTML(lp, gs)` shows your
   points, players left (and on the pitch), captain states, "their captain has played, yours hasn't" lines, the managers

@@ -1779,18 +1779,21 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
     (gs && gs.fxs || []).forEach(([id, st, fin, bc]) => (fxs[id] = { st, fin, bc }));
     const tFx = {}; D.fixtures.filter((f) => f[1] === gw).forEach((f) => { (tFx[f[2]] ||= []).push(f[0]); (tFx[f[3]] ||= []).push(f[0]); });
     const els = (gs && gs.els) || {};
-    // Provisional bonus: 3-2-1 on BPS in each started match whose bonus FPL hasn't added yet (ties share, as FPL does).
-    const prov = {}, byFx = {};
-    Object.entries(els).forEach(([id, r]) => { const f = r[OI.FX] || []; if (f.length === 1) (byFx[f[0]] ||= []).push([+id, r[OI.BPS]]); });
+    // Provisional bonus: 3-2-1 on BPS (ties share, as FPL does), shown apart from the points (fixed GW15):
+    // - only once a match is past the hour: 6 minutes in, a BPS of 4 had been worth 2 bonus points;
+    // - never where FPL has already added it: once a match is provisionally finished its bonus stat is filled and is
+    //   already in the players' points, so adding it again double-counted.
+    const prov = {}, byFx = {}, fxMax = {}, fxB = {};
+    Object.entries(els).forEach(([id, r]) => { const f = r[OI.FX] || []; if (f.length === 1) { (byFx[f[0]] ||= []).push([+id, r[OI.BPS]]); fxMax[f[0]] = Math.max(fxMax[f[0]] || 0, r[OI.M]); if (r[OI.B] > 0) fxB[f[0]] = 1; } });
     Object.entries(byFx).forEach(([fid, list]) => {
-      const fx = fxs[fid]; if (!fx || !fx.st || fx.bc) return;
+      const fx = fxs[fid]; if (!fx || !fx.st || fx.bc || fxB[fid] || (fxMax[fid] || 0) < 60) return;
       let given = 0;
       for (const v of [...new Set(list.map((x) => x[1]))].sort((a, b) => b - a)) {
         if (given >= 3) break; const award = 3 - given, grp = list.filter((x) => x[1] === v);
         grp.forEach(([id]) => (prov[id] = award)); given += grp.length;
       }
     });
-    const mins = (id) => (els[id] ? els[id][OI.M] : 0), pts = (id) => (els[id] ? els[id][OI.PTS] : 0) + (prov[id] || 0);
+    const mins = (id) => (els[id] ? els[id][OI.M] : 0), pts = (id) => (els[id] ? els[id][OI.PTS] : 0);
     const fxOf = (id) => tFx[E[id]?.team] || [];
     const done = (id) => fxOf(id).every((f) => fxs[f] && fxs[f].fin);
     const started = (id) => fxOf(id).some((f) => fxs[f] && fxs[f].st);
@@ -1820,7 +1823,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
       if (tgt && !(capOut && out(tgt.el))) tgt.m = cap ? cap.mult : 2;
       const bonus = counted.reduce((a, p) => a + (prov[p.el] || 0) * p.m, 0);
       const raw = counted.reduce((a, p) => a + pts(p.el) * p.m, 0);
-      return { pts: raw - (mgr.cost || 0), raw, bonus, hits: mgr.cost || 0, subs, left: counted.filter((p) => fxOf(p.el).length && !done(p.el)).length,
+      return { pts: raw - (mgr.cost || 0), raw, bonus, withB: raw + bonus - (mgr.cost || 0), hits: mgr.cost || 0, subs, left: counted.filter((p) => fxOf(p.el).length && !done(p.el)).length,
         playing: counted.filter((p) => started(p.el) && !done(p.el)).length, cap: tgt ? tgt.el : cap ? cap.el : null, capViceIn: !!capOut && !!tgt,
         capState: tgt ? (done(tgt.el) ? "done" : started(tgt.el) ? "playing" : "to play") : "" };
     }
@@ -1851,14 +1854,14 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
       if (edge.length) lines.push(`${edge.map((x) => esc(x.player_name.split(" ")[0])).join(", ")}: their captain has played and yours hasn't, so you have the last say.`);
       if (behind.length) lines.push(`${behind.map((x) => esc(x.player_name.split(" ")[0])).join(", ")}: your captain has played and theirs hasn't, so they can still catch up.`);
       if (mr.subs.length) lines.push(`Automatic subs: ${mr.subs.map(([a, b]) => `${nm(b)} for ${nm(a)}`).join(", ")}.`);
-      if (mr.bonus) lines.push(`Includes ${mr.bonus} provisional bonus point${mr.bonus === 1 ? "" : "s"}.`);
+      if (mr.bonus) lines.push(`Provisional bonus: +${mr.bonus} if it holds (${mr.withB} in all), from matches past the hour. FPL adds it when each match finishes.`);
     }
-    return `<div class="panel-head"><h2>GW${gwCur} live</h2><span class="note">${has ? "Live estimate: FPL's live points with provisional bonus, automatic subs, vice-captain cover and hits" : "As FPL's league table reports it"}. Reload for the latest</span></div>
+    return `<div class="panel-head"><h2>GW${gwCur} live</h2><span class="note">${has ? "FPL's live points with automatic subs, vice-captain cover and hits; provisional bonus shown separately" : "As FPL's league table reports it"}. Reload for the latest</span></div>
       <div class="hp-live"><div><span class="k">Your GW${gwCur} points</span><strong>${meRow.event_total}</strong><span class="note">${!LE.anyStarted ? "No match has kicked off yet" : `${ordinal(gwRank)} of ${ms.length} this gameweek · league average ${avg.toFixed(0)}`}</span></div>
         ${lines.length ? `<ul class="hp-lines">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : ""}</div>
       <div class="tbl-wrap"><table class="hp-tbl"><thead><tr><th>Manager</th><th class="n">GW${gwCur}</th><th class="n" title="Players still to play">Left</th><th>Captain</th><th class="n">Total</th><th class="n">vs you</th></tr></thead><tbody>${near.map((x) => `<tr class="${x.entry === me ? "me" : ""}"><td>${x.rank}. ${esc(x.player_name)}${x.r && x.r.hits ? ` <small class="note">−${x.r.hits}</small>` : ""}</td><td class="n"><strong>${x.event_total}</strong></td><td class="n">${x.r ? x.r.left : "–"}</td><td>${capTxt(x.r)}</td><td class="n">${fmt(x.total)}</td><td class="n ${x.total - meRow.total > 0 ? "down" : x.total - meRow.total < 0 ? "up" : ""}">${x.entry === me ? "–" : sign(x.total - meRow.total)}</td></tr>`).join("")}</tbody></table></div>
       <p class="note"><button class="btn sm" id="liveAll">${LIVE_ALL ? "Show the managers around you" : `Show all ${ms.length}`}</button> <a href="#fixtures-matches">Your players' minutes and points, match by match →</a> · <a href="#league-rivals">Rivals →</a></p>
-      <p class="note">Live estimate <span class="lab lab-proj">Projection</span>: bonus is provisional until FPL confirms it after each match; a substitute only comes on once his own match has been played.</p>`;
+      <p class="note">Live estimate <span class="lab lab-proj">Projection</span>: the points are FPL's live points (bonus included once FPL adds it, when a match finishes); provisional bonus is worked out from BPS for matches past the hour and not counted until then; a substitute only comes on once his own match has been played.</p>`;
   }
   // Between gameweeks: how the last one went and when to plan the next.
   function homePlanHTML() {
