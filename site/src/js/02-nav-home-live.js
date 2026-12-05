@@ -489,13 +489,14 @@
     const app = $("#app");
     // ?swipedebug shows what each touch did, to diagnose a real phone (remembered until ?swipedebug=0).
     try { const q = location.search.match(/swipedebug(=0)?/); if (q) store.set("swdbg", !q[1]); } catch (e) { /* no storage */ }
-    let dbg = null; const log = (m) => { if (!store.get("swdbg", false)) return; if (!dbg) { dbg = document.createElement("div"); dbg.id = "swDbg"; dbg.style.cssText = "position:fixed;left:8px;right:8px;top:70px;z-index:99;background:#000c;color:#fff;font:12px/1.4 monospace;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre-wrap"; document.body.appendChild(dbg); } dbg.textContent = `${m}\nphone=${PHONE.matches} w=${innerWidth} tab=${CUR_TAB && CUR_TAB.id}/${CUR && CUR.id}`; };
+    let dbg = null; const log = (m) => { if (!store.get("swdbg", false)) return; if (!dbg) { dbg = document.createElement("div"); dbg.id = "swDbg"; dbg.style.cssText = "position:fixed;left:8px;right:8px;top:70px;z-index:99;background:#000c;color:#fff;font:12px/1.4 monospace;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre-wrap"; document.body.appendChild(dbg); } HIST.push(m); if (HIST.length > 6) HIST.shift(); dbg.textContent = `${HIST.join("\n")}\nphone=${PHONE.matches} w=${innerWidth} tab=${CUR_TAB && CUR_TAB.id}/${CUR && CUR.id} moves=${nMove}`; };
+    const HIST = []; let nMove = 0;
     app.addEventListener("touchstart", (ev) => {
       ok = false; if (!PHONE.matches || ev.touches.length !== 1) { log(`start ignored: phone=${PHONE.matches} touches=${ev.touches.length}`); return; }
       let el = ev.target; while (el && el !== app) { if (el.matches("input, select, textarea, .psr")) { log("start blocked: form field"); return; } if (el.scrollWidth > el.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) { log(`start blocked: scrolls sideways (${el.className || el.tagName})`); return; } el = el.parentElement; }
-      x0 = x1 = ev.touches[0].clientX; y0 = y1 = ev.touches[0].clientY; t0 = Date.now(); ok = true; log(`start ${Math.round(x0)},${Math.round(y0)} on ${ev.target.className || ev.target.tagName}`);
+      x0 = x1 = ev.touches[0].clientX; y0 = y1 = ev.touches[0].clientY; t0 = Date.now(); ok = true; nMove = 0; log(`start ${Math.round(x0)},${Math.round(y0)} on ${ev.target.className || ev.target.tagName}`);
     }, { passive: true });
-    app.addEventListener("touchmove", (ev) => { if (ok && ev.touches.length === 1) { x1 = ev.touches[0].clientX; y1 = ev.touches[0].clientY; } else if (ok) { ok = false; log("move: second finger, stopped"); } }, { passive: true });
+    app.addEventListener("touchmove", (ev) => { if (ok && ev.touches.length === 1) { x1 = ev.touches[0].clientX; y1 = ev.touches[0].clientY; nMove++; } else if (ok) { ok = false; log("move: second finger, stopped"); } }, { passive: true });
     const end = (ev) => {
       if (!ok || !CUR_TAB || CUR_TAB.subs.length < 2) { log(`${ev.type}: not tracking (ok=${ok})`); return; } ok = false;
       const t = ev.changedTouches && ev.changedTouches[0]; if (t) { x1 = t.clientX; y1 = t.clientY; }

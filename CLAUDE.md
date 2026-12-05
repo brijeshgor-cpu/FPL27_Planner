@@ -167,7 +167,9 @@ bench order, transfers or chip before the deadline?*
     sub-tab. It tracks touchmove and judges on touchend or touchcancel (iOS cancels once it starts scrolling), works over
     the pitch, buttons and charts (a swipe never clicks), and skips form fields, sideways-scrolling areas and the 18px
     screen edges (the browser's back swipe). The first version blocked the pitch and was too strict, so it rarely fired on
-    a real iPhone (owner, GW15).
+    a real iPhone (owner, GW15). A real iPhone (iOS Safari) then still reported dx=0: Safari kept horizontal pans for itself, so `#app` has
+    `touch-action: pan-y pinch-zoom` on phones (sideways-scrolling tables keep pan-x, being scroll containers). `?swipedebug`
+    shows the last 6 touch events in a box (off with `?swipedebug=0`).
   - **Live refresh:** during a gameweek Home's live panel refetches `/api/gwstats` every 90 seconds while visible
     (`LIVE_TIMER`), shows "· updated HH:MM", and a row whose points rose flashes green (`tr.flash`, box-shadow so it beats
     the `!important` backgrounds). While Locked, the page reloads itself every 3 minutes (max 20, `sessionStorage lockReload`).

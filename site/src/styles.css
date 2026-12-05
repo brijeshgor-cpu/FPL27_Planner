@@ -1317,6 +1317,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
   .bnav a[aria-current="page"]::before { content: ""; position: absolute; top: 2px; left: 50%; transform: translateX(-50%); width: 46px; height: 30px; border-radius: 15px; background: color-mix(in srgb, var(--accent) 14%, transparent); z-index: -1; }
   .bnav .bdg { position: absolute; top: 1px; left: calc(50% + 7px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #D95353; color: #fff; font-size: .6rem; line-height: 16px; text-align: center; font-weight: 700; }
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  #app { touch-action: pan-y pinch-zoom; } /* sideways swipes belong to the page (sub-tab swipe); scrolling and zoom stay native */
   body.sw-l #app { animation: swL .26s ease-out; } body.sw-r #app { animation: swR .26s ease-out; }
 }
 @keyframes swL { from { opacity: .4; transform: translateX(24px); } to { opacity: 1; transform: none; } }
