@@ -508,6 +508,13 @@ bench order, transfers or chip before the deadline?*
   Rolling was right) and cards: hit rate and realised vs projected, you vs the model, the best strategy so far.
   Learning: `xferRollF()` = 1 + (1 − realised/projected) × k/(k + 8), capped 0.7–1.6, from 4 moves judged over 3+
   gameweeks, scales the roll value in `gwBuys` (under-delivering transfers make rolling worth more).
+- **Warnings and line-up calls review (Season → Review, from GW15):** GW engine items carry `jw` (y: xi pairs, risk id/sw,
+  cover id/cv, bench cur/ideal, upb id/first, chip c/use); `recordAdvice()` saves them as `wn`. `warnLearn()` checks them
+  once the gameweek is final: xi = points of the players to start minus those to bench; risk = right if he didn't start or
+  played under 60 (a swap: the swap's points); cover and bench order only if a player in the recorded best XI missed out
+  (otherwise "Didn't matter"); upside bench = upside sub's points minus the first sub's; Bench Boost / Triple Captain worth
+  it at 12+ points added (Assumption); Free Hit and Wildcard not judged. `warnReviewHTML()` shows the table and hit rate by
+  type. `warnRate(y)` (5+ checks): a type right under 40% drops down Home's third priority (`fillHomePri`) unless it's "bad".
 - **Transfers made analysis (Insights):** `renderTransfersMade()` (`#trMade`). Every transfer from `D.transfers`,
   plus pending ones for the next deadline from the Pick Team login (`latest`). Wildcard chains (A→B, B→C in one
   gameweek) are merged into A→C. Per transfer it shows sold vs bought points to date (from the transfer gameweek to

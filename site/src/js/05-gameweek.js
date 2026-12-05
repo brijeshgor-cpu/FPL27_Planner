@@ -444,7 +444,7 @@
         d: close ? `Only ${gain.toFixed(1)} xP separates them, so lineup security decides: ${pairs.map(([o, i]) => `${nm(i)} ${pct(MP(i).p70)} to play 70+ (${routes(i)}) vs ${nm(o)} ${pct(MP(o).p70)} (${routes(o)})`).join("; ")}.`
           : `${fmt1(gain)} xP: ${pairs.map(([o, i]) => `${nm(i)} ${P(i).toFixed(1)} vs ${nm(o)} ${P(o).toFixed(1)}`).join(", ")}.`,
         unc: pairs.every(([, i]) => MP(i).pStart >= 0.9) ? `${list(pairs.map(([, i]) => { const o = TO[E[i].team]; return `${nm(i)} ${(teamFx[E[i].team][gwNext] || []).map(fxLabel).join(" + ")}${o ? `: ${tShort(E[i].team)} ${pct(o.score)} to score, ${pct(o.cs)} clean sheet` : ""}`; }))}. The match, not his minutes, is the risk.` : `${list(pairs.map(([, i]) => `${nm(i)}'s minutes (${pct(MP(i).pStart)} to start)`))}. Check the press conferences before the deadline.`,
-        pairs, why: whyHTML(pairs.flat().map((id) => E[id])), act: { a: "bestxi", l: close ? "Apply" : "Apply best XI" },
+        pairs, jw: { y: "xi", pairs, close: close ? 1 : 0 }, why: whyHTML(pairs.flat().map((id) => E[id])), act: { a: "bestxi", l: close ? "Apply" : "Apply best XI" },
       });
     }
 
@@ -535,7 +535,7 @@
         t: act ? `Start ${E[better].web_name} over ${nm(id)}` : `${cameoRisk ? "Cameo risk" : "Minutes risk"}: ${nm(id)}`,
         d: `${pct(mp.pStart)} to start, ${pct(mp.p70)} to play 70+. ${trig.join(". ")}.${coverTxt}${act ? ` ${E[better].web_name} projects ${P(better).toFixed(1)} vs his ${P(id).toFixed(1)}.` : ""}`,
         unc: e.news_added && e.news ? `FPL news last updated ${newsDate(e)}: check the latest press conference.` : `Based on matches up to GW${gwCur}; no injury flag, so it rests on his recent role.`,
-        why: whyHTML([e, ...(cover ? [E[cover]] : [])]), act });
+        jw: { y: "risk", id, ps: +mp.pStart.toFixed(2), sw: act ? better : null }, why: whyHTML([e, ...(cover ? [E[cover]] : [])]), act });
     });
 
     // 4. Bench cover and the 14-of-15 rule
@@ -551,7 +551,7 @@
       if (mp.pStart < 0.6) weak.push(`he's a minutes risk himself (${pct(mp.pStart)} to start)`);
       if (c.element_type === 2 && o && o.cs < 0.25 && poisAtLeast(+c.defensive_contribution_per_90 || 0, 10) < 0.2) weak.push(`${tShort(c.team)} are only ${pct(o.cs)} to keep a clean sheet and his defensive contributions are low (${(+c.defensive_contribution_per_90 || 0).toFixed(1)}/90)`);
       if (P(cover) < 2.5) weak.push(`projects only ${P(cover).toFixed(1)} xP`);
-      if (weak.length) out.push({ sec: "bench", k: "warn", lab: "Projection", t: `Weak cover for ${nm(id)}: ${nm(cover)} would come on`, d: `Under the formation rules ${nm(cover)} is the first eligible substitute, but ${weak.join(", ")}.`, unc: `Matters only if ${nm(id)} misses out (${pct(MP(id).pAbsent)}).`, why: whyHTML([E[id], c]) });
+      if (weak.length) out.push({ sec: "bench", k: "warn", lab: "Projection", t: `Weak cover for ${nm(id)}: ${nm(cover)} would come on`, d: `Under the formation rules ${nm(cover)} is the first eligible substitute, but ${weak.join(", ")}.`, unc: `Matters only if ${nm(id)} misses out (${pct(MP(id).pAbsent)}).`, jw: { y: "cover", id, cv: cover }, why: whyHTML([E[id], c]) });
     });
     // Bench order: expected points if called on (xP × chance of playing), with the route to points breaking
     // close calls: haul chance, penalties, and a defender facing one of the best attacks (low clean sheet chance).
@@ -562,10 +562,10 @@
     let upItem = null;
     if (upB) {
       const a1 = E[ideal[0]], u = E[upB], o1 = TO[a1.team], cost = ev1(ideal[0]) - ev1(upB);
-      upItem = ({ sec: "bench", k: "", lab: "Projection", t: `Upside bench order: ${nm(upB)} first`, d: `${nm(ideal[0])} is worth ${ev1(ideal[0]).toFixed(1)} expected pts if he's needed, ${nm(upB)} ${ev1(upB).toFixed(1)}, so the model keeps ${nm(ideal[0])} first. ${nm(upB)} has the higher ceiling: ${pct(haulChance(u))} haul chance vs ${pct(haulChance(a1))}${u.penalties_order === 1 ? ", and he's on penalties" : ""}${a1.element_type <= 2 && o1 ? `, while ${tShort(a1.team)} are ${pct(o1.cs)} to keep a clean sheet` : ""}. Putting ${nm(upB)} first costs about ${cost.toFixed(1)} pts on average, and only if a starter misses out.`, unc: "Bench order only matters if a starter doesn't play.", why: whyHTML([u, a1]), act: { a: "bench", ids: [upB, ...outB.filter((x) => x !== upB)], l: `Put ${E[upB].web_name} first` } });
+      upItem = ({ sec: "bench", k: "", lab: "Projection", jw: { y: "upb", id: upB, first: ideal[0] }, t: `Upside bench order: ${nm(upB)} first`, d: `${nm(ideal[0])} is worth ${ev1(ideal[0]).toFixed(1)} expected pts if he's needed, ${nm(upB)} ${ev1(upB).toFixed(1)}, so the model keeps ${nm(ideal[0])} first. ${nm(upB)} has the higher ceiling: ${pct(haulChance(u))} haul chance vs ${pct(haulChance(a1))}${u.penalties_order === 1 ? ", and he's on penalties" : ""}${a1.element_type <= 2 && o1 ? `, while ${tShort(a1.team)} are ${pct(o1.cs)} to keep a clean sheet` : ""}. Putting ${nm(upB)} first costs about ${cost.toFixed(1)} pts on average, and only if a starter misses out.`, unc: "Bench order only matters if a starter doesn't play.", why: whyHTML([u, a1]), act: { a: "bench", ids: [upB, ...outB.filter((x) => x !== upB)], l: `Put ${E[upB].web_name} first` } });
     }
     if (outB.join() !== ideal.join() && benchV(ideal[0]) - benchV(outB[0]) >= 0.5) {
-      out.push({ sec: "bench", k: "warn", lab: "Projection", t: `Reorder your bench: ${ideal.map(nm).join(", ")}`, d: `${nm(ideal[0])} is the most valuable substitute (${P(ideal[0]).toFixed(1)} xP, ${pct(MP(ideal[0]).pPlay)} to play) but is ${["first", "second", "third"][outB.indexOf(ideal[0])]} in line. FPL brings substitutes on in bench order.`, unc: "Only matters if a starter misses out.", why: whyHTML(ideal.map((id) => E[id])), act: { a: "bench", ids: ideal, l: "Apply bench order" } });
+      out.push({ sec: "bench", k: "warn", lab: "Projection", jw: { y: "bench", cur: [...outB], ideal: [...ideal] }, t: `Reorder your bench: ${ideal.map(nm).join(", ")}`, d: `${nm(ideal[0])} is the most valuable substitute (${P(ideal[0]).toFixed(1)} xP, ${pct(MP(ideal[0]).pPlay)} to play) but is ${["first", "second", "third"][outB.indexOf(ideal[0])]} in line. FPL brings substitutes on in bench order.`, unc: "Only matters if a starter misses out.", why: whyHTML(ideal.map((id) => E[id])), act: { a: "bench", ids: ideal, l: "Apply bench order" } });
     } else out.push({ sec: "bench", k: "good", lab: "Projection", t: "Bench order is right", d: `If a starter misses out, ${(() => { const s = benchIds.slice(1).find((id) => MP(id).pPlay >= 0.5); return s ? `${nm(s)} (${P(s).toFixed(1)} xP) is first in line` : "your bench covers the formation"; })()}.` });
     if (upItem) out.push(upItem);
     if (!out.some((x) => x.sec === "risk")) out.push({ sec: "risk", k: "good", lab: "Projection", t: "No minutes or availability risks in your XI", d: "Every starter is fit, has a fixture and has been starting regularly.", unc: `Team news from the press conferences before the GW${gwNext} deadline.` });
@@ -672,24 +672,24 @@
       const v = [...Array(N)].map((_, k) => bench.reduce((a, id) => a + per(E[id], k), 0));
       const bestK = v.indexOf(Math.max(...v));
       const now = bestK === 0 && v[0] >= (eager ? 9 : 10);
-      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", t: now ? `Bench Boost: use it this week` : `Bench Boost: save it`, d: `Your bench projects ${v[0].toFixed(1)} xP in GW${gwNext}; the best week in the next ${N} is GW${gwNext + bestK} (${v[bestK].toFixed(1)}). A Bench Boost is best in a double gameweek with 15 playable players${dgw(0) ? `; ${dgw(0)} of yours play twice this week` : ""}.`, unc: scen.length ? `Fixture scenarios before it expires (GW${expires}): ${scen.join("; ")}.` : `No double gameweeks are scheduled for your players before it expires (GW${expires}); rearranged fixtures could create one.` });
+      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "bboost", use: now ? 1 : 0 }, t: now ? `Bench Boost: use it this week` : `Bench Boost: save it`, d: `Your bench projects ${v[0].toFixed(1)} xP in GW${gwNext}; the best week in the next ${N} is GW${gwNext + bestK} (${v[bestK].toFixed(1)}). A Bench Boost is best in a double gameweek with 15 playable players${dgw(0) ? `; ${dgw(0)} of yours play twice this week` : ""}.`, unc: scen.length ? `Fixture scenarios before it expires (GW${expires}): ${scen.join("; ")}.` : `No double gameweeks are scheduled for your players before it expires (GW${expires}); rearranged fixtures could create one.` });
     }
     if (avail.includes("3xc")) {
       const xi = st.ids.slice(0, 11);
       const v = [...Array(N)].map((_, k) => Math.max(...st.ids.map((id) => per(E[id], k))));
       const bestK = v.indexOf(Math.max(...v)), capNow = Math.max(...xi.map((id) => gp1(E[id])));
       const now = bestK === 0 && capNow >= (eager ? 8 : 9);
-      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", t: now ? `Triple Captain: use it this week` : `Triple Captain: save it`, d: `Your best captain projects ${capNow.toFixed(1)} xP this week, so the chip adds about ${capNow.toFixed(1)}. The best week in the next ${N} is GW${gwNext + bestK} (${v[bestK].toFixed(1)}). It's worth most on a premium player with two games or a standout home fixture.`, unc: `Must be used by GW${expires}. ${scen.length ? `Scenarios: ${scen.join("; ")}.` : "No doubles scheduled yet."}` });
+      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "3xc", use: now ? 1 : 0 }, t: now ? `Triple Captain: use it this week` : `Triple Captain: save it`, d: `Your best captain projects ${capNow.toFixed(1)} xP this week, so the chip adds about ${capNow.toFixed(1)}. The best week in the next ${N} is GW${gwNext + bestK} (${v[bestK].toFixed(1)}). It's worth most on a premium player with two games or a standout home fixture.`, unc: `Must be used by GW${expires}. ${scen.length ? `Scenarios: ${scen.join("; ")}.` : "No doubles scheduled yet."}` });
     }
     if (avail.includes("freehit")) {
       const fh = freeHitXI(st), curBest = bestXI(st.ids).sum, gain = fh ? fh.sum - curBest : 0, blanks = blank(0);
       const now = gain >= 15 || blanks >= 4;
-      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", t: now ? `Free Hit: worth using this week` : `Free Hit: save it`, d: fh ? `The best XI you could field for one week within your £${price(fh.budget)}m projects ${fh.sum.toFixed(1)} xP vs ${curBest.toFixed(1)} for your best XI: ${gain >= 0 ? "+" : ""}${gain.toFixed(1)}. ${blanks ? `${blanks} of your players have no GW${gwNext} game. ` : ""}A Free Hit is best saved for a blank or double gameweek, when the gap is much bigger. Your squad returns unchanged afterwards.` : "Couldn't build a Free Hit team.", unc: `Must be used by GW${expires}. ${scen.length ? `Scenarios: ${scen.join("; ")}.` : "No blanks or doubles scheduled yet."}`, why: fh ? `<details class="why"><summary>Free Hit XI</summary><div class="why-b"><div class="why-p"><ul>${fh.ids.map((id) => `<li>${esc(E[id].web_name)} (${tShort(E[id].team)}, £${price(E[id].now_cost)}m) ${gp1(E[id]).toFixed(1)}</li>`).join("")}</ul></div></div></details>` : "" });
+      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "freehit", use: now ? 1 : 0 }, t: now ? `Free Hit: worth using this week` : `Free Hit: save it`, d: fh ? `The best XI you could field for one week within your £${price(fh.budget)}m projects ${fh.sum.toFixed(1)} xP vs ${curBest.toFixed(1)} for your best XI: ${gain >= 0 ? "+" : ""}${gain.toFixed(1)}. ${blanks ? `${blanks} of your players have no GW${gwNext} game. ` : ""}A Free Hit is best saved for a blank or double gameweek, when the gap is much bigger. Your squad returns unchanged afterwards.` : "Couldn't build a Free Hit team.", unc: `Must be used by GW${expires}. ${scen.length ? `Scenarios: ${scen.join("; ")}.` : "No blanks or doubles scheduled yet."}`, why: fh ? `<details class="why"><summary>Free Hit XI</summary><div class="why-b"><div class="why-p"><ul>${fh.ids.map((id) => `<li>${esc(E[id].web_name)} (${tShort(E[id].team)}, £${price(E[id].now_cost)}m) ${gp1(E[id]).toFixed(1)}</li>`).join("")}</ul></div></div></details>` : "" });
     }
     if (avail.includes("wildcard")) {
       const sh = squadHealth(st.ids).n, buys = GWE.buys ? GWE.buys.out.filter((x) => x.act).length : 0;
       const now = sh <= 12;
-      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", t: now ? `Wildcard: consider it` : `Wildcard: save it`, d: `${sh} of 15 players are genuinely playable${buys ? ` and ${buys} upgrade${buys > 1 ? "s" : ""} fit within your free transfers` : ""}. A Wildcard pays off when you need 4+ transfers, or before a fixture swing or double gameweek.`, unc: `Must be used by GW${expires}.` });
+      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "wildcard", use: now ? 1 : 0 }, t: now ? `Wildcard: consider it` : `Wildcard: save it`, d: `${sh} of 15 players are genuinely playable${buys ? ` and ${buys} upgrade${buys > 1 ? "s" : ""} fit within your free transfers` : ""}. A Wildcard pays off when you need 4+ transfers, or before a fixture swing or double gameweek.`, unc: `Must be used by GW${expires}.` });
     }
     if (!out.length) out.push({ sec: "chip", k: "good", lab: "Fact", t: "No chips available", d: `You have no chips left to play before GW${expires}.` });
     GWE.chipsAdv = { key, out };

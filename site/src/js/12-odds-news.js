@@ -169,6 +169,65 @@
       <div class="tbl-wrap"><table class="cards-sm xr-tbl"><thead><tr><th>GW</th><th>Model's pick</th><th>Best other strategy</th><th>What you did</th><th>Verdict</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${items.length ? `<ul class="insights">${items.join("")}</ul>` : ""}`;
   }
+  // ---- Warnings and line-up calls: were they right? (owner, GW15) ----
+  // recordAdvice() saves each GW engine warning with what's needed to check it (`wn`: y = xi, risk, cover, bench, upb,
+  // chip). warnLearn() checks them once the gameweek is final. Rules (Assumptions where marked):
+  //   xi: points of the players to start minus those to bench; risk: right if he didn't start or played under 60
+  //   (with a swap, the swap's points); cover and bench order: only judged if a starter missed out; upside bench: points
+  //   of the upside sub minus the model's first sub; chips: Bench Boost or Triple Captain worth it at 12+ points added.
+  // A warning type that's been wrong more often than right (5+ checks, under 40%) drops down Home's priorities.
+  let WNL = null;
+  const warnRate = (y) => (WNL && WNL.by[y] && WNL.by[y].r + WNL.by[y].w >= 5 ? WNL.by[y].r / (WNL.by[y].r + WNL.by[y].w) : null);
+  async function warnLearn() {
+    if (D.source !== "live") return;
+    const recs = await fetch("api/recs", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (!recs) return;
+    const gws = Object.keys(recs).map(Number).filter((g) => recs[g] && recs[g].wn && g <= gwCur).sort((a, b) => a - b);
+    await Promise.all(gws.filter((g) => !OS.gw[g] || !OS.gw[g].final).map((g) => fetch(`api/gwstats/${g}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.els) OS.gw[g] = j; }).catch(() => null)));
+    const log = [], by = {};
+    gws.forEach((g) => {
+      const R = recs[g], G = OS.gw[g], fin = !!(G && G.final);
+      const row = (id) => (G && G.els[id]) || null, pts = (id) => (row(id) ? row(id)[OI.PTS] : 0), mins = (id) => (row(id) ? row(id)[OI.M] : 0), st = (id) => (row(id) ? row(id)[OI.ST] : 0);
+      const nm = (id) => esc(E[id]?.web_name || "?"), sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
+      const missed = (R.xi || []).filter((id) => mins(id) === 0);
+      R.wn.forEach((w) => {
+        let v = "", what = "", d = null;
+        if (!fin) { log.push({ g, w, v: "wait", what: `Checked once GW${g} finishes` }); return; }
+        if (w.y === "xi") { d = w.pairs.reduce((a, [o, i]) => a + pts(i) - pts(o), 0); what = w.pairs.map(([o, i]) => `${nm(i)} ${pts(i)} vs ${nm(o)} ${pts(o)}`).join(", "); v = d > 0 ? "right" : d < 0 ? "wrong" : "same"; }
+        else if (w.y === "risk") {
+          if (w.sw) { d = pts(w.sw) - pts(w.id); what = `${nm(w.sw)} ${pts(w.sw)} vs ${nm(w.id)} ${pts(w.id)} (${mins(w.id)}′)`; v = d > 0 ? "right" : d < 0 ? "wrong" : "same"; }
+          else { const m = mins(w.id); what = `${nm(w.id)} ${st(w.id) ? `started, ${m}′` : m ? `came on, ${m}′` : "didn't play"}, ${pts(w.id)} pts`; v = !st(w.id) || m < 60 ? "right" : "wrong"; }
+        } else if (w.y === "cover") {
+          if (mins(w.id) > 0) { v = "moot"; what = `${nm(w.id)} played, so ${nm(w.cv)} wasn't needed`; }
+          else { what = `${nm(w.id)} missed out; ${nm(w.cv)} scored ${pts(w.cv)}`; v = pts(w.cv) <= 2 ? "right" : "wrong"; }
+        } else if (w.y === "bench") {
+          if (!missed.length) { v = "moot"; what = "Every starter played, so bench order didn't count"; }
+          else { d = pts(w.ideal[0]) - pts(w.cur[0]); what = `${missed.map(nm).join(", ")} missed out; ${nm(w.ideal[0])} ${pts(w.ideal[0])} vs ${nm(w.cur[0])} ${pts(w.cur[0])}`; v = d > 0 ? "right" : d < 0 ? "wrong" : "same"; }
+        } else if (w.y === "upb") { d = pts(w.id) - pts(w.first); what = `${nm(w.id)} ${pts(w.id)} vs ${nm(w.first)} ${pts(w.first)}${missed.length ? "" : " (no sub was needed)"}`; v = !missed.length ? "moot" : d > 0 ? "right" : d < 0 ? "wrong" : "same"; }
+        else if (w.y === "chip") {
+          if (w.c === "bboost") { const b = (R.squad || []).slice(11).reduce((a, id) => a + pts(id), 0); what = `Bench scored ${b}`; v = (b >= 12) === !!w.use ? "right" : "wrong"; }
+          else if (w.c === "3xc") { const c = pts(R.cap); what = `Captain ${nm(R.cap)} scored ${c}, so the chip would add ${c}`; v = (c >= 12) === !!w.use ? "right" : "wrong"; }
+          else { v = "moot"; what = "Free Hit and Wildcard calls aren't checked on one gameweek"; }
+        }
+        const b = (by[w.y] ||= { r: 0, w: 0, s: 0, m: 0 }); if (v === "right") b.r++; else if (v === "wrong") b.w++; else if (v === "same") b.s++; else b.m++;
+        log.push({ g, w, v, what, d });
+      });
+    });
+    WNL = { log, by };
+  }
+  function warnReviewHTML() {
+    const X = WNL;
+    const head = `<h4 class="xr-h">Warnings and line-up calls: were they right?</h4>`;
+    if (!X || !X.log.length) return head + `<p class="note">From GW15 the site saves every warning and line-up call before the deadline (minutes risks, start X over Y, bench order and cover, chip calls) and checks each one here once the gameweek is final. Home's third priority is the most urgent of these.</p>`;
+    const YN = { xi: "Line-up", risk: "Minutes risk", cover: "Bench cover", bench: "Bench order", upb: "Upside bench", chip: "Chip" };
+    const VV = { right: `<span class="up">Right</span>`, wrong: `<span class="down">Wrong</span>`, same: `<span class="note">No difference</span>`, moot: `<span class="note">Didn't matter</span>`, wait: `<span class="note">Pending</span>` };
+    const rows = [...X.log].reverse().slice(0, 40).map((L) => `<tr><td>GW${L.g}</td><td>${YN[L.w.y] || L.w.y}</td><td>${esc(L.w.t)}</td><td>${L.what}</td><td>${VV[L.v]}</td></tr>`).join("");
+    const types = Object.entries(X.by).filter(([, b]) => b.r + b.w > 0);
+    const card = types.length ? `<ul class="insights"><li class="info"><div><div class="t"><strong>Hit rate by type: ${types.map(([y, b]) => `${YN[y]} ${b.r} of ${b.r + b.w}`).join(" · ")}</strong> <span class="lab lab-fact">Fact</span></div>
+      <div class="d">Calls that made no difference or didn't come into play are left out. ${types.filter(([y]) => warnRate(y) != null && warnRate(y) < 0.4).map(([y]) => `${YN[y]} warnings have been wrong more often than right, so they now drop down Home's priorities.`).join(" ") || "A type that's right under 40% of the time over 5+ checks will drop down Home's priorities."}</div>
+      <div class="unc"><strong>Main uncertainty:</strong> one gameweek decides each call, so luck plays a big part; the chip thresholds (12+ points added) are an Assumption.</div></div></li></ul>` : "";
+    return head + `<p class="note">Each warning and line-up call from the gameweek engine (Home's priorities and Gameweek → Decision), checked against what happened.</p>
+      <div class="tbl-wrap"><table class="cards-sm xr-tbl"><thead><tr><th>GW</th><th>Type</th><th>Call</th><th>What happened</th><th>Verdict</th></tr></thead><tbody>${rows}</tbody></table></div>${card}`;
+  }
   // ---- News start calls: a learning loop ----
   // Before each deadline the News tab's calls (start chance, source, FPL flag) are saved to /api/newsrec/{gw}.
   // Once that gameweek is finished, loadNewsCal() checks each call against who actually started (/api/gwstats)

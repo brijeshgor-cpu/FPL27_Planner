@@ -413,7 +413,8 @@
     const A = GWE.eng ? GWE.eng.adv : [], R = { bad: 3, warn: 2, info: 1, "": 1, good: 0 }, rows = [];
     const cap = A.find((x) => x.sec === "cap" && x.capId); if (cap) rows.push({ ic: "C", cls: "cap", x: cap, href: "#gameweek-decision" });
     const buy = A.find((x) => x.sec === "buy" && x.act) || A.find((x) => x.sec === "buy"); if (buy) rows.push({ ic: "⇄", cls: "xfer", x: buy, href: "#gameweek-transfers" });
-    const risk = A.filter((x) => (x.k === "bad" || x.k === "warn") && x.sec !== "cap" && x !== buy).sort((a, b) => (R[b.k] ?? 1) - (R[a.k] ?? 1))[0];
+    const wr = (x) => { const r = x.jw ? warnRate(x.jw.y) : null; return r != null && r < 0.4 && x.k !== "bad" ? -1 : 0; }; // learned: types that keep being wrong drop down
+    const risk = A.filter((x) => (x.k === "bad" || x.k === "warn") && x.sec !== "cap" && x !== buy).sort((a, b) => wr(b) - wr(a) || (R[b.k] ?? 1) - (R[a.k] ?? 1))[0];
     if (risk) rows.push({ ic: "!", cls: risk.k === "bad" ? "bad" : "warn", x: risk, href: risk.sec === "risk" ? "#gameweek-news" : "#gameweek-decision" });
     const strip = (h) => String(h || "").replace(/<[^>]+>/g, "");
     const lab = (l) => l ? `<span class="lab ${{ Fact: "lab-fact", Projection: "lab-proj", Assumption: "lab-asm" }[l] || "lab-proj"}">${l}</span>` : "";

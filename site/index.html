@@ -1974,7 +1974,8 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
     const A = GWE.eng ? GWE.eng.adv : [], R = { bad: 3, warn: 2, info: 1, "": 1, good: 0 }, rows = [];
     const cap = A.find((x) => x.sec === "cap" && x.capId); if (cap) rows.push({ ic: "C", cls: "cap", x: cap, href: "#gameweek-decision" });
     const buy = A.find((x) => x.sec === "buy" && x.act) || A.find((x) => x.sec === "buy"); if (buy) rows.push({ ic: "⇄", cls: "xfer", x: buy, href: "#gameweek-transfers" });
-    const risk = A.filter((x) => (x.k === "bad" || x.k === "warn") && x.sec !== "cap" && x !== buy).sort((a, b) => (R[b.k] ?? 1) - (R[a.k] ?? 1))[0];
+    const wr = (x) => { const r = x.jw ? warnRate(x.jw.y) : null; return r != null && r < 0.4 && x.k !== "bad" ? -1 : 0; }; // learned: types that keep being wrong drop down
+    const risk = A.filter((x) => (x.k === "bad" || x.k === "warn") && x.sec !== "cap" && x !== buy).sort((a, b) => wr(b) - wr(a) || (R[b.k] ?? 1) - (R[a.k] ?? 1))[0];
     if (risk) rows.push({ ic: "!", cls: risk.k === "bad" ? "bad" : "warn", x: risk, href: risk.sec === "risk" ? "#gameweek-news" : "#gameweek-decision" });
     const strip = (h) => String(h || "").replace(/<[^>]+>/g, "");
     const lab = (l) => l ? `<span class="lab ${{ Fact: "lab-fact", Projection: "lab-proj", Assumption: "lab-asm" }[l] || "lab-proj"}">${l}</span>` : "";
@@ -3419,7 +3420,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
         d: close ? `Only ${gain.toFixed(1)} xP separates them, so lineup security decides: ${pairs.map(([o, i]) => `${nm(i)} ${pct(MP(i).p70)} to play 70+ (${routes(i)}) vs ${nm(o)} ${pct(MP(o).p70)} (${routes(o)})`).join("; ")}.`
           : `${fmt1(gain)} xP: ${pairs.map(([o, i]) => `${nm(i)} ${P(i).toFixed(1)} vs ${nm(o)} ${P(o).toFixed(1)}`).join(", ")}.`,
         unc: pairs.every(([, i]) => MP(i).pStart >= 0.9) ? `${list(pairs.map(([, i]) => { const o = TO[E[i].team]; return `${nm(i)} ${(teamFx[E[i].team][gwNext] || []).map(fxLabel).join(" + ")}${o ? `: ${tShort(E[i].team)} ${pct(o.score)} to score, ${pct(o.cs)} clean sheet` : ""}`; }))}. The match, not his minutes, is the risk.` : `${list(pairs.map(([, i]) => `${nm(i)}'s minutes (${pct(MP(i).pStart)} to start)`))}. Check the press conferences before the deadline.`,
-        pairs, why: whyHTML(pairs.flat().map((id) => E[id])), act: { a: "bestxi", l: close ? "Apply" : "Apply best XI" },
+        pairs, jw: { y: "xi", pairs, close: close ? 1 : 0 }, why: whyHTML(pairs.flat().map((id) => E[id])), act: { a: "bestxi", l: close ? "Apply" : "Apply best XI" },
       });
     }
 
@@ -3510,7 +3511,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
         t: act ? `Start ${E[better].web_name} over ${nm(id)}` : `${cameoRisk ? "Cameo risk" : "Minutes risk"}: ${nm(id)}`,
         d: `${pct(mp.pStart)} to start, ${pct(mp.p70)} to play 70+. ${trig.join(". ")}.${coverTxt}${act ? ` ${E[better].web_name} projects ${P(better).toFixed(1)} vs his ${P(id).toFixed(1)}.` : ""}`,
         unc: e.news_added && e.news ? `FPL news last updated ${newsDate(e)}: check the latest press conference.` : `Based on matches up to GW${gwCur}; no injury flag, so it rests on his recent role.`,
-        why: whyHTML([e, ...(cover ? [E[cover]] : [])]), act });
+        jw: { y: "risk", id, ps: +mp.pStart.toFixed(2), sw: act ? better : null }, why: whyHTML([e, ...(cover ? [E[cover]] : [])]), act });
     });
 
     // 4. Bench cover and the 14-of-15 rule
@@ -3526,7 +3527,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
       if (mp.pStart < 0.6) weak.push(`he's a minutes risk himself (${pct(mp.pStart)} to start)`);
       if (c.element_type === 2 && o && o.cs < 0.25 && poisAtLeast(+c.defensive_contribution_per_90 || 0, 10) < 0.2) weak.push(`${tShort(c.team)} are only ${pct(o.cs)} to keep a clean sheet and his defensive contributions are low (${(+c.defensive_contribution_per_90 || 0).toFixed(1)}/90)`);
       if (P(cover) < 2.5) weak.push(`projects only ${P(cover).toFixed(1)} xP`);
-      if (weak.length) out.push({ sec: "bench", k: "warn", lab: "Projection", t: `Weak cover for ${nm(id)}: ${nm(cover)} would come on`, d: `Under the formation rules ${nm(cover)} is the first eligible substitute, but ${weak.join(", ")}.`, unc: `Matters only if ${nm(id)} misses out (${pct(MP(id).pAbsent)}).`, why: whyHTML([E[id], c]) });
+      if (weak.length) out.push({ sec: "bench", k: "warn", lab: "Projection", t: `Weak cover for ${nm(id)}: ${nm(cover)} would come on`, d: `Under the formation rules ${nm(cover)} is the first eligible substitute, but ${weak.join(", ")}.`, unc: `Matters only if ${nm(id)} misses out (${pct(MP(id).pAbsent)}).`, jw: { y: "cover", id, cv: cover }, why: whyHTML([E[id], c]) });
     });
     // Bench order: expected points if called on (xP × chance of playing), with the route to points breaking
     // close calls: haul chance, penalties, and a defender facing one of the best attacks (low clean sheet chance).
@@ -3537,10 +3538,10 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
     let upItem = null;
     if (upB) {
       const a1 = E[ideal[0]], u = E[upB], o1 = TO[a1.team], cost = ev1(ideal[0]) - ev1(upB);
-      upItem = ({ sec: "bench", k: "", lab: "Projection", t: `Upside bench order: ${nm(upB)} first`, d: `${nm(ideal[0])} is worth ${ev1(ideal[0]).toFixed(1)} expected pts if he's needed, ${nm(upB)} ${ev1(upB).toFixed(1)}, so the model keeps ${nm(ideal[0])} first. ${nm(upB)} has the higher ceiling: ${pct(haulChance(u))} haul chance vs ${pct(haulChance(a1))}${u.penalties_order === 1 ? ", and he's on penalties" : ""}${a1.element_type <= 2 && o1 ? `, while ${tShort(a1.team)} are ${pct(o1.cs)} to keep a clean sheet` : ""}. Putting ${nm(upB)} first costs about ${cost.toFixed(1)} pts on average, and only if a starter misses out.`, unc: "Bench order only matters if a starter doesn't play.", why: whyHTML([u, a1]), act: { a: "bench", ids: [upB, ...outB.filter((x) => x !== upB)], l: `Put ${E[upB].web_name} first` } });
+      upItem = ({ sec: "bench", k: "", lab: "Projection", jw: { y: "upb", id: upB, first: ideal[0] }, t: `Upside bench order: ${nm(upB)} first`, d: `${nm(ideal[0])} is worth ${ev1(ideal[0]).toFixed(1)} expected pts if he's needed, ${nm(upB)} ${ev1(upB).toFixed(1)}, so the model keeps ${nm(ideal[0])} first. ${nm(upB)} has the higher ceiling: ${pct(haulChance(u))} haul chance vs ${pct(haulChance(a1))}${u.penalties_order === 1 ? ", and he's on penalties" : ""}${a1.element_type <= 2 && o1 ? `, while ${tShort(a1.team)} are ${pct(o1.cs)} to keep a clean sheet` : ""}. Putting ${nm(upB)} first costs about ${cost.toFixed(1)} pts on average, and only if a starter misses out.`, unc: "Bench order only matters if a starter doesn't play.", why: whyHTML([u, a1]), act: { a: "bench", ids: [upB, ...outB.filter((x) => x !== upB)], l: `Put ${E[upB].web_name} first` } });
     }
     if (outB.join() !== ideal.join() && benchV(ideal[0]) - benchV(outB[0]) >= 0.5) {
-      out.push({ sec: "bench", k: "warn", lab: "Projection", t: `Reorder your bench: ${ideal.map(nm).join(", ")}`, d: `${nm(ideal[0])} is the most valuable substitute (${P(ideal[0]).toFixed(1)} xP, ${pct(MP(ideal[0]).pPlay)} to play) but is ${["first", "second", "third"][outB.indexOf(ideal[0])]} in line. FPL brings substitutes on in bench order.`, unc: "Only matters if a starter misses out.", why: whyHTML(ideal.map((id) => E[id])), act: { a: "bench", ids: ideal, l: "Apply bench order" } });
+      out.push({ sec: "bench", k: "warn", lab: "Projection", jw: { y: "bench", cur: [...outB], ideal: [...ideal] }, t: `Reorder your bench: ${ideal.map(nm).join(", ")}`, d: `${nm(ideal[0])} is the most valuable substitute (${P(ideal[0]).toFixed(1)} xP, ${pct(MP(ideal[0]).pPlay)} to play) but is ${["first", "second", "third"][outB.indexOf(ideal[0])]} in line. FPL brings substitutes on in bench order.`, unc: "Only matters if a starter misses out.", why: whyHTML(ideal.map((id) => E[id])), act: { a: "bench", ids: ideal, l: "Apply bench order" } });
     } else out.push({ sec: "bench", k: "good", lab: "Projection", t: "Bench order is right", d: `If a starter misses out, ${(() => { const s = benchIds.slice(1).find((id) => MP(id).pPlay >= 0.5); return s ? `${nm(s)} (${P(s).toFixed(1)} xP) is first in line` : "your bench covers the formation"; })()}.` });
     if (upItem) out.push(upItem);
     if (!out.some((x) => x.sec === "risk")) out.push({ sec: "risk", k: "good", lab: "Projection", t: "No minutes or availability risks in your XI", d: "Every starter is fit, has a fixture and has been starting regularly.", unc: `Team news from the press conferences before the GW${gwNext} deadline.` });
@@ -3647,24 +3648,24 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
       const v = [...Array(N)].map((_, k) => bench.reduce((a, id) => a + per(E[id], k), 0));
       const bestK = v.indexOf(Math.max(...v));
       const now = bestK === 0 && v[0] >= (eager ? 9 : 10);
-      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", t: now ? `Bench Boost: use it this week` : `Bench Boost: save it`, d: `Your bench projects ${v[0].toFixed(1)} xP in GW${gwNext}; the best week in the next ${N} is GW${gwNext + bestK} (${v[bestK].toFixed(1)}). A Bench Boost is best in a double gameweek with 15 playable players${dgw(0) ? `; ${dgw(0)} of yours play twice this week` : ""}.`, unc: scen.length ? `Fixture scenarios before it expires (GW${expires}): ${scen.join("; ")}.` : `No double gameweeks are scheduled for your players before it expires (GW${expires}); rearranged fixtures could create one.` });
+      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "bboost", use: now ? 1 : 0 }, t: now ? `Bench Boost: use it this week` : `Bench Boost: save it`, d: `Your bench projects ${v[0].toFixed(1)} xP in GW${gwNext}; the best week in the next ${N} is GW${gwNext + bestK} (${v[bestK].toFixed(1)}). A Bench Boost is best in a double gameweek with 15 playable players${dgw(0) ? `; ${dgw(0)} of yours play twice this week` : ""}.`, unc: scen.length ? `Fixture scenarios before it expires (GW${expires}): ${scen.join("; ")}.` : `No double gameweeks are scheduled for your players before it expires (GW${expires}); rearranged fixtures could create one.` });
     }
     if (avail.includes("3xc")) {
       const xi = st.ids.slice(0, 11);
       const v = [...Array(N)].map((_, k) => Math.max(...st.ids.map((id) => per(E[id], k))));
       const bestK = v.indexOf(Math.max(...v)), capNow = Math.max(...xi.map((id) => gp1(E[id])));
       const now = bestK === 0 && capNow >= (eager ? 8 : 9);
-      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", t: now ? `Triple Captain: use it this week` : `Triple Captain: save it`, d: `Your best captain projects ${capNow.toFixed(1)} xP this week, so the chip adds about ${capNow.toFixed(1)}. The best week in the next ${N} is GW${gwNext + bestK} (${v[bestK].toFixed(1)}). It's worth most on a premium player with two games or a standout home fixture.`, unc: `Must be used by GW${expires}. ${scen.length ? `Scenarios: ${scen.join("; ")}.` : "No doubles scheduled yet."}` });
+      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "3xc", use: now ? 1 : 0 }, t: now ? `Triple Captain: use it this week` : `Triple Captain: save it`, d: `Your best captain projects ${capNow.toFixed(1)} xP this week, so the chip adds about ${capNow.toFixed(1)}. The best week in the next ${N} is GW${gwNext + bestK} (${v[bestK].toFixed(1)}). It's worth most on a premium player with two games or a standout home fixture.`, unc: `Must be used by GW${expires}. ${scen.length ? `Scenarios: ${scen.join("; ")}.` : "No doubles scheduled yet."}` });
     }
     if (avail.includes("freehit")) {
       const fh = freeHitXI(st), curBest = bestXI(st.ids).sum, gain = fh ? fh.sum - curBest : 0, blanks = blank(0);
       const now = gain >= 15 || blanks >= 4;
-      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", t: now ? `Free Hit: worth using this week` : `Free Hit: save it`, d: fh ? `The best XI you could field for one week within your £${price(fh.budget)}m projects ${fh.sum.toFixed(1)} xP vs ${curBest.toFixed(1)} for your best XI: ${gain >= 0 ? "+" : ""}${gain.toFixed(1)}. ${blanks ? `${blanks} of your players have no GW${gwNext} game. ` : ""}A Free Hit is best saved for a blank or double gameweek, when the gap is much bigger. Your squad returns unchanged afterwards.` : "Couldn't build a Free Hit team.", unc: `Must be used by GW${expires}. ${scen.length ? `Scenarios: ${scen.join("; ")}.` : "No blanks or doubles scheduled yet."}`, why: fh ? `<details class="why"><summary>Free Hit XI</summary><div class="why-b"><div class="why-p"><ul>${fh.ids.map((id) => `<li>${esc(E[id].web_name)} (${tShort(E[id].team)}, £${price(E[id].now_cost)}m) ${gp1(E[id]).toFixed(1)}</li>`).join("")}</ul></div></div></details>` : "" });
+      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "freehit", use: now ? 1 : 0 }, t: now ? `Free Hit: worth using this week` : `Free Hit: save it`, d: fh ? `The best XI you could field for one week within your £${price(fh.budget)}m projects ${fh.sum.toFixed(1)} xP vs ${curBest.toFixed(1)} for your best XI: ${gain >= 0 ? "+" : ""}${gain.toFixed(1)}. ${blanks ? `${blanks} of your players have no GW${gwNext} game. ` : ""}A Free Hit is best saved for a blank or double gameweek, when the gap is much bigger. Your squad returns unchanged afterwards.` : "Couldn't build a Free Hit team.", unc: `Must be used by GW${expires}. ${scen.length ? `Scenarios: ${scen.join("; ")}.` : "No blanks or doubles scheduled yet."}`, why: fh ? `<details class="why"><summary>Free Hit XI</summary><div class="why-b"><div class="why-p"><ul>${fh.ids.map((id) => `<li>${esc(E[id].web_name)} (${tShort(E[id].team)}, £${price(E[id].now_cost)}m) ${gp1(E[id]).toFixed(1)}</li>`).join("")}</ul></div></div></details>` : "" });
     }
     if (avail.includes("wildcard")) {
       const sh = squadHealth(st.ids).n, buys = GWE.buys ? GWE.buys.out.filter((x) => x.act).length : 0;
       const now = sh <= 12;
-      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", t: now ? `Wildcard: consider it` : `Wildcard: save it`, d: `${sh} of 15 players are genuinely playable${buys ? ` and ${buys} upgrade${buys > 1 ? "s" : ""} fit within your free transfers` : ""}. A Wildcard pays off when you need 4+ transfers, or before a fixture swing or double gameweek.`, unc: `Must be used by GW${expires}.` });
+      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "wildcard", use: now ? 1 : 0 }, t: now ? `Wildcard: consider it` : `Wildcard: save it`, d: `${sh} of 15 players are genuinely playable${buys ? ` and ${buys} upgrade${buys > 1 ? "s" : ""} fit within your free transfers` : ""}. A Wildcard pays off when you need 4+ transfers, or before a fixture swing or double gameweek.`, unc: `Must be used by GW${expires}.` });
     }
     if (!out.length) out.push({ sec: "chip", k: "good", lab: "Fact", t: "No chips available", d: `You have no chips left to play before GW${expires}.` });
     GWE.chipsAdv = { key, out };
@@ -6327,7 +6328,7 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
   function loadNotes() {
     if (notesP) return notesP;
     const get = (p) => (D.source === "live" ? fetch("api/" + p, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null));
-    return (notesP = Promise.all([get("notes"), get("calib"), get("strategy"), loadNewsCal().catch(() => null), capLearn().catch(() => null), xferLearn().catch(() => null), loadMidweek().catch(() => null)]).then(([n, c, st]) => { NOTES = n || {}; CAL = c && (c.f || c.start || c.noteRel || c.ctx) ? c : null; STRAT = st || {}; XS.clear(); NF.clear(); }));
+    return (notesP = Promise.all([get("notes"), get("calib"), get("strategy"), loadNewsCal().catch(() => null), capLearn().catch(() => null), xferLearn().catch(() => null), warnLearn().catch(() => null), loadMidweek().catch(() => null)]).then(([n, c, st]) => { NOTES = n || {}; CAL = c && (c.f || c.start || c.noteRel || c.ctx) ? c : null; STRAT = st || {}; XS.clear(); NF.clear(); }));
   }
   // A note holds any number of overall calls (tags) and what-you-saw categories (cats: {key: "+" | "-"}).
   // Older notes with a single `tag` still work.
@@ -6466,8 +6467,8 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
     });
     let xsp = null;
     try { gwXfersHTML({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }); if (GWE.xs) { xsp = {}; GWE.xs.plans.forEach((p) => (xsp[p.k] = p.moves.map((m) => ({ o: m.out.id, i: m.inn.id, f: m.free ? 1 : 0, m5: +m.m5.toFixed(2), m1: +m.m1.toFixed(2) })))); } } catch (e) { xsp = null; }
-    const body = { v: 2, gw: gwNext, at: Date.now(), cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, xsp, holds: adv.filter((x) => x.hold).map((x) => x.hold), preds };
-    const hash = JSON.stringify(["v2-ctx4", body.cap, body.vc, body.xi, body.buys, body.xsp, body.holds, Object.keys(NOTES).length, body.capC]);
+    const body = { v: 2, gw: gwNext, at: Date.now(), cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, xsp, wn: adv.filter((x) => x.jw).map((x) => ({ ...x.jw, k: x.k || "", t: String(x.t || "").replace(/<[^>]+>/g, "") })), holds: adv.filter((x) => x.hold).map((x) => x.hold), preds };
+    const hash = JSON.stringify(["v2-ctx4", body.cap, body.vc, body.xi, body.buys, body.xsp, body.wn, body.holds, Object.keys(NOTES).length, body.capC]);
     if (store.get("recHash:" + gwNext, "") === hash) return;
     try { await ownerPost(`rec/${gwNext}`, body); store.set("recHash:" + gwNext, hash); } catch (e) { /* tried; will retry on the next load */ }
   }
@@ -6509,12 +6510,14 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
     const f = {}; [1, 2, 3, 4].forEach((t) => { const xs = errs[t].filter((x) => fin.has(x[2])); if (fin.size >= 2 && xs.length >= 30) { const pa = xs.reduce((a, x) => a + x[0], 0), aa = xs.reduce((a, x) => a + x[1], 0); f[t] = Math.max(0.85, Math.min(1.15, aa / Math.max(1, pa))); } });
     // (recalibration now comes from the learning loop in Train the model)
     if (!XFL) await xferLearn().catch(() => null);
+    if (!WNL) await warnLearn().catch(() => null);
     if (!document.body.contains(box)) return;
     const nm = (id) => esc(E[id]?.web_name || "?");
     box.innerHTML = head + capLearnHTML() + `<div class="tbl-wrap"><table class="cards-sm"><thead><tr><th>GW</th><th>Recommended captain</th><th>Your captain</th><th>Best in XI</th><th>Recommended transfers</th></tr></thead><tbody>
       ${rows.map((r) => `<tr><td>GW${r.g}${r.live ? ' <span class="pill">Live</span>' : ""}</td><td>${r.cap ? `${nm(r.cap)} <strong>${r.capPts ?? "–"}</strong>` : "–"}</td><td>${r.myCap ? `${nm(r.myCap)} <strong>${r.myCapPts ?? "–"}</strong>${r.myCap !== r.cap && r.capPts != null && r.myCapPts != null ? ` <span class="${r.capPts > r.myCapPts ? "down" : r.capPts < r.myCapPts ? "up" : "note"}">(${r.capPts > r.myCapPts ? "advice +" + 2 * (r.capPts - r.myCapPts) : r.capPts < r.myCapPts ? "you +" + 2 * (r.myCapPts - r.capPts) : "same"})</span>` : ""}` : "–"}</td><td>${r.xiBest ?? "–"}</td><td>${r.buys.length ? r.buys.map((b) => `${nm(b.out)} → ${nm(b.inn)}`).join(", ") + ` <strong class="${r.bt >= 0 ? "up" : "down"}">${r.bt >= 0 ? "+" : ""}${r.bt}</strong>` : "Roll"}</td></tr>`).join("")}
       </tbody></table></div>
       ${xferReviewHTML()}
+      ${warnReviewHTML()}
       <p class="note">Projection accuracy over ${all.length} player-gameweeks: average miss ${mae.toFixed(1)} pts, ${bias >= 0 ? "under" : "over"}-projecting by ${Math.abs(bias).toFixed(2)} pts a player on average. ${Object.keys(f).length ? `Calibration applied: ${Object.entries(f).map(([t, v]) => `${D.positions[t]} ×${v.toFixed(2)}`).join(", ")}.` : "Calibration kicks in after two finished gameweeks."} Single gameweeks are noisy: judge the advice over several. <span class="lab lab-fact">Fact</span></p>`;
   }
 
@@ -7851,6 +7854,65 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
       <p class="note">Each gameweek's suggestions from Gameweek → Transfers, judged over the gameweeks since (up to 5): points of the players bought minus the players sold, less hits, against rolling (0). Projected is the 5-gameweek gain scaled to the gameweeks played.</p>
       <div class="tbl-wrap"><table class="cards-sm xr-tbl"><thead><tr><th>GW</th><th>Model's pick</th><th>Best other strategy</th><th>What you did</th><th>Verdict</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${items.length ? `<ul class="insights">${items.join("")}</ul>` : ""}`;
+  }
+  // ---- Warnings and line-up calls: were they right? (owner, GW15) ----
+  // recordAdvice() saves each GW engine warning with what's needed to check it (`wn`: y = xi, risk, cover, bench, upb,
+  // chip). warnLearn() checks them once the gameweek is final. Rules (Assumptions where marked):
+  //   xi: points of the players to start minus those to bench; risk: right if he didn't start or played under 60
+  //   (with a swap, the swap's points); cover and bench order: only judged if a starter missed out; upside bench: points
+  //   of the upside sub minus the model's first sub; chips: Bench Boost or Triple Captain worth it at 12+ points added.
+  // A warning type that's been wrong more often than right (5+ checks, under 40%) drops down Home's priorities.
+  let WNL = null;
+  const warnRate = (y) => (WNL && WNL.by[y] && WNL.by[y].r + WNL.by[y].w >= 5 ? WNL.by[y].r / (WNL.by[y].r + WNL.by[y].w) : null);
+  async function warnLearn() {
+    if (D.source !== "live") return;
+    const recs = await fetch("api/recs", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (!recs) return;
+    const gws = Object.keys(recs).map(Number).filter((g) => recs[g] && recs[g].wn && g <= gwCur).sort((a, b) => a - b);
+    await Promise.all(gws.filter((g) => !OS.gw[g] || !OS.gw[g].final).map((g) => fetch(`api/gwstats/${g}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.els) OS.gw[g] = j; }).catch(() => null)));
+    const log = [], by = {};
+    gws.forEach((g) => {
+      const R = recs[g], G = OS.gw[g], fin = !!(G && G.final);
+      const row = (id) => (G && G.els[id]) || null, pts = (id) => (row(id) ? row(id)[OI.PTS] : 0), mins = (id) => (row(id) ? row(id)[OI.M] : 0), st = (id) => (row(id) ? row(id)[OI.ST] : 0);
+      const nm = (id) => esc(E[id]?.web_name || "?"), sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
+      const missed = (R.xi || []).filter((id) => mins(id) === 0);
+      R.wn.forEach((w) => {
+        let v = "", what = "", d = null;
+        if (!fin) { log.push({ g, w, v: "wait", what: `Checked once GW${g} finishes` }); return; }
+        if (w.y === "xi") { d = w.pairs.reduce((a, [o, i]) => a + pts(i) - pts(o), 0); what = w.pairs.map(([o, i]) => `${nm(i)} ${pts(i)} vs ${nm(o)} ${pts(o)}`).join(", "); v = d > 0 ? "right" : d < 0 ? "wrong" : "same"; }
+        else if (w.y === "risk") {
+          if (w.sw) { d = pts(w.sw) - pts(w.id); what = `${nm(w.sw)} ${pts(w.sw)} vs ${nm(w.id)} ${pts(w.id)} (${mins(w.id)}′)`; v = d > 0 ? "right" : d < 0 ? "wrong" : "same"; }
+          else { const m = mins(w.id); what = `${nm(w.id)} ${st(w.id) ? `started, ${m}′` : m ? `came on, ${m}′` : "didn't play"}, ${pts(w.id)} pts`; v = !st(w.id) || m < 60 ? "right" : "wrong"; }
+        } else if (w.y === "cover") {
+          if (mins(w.id) > 0) { v = "moot"; what = `${nm(w.id)} played, so ${nm(w.cv)} wasn't needed`; }
+          else { what = `${nm(w.id)} missed out; ${nm(w.cv)} scored ${pts(w.cv)}`; v = pts(w.cv) <= 2 ? "right" : "wrong"; }
+        } else if (w.y === "bench") {
+          if (!missed.length) { v = "moot"; what = "Every starter played, so bench order didn't count"; }
+          else { d = pts(w.ideal[0]) - pts(w.cur[0]); what = `${missed.map(nm).join(", ")} missed out; ${nm(w.ideal[0])} ${pts(w.ideal[0])} vs ${nm(w.cur[0])} ${pts(w.cur[0])}`; v = d > 0 ? "right" : d < 0 ? "wrong" : "same"; }
+        } else if (w.y === "upb") { d = pts(w.id) - pts(w.first); what = `${nm(w.id)} ${pts(w.id)} vs ${nm(w.first)} ${pts(w.first)}${missed.length ? "" : " (no sub was needed)"}`; v = !missed.length ? "moot" : d > 0 ? "right" : d < 0 ? "wrong" : "same"; }
+        else if (w.y === "chip") {
+          if (w.c === "bboost") { const b = (R.squad || []).slice(11).reduce((a, id) => a + pts(id), 0); what = `Bench scored ${b}`; v = (b >= 12) === !!w.use ? "right" : "wrong"; }
+          else if (w.c === "3xc") { const c = pts(R.cap); what = `Captain ${nm(R.cap)} scored ${c}, so the chip would add ${c}`; v = (c >= 12) === !!w.use ? "right" : "wrong"; }
+          else { v = "moot"; what = "Free Hit and Wildcard calls aren't checked on one gameweek"; }
+        }
+        const b = (by[w.y] ||= { r: 0, w: 0, s: 0, m: 0 }); if (v === "right") b.r++; else if (v === "wrong") b.w++; else if (v === "same") b.s++; else b.m++;
+        log.push({ g, w, v, what, d });
+      });
+    });
+    WNL = { log, by };
+  }
+  function warnReviewHTML() {
+    const X = WNL;
+    const head = `<h4 class="xr-h">Warnings and line-up calls: were they right?</h4>`;
+    if (!X || !X.log.length) return head + `<p class="note">From GW15 the site saves every warning and line-up call before the deadline (minutes risks, start X over Y, bench order and cover, chip calls) and checks each one here once the gameweek is final. Home's third priority is the most urgent of these.</p>`;
+    const YN = { xi: "Line-up", risk: "Minutes risk", cover: "Bench cover", bench: "Bench order", upb: "Upside bench", chip: "Chip" };
+    const VV = { right: `<span class="up">Right</span>`, wrong: `<span class="down">Wrong</span>`, same: `<span class="note">No difference</span>`, moot: `<span class="note">Didn't matter</span>`, wait: `<span class="note">Pending</span>` };
+    const rows = [...X.log].reverse().slice(0, 40).map((L) => `<tr><td>GW${L.g}</td><td>${YN[L.w.y] || L.w.y}</td><td>${esc(L.w.t)}</td><td>${L.what}</td><td>${VV[L.v]}</td></tr>`).join("");
+    const types = Object.entries(X.by).filter(([, b]) => b.r + b.w > 0);
+    const card = types.length ? `<ul class="insights"><li class="info"><div><div class="t"><strong>Hit rate by type: ${types.map(([y, b]) => `${YN[y]} ${b.r} of ${b.r + b.w}`).join(" · ")}</strong> <span class="lab lab-fact">Fact</span></div>
+      <div class="d">Calls that made no difference or didn't come into play are left out. ${types.filter(([y]) => warnRate(y) != null && warnRate(y) < 0.4).map(([y]) => `${YN[y]} warnings have been wrong more often than right, so they now drop down Home's priorities.`).join(" ") || "A type that's right under 40% of the time over 5+ checks will drop down Home's priorities."}</div>
+      <div class="unc"><strong>Main uncertainty:</strong> one gameweek decides each call, so luck plays a big part; the chip thresholds (12+ points added) are an Assumption.</div></div></li></ul>` : "";
+    return head + `<p class="note">Each warning and line-up call from the gameweek engine (Home's priorities and Gameweek → Decision), checked against what happened.</p>
+      <div class="tbl-wrap"><table class="cards-sm xr-tbl"><thead><tr><th>GW</th><th>Type</th><th>Call</th><th>What happened</th><th>Verdict</th></tr></thead><tbody>${rows}</tbody></table></div>${card}`;
   }
   // ---- News start calls: a learning loop ----
   // Before each deadline the News tab's calls (start chance, source, FPL flag) are saved to /api/newsrec/{gw}.
