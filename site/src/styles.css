@@ -1264,3 +1264,20 @@ body:not(.tab-players) .psearch + .deadline { margin-left: auto; }
 .pri-go { flex: 0 0 auto; font-size: 1.6rem; line-height: 1; color: var(--muted); }
 .xr-h { margin: 18px 0 4px; font-family: var(--font-display); font-size: 1.1rem; }
 .xr-tbl td { vertical-align: top; }
+/* Header: gameweek stage pill (owner, GW15) */
+.bar-inner .deadline .lbl.stg { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 3px 10px 3px 8px; color: #fff; font-weight: 700; letter-spacing: .06em; background: #64748b; white-space: nowrap; }
+.stg .stg-dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; flex: none; }
+.stg .stg-s { display: none; }
+.stg-approaching, .stg-progress { background: #C38A29 !important; }
+.stg-soon { background: #D95353 !important; }
+.stg-ready, .stg-finalising { background: #3f72c4 !important; }
+.stg-live, .stg-complete { background: #21865C !important; }
+.stg-live { box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+.stg-live .stg-dot { animation: stgPulse 1.4s ease-in-out infinite; }
+@keyframes stgPulse { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 50% { opacity: .55; box-shadow: 0 0 0 5px rgba(255,255,255,0); } }
+@media (prefers-reduced-motion: reduce) { .stg-live .stg-dot { animation: none; } }
+@media (max-width: 700px) {
+  .stg .stg-l { display: none; } .stg .stg-s { display: inline; }
+  .bar-inner .deadline .lbl.stg { padding: 2px 8px 2px 6px; font-size: .58rem; gap: 5px; }
+  .deadline .cd { white-space: nowrap; }
+}

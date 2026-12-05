@@ -173,7 +173,13 @@ bench order, transfers or chip before the deadline?*
     12px from each edge, its top set under the box, so it can't run off the screen.
   - **Folding:** a sub-tab's `fold` list (selectors or heading RegExps) starts long reference panels closed with a
     Show/Hide button (`.nv-fold`, remembered in `store "fold"`).
-  - **Home by phase:** `gwPhase()` is `deadline` (next deadline within 24 hours), `live` (current gameweek running)
+  - **Header stage pill (owner, GW15):** `gwStage()` / `tick()` replace "GW15 deadline" with nine stages: Upcoming (grey),
+  Deadline approaching (<24h, amber), Deadline soon (<60 min, red), Locked (deadline passed but the loaded FPL data hasn't
+  moved on: reload), Ready (no match kicked off; blue, with the kick-off countdown), Live (a match in play; green, pulsing
+  dot, "N of M played"), In progress (between matches; amber), Finalising (all played, bonus not final; blue) and Complete
+  (finished, within 48 hours of the last kick-off; green, then Upcoming). Fixture states come from `D.fixtures`, refreshed
+  from `/api/gwstats/{gwCur}` (`fxs`) every 2 minutes during a gameweek. Phones use short labels (`.stg-s`).
+- **Home by phase:** `gwPhase()` is `deadline` (next deadline within 24 hours), `live` (current gameweek running)
     or `plan`. `#homePhase` (`fillHomePhase()`) shows the deadline checklist (`drawChecklist()`: ticks itself from
     the GW engine's advice and FPL's Pick Team, manual ticks in `store "chk:{gw}"`), the live mini-league table
     (`homeLiveHTML(lp)`: live points summed from `leaguePicksFor(gwCur)` × `event_points`, before automatic subs

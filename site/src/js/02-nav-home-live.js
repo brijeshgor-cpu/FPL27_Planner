@@ -437,15 +437,60 @@
     </div>`;
   }
 
+  // Header: the gameweek stage (owner, GW15). Nine stages, from FPL's events and fixtures; during a gameweek the fixture
+  // states are refreshed from /api/gwstats every 2 minutes, so Live / In progress / Finalising move without a reload.
+  const STAGES = {
+    upcoming: ["Upcoming", "Upcoming", "Between gameweeks: preparing for the next deadline"],
+    approaching: ["Deadline approaching", "Deadline <24h", "Less than 24 hours until the deadline"],
+    soon: ["Deadline soon", "Deadline soon", "Less than 60 minutes until the deadline"],
+    locked: ["Locked", "Locked", "Deadline passed, waiting for FPL to update: reload in a few minutes"],
+    ready: ["Ready", "Ready", "Teams and rival selections are available, awaiting kick-off"],
+    live: ["Live", "Live", "Matches are being played now"],
+    progress: ["In progress", "In progress", "Between matches, with more fixtures to come"],
+    finalising: ["Finalising", "Finalising", "All matches finished, awaiting final bonus points and automatic substitutions"],
+    complete: ["Complete", "Complete", "All points and gameweek results confirmed"],
+  };
+  let STG_FX = null, STG_AT = 0;
+  function gwStage(now = Date.now()) {
+    const nx = D.events.find((e) => e.id === gwNext), cur = D.events.find((e) => e.id === gwCur);
+    const dlN = nx ? Date.parse(nx.deadline) : Infinity, left = dlN - now;
+    if (nx && left <= 0) return { k: "locked", gw: gwNext };
+    if (left <= 3600e3) return { k: "soon", gw: gwNext, left };
+    if (left <= 24 * 3600e3) return { k: "approaching", gw: gwNext, left };
+    const fx = (D.fixtures || []).filter((f) => f[1] === gwCur);
+    const live = STG_FX && STG_FX.gw === gwCur ? new Map(STG_FX.fxs.map((f) => [f[0], f])) : null;
+    const stOf = (f) => { const l = live && live.get(f[0]); return l ? { s: !!l[1], p: !!l[2], f: !!l[3] } : { s: !!f[8], p: !!f[7], f: !!f[7] }; };
+    if (cur && Date.parse(cur.deadline) <= now && !(cur.finished && cur.data_checked)) {
+      const S = fx.map(stOf), started = S.filter((x) => x.s).length, played = S.filter((x) => x.p).length, n = fx.length;
+      const nextKo = fx.filter((f, i) => !S[i].s && f[6]).map((f) => Date.parse(f[6])).sort((a, b) => a - b)[0];
+      const base = { gw: gwCur, played, n, nextKo, left };
+      if (!started) return { k: "ready", ...base };
+      if (played === n || cur.finished) return { k: "finalising", ...base };
+      if (S.some((x) => x.s && !x.p)) return { k: "live", ...base };
+      return { k: "progress", ...base };
+    }
+    const lastKo = Math.max(0, ...fx.map((f) => (f[6] ? Date.parse(f[6]) : 0)));
+    if (cur && cur.finished && now - lastKo < 48 * 3600e3) return { k: "complete", gw: gwCur, left };
+    return { k: "upcoming", gw: gwNext, left };
+  }
+  const durTxt = (ms, secs) => { const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), mi = Math.floor((ms % 36e5) / 6e4);
+    return d > 0 ? `${d}d ${h}h ${mi}m` : h > 0 || !secs ? `${h}h ${mi}m${secs ? ` ${Math.floor((ms % 6e4) / 1000)}s` : ""}` : `${mi}m ${Math.floor((ms % 6e4) / 1000)}s`; };
   function tick() {
-    const ev = D.events.find((e) => e.id === gwNext);
-    if (!ev) return;
-    const ms = new Date(ev.deadline) - Date.now();
-    $("#dlLbl").textContent = `GW${ev.id} deadline`;
-    if (ms <= 0) { $("#countdown").textContent = "passed"; return; }
-    const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), mi = Math.floor((ms % 36e5) / 6e4);
-    $("#countdown").classList.toggle("urgent", ms < 3 * 3600e3);
-    $("#countdown").textContent = d > 0 ? `${d}d ${h}h ${mi}m` : `${h}h ${mi}m ${Math.floor((ms % 6e4) / 1000)}s`;
+    const g = gwStage(), L = STAGES[g.k], lb = $("#dlLbl"), cd = $("#countdown");
+    if (["ready", "live", "progress", "finalising"].includes(g.k) && Date.now() - STG_AT > 120e3) {
+      STG_AT = Date.now(); liveGwStats(gwCur).then((j) => { if (j && j.fxs) STG_FX = { gw: gwCur, fxs: j.fxs }; }).catch(() => {});
+    }
+    const html = `<span class="stg-dot" aria-hidden="true"></span><span class="stg-l">GW${g.gw} ${L[0]}</span><span class="stg-s">GW${g.gw} ${L[1]}</span>`;
+    if (lb.dataset.k !== g.k + g.gw) { lb.innerHTML = html; lb.dataset.k = g.k + g.gw; lb.className = "lbl stg stg-" + g.k; lb.title = L[2]; }
+    let t;
+    if (g.k === "locked") t = "Reload soon";
+    else if (g.k === "ready") t = g.nextKo ? `Kick-off ${g.nextKo - Date.now() > 0 ? "in " + durTxt(g.nextKo - Date.now()) : "now"}` : "Awaiting kick-off";
+    else if (g.k === "live" || g.k === "progress") t = `${g.played} of ${g.n} played`;
+    else if (g.k === "finalising") t = "Bonus pending";
+    else if (g.k === "complete" || g.k === "upcoming") t = g.left === Infinity ? "Season over" : `GW${gwNext} in ${durTxt(g.left)}`;
+    else t = durTxt(g.left, true);
+    cd.classList.toggle("urgent", g.left > 0 && g.left < 3 * 3600e3);
+    cd.textContent = t;
   }
   function freshness() {
     const mins = Math.round((Date.now() - new Date(D.generated_at)) / 6e4);
