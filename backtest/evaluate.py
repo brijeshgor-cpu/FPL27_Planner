@@ -29,7 +29,8 @@ OI = {"M": 0, "ST": 1, "G": 2, "A": 3, "PTS": 24}
 # Practical thresholds: the smallest gain worth acting on. PROPOSED, for the owner to set (labelled as such everywhere).
 PRACTICAL = {"xm_mae": 2.0, "p60_brier": 0.005, "ret_brier": 0.005, "haul_brier": 0.005, "xp_mae": 0.05, "xp_rmse": 0.05, "xp_bias_abs": 0.10, "xp_spearman": 0.02, "start_brier": 0.005,
              "top20_pts": 0.20, "cap_pts": 0.50, "cap_regret": 0.50}
-LOWER_BETTER = {"xp_mae", "xp_rmse", "xp_bias_abs", "start_brier", "cap_regret", "xm_mae", "p60_brier", "ret_brier", "haul_brier"}
+LOWER_BETTER = {"xp_mae", "xp_rmse", "xp_bias_abs", "start_brier", "cap_regret", "xm_mae", "p60_brier", "ret_brier", "haul_brier",
+                "xm_rmse", "xmS_mae", "xmB_mae", "p80_brier", "sub_brier", "dnp_brier"}
 FETCH = "--no-fetch" not in sys.argv
 
 
@@ -139,7 +140,30 @@ def naive(g, outs):
     ids = set().union(*[set(p["els"]) for p in prev])
     sm = lambda f: (sum(1 for p in prev if f(p)) + 0.5) / 5  # smoothed share of the last 4
     return {int(i): {"xp": sum(res(p, i)[2] for p in prev) / 4, "ps": sm(lambda p: res(p, i)[1]), "xm": sum(res(p, i)[0] for p in prev) / 4,
-                     "p60": sm(lambda p: res(p, i)[0] >= 60), "pret": sm(lambda p: sum(ga(p, i)) > 0), "hc": sm(lambda p: res(p, i)[2] >= 10)} for i in ids}
+                     "p60": sm(lambda p: res(p, i)[0] >= 60), "pret": sm(lambda p: sum(ga(p, i)) > 0), "hc": sm(lambda p: res(p, i)[2] >= 10),
+                     "p80": sm(lambda p: res(p, i)[0] >= 80), "psub": sm(lambda p: res(p, i)[0] > 0 and not res(p, i)[1]), "pdnp": sm(lambda p: res(p, i)[0] == 0),
+                     "xmS": cmean([res(p, i)[0] for p in prev if res(p, i)[1]], 82.0), "xmB": cmean([res(p, i)[0] for p in prev if res(p, i)[0] > 0 and not res(p, i)[1]], 18.0)}
+            for i in ids}
+
+
+def cmean(xs, prior, k=2):
+    """Mean of the player's own minutes pulled towards a league-typical value (k pseudo-matches): starters ~82', subs ~18'."""
+    return (sum(xs) + k * prior) / (len(xs) + k)
+
+
+# ---------- sources ----------
+# Historical integrity (GW15 audit, docs/historical-integrity.md): "backtest" bundles took price, ownership, penalty order and
+# FDR from FPL's current data, so they're "limited". "backtest-clean" replaces all four with genuine pre-deadline values or
+# pre-deadline alternatives and is the only backtest that counts as evidence for promoting a model. The others change one
+# field each, for the sensitivity tests.
+KIND_ORDER = ["backtest-clean", "live", "backtest", "backtest-pit", "backtest-nopens", "backtest-fdrd", "backtest-fdrflat"]
+VALIDITY = {"backtest-clean": ("valid", "Backtest, clean: genuine prices and ownership at each deadline, no penalty order, fixture difficulty from earlier results only"),
+            "live": ("valid", "Live shadow: captured before a real deadline"),
+            "backtest": ("limited", "Backtest, historical data limitations: price, ownership, penalty order and FDR from FPL's current data"),
+            "backtest-pit": ("sensitivity", "Sensitivity: genuine prices and ownership only"),
+            "backtest-nopens": ("sensitivity", "Sensitivity: penalty and set-piece order removed only"),
+            "backtest-fdrd": ("sensitivity", "Sensitivity: fixture difficulty from earlier results only"),
+            "backtest-fdrflat": ("sensitivity", "Sensitivity: fixture difficulty removed (all 3)")}
 
 
 # ---------- metrics ----------
@@ -166,8 +190,11 @@ def spearman(a, b):
 XP_BINS = [0, 1, 2, 3, 4, 5, 6, 8]
 P_BINS = [0, .1, .2, .3, .4, .5, .6, .7, .8, .9]
 PROBS = {"ps": lambda m, st, g, a, pts: st, "p60": lambda m, st, g, a, pts: m >= 60, "pret": lambda m, st, g, a, pts: g + a > 0,
-         "hc": lambda m, st, g, a, pts: pts >= 10}
-BRIER_KEY = {"ps": "start_brier", "p60": "p60_brier", "pret": "ret_brier", "hc": "haul_brier"}
+         "hc": lambda m, st, g, a, pts: pts >= 10,
+         # BL-2 (GW15): the rest of the minutes distribution. Baseline: sub = P(play) - P(start), no appearance = 1 - P(play);
+         # P(80+) only from models that output it (Exp-M) and the benchmark.
+         "p80": lambda m, st, g, a, pts: m >= 80, "psub": lambda m, st, g, a, pts: m > 0 and not st, "pdnp": lambda m, st, g, a, pts: m == 0}
+BRIER_KEY = {"ps": "start_brier", "p60": "p60_brier", "pret": "ret_brier", "hc": "haul_brier", "p80": "p80_brier", "psub": "sub_brier", "pdnp": "dnp_brier"}
 
 
 def binof(v, edges):
@@ -187,12 +214,20 @@ def gw_stats(pred, o, pool, team, ptype):
     for i in sorted(pool):
         if i not in pred:
             continue
-        P = pred[i]
+        P = dict(pred[i])
+        if P.get("pp") is not None:
+            P.setdefault("pdnp", 1 - P["pp"])
+            if P.get("psub") is None and P.get("ps") is not None:
+                P["psub"] = max(0.0, P["pp"] - P["ps"])
         m, st, pts = res(o, i)
         g, a = ga(o, i)
         if P.get("xm") is not None:
             d = P["xm"] - m
             x = s_x["xm"]; x[0] += 1; x[1] += abs(d); x[2] += d * d; x[3] += d
+        if st and P.get("xmS") is not None:
+            x = s_x.setdefault("xmS", [0, 0.0]); x[0] += 1; x[1] += abs(P["xmS"] - m)
+        if m > 0 and not st and P.get("xmB") is not None:
+            x = s_x.setdefault("xmB", [0, 0.0]); x[0] += 1; x[1] += abs(P["xmB"] - m)
         t = str(ptype.get(i, 0))
         q = s_x["pos"].setdefault(t, [0, 0.0, 0.0, 0.0]); d = P["xp"] - pts
         q[0] += 1; q[1] += abs(d); q[2] += d * d; q[3] += d
@@ -240,6 +275,11 @@ def agg(stats):
         nn = sum(x[0] for x in xm)
         out["xm_mae"] = sum(x[1] for x in xm) / nn
         out["xm_bias"] = sum(x[3] for x in xm) / nn
+        out["xm_rmse"] = math.sqrt(sum(x[2] for x in xm) / nn)
+    for k in ("xmS", "xmB"):
+        c = [s.get(k) for s in stats]
+        if all(c) and sum(x[0] for x in c):
+            out[k + "_mae"] = sum(x[1] for x in c) / sum(x[0] for x in c)
     for k, name in BRIER_KEY.items():
         if k == "ps":
             continue
@@ -316,7 +356,9 @@ def verdict(metric, diff, ci):
     if not sig:
         return "no detectable difference"
     better = good > 0
-    if thr is not None and abs(diff) >= thr:
+    if thr is None:
+        return ("better" if better else "worse") + ": significant (no practical threshold set)"
+    if abs(diff) >= thr:
         return ("better" if better else "worse") + ": significant and practical"
     return ("better" if better else "worse") + ": significant but below the practical threshold"
 
@@ -334,7 +376,8 @@ def main():
               "sensitivity": "nested gameweek -> club"}, "practical_thresholds": {"values": PRACTICAL, "status": "Proposed; owner to set"},
               "pool": "model-free: every player with a fixture who started at least one of the 4 finished gameweeks before the deadline (same players for every model)",
               "sources": {}, "completeness": [], "pending": []}
-    for kind in ("backtest", "live"):
+    kinds = sorted({k[0] for k in snaps}, key=lambda k: (KIND_ORDER.index(k) if k in KIND_ORDER else 99, k))
+    for kind in kinds:
         per_model = {m: {} for m in models + ["bench-naive-v1", "bench-fpl-ep"]}
         for g in gws:
             if (kind, g, models[0]) not in snaps:
@@ -380,7 +423,8 @@ def main():
                 per_model[m][g] = st
         if not any(per_model.values()):
             continue
-        src = {"gameweeks": sorted({g for v in per_model.values() for g in v}), "models": {}, "per_gw": {}, "compare": {}}
+        va = VALIDITY.get(kind, ("sensitivity", kind))
+        src = {"gameweeks": sorted({g for v in per_model.values() for g in v}), "models": {}, "per_gw": {}, "compare": {}, "validity": va[0], "label": va[1]}
         splits = {"all": None, "tuning": range(5, 10), "validation": range(10, 14), "shadow": range(14, 39)}
         for m, d in per_model.items():
             if not d:
@@ -403,7 +447,18 @@ def main():
                     ci, ci2 = boot(pairs), boot(pairs, nested=True)
                     ma, mb = agg([p[0] for p in pairs]), agg([p[1] for p in pairs])
                     out_sp[f"{a} vs {bm}"] = {"gameweeks": common, "metrics": {k: {"diff": round(ma[k] - mb[k], 4), "ci90": [round(x, 4) for x in ci[k]],
-                        "ci90_nested": [round(x, 4) for x in ci2[k]] if k in ci2 else None, "verdict": verdict(k, ma[k] - mb[k], ci[k])} for k in ci}}
+                        "ci90_nested": [round(x, 4) for x in ci2[k]] if k in ci2 else None, "verdict": verdict(k, ma[k] - mb[k], ci[k])} for k in ci if k in ma and k in mb}}
+                    # forecasts a model makes only in some gameweeks (Exp-M's P(80+) and minutes off the bench need 6 finished
+                    # gameweeks of history; before that it falls back to the baseline): compared on the gameweeks both have
+                    for k, raw in (("p80_brier", "br_p80"), ("xmB_mae", "xmB")):
+                        sub = [pr for pr in pairs if pr[0].get(raw) and pr[1].get(raw)]
+                        if len(sub) < 2 or len(sub) == len(pairs):
+                            continue
+                        c1 = boot(sub)
+                        xa, xb = agg([q[0] for q in sub]), agg([q[1] for q in sub])
+                        if k in c1 and k in xa and k in xb:
+                            out_sp[f"{a} vs {bm}"]["metrics"][k] = {"diff": round(xa[k] - xb[k], 4), "ci90": [round(x, 4) for x in c1[k]], "ci90_nested": None,
+                                                                   "verdict": verdict(k, xa[k] - xb[k], c1[k]), "gameweeks": [g for g, pr in zip(common, pairs) if pr in sub]}
             if out_sp:
                 src["compare_by_split"][sp] = out_sp
         src["compare"] = src["compare_by_split"].get("all", {})
@@ -412,7 +467,7 @@ def main():
     with open(os.path.join(PERF, "results", "metrics.json"), "w") as f:
         json.dump(result, f, indent=1, sort_keys=True)
     review_backlog(result, outs)
-    bt = result["sources"].get("backtest", {})
+    bt = result["sources"].get("backtest-clean") or result["sources"].get("backtest", {})
     for k, v in bt.get("compare", {}).items():
         print(k, {m: (x["diff"], x["ci90"], x["verdict"]) for m, x in v["metrics"].items() if m in ("xp_mae", "xp_spearman", "start_brier", "top20_pts", "cap_pts")})
     print("pending:", result["pending"])
@@ -430,11 +485,14 @@ def review_backlog(result, outs):
         ev = it.get("evidence_metric")
         if not ev:
             continue
-        src = srcs.get(ev.get("source", "backtest"), {})
+        sk = ev.get("source", "backtest")
+        if sk == "backtest" and "backtest-clean" in srcs:
+            sk = "backtest-clean"  # limited backtests are never evidence (owner, GW15)
+        src = srcs.get(sk, {})
         cmp_ = src.get("compare", {}).get(ev["compare"], {}).get("metrics", {}).get(ev["metric"]) if ev.get("compare") else None
         val = src.get("models", {}).get(ev.get("model", "baseline-v1"), {}).get("all", {}).get(ev["metric"])
         prev = it.get("auto", {})
-        it["auto"] = {"reviewed_after_gw": latest, "reviewed_at": result["generated_at"], "value": val,
+        it["auto"] = {"reviewed_after_gw": latest, "reviewed_at": result["generated_at"], "value": val, "source": sk,
                       "vs": ({"diff": cmp_["diff"], "ci90": cmp_["ci90"], "verdict": cmp_["verdict"]} if cmp_ else None),
                       "previous": {k: prev.get(k) for k in ("reviewed_after_gw", "value")} if prev else None}
         if prev.get("value") is not None and val is not None:

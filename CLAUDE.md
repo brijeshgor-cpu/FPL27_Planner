@@ -727,6 +727,24 @@ bench order, transfers or chip before the deadline?*
   90% intervals, cumulative error and top-20 charts, predicted vs actual, error and bias trends, position bars, calibration.
   Decisions and Diagnostics are placeholders for Phases 3–4 (no numbers). Charts are inline SVG (`drawChart`), colours
   `--m-base`/`--m-exp`/`--m-bench`, benchmark dashed. Locally `check_site.cjs` serves `/api/perf` from the working copy.
+- **Historical data integrity (GW15, `docs/historical-integrity.md`):** the original backtests took price, ownership, penalty
+  order and FDR from FPL's current data (static fields, which the gameweek-dated leakage check can't see). `snapshot.cjs derive`
+  builds variants from them (`backtest/integrity_runs.sh`): `backtest-clean` (genuine price and ownership at G from
+  `element-summary`, no penalty order, FDR from earlier xG) is the **only backtest used as evidence**; `backtest` is "limited";
+  `backtest-pit/-nopens/-fdrd/-fdrflat` are sensitivity tests. `evaluate.py` tags each source's `validity`; `validate.py`
+  checks derived bundles against their source's hash. Today's FDR flattered the baseline's ranking/top-20 edge by ~0.3 pts.
+- **Thresholds (`docs/thresholds.md`):** provisional, never tuned on results. `threshold_study.py` (noise added to the
+  baseline's projections) prices 0.05 xP MAE at ~0.2 line-up points a week on average, ~1.7 near today's error.
+- **Experimental, not live: Exp-M v0.1 minutes model (BL-2, GW15; `13-model-plus.js` `minExpEnsure`/`minExpRaw`, applied at
+  the end of `minutesProfile`).** Flag `?exp=min` (store `minModel` = `m1`); off, the site equals baseline-v1. Separate
+  P(start) (walk-forward logistic recalibration), P(sub), P(60+), P(80+), P(no appearance), minutes if starting / off the bench.
+  Clean backtest: xP MAE −0.060, start Brier −0.024, Spearman +0.024 vs baseline (all practical); `docs/bl2-minutes.md`,
+  `backtest/minutes_diag.py`. Don't make it live without the owner's approval.
+- **Phase 3 Decisions (Model → Decisions; `backtest/decisions.py` → `perf/results/decisions.json`, `docs/phase3-decisions.md`):**
+  isolated comparisons on the same real squad each gameweek (captain, XI with auto-subs, transfers judged on the line-up to 5
+  GWs net of hits, regret, risk, armband vs league) and a separately labelled Simulated full-season run with one shared
+  policy. Clean backtest and live shadow only. The Model tab's source filter defaults to the clean backtest ("Limited data"
+  shows the original with a warning); Diagnostics shows the minutes breakdown.
 - **Data you can't get for free:** penalty-box touches, shots, chances created, duels and manager
   comments aren't in FPL's free data, so say so instead of guessing. FPL's xG includes penalties;
   non-penalty xG is estimated by taking about 0.76 xG off per penalty for the first-choice taker.

@@ -336,6 +336,7 @@
       });
     });
     XS.clear();
+    if (MINX()) await minExpEnsure().catch(() => null); // experimental minutes model (flag only)
   }
 
   // ---- Returning players: teammates back from injury (or due back) who can take minutes ----

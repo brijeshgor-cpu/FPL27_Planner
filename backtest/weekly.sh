@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export NODE_PATH="${NODE_PATH:-$(npm root -g)}"
-MODELS="baseline-v1,exp-a-v0.1,exp-s-v0.2"
+MODELS="baseline-v1,exp-a-v0.1,exp-s-v0.2,exp-m-v0.1"
 # Run log (perf/runs.jsonl): one line per run, written even when a step fails, so the Model tab can show a failed run; a
 # missed run shows as no line (the tab warns when the last scheduled run is over 13 hours old).
 RUN_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ); STEP=start; SNAP="not due"; N0=$(wc -l < perf/manifest.jsonl)
@@ -62,4 +62,7 @@ else SNAP="not due (deadline in ${HRS} h)"
 fi
 
 STEP="evaluate"; python3 backtest/evaluate.py
+STEP="decisions"; python3 backtest/decisions.py   # Phase 3 decision replay (clean backtest and live shadow only)
+STEP="threshold study"; python3 backtest/threshold_study.py
+STEP="minutes diagnostics"; python3 backtest/minutes_diag.py --source backtest-clean > /dev/null || echo "minutes diagnostics skipped (needs the local cache)"
 STEP="validate"; python3 backtest/validate.py

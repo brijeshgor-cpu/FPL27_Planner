@@ -8,7 +8,10 @@
   // =====================================================================================
   const MD_RAW = "https://raw.githubusercontent.com/brijeshgor-cpu/FPL27_Planner/claude/lucid-lamport-bu8fxu/perf/results/dash.json";
   let MD = null, MD_ERR = null, MD_FROM = null, MD_P = null;
-  const MDS = { src: store.get("mdSrc", "backtest"), split: store.get("mdSplit", "all"), prob: store.get("mdProb", "ps"), exp: store.get("mdExp", "exp-s-v0.2") };
+  // Sources (GW15 integrity audit): the clean backtest is the default and the only backtest used as evidence; the original
+  // backtest is shown as "historical data limitations" (today's price, ownership, penalty order and FDR).
+  const MD_CLEAN = "backtest-clean";
+  const MDS = { src: store.get("mdSrc2", MD_CLEAN), split: store.get("mdSplit", "all"), prob: store.get("mdProb", "ps"), exp: store.get("mdExp", "exp-s-v0.2") };
   function loadPerf() {
     if (MD_P) return MD_P;
     const get = (u) => fetch(u, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))).then((j) => { if (!j || j.schema !== 1) throw new Error("unexpected data"); return j; });
@@ -19,8 +22,8 @@
     return MD_P;
   }
   const M_BASE = "baseline-v1", M_BENCH = "bench-naive-v1";
-  const M_NAME = { "baseline-v1": "Baseline v1", "exp-a-v0.1": "Exp-A v0.1", "exp-s-v0.1": "Exp-S v0.1", "exp-s-v0.2": "Exp-S v0.2", "bench-naive-v1": "Benchmark", "bench-fpl-ep": "FPL's xP" };
-  const M_SHORT = { "baseline-v1": "Base", "exp-a-v0.1": "Exp-A", "exp-s-v0.1": "Exp-S", "exp-s-v0.2": "Exp-S", "bench-naive-v1": "Bench", "bench-fpl-ep": "FPL" };
+  const M_NAME = { "baseline-v1": "Baseline v1", "exp-a-v0.1": "Exp-A v0.1", "exp-s-v0.1": "Exp-S v0.1", "exp-s-v0.2": "Exp-S v0.2", "exp-m-v0.1": "Exp-M v0.1", "bench-naive-v1": "Benchmark", "bench-fpl-ep": "FPL's xP" };
+  const M_SHORT = { "baseline-v1": "Base", "exp-a-v0.1": "Exp-A", "exp-s-v0.1": "Exp-S", "exp-s-v0.2": "Exp-S", "exp-m-v0.1": "Exp-M", "bench-naive-v1": "Bench", "bench-fpl-ep": "FPL" };
   const mdNm = (m) => `<span class="md-long">${esc(M_NAME[m] || m)}</span><span class="md-short">${esc(M_SHORT[m] || m)}</span>`;
   const M_COL = (m) => (m === M_BASE ? "var(--m-base)" : m === M_BENCH || m === "bench-fpl-ep" ? "var(--m-bench)" : "var(--m-exp)");
   const M_DASH = (m) => (m === M_BENCH || m === "bench-fpl-ep" ? "6 4" : "");
@@ -37,15 +40,24 @@
     p60_brier: { n: "60+ minutes chance", u: "Brier", d: 3, lo: 1, tip: "Brier score of the chance to play 60+ minutes. Lower is better." },
     ret_brier: { n: "Return chance", u: "Brier", d: 3, lo: 1, tip: "Brier score of the chance of a goal or assist. Lower is better." },
     haul_brier: { n: "Haul chance (10+)", u: "Brier", d: 3, lo: 1, tip: "Brier score of the chance of 10+ points. Lower is better." },
+    xm_rmse: { n: "Minutes error (RMSE)", u: "min", d: 1, lo: 1, tip: "Root mean squared minutes error: big misses (a nailed starter who didn't play) count more. Lower is better." },
+    xmS_mae: { n: "Minutes if he starts", u: "min", d: 1, lo: 1, tip: "Average miss of the expected minutes for players who started. Lower is better." },
+    xmB_mae: { n: "Minutes off the bench", u: "min", d: 1, lo: 1, tip: "Average miss of the expected minutes for players who came on. Lower is better." },
+    p80_brier: { n: "80+ minutes chance", u: "Brier", d: 3, lo: 1, tip: "Brier score of the chance to play 80+ minutes. Lower is better." },
+    sub_brier: { n: "Sub appearance chance", u: "Brier", d: 3, lo: 1, tip: "Brier score of the chance to come off the bench (baseline: chance to play minus chance to start). Lower is better." },
+    dnp_brier: { n: "No appearance chance", u: "Brier", d: 3, lo: 1, tip: "Brier score of the chance not to play at all. Lower is better." },
     cap_pts: { n: "Captain points", u: "pts/GW", d: 1, lo: 0, tip: "Points of the model's captain on the XI you actually fielded (the vice's if the captain didn't play), per gameweek. Higher is better." },
     cap_regret: { n: "Captain regret", u: "pts/GW", d: 1, lo: 1, tip: "Best possible captain in that XI minus the model's captain, per gameweek. Lower is better." },
   };
   const SPLITS = { all: "All gameweeks", tuning: "Tuning GW5–9", validation: "Validation GW10–13" };
-  const PROBS = { ps: ["Start", "starting"], p60: ["60+ minutes", "playing 60+ minutes"], pret: ["Return", "a goal or assist"], hc: ["Haul 10+", "10+ points"] };
+  const PROBS = { ps: ["Start", "starting"], p60: ["60+ minutes", "playing 60+ minutes"], pret: ["Return", "a goal or assist"], hc: ["Haul 10+", "10+ points"], p80: ["80+", "playing 80+ minutes"], psub: ["Sub", "coming off the bench"], pdnp: ["No app.", "not playing"] };
   const POS4 = { 1: "GK", 2: "DEF", 3: "MID", 4: "FWD" };
   const mdFx = (v, d) => (v == null || !isFinite(v) ? "–" : (+v).toFixed(d));
   const mdPct = (v, d = 0) => (v == null ? "–" : (v * 100).toFixed(d) + "%");
-  const mdLab = (k) => `<span class="lab md-lab md-${k}">${{ bt: "Backtest", live: "Live shadow", sim: "Simulated", fact: "Fact" }[k]}</span>`;
+  const mdLab = (k) => `<span class="lab md-lab md-${k}">${{ bt: "Backtest", btl: "Backtest · data limitations", live: "Live shadow", sim: "Simulated", fact: "Fact" }[k]}</span>`;
+  const isBT = (k = MDS.src) => /^backtest/.test(k);
+  const srcLab = (k = MDS.src) => mdLab(k === "live" ? "live" : k === "backtest" ? "btl" : "bt");
+  const limitedNote = () => (MDS.src === "backtest" ? `<ul class="insights md-alert"><li class="warn"><div><div class="t">Historical data limitations: not used as evidence</div><div class="d">These backtests took price, ownership, penalty order and fixture difficulty from FPL's current data, not the values before each deadline. The ranking and top-20 edges they show run high (fixture difficulty from after the event). Shown for comparison only; the clean backtest is the evidence.</div></div></li></ul>` : "");
   const mdAgo = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 6e4); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const mdWhen = (iso) => new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const srcOf = () => (MD && MD.metrics.sources[MDS.src]) || null;
@@ -165,12 +177,12 @@
     wireModel(); drawCharts();
   }
   function wireModel() {
-    $("#app").querySelectorAll("[data-mds]").forEach((b) => b.addEventListener("click", () => { const [k, v] = b.dataset.mds.split(":"); MDS[k] = v; store.set("md" + k[0].toUpperCase() + k.slice(1), v); renderModel(); }));
+    $("#app").querySelectorAll("[data-mds]").forEach((b) => b.addEventListener("click", () => { const [k, v] = b.dataset.mds.split(":"); MDS[k] = v; store.set(k === "src" ? "mdSrc2" : "md" + k[0].toUpperCase() + k.slice(1), v); renderModel(); }));
   }
   const mdSeg = (k, opts, label) => `<div class="seg md-seg" role="group" aria-label="${esc(label)}">${Object.entries(opts).map(([v, n]) => `<button type="button" data-mds="${k}:${v}" aria-pressed="${MDS[k] === v}">${esc(n)}</button>`).join("")}</div>`;
   function filters(withSplit = true) {
     const live = MD.metrics.sources.live, liveN = live ? live.gameweeks.length : 0;
-    return `<div class="md-filters">${mdSeg("src", { backtest: "Backtest", live: `Live shadow${liveN ? "" : " (0)"}` }, "Source")}${withSplit && MDS.src === "backtest" ? mdSeg("split", { all: "All", tuning: "Tuning", validation: "Validation" }, "Gameweeks") : ""}</div>`;
+    return `<div class="md-filters">${mdSeg("src", { [MD_CLEAN]: "Backtest", live: `Live shadow${liveN ? "" : " (0)"}`, backtest: "Limited data" }, "Source")}${withSplit && isBT() ? mdSeg("split", { all: "All", tuning: "Tuning", validation: "Validation" }, "Gameweeks") : ""}</div>`;
   }
   function noLive() {
     const lv = MD.league && MD.league.live, caps = lv ? Object.values(lv)[0] : [];
@@ -181,7 +193,12 @@
 
   function mdOverview() {
     const V = MD.versions.models || [], live = V.find((v) => v.role === "live"), exps = V.filter((v) => v.role === "experimental" && !/^Superseded/.test(v.status));
-    const rs = runState(), val = MD.validation, nf = val.ok, bt = MD.metrics.sources.backtest, live_ = MD.metrics.sources.live;
+    const rs = runState(), val = MD.validation, nf = val.ok, bt = MD.metrics.sources[MD_CLEAN] || MD.metrics.sources.backtest, live_ = MD.metrics.sources.live;
+    const keepSrc = MDS.src; MDS.src = MD.metrics.sources[MD_CLEAN] ? MD_CLEAN : "backtest";
+    try { return overviewBody(rs, val, nf, bt, live_); } finally { MDS.src = keepSrc; }
+  }
+  function overviewBody(rs, val, nf, bt, live_) {
+    const V = MD.versions.models || [], live = V.find((v) => v.role === "live"), exps = V.filter((v) => v.role === "experimental" && !/^Superseded/.test(v.status));
     const B = bt && bt.models[M_BASE] && bt.models[M_BASE].all, N = bt && bt.models[M_BENCH] && bt.models[M_BENCH].all, X = bt && bt.models[expM()] && bt.models[expM()].all;
     const cB = bt ? (bt.compare.all || {})[`${M_BASE} vs ${M_BENCH}`] : null;
     const lgB = MD.league.live && MD.league.live[M_BASE], lgA = MD.league.live && MD.league.live["exp-a-v0.1"], lb = lgB && lgB[lgB.length - 1], la = lgA && lgA[lgA.length - 1];
@@ -219,6 +236,7 @@
           <div class="unc"><b>Main uncertainty:</b> 9 backtest gameweeks without injury flags; the live shadow (from GW15) will confirm or weaken it. A recommendation only: nothing changes without your approval.</div></div></li></ul>
           <p class="note">Re-ranked after every finished gameweek: impact × confidence × frequency ÷ complexity over open items. ${rec.after_gw ? `Last review after GW${rec.after_gw}.` : ""} Full list in Learning.</p>` : `<p class="empty">No recommendation yet.</p>`}</div>
       </div>
+      ${integrityHTML()}
       <div class="panel"><div class="panel-head"><h3>Data foundation checks</h3></div>${checksHTML()}</div>
       <details class="md-more"><summary>How these numbers are calculated</summary>${methodHTML()}</details>`;
   }
@@ -244,9 +262,9 @@
   function mdPredictions() {
     const s = srcOf();
     if (!s) return filters() + noLive();
-    const ex = expM(), ms = [M_BASE, ex, M_BENCH].filter((m) => s.models[m]), split = MDS.src === "backtest" ? MDS.split : "all";
+    const ex = expM(), ms = [M_BASE, ex, M_BENCH].filter((m) => s.models[m]), split = isBT() ? MDS.split : "all";
     const rg = { all: null, tuning: [5, 9], validation: [10, 13] }[split], inR = (g) => !rg || (g >= rg[0] && g <= rg[1]);
-    const gws = s.gameweeks.filter(inR), lab = MDS.src === "backtest" ? mdLab("bt") : mdLab("live");
+    const gws = s.gameweeks.filter(inR), lab = srcLab();
     const expOpts = {}; Object.keys(s.models).filter((m) => /^exp-/.test(m)).forEach((m) => (expOpts[m] = M_NAME[m] || m));
     const pg = (m) => s.per_gw[m] || {};
     // cumulative: running average error and running total of top-20 points
@@ -258,7 +276,7 @@
     const posPts = (m, f) => posKeys.map((t, i) => { const r = s.models[m][split], q = r && r.pos && r.pos[t]; return [i, q ? q[f] : null, q ? `${(q[f] > 0 && f === "bias" ? "+" : "")}${q[f].toFixed(2)} pts (n=${q.n})` : ""]; });
     const probHas = (m) => { const r = s.models[m][split]; return !!(r && r.prob_bins && r.prob_bins.probs[MDS.prob]); };
     const perGwRows = gws.map((g) => `<tr><td>GW${g}</td>${ms.map((m) => { const r = pg(m)[g] || {}; return `<td class="n">${mdFx(r.xp_mae, 2)}</td><td class="n">${r.xp_bias != null ? (r.xp_bias > 0 ? "+" : "") + mdFx(r.xp_bias, 2) : "–"}</td><td class="n">${mdFx(r.xp_spearman, 2)}</td>`; }).join("")}<td class="n">${(pg(M_BASE)[g] || {}).n || "–"}</td></tr>`).join("");
-    return `${filters()}
+    return `${filters()}${limitedNote()}
       ${Object.keys(expOpts).length > 1 ? `<div class="md-filters"><span class="note">Experimental model:</span>${mdSeg("exp", expOpts, "Experimental model")}</div>` : ""}
       <p class="lede">${gws.length} gameweeks (GW${gws[0]}–${gws[gws.length - 1]}) · ${fmt(s.models[M_BASE][split] ? s.models[M_BASE][split].player_weeks : 0)} player predictions per model · ${lab}${sameAsBase(ex) ? ` · ${esc(M_NAME[ex])} makes the same player predictions as the baseline by design (it changes league chances only).` : ""}</p>
       <div class="panel"><div class="panel-head"><h3>Model comparison</h3>${lab}</div>
@@ -301,16 +319,101 @@
   function plannedHTML(phase, items) {
     return `<div class="panel md-planned"><div class="panel-head"><h3>Coming in Phase ${phase}</h3><span class="pill">Not built yet</span></div><p class="lede">No results are shown here until they're computed from the saved snapshots.</p><ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul></div>`;
   }
+  // ---------- Historical data integrity (Overview) ----------
+  function integrityHTML() {
+    const S = MD.metrics.sources, ks = ["backtest-clean", "backtest", "backtest-pit", "backtest-nopens", "backtest-fdrd", "backtest-fdrflat"].filter((k) => S[k]);
+    if (!ks.length) return "";
+    const nm = { "backtest-clean": "Clean (evidence)", backtest: "Original (limited)", "backtest-pit": "Genuine price & ownership only", "backtest-nopens": "No penalty order only", "backtest-fdrd": "FDR from earlier results only", "backtest-fdrflat": "No FDR (all 3)" };
+    const cmp = (k, a, b) => { const c = (S[k].compare_by_split || {}).all || S[k].compare || {}; const r = c[`${a} vs ${b}`]; if (r) return r.metrics; const q = c[`${b} vs ${a}`]; if (!q) return null; const m = {}; Object.entries(q.metrics).forEach(([x, v]) => (m[x] = { diff: -v.diff, ci90: [-v.ci90[1], -v.ci90[0]] })); return m; };
+    const cell = (m, k) => (m && m[k] ? `${m[k].diff > 0 ? "+" : ""}${mdFx(m[k].diff, MET[k].d)} <small class="note">(${mdFx(m[k].ci90[0], MET[k].d)} to ${mdFx(m[k].ci90[1], MET[k].d)})</small>` : "–");
+    const A = MD.integrity && MD.integrity.anchor, P = MD.integrity && MD.integrity.per_gw;
+    const g5 = P && P["5"], g14 = P && P["14"];
+    return `<div class="panel"><div class="panel-head"><h3>Historical data integrity</h3>${mdLab("bt")}</div>
+      <p class="lede">The original backtests took four fields from FPL's current data instead of their values before each deadline: price, ownership, penalty order and fixture difficulty (FDR). The leakage check passed because it inspects only gameweek-dated data (matches, minutes, points), which was cut correctly; these four are static fields with no date. Each was replaced and the backtests re-run on identical inputs otherwise.</p>
+      <div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Backtest</th><th class="n">Baseline xP error</th><th>Baseline vs benchmark: ranking</th><th>Baseline vs benchmark: top-20 pts</th><th class="md-xb">Exp-M vs baseline: xP error</th></tr></thead><tbody>
+      ${ks.map((k) => { const B = (S[k].models[M_BASE] || {}).all || {}; const c1 = cmp(k, M_BASE, M_BENCH), c2 = cmp(k, "exp-m-v0.1", M_BASE); return `<tr${k === MD_CLEAN ? ' class="md-hl"' : ""}><td><b>${esc(nm[k])}</b></td><td class="n">${mdFx(B.xp_mae, 3)}</td><td>${cell(c1, "xp_spearman")}</td><td>${cell(c1, "top20_pts")}</td><td class="md-xb">${cell(c2, "xp_mae")}</td></tr>`; }).join("")}</tbody></table></div>
+      <p class="note">What each field touches: <b>FDR</b> drives the backtest's 1-GW projection (no odds then), fixture runs, momentum and sell cases, so today's FDR (set after results were known) flattered the ranking and top-20 edges. <b>Price</b> sets budgets and which buys are affordable (GW5: ${g5 ? `${g5.price_diff_players} players differed, average £${g5.price_mae_m}m` : "–"}; GW14: ${g14 ? g14.price_diff_players : "–"}). <b>Ownership</b> only picks the news shortlist and sort orders (league ownership comes from the real league picks). <b>Penalty order</b> affects captain reasons and bench order, not xP, so removing it changes no accuracy figure. Genuine prices and ownership were recovered from FPL's per-match history; penalty order and FDR before GW12 can't be recovered${A ? ` (from the 22 Nov copy: penalty takers changed at ${A.pens_first_choice_changed_teams.length} clubs, FDR unchanged on all ${A.fdr_fixtures} fixtures)` : ""}.</p></div>`;
+  }
+
+  // ---------- Decisions (Phase 3) ----------
+  const dName = (m) => (m === "you" ? "Your actual" : M_NAME[m] || m);
+  const pn = (id) => (id && typeof E !== "undefined" && E[id] ? esc(E[id].web_name) : id ? "#" + id : "–");
   function mdDecisions() {
-    return plannedHTML(3, ["Captain and vice: the model's armband against the benchmark's, your own pick and hindsight, on the XI you fielded.",
-      "Starting XI and bench order: points left on the bench, automatic-sub value, upside-bench calls.",
-      "Transfers: the full GW5–14 replay from identical starting squads (budget, sale prices, free transfers, hits, chips), the model against the benchmark and your actual moves.",
-      "League chances: the title-chance trend and what each decision did to it.",
-      "Outcome attribution: right decision and good luck, right decision and bad luck, and so on."]) +
-      `<p class="note">The data for these is already being saved before every deadline (Data foundation checks on Overview).</p>`;
+    const R = MD.decisions, src = MDS.src === "live" ? "live" : MD_CLEAN;
+    const srcSeg = `<div class="md-filters">${mdSeg("src", { [MD_CLEAN]: "Backtest", live: "Live shadow" }, "Source")}</div>`;
+    if (!R) return `<div class="panel md-empty"><p>The decision replay hasn't been built yet (backtest/decisions.py runs with every scheduled run).</p></div>`;
+    const S = R.sources[src], I = S && S.isolated;
+    if (MDS.src === "backtest") return srcSeg + `<div class="panel md-empty"><p><b>Not shown for the limited backtest.</b> ${esc(R.excluded_sources.backtest)}. Choose Backtest (clean) or Live shadow.</p></div>`;
+    if (!I) return srcSeg + `<div class="panel md-empty"><p><b>No ${src === "live" ? "live shadow" : "backtest"} decisions scored yet.</b> ${src === "live" ? "Each live gameweek is scored once FPL marks it final (the first is GW15)." : ""}</p></div>`;
+    const ex = expM(), ms = Object.keys(I.summary).filter((m) => m !== "you"), msC = [M_BASE, ex, M_BENCH].filter((m) => I.summary[m]);
+    const lab = src === "live" ? mdLab("live") : mdLab("bt"), gws = I.gameweeks, sm = (m, k) => (I.summary[m] && I.summary[m][k]) || {};
+    const c = (a, b) => I.compare[`${a} vs ${b}`];
+    const dcell = (x, d = 2, lower) => { if (!x) return "–"; const sig = x.ci90 && (x.ci90[0] > 0 || x.ci90[1] < 0), good = lower ? x.diff < 0 : x.diff > 0; return `<span class="${sig ? (good ? "md-ok" : "md-bad") : ""}">${x.diff > 0 ? "+" : ""}${mdFx(x.diff, d)}</span> <small class="note">(${x.ci90 ? mdFx(x.ci90[0], d) + " to " + mdFx(x.ci90[1], d) : "–"}) · ${x.won}–${x.lost}</small>`; };
+    const ROWS = [["lineup", "Line-up points (XI + armband)", 0], ["arm", "Armband points", 0], ["xi", "XI points after auto-subs", 0], ["xfer", "Transfers vs rolling, net of hits (to 5 GWs)", 0], ["xfer_1", "Transfers vs rolling, that gameweek", 0], ["league_arm", "Armband vs league average", 0], ["regret_lineup", "Line-up regret (hindsight best − pick)", 1], ["regret_cap", "Captain regret", 1], ["regret_xfer", "Transfer regret (vs best single move)", 1]];
+    const tbl = `<div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Per gameweek</th>${ms.map((m) => `<th class="n"><i class="md-sw" style="background:${M_COL(m)}"></i>${mdNm(m)}</th>`).join("")}<th class="n md-xb">${dName("you")}</th></tr></thead><tbody>
+      ${ROWS.map(([k, n, lo]) => `<tr><td>${esc(n)}</td>${ms.map((m) => `<td class="n">${mdFx(sm(m, k).mean, 1)}</td>`).join("")}<td class="n md-xb">${sm("you", k).mean != null ? mdFx(sm("you", k).mean, 1) : "–"}</td></tr>`).join("")}</tbody></table></div>`;
+    const cmpRows = [[ex, M_BASE], [M_BASE, M_BENCH], [ex, M_BENCH]].filter(([a, b]) => c(a, b));
+    const cmpTbl = `<div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Comparison</th>${["lineup", "arm", "xfer", "xfer_1", "regret_lineup"].map((k) => `<th>${esc(ROWS.find((r) => r[0] === k)[1])}</th>`).join("")}</tr></thead><tbody>
+      ${cmpRows.map(([a, b]) => { const x = c(a, b); return `<tr><td>${mdNm(a)} vs ${mdNm(b)}</td>${["lineup", "arm", "xfer", "xfer_1", "regret_lineup"].map((k) => `<td>${dcell(x[k], 2, /^regret/.test(k))}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>`;
+    const cum = (m) => (I.summary[m].cumulative || []).map(([g, v]) => [g, v, `${dName(m)}: ${v} pts`]);
+    const riskRows = ms.map((m) => `<tr><td>${mdNm(m)}</td><td class="n">${mdFx(sm(m, "lineup").sd, 1)}</td><td class="n">${mdFx(sm(m, "lineup").worst, 0)}</td><td class="n">${mdFx(sm(m, "xfer").sd, 1)}</td><td class="n">${mdFx(sm(m, "xfer").worst, 0)}</td><td class="n">${mdFx(sm(m, "regret_lineup").worst, 0)}</td></tr>`).join("");
+    const pg = (m, g) => (I.per_gw[m] || {})[g] || {};
+    const gwRows = gws.map((g) => { const mt = I.meta[g] || {}; return `<tr><td>GW${g}</td>${msC.map((m) => { const r = pg(m, g); return `<td>${pn(r.cap)} <small class="note">${r.cap_pts ?? "–"}</small></td><td class="n">${r.lineup ?? "–"}</td><td><small>${(r.moves || []).map(([o, i]) => `${pn(o)}→${pn(i)}`).join(", ") || "roll"}</small> <small class="note">${r.xfer != null ? (r.xfer > 0 ? "+" : "") + r.xfer : ""}</small></td>`; }).join("")}<td class="n">${mt.hindsight_lineup ?? "–"}</td><td class="n">${mt.league_arm_mean != null ? mdFx(mt.league_arm_mean, 1) : "–"}</td></tr>`; }).join("");
+    const SS = S.season, smod = SS ? Object.keys(SS.models) : [];
+    const simCum = (m) => SS.models[m].weeks.map((w) => [w.gw, w.total, `${dName(m)}: ${w.total} pts (${w.pts} that week${w.moves.length ? ", " + w.moves.map(([o, i]) => `${pn(o)}→${pn(i)}`).join(", ") : ""})`]);
+    const lgB = (MD.league[src === "live" ? "live" : MD_CLEAN] || MD.league.backtest || {})[M_BASE];
+    const T = MD.threshold_study;
+    return `${srcSeg}
+      <div class="md-filters"><span class="note">Experimental model:</span>${mdSeg("exp", Object.fromEntries(ms.filter((m) => /^exp-/.test(m)).map((m) => [m, M_NAME[m] || m])), "Experimental model")}</div>
+      <p class="lede">${gws.length} gameweeks (GW${gws[0]}–${gws[gws.length - 1]}) · ${lab} · replay periods whose squad, bank, free transfers and sale prices passed the audit only. ${I.excluded.length ? `Left out: ${I.excluded.map((x) => `GW${x.gw} (${esc(x.why)})`).join(", ")}.` : ""}</p>
+      <div class="panel"><div class="panel-head"><h3>Isolated decision comparison</h3>${lab}</div>
+        <p class="note">${esc(R.labels.isolated)} Every model starts each gameweek from your real squad before the deadline, so each week is a separate test of the same decision.</p>
+        ${tbl}
+        <p class="note">Transfers are judged on the line-up: each week, the XI and captain the same model would pick with the moves minus without them, after automatic subs, less hits, for up to 5 finished gameweeks (players kept, no later moves). Your actual line-up is shown for reference only: it already includes your own transfers, so it isn't a same-squad comparison. The benchmark (last-4 average) moves only when its gain beats ${R.policy.bench_gain1} points a week.</p></div>
+      <div class="panel"><div class="panel-head"><h3>Paired differences</h3>${lab}</div>${cmpTbl}
+        <p class="note">Points per gameweek, first minus second, with the 90% interval (paired, resampled by gameweek) and weeks won–lost. Green or red only when the interval excludes zero. No practical threshold is set for decision points yet; the captain threshold (${(MD.metrics.practical && MD.metrics.practical.values.cap_pts) || 0.5} pts) is the nearest. With ${gws.length} gameweeks only large differences can show.</p></div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-head"><h3>Cumulative decision points</h3>${lab}</div><p class="note">Running total of line-up points plus each week's transfer effect, from the same squads.</p>
+          ${chartBox("mdDecCum", 220, { type: "line", alt: "Cumulative decision points", xFmt: (g) => "GW" + g, xTicks: gws, yFmt: (v) => (+v).toFixed(0), series: msC.map((m) => ({ m, pts: cum(m) })) }, legendHTML(msC))}</div>
+        <div class="panel"><div class="panel-head"><h3>Risk and uncertainty</h3>${lab}</div>
+          <div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Model</th><th class="n">Line-up SD</th><th class="n">Worst week</th><th class="n">Transfer SD</th><th class="n">Worst transfer</th><th class="n">Worst regret</th></tr></thead><tbody>${riskRows}</tbody></table></div>
+          <p class="note">SD: spread from week to week. Transfer results swing far more than line-ups (one injured buy can cost 15+ points; e.g. a GW5–6 buy who then missed 4 matches, an injury the backtest can't see without flags or news).</p></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel"><div class="panel-head"><h3>Mini-league effect</h3>${lab}</div>
+          <p class="note">Armband points minus the average armband of the other ${""}league managers that week (their real captains). Positive means the captain gained ground on the league.</p>
+          <div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Model</th><th class="n">Per GW</th><th class="n">Total</th></tr></thead><tbody>${ms.concat(["you"]).filter((m) => sm(m, "league_arm").mean != null).map((m) => `<tr><td>${m === "you" ? esc(dName(m)) : mdNm(m)}</td><td class="n">${(sm(m, "league_arm").mean > 0 ? "+" : "") + mdFx(sm(m, "league_arm").mean, 2)}</td><td class="n">${(sm(m, "league_arm").total > 0 ? "+" : "") + mdFx(sm(m, "league_arm").total, 1)}</td></tr>`).join("")}</tbody></table></div>
+          ${lgB && lgB.length ? `<p class="note">${mdLab("sim")} League chances from each snapshot (baseline, steady): ${lgB.slice(-4).map((x) => `GW${x.gw} win ${mdPct(x.win, 1)}, top 6 ${mdPct(x.top6)}`).join(" · ")}.</p>` : ""}</div>
+        <div class="panel"><div class="panel-head"><h3>Does a small accuracy gain change decisions?</h3>${mdLab("sim")}</div>${T ? `
+          <p class="note">Random noise added to the baseline's projections (${T.draws} draws, GW${T.gameweeks[0]}–${T.gameweeks[T.gameweeks.length - 1]}), measuring points lost as the xP error grows. Model-neutral: no model is favoured.</p>
+          <div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Per 0.05 xP error</th><th class="n">Near today's error</th><th class="n">Average over the curve</th><th class="n">Season (38 GWs, average)</th></tr></thead><tbody>
+          ${[["line", "Line-up points"], ["cap", "Captain points"], ["top20", "Top-20 points"]].map(([k, n]) => `<tr><td>${n}</td><td class="n">${mdFx(-T.local_per_0_05[k], 2)}</td><td class="n">${mdFx(-T.slope[k].per_0_05_mae, 2)}</td><td class="n">${mdFx(-T.season_per_0_05[k], 1)}</td></tr>`).join("")}</tbody></table></div>
+          <p class="note">Small errors that reshuffle the order cost far more than the average error shows: noise of SD 0.25 raises the error by only ${mdFx(T.curve[1].mae - T.curve[0].mae, 3)} but costs ${mdFx(T.curve[0].line - T.curve[1].line, 2)} line-up points a week. So the 0.05 threshold is a reasonable floor for the error measure, but ranking and decision measures matter more.</p>` : `<p class="empty">Not computed yet.</p>`}</div>
+      </div>
+      ${SS ? `<div class="panel"><div class="panel-head"><h3>Full-season strategy simulation</h3>${mdLab("sim")}</div>
+        <p class="note">${esc(R.labels.season)} From your real squad before GW${SS.start.gw} (bank £${(SS.start.bank / 10).toFixed(1)}m, ${SS.start.ft} free transfers), GW${SS.gameweeks[0]}–${SS.gameweeks[SS.gameweeks.length - 1]}. Shared policy (Assumptions): up to ${SS.policy.max_moves} free moves a week when the 5-GW gain is ${SS.policy.move_gain5}+ points, buys ${Math.round(SS.policy.buy_start * 100)}%+ to start, no hits, no chips; FPL's sale-price rule and automatic subs.</p>
+        ${chartBox("mdSim", 220, { type: "line", alt: "Simulated season points", xFmt: (g) => "GW" + g, xTicks: SS.gameweeks, yFmt: (v) => (+v).toFixed(0), series: smod.filter((m) => msC.includes(m)).map((m) => ({ m, pts: simCum(m) })) }, legendHTML(smod.filter((m) => msC.includes(m))))}
+        <div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Model</th><th class="n">Points</th><th class="n">Moves</th></tr></thead><tbody>${smod.map((m) => `<tr><td>${mdNm(m)}</td><td class="n"><b>${SS.models[m].total}</b></td><td class="n">${SS.models[m].weeks.reduce((a, w) => a + w.moves.length, 0)}</td></tr>`).join("")}
+          ${SS.you_lineup_before_hits.length ? `<tr><td>${esc(dName("you"))} <small class="note">${mdLab("fact")} your real season, with your own transfers and chips, before hits</small></td><td class="n">${SS.you_lineup_before_hits[SS.you_lineup_before_hits.length - 1].total}</td><td class="n">–</td></tr>` : ""}</tbody></table></div>
+        <p class="note">One path per model, so no interval: it shows how the projections compound when a squad is carried forward, not a significance test. The models' own planners (hits, chips, sequence search) are not replayed here: that needs the full site re-run on each simulated squad.</p></div>` : ""}
+      <details class="md-more panel"><summary>Gameweek by gameweek</summary><div class="tbl-wrap"><table class="md-tbl"><thead><tr><th></th>${msC.map((m) => `<th colspan="3">${esc(M_NAME[m] || m)}</th>`).join("")}<th class="n">Best</th><th class="n">League arm.</th></tr>
+        <tr><th>GW</th>${msC.map(() => `<th>Captain (pts)</th><th class="n">Line-up</th><th>Moves (net)</th>`).join("")}<th class="n">hindsight</th><th class="n">avg</th></tr></thead><tbody>${gwRows}</tbody></table></div></details>`;
   }
   function mdDiagnostics() {
-    return plannedHTML(4, ["Recurring errors: where the model misses repeatedly (positions, teams, price bands, minutes types, fixtures), separated from one-off variance.",
+    const Q = MD.minutes_diag;
+    const minutes = Q ? (() => {
+      const ms = Object.keys(Q.overall).filter((m) => m === M_BASE || m === "exp-m-v0.1" || m === "bench"), nmQ = (m) => (m === "bench" ? "Benchmark" : M_NAME[m] || m);
+      const grp = (g) => { const d = Q.groups[g] || {}; return `<tr class="md-grp"><td colspan="${1 + ms.length}"><b>${esc(g[0].toUpperCase() + g.slice(1))}</b></td></tr>` + Object.entries(d).map(([lab, v]) => `<tr><td>${esc(lab)} <small class="note">n=${v.n}</small></td>${ms.map((m) => (v[m] ? `<td class="n">${mdFx(v[m].mae, 1)} <small class="note">${v[m].bias > 0 ? "+" : ""}${mdFx(v[m].bias, 1)}</small></td>` : "<td>–</td>")).join("")}</tr>`).join(""); };
+      const D = Q.decomposition || {};
+      return `<div class="panel"><div class="panel-head"><h3>Expected minutes: where the errors are (BL-2)</h3>${mdLab("bt")}</div>
+        <p class="lede">${fmt(Q.players)} player-gameweeks, GW${Q.gameweeks[0]}–${Q.gameweeks[Q.gameweeks.length - 1]}, clean backtest. Average miss in minutes (bias: expected minus actual).</p>
+        <div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Group</th>${ms.map((m) => `<th class="n">${esc(nmQ(m))}</th>`).join("")}</tr></thead><tbody>
+          <tr><td><b>All</b></td>${ms.map((m) => `<td class="n"><b>${mdFx(Q.overall[m].mae, 2)}</b> <small class="note">${Q.overall[m].bias > 0 ? "+" : ""}${mdFx(Q.overall[m].bias, 1)}</small></td>`).join("")}</tr>
+          ${["position", "start chance (model)", "role (starts in last 4)", "recent minutes (last 4 avg)", "rest before the match (days)", "club rotation (starters changed per match)"].filter((g) => Q.groups[g]).map(grp).join("")}</tbody></table></div>
+        ${D[M_BASE] ? `<p class="note"><b>Why the baseline trails:</b> it can't tell who'll come off the bench from who won't play: those who didn't play had a ${mdPct(D[M_BASE].did_not_play.mean_pred_start)} start chance, those who came on ${mdPct(D[M_BASE].came_off_bench.mean_pred_start)}. Minutes once he starts are right (${D[M_BASE].starters.mean_xm_if_start} expected, ${D[M_BASE].starters.mean_actual} played). ${D["exp-m-v0.1"] ? `Exp-M: ${mdPct(D["exp-m-v0.1"].did_not_play.mean_pred_start)} and ${mdPct(D["exp-m-v0.1"].came_off_bench.mean_pred_start)}, bias removed.` : ""} The average miss rewards a median forecast (90 for a regular, 0 for a fringe player), so a calibrated chance can lose on it while winning on squared error and Brier scores.</p>` : ""}
+        <p class="note">Not available historically: ${Object.entries(Q.not_available || {}).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v)}`).join(" · ")}</p></div>`;
+    })() : "";
+    return minutes + plannedHTML(4, ["Recurring errors: where the model misses repeatedly (positions, teams, price bands, minutes types, fixtures), separated from one-off variance.",
       "Error classification of each miss (benching, early sub, output, defence, unpredictable) from the saved predictions.",
       "Weaknesses ranked by points at stake, feeding the improvement backlog."]);
   }

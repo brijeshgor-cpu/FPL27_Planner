@@ -28,7 +28,7 @@
    "complexity": 2,
    "proposed_solution": "Walk-forward recalibration of pStart (isotonic or 2-parameter logistic on the raw value), fitted only on finished gameweeks before each deadline; FPL flags and news kept as separate inputs.",
    "priority": "High",
-   "status": "Open",
+   "status": "In experiment: Exp-M v0.1 (approved for experimental development, GW15; not live)",
    "validation": "Brier and reliability by band on GW5-13 (tuning GW5-9, validation GW10-13 once) and on live snapshots with flags; xP MAE must not get worse; practical threshold 0.005 Brier.",
    "evidence_metric": {
     "source": "backtest",
@@ -38,8 +38,9 @@
    },
    "auto": {
     "reviewed_after_gw": 13,
-    "reviewed_at": "2026-12-05T22:41:53.390583Z",
+    "reviewed_at": "2026-12-05T23:55:41.469427Z",
     "value": 0.1846,
+    "source": "backtest-clean",
     "vs": {
      "diff": 0.0027,
      "ci90": [
@@ -53,6 +54,12 @@
      "value": 0.1846
     },
     "trend": "evidence weakening"
+   },
+   "experiment": {
+    "model": "exp-m-v0.1",
+    "doc": "docs/bl2-minutes.md",
+    "result_source": "backtest-clean",
+    "promotion": "Needs live shadow evidence and the owner's approval"
    }
   },
   {
@@ -75,12 +82,13 @@
    },
    "auto": {
     "reviewed_after_gw": 13,
-    "reviewed_at": "2026-12-05T22:41:53.390583Z",
-    "value": 0.2335,
+    "reviewed_at": "2026-12-05T23:55:41.469427Z",
+    "value": 0.2087,
+    "source": "backtest-clean",
     "vs": null,
     "previous": {
      "reviewed_after_gw": 13,
-     "value": 0.2335
+     "value": 0.2087
     },
     "trend": "evidence strengthening"
    }
@@ -106,8 +114,9 @@
    },
    "auto": {
     "reviewed_after_gw": 13,
-    "reviewed_at": "2026-12-05T22:41:53.390583Z",
+    "reviewed_at": "2026-12-05T23:55:41.469427Z",
     "value": 5.4444,
+    "source": "backtest-clean",
     "vs": {
      "diff": 1.1111,
      "ci90": [
@@ -156,11 +165,11 @@
  ],
  "recommendation": {
   "after_gw": 13,
-  "at": "2026-12-05T22:41:53.390583Z",
-  "next": "BL-2",
-  "title": "Start chances overconfident at the top, underconfident at the bottom",
-  "score": 40.0,
-  "why": "Highest impact x confidence x frequency / complexity among open items (BL-2 40.00, BL-3 24.00).",
+  "at": "2026-12-05T23:55:41.469427Z",
+  "next": "BL-3",
+  "title": "Top projections and haul chances too high (winner's curse)",
+  "score": 24.0,
+  "why": "Highest impact x confidence x frequency / complexity among open items (BL-3 24.00).",
   "note": "A recommendation only: nothing is implemented without the owner's approval."
  }
 }

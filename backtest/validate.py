@@ -27,8 +27,11 @@ CHECKS = {
     "duplicates": "No duplicate records",
     "freshness": "Inputs fresh at capture",
 }
-KNOWN_LEAKS = ("Rebuilt backtests (GW5-14) use today's FPL player list for a few fields that aren't stored historically: price, "
-               "ownership, penalty order and FDR ratings. None of them drives xP much; transfer replays (Phase 3) will rebuild prices.")
+CACHE = os.path.join(ROOT, "backtest", "cache", "http")
+# Static fields: FPL publishes price, ownership, penalty order and FDR only as they are now, so the original rebuilt bundles
+# ("backtest") hold the values from when they were built. The structural leak check can't see this (they aren't indexed by
+# gameweek), so it's checked here separately (GW15 audit, docs/historical-integrity.md).
+STATIC = ("price", "own", "pens", "fdr")
 
 
 def loadj(p):
@@ -73,6 +76,36 @@ def leak_check(bundle, G):
     return bad
 
 
+def static_check(b, r, by_path, lim, fail):
+    """Price, ownership, penalty order and FDR in a rebuilt bundle: from after the deadline (original rebuilds), or replaced
+    (derived variants: checked against the source bundle and, where the raw histories are on disk, the genuine values)."""
+    m, G, k = b["meta"], r["gw"], r["kind"]
+    fixes = m.get("fixes") or []
+    if k == "backtest":
+        lim.setdefault("backtest", []).append(G)
+        return
+    src = (m.get("derived_from") or {}).get("path")
+    if not src or src not in by_path or by_path[src]["sha256"] != m["derived_from"]["sha256"]:
+        fail("leakage", f"derived bundle {r['path']}: source bundle missing or changed")
+    bs = json.loads(b["responses"]["bootstrap-static/"]["body"])
+    if "pens" in fixes and any(e.get("penalties_order") or e.get("corners_and_indirect_freekicks_order") or e.get("direct_freekicks_order") for e in bs["elements"]):
+        fail("leakage", f"{r['path']}: penalty or set-piece order still present")
+    if ("price" in fixes or "own" in fixes) and os.path.isdir(CACHE):
+        bad = 0
+        for e in bs["elements"]:
+            f = os.path.join(CACHE, f"_api_element_summary_{e['id']}_")
+            if not os.path.exists(f):
+                continue
+            h = json.load(open(f))["history"]
+            row = next((x for x in h if x["round"] == G), None) or ([x for x in h if x["round"] < G] or [None])[-1]
+            if row is None or ("price" in fixes and e["now_cost"] != row["value"]):
+                bad += 1
+        if bad:
+            fail("leakage", f"{r['path']}: {bad} players' prices differ from FPL's value at GW{G}")
+    if k == "backtest-clean":
+        lim.setdefault("clean", []).append(G)
+
+
 def main():
     man = [json.loads(l) for l in open(os.path.join(PERF, "manifest.jsonl")) if l.strip()]
     reg = {m["id"]: m for m in json.load(open(os.path.join(PERF, "versions.json")))["models"]}
@@ -114,7 +147,7 @@ def main():
         if r["type"] == "live-record" and r.get("pre_deadline") is False:
             warn("leakage", f"site record saved after the deadline (not used): {p}")
     # leakage: structural cut of every rebuilt bundle; live bundles: the next gameweek is the one captured
-    nb = 0
+    nb, lim = 0, {}
     for p, r in by_path.items():
         if r["type"] != "inputs":
             continue
@@ -123,11 +156,12 @@ def main():
         except Exception as e:
             fail("complete", f"unreadable input bundle {p}: {e}")
             continue
-        if r["kind"] == "backtest":
+        if r["kind"].startswith("backtest"):
             bad = leak_check(b, r["gw"])
             nb += 1
             for k in bad[:5]:
                 fail("leakage", f"GW{r['gw']} bundle holds data from GW{r['gw']} or later: {k}")
+            static_check(b, r, by_path, lim, fail)
         else:
             try:
                 bs = json.loads(b["responses"]["bootstrap-static/"]["body"])
@@ -137,7 +171,12 @@ def main():
                 fail("complete", f"live bundle without the FPL bootstrap: {p}")
     C["leakage"]["notes"].append(f"{nb} rebuilt bundles checked: no gameweek stats, picks, transfers, fixtures results or player histories from the "
                                  "gameweek itself or later. Live bundles captured before the deadline.")
-    C["leakage"]["notes"].append("Known exception: " + KNOWN_LEAKS)
+    if lim.get("backtest"):
+        warn("leakage", f"{len(lim['backtest'])} original backtest bundles (GW{min(lim['backtest'])}-{max(lim['backtest'])}) use price, ownership, penalty order "
+             "and FDR from after their deadline: labelled 'historical data limitations' and never used as evidence for a model")
+    if lim.get("clean"):
+        C["leakage"]["notes"].append(f"{len(lim['clean'])} clean backtest bundles: genuine prices and ownership at each deadline, no penalty order, "
+                                     "fixture difficulty from earlier results only" + (" (values re-checked against FPL's match histories)" if os.path.isdir(CACHE) else ""))
     # identical + schema + freshness
     groups = {}
     for p, r in by_path.items():

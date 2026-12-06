@@ -380,3 +380,96 @@
     if (x.act && x.act.a === "xfer" && E[x.act.out] && E[x.act.inn]) return `<span class="t-kits">${kitImg(E[x.act.out], 22)}${kitImg(E[x.act.inn], 22)}</span>`;
     return "";
   }
+
+  // ---- Experimental, not live: Exp-M v0.1, the BL-2 minutes model (owner approved experimental development, GW15).
+  // Flag ?exp=min (or store minModel = "m1"); off, minutesProfile() is exactly the live model. It predicts separately, for
+  // the next match: the chance he starts, comes off the bench or doesn't appear; 60+ and 80+ minutes; and expected minutes
+  // if he starts and if he comes on. Built from every finished gameweek's FPL match data (actual starts, not 50+ minutes):
+  //  - recent club matches weighted 0.75 per match back (8 matches), with a 0-minute row when his club played without him,
+  //    pulled towards his season shares (2 matches' weight);
+  //  - BL-2 recalibration: a logistic fit, refitted before every deadline on the 6 latest finished gameweeks with only the
+  //    data before each of them (walk-forward), maps that raw start chance and whether he started the last match to the
+  //    observed start rate; the chance of coming off the bench is scaled by its observed/predicted ratio in the same window;
+  //  - minutes once he starts or comes on, and the 60+/80+ shares of his starts, pulled towards the position's league-wide
+  //    figures (3 matches' weight).
+  // Availability (FPL flags, bans), midweek effects and notes are applied as in the live model.
+  const MINX = () => { try { return /[?&]exp=([^&#]*,)?min\b/.test(location.search) || store.get("minModel", "") === "m1"; } catch (e) { return false; } };
+  const MIN_VER = "Exp-M v0.1";
+  let MXD = null, MXP = null;
+  const sigm = (x) => 1 / (1 + Math.exp(-x)), logit = (p) => { const q = Math.max(0.02, Math.min(0.98, p)); return Math.log(q / (1 - q)); };
+  // club match rows for every player: [gw, started, minutes] for each gameweek his club finished a match
+  function mxRows(G) {
+    const FIN = new Set(D.fixtures.filter((f) => f[7]).map((f) => f[0])), clubG = {}, rows = {};
+    G.forEach((g) => D.fixtures.forEach((f) => { if (f[1] === g && FIN.has(f[0])) { (clubG[f[2]] ||= new Set()).add(g); (clubG[f[3]] ||= new Set()).add(g); } }));
+    Object.values(E).forEach((e) => {
+      const l = [];
+      G.forEach((g) => { if (!clubG[e.team] || !clubG[e.team].has(g)) return; const r = OS.gw[g] && OS.gw[g].els[e.id]; l.push(r ? [g, r[OI.ST] > 0 ? 1 : 0, r[OI.M]] : [g, 0, 0]); });
+      rows[e.id] = l;
+    });
+    return rows;
+  }
+  // raw shares from the rows before gameweek h (all rows when h is null)
+  function mxRaw(l, h) {
+    const all = h == null ? l : l.filter((x) => x[0] < h); if (!all.length) return null;
+    const n = all.length, S0 = all.reduce((a, x) => a + x[1], 0) / n, A0 = all.reduce((a, x) => a + (!x[1] && x[2] > 0 ? 1 : 0), 0) / n;
+    const rec = all.slice(-8).reverse(); let W = 0, s = 0, a = 0; rec.forEach((x, k) => { const w = Math.pow(0.75, k); W += w; s += w * x[1]; a += w * (!x[1] && x[2] > 0 ? 1 : 0); });
+    const pS = (s + 2 * S0) / (W + 2), pB = Math.min(1 - pS, (a + 2 * A0) / (W + 2));
+    return { pS, pB, last: rec[0][1], n };
+  }
+  async function minExpEnsure() {
+    if (!MINX() || MXD) return MXD;
+    if (MXP) return MXP;
+    MXP = (async () => {
+      await loadOptaGws();
+      const G = []; for (let g = 1; g <= 38; g++) if (OS.gw[g] && OS.gw[g].els && D.events.find((x) => x.id === g && x.finished)) G.push(g);
+      if (G.length < 5) return (MXD = { ok: false });
+      const rows = mxRows(G), last = G[G.length - 1];
+      // walk-forward fit on the 6 latest finished gameweeks (each with 4+ earlier ones), using only rows before each
+      const X = [], subP = [], subY = [];
+      G.filter((h) => h > last - 6 && G.filter((g) => g < h).length >= 4).forEach((h) => Object.entries(rows).forEach(([id, l]) => {
+        const at = l.find((x) => x[0] === h); if (!at) return; const r = mxRaw(l, h); if (!r || r.n < 2) return;
+        X.push([logit(r.pS), r.last, at[1]]); subP.push(r.pB); subY.push(!at[1] && at[2] > 0 ? 1 : 0);
+      }));
+      // logistic regression y ~ a + b·logit(raw) + c·started last match: Newton steps with a light ridge (0.1, slope towards 1)
+      // and step halving, so every step lowers the penalised loss
+      const loss = (w) => X.reduce((a, [z, l, y]) => { const p = Math.min(1 - 1e-9, Math.max(1e-9, sigm(w[0] + w[1] * z + w[2] * l))); return a - (y ? Math.log(p) : Math.log(1 - p)); }, 0) + 0.05 * (w[0] * w[0] + (w[1] - 1) * (w[1] - 1) + w[2] * w[2]);
+      let w = [0, 1, 0], L0 = loss(w);
+      for (let it = 0; it < 30 && X.length >= 200; it++) {
+        const g = [0.1 * w[0], 0.1 * (w[1] - 1), 0.1 * w[2]], H = [[0.1, 0, 0], [0, 0.1, 0], [0, 0, 0.1]];
+        X.forEach(([z, l, y]) => { const f = [1, z, l], p = sigm(w[0] + w[1] * z + w[2] * l), d = p * (1 - p); for (let i = 0; i < 3; i++) { g[i] += (p - y) * f[i]; for (let j = 0; j < 3; j++) H[i][j] += d * f[i] * f[j]; } });
+        const st = solve3(H, g); let t = 1, w2, L2;
+        do { w2 = w.map((v, i) => v - t * st[i]); L2 = loss(w2); t /= 2; } while (!(L2 <= L0) && t > 1e-4);
+        if (!(L2 <= L0)) break;
+        const done = L0 - L2 < 1e-7; w = w2; L0 = L2; if (done) break;
+      }
+      const sp = subP.reduce((a, b) => a + b, 0), sy = subY.reduce((a, b) => a + b, 0), subK = sp > 0 ? Math.min(1.5, Math.max(0.6, sy / sp)) : 1;
+      // position minutes figures from the latest 6 gameweeks: minutes if started, 60+/80+ share of starts, minutes off the bench
+      const P = {}; [1, 2, 3, 4].forEach((t) => (P[t] = { sm: 0, s: 0, s60: 0, s80: 0, bm: 0, b: 0 }));
+      G.filter((g) => g > last - 6).forEach((g) => Object.entries(OS.gw[g].els).forEach(([id, r]) => { const e = E[id]; if (!e || (r[OI.FX] || []).length !== 1) return; const q = P[e.element_type];
+        if (r[OI.ST] > 0) { q.s++; q.sm += r[OI.M]; q.s60 += r[OI.M] >= 60 ? 1 : 0; q.s80 += r[OI.M] >= 80 ? 1 : 0; } else if (r[OI.M] > 0) { q.b++; q.bm += r[OI.M]; } }));
+      Object.values(P).forEach((q) => { q.mS = q.s ? q.sm / q.s : 80; q.q60 = q.s ? q.s60 / q.s : 0.85; q.q80 = q.s ? q.s80 / q.s : 0.7; q.mB = q.b ? q.bm / q.b : 20; });
+      MXD = { ok: true, ver: MIN_VER, w, subK, P, rows, last, n: X.length, cache: {} };
+      XS.clear(); if (typeof PRC === "object") Object.keys(PRC).forEach((k) => delete PRC[k]);
+      return MXD;
+    })();
+    return MXP;
+  }
+  function solve3(A, b) { // Gaussian elimination for 3×3
+    const M = A.map((r, i) => [...r, b[i]]);
+    for (let i = 0; i < 3; i++) { let p = i; for (let k = i + 1; k < 3; k++) if (Math.abs(M[k][i]) > Math.abs(M[p][i])) p = k; [M[i], M[p]] = [M[p], M[i]];
+      for (let k = i + 1; k < 3; k++) { const f = M[k][i] / M[i][i]; for (let j = i; j < 4; j++) M[k][j] -= f * M[i][j]; } }
+    const x = [0, 0, 0]; for (let i = 2; i >= 0; i--) { let s = M[i][3]; for (let j = i + 1; j < 3; j++) s -= M[i][j] * x[j]; x[i] = s / M[i][i]; } return x;
+  }
+  // the Exp-M numbers for one player (raw: before availability, midweek effects and notes), or null when not ready
+  function minExpRaw(e) {
+    if (!MXD || !MXD.ok) return null;
+    if (MXD.cache[e.id]) return MXD.cache[e.id];
+    const l = MXD.rows[e.id] || [], r = mxRaw(l, null), q = MXD.P[e.element_type];
+    let pS, pB;
+    if (!r) { pS = 0; pB = 0; } else { pS = sigm(MXD.w[0] + MXD.w[1] * logit(r.pS) + MXD.w[2] * r.last); pB = Math.min(1 - pS, r.pB * MXD.subK); }
+    const st = l.filter((x) => x[1]).slice(-8).reverse(), sb = l.filter((x) => !x[1] && x[2] > 0).slice(-8).reverse();
+    const wavg = (a, f, prior, k) => { let W = 0, s = 0; a.forEach((x, i) => { const w = Math.pow(0.75, i); W += w; s += w * f(x); }); return (s + k * prior) / (W + k); };
+    const mS = wavg(st, (x) => x[2], q.mS, 3), mB = wavg(sb, (x) => x[2], q.mB, 3), q60 = wavg(st, (x) => (x[2] >= 60 ? 1 : 0), q.q60, 3), q80 = wavg(st, (x) => (x[2] >= 80 ? 1 : 0), q.q80, 3);
+    const b60 = mB >= 60 ? 0.5 : 0.02;
+    return (MXD.cache[e.id] = { pS, pB, mS, mB, q60, q80, b60 });
+  }

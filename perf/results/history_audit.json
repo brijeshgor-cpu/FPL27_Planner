@@ -1,0 +1,219 @@
+{
+ "fields": {},
+ "per_gw": {
+  "5": {
+   "players": 677,
+   "recovered_price": 667,
+   "exact_round_rows": 667,
+   "price_diff_players": 362,
+   "price_mae_m": 0.086,
+   "price_max_m": 0.9,
+   "price_bias_m": -0.053,
+   "managers_at_G": 10868577,
+   "own_mae_pts": 1.08,
+   "own_max_pts": 43.5,
+   "own_diff_over_5pts": 35,
+   "not_in_game_yet": 10,
+   "club_mismatch": 0
+  },
+  "6": {
+   "players": 677,
+   "recovered_price": 667,
+   "exact_round_rows": 667,
+   "price_diff_players": 303,
+   "price_mae_m": 0.068,
+   "price_max_m": 0.9,
+   "price_bias_m": -0.038,
+   "managers_at_G": 11048656,
+   "own_mae_pts": 0.97,
+   "own_max_pts": 42.0,
+   "own_diff_over_5pts": 33,
+   "not_in_game_yet": 10,
+   "club_mismatch": 0
+  },
+  "7": {
+   "players": 677,
+   "recovered_price": 668,
+   "exact_round_rows": 668,
+   "price_diff_players": 271,
+   "price_mae_m": 0.059,
+   "price_max_m": 0.9,
+   "price_bias_m": -0.031,
+   "managers_at_G": 11105492,
+   "own_mae_pts": 0.88,
+   "own_max_pts": 48.7,
+   "own_diff_over_5pts": 26,
+   "not_in_game_yet": 9,
+   "club_mismatch": 0
+  },
+  "8": {
+   "players": 677,
+   "recovered_price": 669,
+   "exact_round_rows": 669,
+   "price_diff_players": 251,
+   "price_mae_m": 0.053,
+   "price_max_m": 0.8,
+   "price_bias_m": -0.028,
+   "managers_at_G": 11155910,
+   "own_mae_pts": 0.8,
+   "own_max_pts": 50.2,
+   "own_diff_over_5pts": 27,
+   "not_in_game_yet": 8,
+   "club_mismatch": 0
+  },
+  "9": {
+   "players": 677,
+   "recovered_price": 670,
+   "exact_round_rows": 670,
+   "price_diff_players": 222,
+   "price_mae_m": 0.043,
+   "price_max_m": 0.7,
+   "price_bias_m": -0.023,
+   "managers_at_G": 11207670,
+   "own_mae_pts": 0.58,
+   "own_max_pts": 27.4,
+   "own_diff_over_5pts": 18,
+   "not_in_game_yet": 7,
+   "club_mismatch": 0
+  },
+  "10": {
+   "players": 677,
+   "recovered_price": 672,
+   "exact_round_rows": 672,
+   "price_diff_players": 209,
+   "price_mae_m": 0.039,
+   "price_max_m": 0.7,
+   "price_bias_m": -0.021,
+   "managers_at_G": 11249108,
+   "own_mae_pts": 0.49,
+   "own_max_pts": 27.3,
+   "own_diff_over_5pts": 17,
+   "not_in_game_yet": 5,
+   "club_mismatch": 0
+  },
+  "11": {
+   "players": 677,
+   "recovered_price": 674,
+   "exact_round_rows": 674,
+   "price_diff_players": 159,
+   "price_mae_m": 0.027,
+   "price_max_m": 0.6,
+   "price_bias_m": -0.014,
+   "managers_at_G": 11310942,
+   "own_mae_pts": 0.39,
+   "own_max_pts": 25.4,
+   "own_diff_over_5pts": 12,
+   "not_in_game_yet": 3,
+   "club_mismatch": 0
+  },
+  "12": {
+   "players": 677,
+   "recovered_price": 675,
+   "exact_round_rows": 675,
+   "price_diff_players": 113,
+   "price_mae_m": 0.019,
+   "price_max_m": 0.4,
+   "price_bias_m": -0.009,
+   "managers_at_G": 11337978,
+   "own_mae_pts": 0.25,
+   "own_max_pts": 14.9,
+   "own_diff_over_5pts": 5,
+   "not_in_game_yet": 2,
+   "club_mismatch": 0
+  },
+  "13": {
+   "players": 677,
+   "recovered_price": 677,
+   "exact_round_rows": 677,
+   "price_diff_players": 66,
+   "price_mae_m": 0.01,
+   "price_max_m": 0.2,
+   "price_bias_m": -0.005,
+   "managers_at_G": 11359271,
+   "own_mae_pts": 0.16,
+   "own_max_pts": 11.0,
+   "own_diff_over_5pts": 4,
+   "not_in_game_yet": 0,
+   "club_mismatch": 0
+  },
+  "14": {
+   "players": 677,
+   "recovered_price": 677,
+   "exact_round_rows": 677,
+   "price_diff_players": 0,
+   "price_mae_m": 0.0,
+   "price_max_m": 0.0,
+   "price_bias_m": 0.0,
+   "managers_at_G": 11378309,
+   "own_mae_pts": 0.06,
+   "own_max_pts": 1.3,
+   "own_diff_over_5pts": 0,
+   "not_in_game_yet": 0,
+   "club_mismatch": 0
+  }
+ },
+ "anchor": {
+  "source": "site/data.json at commit 138f24b (2026-11-22T21:44:48+00:00), before the GW12 deadline (27 Nov)",
+  "next_gw": 12,
+  "pens_first_choice_changed_teams": [
+   10,
+   17
+  ],
+  "pens_any_order_changed_players": 9,
+  "fdr_fixtures": 380,
+  "fdr_changed_fixtures": 0,
+  "fdr_changed_size": [],
+  "fdr_changed_gws": [],
+  "recon_price_exact_share": 0.938,
+  "recon_price_mae_m": 0.006,
+  "recon_own_mae_pts": 0.18,
+  "recon_own_max_pts": 10.0
+ },
+ "data_json_versions": [
+  {
+   "at": "2026-11-22T21:44:48+00:00",
+   "commit": "138f24b",
+   "next_gw": 12
+  },
+  {
+   "at": "2026-11-22T21:17:35+00:00",
+   "commit": "37e053f",
+   "next_gw": 12
+  },
+  {
+   "at": "2026-11-22T19:52:20+00:00",
+   "commit": "b960e0e",
+   "next_gw": 12
+  },
+  {
+   "at": "2026-11-22T19:31:47+00:00",
+   "commit": "2621bee",
+   "next_gw": 12
+  },
+  {
+   "at": "2026-11-22T16:37:53+00:00",
+   "commit": "ff5483b",
+   "next_gw": 12
+  },
+  {
+   "at": "2026-11-22T16:22:44+00:00",
+   "commit": "30dac3d",
+   "next_gw": 12
+  },
+  {
+   "at": "2026-11-22T15:38:37+00:00",
+   "commit": "013a120",
+   "next_gw": 12
+  },
+  {
+   "at": "2026-11-22T15:10:06+00:00",
+   "commit": "774400e",
+   "next_gw": 12
+  },
+  {
+   "at": "2026-11-22T13:45:58+00:00",
+   "commit": "ca1d21e",
+   "next_gw": 12
+  }
+ ]
+}

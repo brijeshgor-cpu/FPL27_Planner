@@ -1,0 +1,1176 @@
+{
+ "source": "backtest-clean",
+ "players": 2714,
+ "gameweeks": [
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13
+ ],
+ "overall": {
+  "baseline-v1": {
+   "mae": 24.09,
+   "bias": 2.72
+  },
+  "exp-a-v0.1": {
+   "mae": 24.09,
+   "bias": 2.72
+  },
+  "exp-m-v0.1": {
+   "mae": 23.62,
+   "bias": -1.48
+  },
+  "exp-s-v0.2": {
+   "mae": 24.09,
+   "bias": 2.72
+  },
+  "bench": {
+   "mae": 23.47,
+   "bias": 4.37
+  }
+ },
+ "groups": {
+  "position": {
+   "DEF": {
+    "n": 1038,
+    "baseline-v1": {
+     "mae": 25.45,
+     "bias": 4.06
+    },
+    "exp-a-v0.1": {
+     "mae": 25.45,
+     "bias": 4.06
+    },
+    "exp-m-v0.1": {
+     "mae": 25.71,
+     "bias": -0.65
+    },
+    "exp-s-v0.2": {
+     "mae": 25.45,
+     "bias": 4.06
+    },
+    "bench": {
+     "mae": 24.78,
+     "bias": 5.2
+    }
+   },
+   "FWD": {
+    "n": 249,
+    "baseline-v1": {
+     "mae": 22.66,
+     "bias": 3.6
+    },
+    "exp-a-v0.1": {
+     "mae": 22.66,
+     "bias": 3.6
+    },
+    "exp-m-v0.1": {
+     "mae": 22.42,
+     "bias": -0.45
+    },
+    "exp-s-v0.2": {
+     "mae": 22.66,
+     "bias": 3.6
+    },
+    "bench": {
+     "mae": 22.74,
+     "bias": 5.17
+    }
+   },
+   "GK": {
+    "n": 196,
+    "baseline-v1": {
+     "mae": 10.47,
+     "bias": 0.65
+    },
+    "exp-a-v0.1": {
+     "mae": 10.47,
+     "bias": 0.65
+    },
+    "exp-m-v0.1": {
+     "mae": 12.36,
+     "bias": -5.37
+    },
+    "exp-s-v0.2": {
+     "mae": 10.47,
+     "bias": 0.65
+    },
+    "bench": {
+     "mae": 9.14,
+     "bias": 1.49
+    }
+   },
+   "MID": {
+    "n": 1231,
+    "baseline-v1": {
+     "mae": 25.4,
+     "bias": 1.74
+    },
+    "exp-a-v0.1": {
+     "mae": 25.4,
+     "bias": 1.74
+    },
+    "exp-m-v0.1": {
+     "mae": 23.89,
+     "bias": -1.77
+    },
+    "exp-s-v0.2": {
+     "mae": 25.4,
+     "bias": 1.74
+    },
+    "bench": {
+     "mae": 24.79,
+     "bias": 3.96
+    }
+   }
+  },
+  "club": {
+   "1": {
+    "n": 135,
+    "baseline-v1": {
+     "mae": 24.1,
+     "bias": 2.7
+    },
+    "exp-a-v0.1": {
+     "mae": 24.1,
+     "bias": 2.7
+    },
+    "exp-m-v0.1": {
+     "mae": 25.07,
+     "bias": -0.64
+    },
+    "exp-s-v0.2": {
+     "mae": 24.1,
+     "bias": 2.7
+    },
+    "bench": {
+     "mae": 23.41,
+     "bias": 4.86
+    }
+   },
+   "10": {
+    "n": 124,
+    "baseline-v1": {
+     "mae": 18.7,
+     "bias": 2.23
+    },
+    "exp-a-v0.1": {
+     "mae": 18.7,
+     "bias": 2.23
+    },
+    "exp-m-v0.1": {
+     "mae": 19.55,
+     "bias": -2.98
+    },
+    "exp-s-v0.2": {
+     "mae": 18.7,
+     "bias": 2.23
+    },
+    "bench": {
+     "mae": 17.54,
+     "bias": 3.45
+    }
+   },
+   "11": {
+    "n": 138,
+    "baseline-v1": {
+     "mae": 22.05,
+     "bias": 2.31
+    },
+    "exp-a-v0.1": {
+     "mae": 22.05,
+     "bias": 2.31
+    },
+    "exp-m-v0.1": {
+     "mae": 23.4,
+     "bias": -0.27
+    },
+    "exp-s-v0.2": {
+     "mae": 22.05,
+     "bias": 2.31
+    },
+    "bench": {
+     "mae": 22.69,
+     "bias": 4.29
+    }
+   },
+   "12": {
+    "n": 133,
+    "baseline-v1": {
+     "mae": 23.01,
+     "bias": 2.36
+    },
+    "exp-a-v0.1": {
+     "mae": 23.01,
+     "bias": 2.36
+    },
+    "exp-m-v0.1": {
+     "mae": 22.32,
+     "bias": -1.79
+    },
+    "exp-s-v0.2": {
+     "mae": 23.01,
+     "bias": 2.36
+    },
+    "bench": {
+     "mae": 21.45,
+     "bias": 4.32
+    }
+   },
+   "13": {
+    "n": 127,
+    "baseline-v1": {
+     "mae": 16.7,
+     "bias": 3.04
+    },
+    "exp-a-v0.1": {
+     "mae": 16.7,
+     "bias": 3.04
+    },
+    "exp-m-v0.1": {
+     "mae": 17.79,
+     "bias": -1.44
+    },
+    "exp-s-v0.2": {
+     "mae": 16.7,
+     "bias": 3.04
+    },
+    "bench": {
+     "mae": 16.04,
+     "bias": 4.63
+    }
+   },
+   "14": {
+    "n": 132,
+    "baseline-v1": {
+     "mae": 20.45,
+     "bias": 1.91
+    },
+    "exp-a-v0.1": {
+     "mae": 20.45,
+     "bias": 1.91
+    },
+    "exp-m-v0.1": {
+     "mae": 21.7,
+     "bias": -2.5
+    },
+    "exp-s-v0.2": {
+     "mae": 20.45,
+     "bias": 1.91
+    },
+    "bench": {
+     "mae": 20.02,
+     "bias": 3.39
+    }
+   },
+   "15": {
+    "n": 139,
+    "baseline-v1": {
+     "mae": 25.07,
+     "bias": 1.28
+    },
+    "exp-a-v0.1": {
+     "mae": 25.07,
+     "bias": 1.28
+    },
+    "exp-m-v0.1": {
+     "mae": 25.66,
+     "bias": -3.12
+    },
+    "exp-s-v0.2": {
+     "mae": 25.07,
+     "bias": 1.28
+    },
+    "bench": {
+     "mae": 24.32,
+     "bias": 2.7
+    }
+   },
+   "16": {
+    "n": 141,
+    "baseline-v1": {
+     "mae": 27.01,
+     "bias": 4.78
+    },
+    "exp-a-v0.1": {
+     "mae": 27.01,
+     "bias": 4.78
+    },
+    "exp-m-v0.1": {
+     "mae": 25.14,
+     "bias": 0.74
+    },
+    "exp-s-v0.2": {
+     "mae": 27.01,
+     "bias": 4.78
+    },
+    "bench": {
+     "mae": 26.65,
+     "bias": 6.56
+    }
+   },
+   "17": {
+    "n": 143,
+    "baseline-v1": {
+     "mae": 28.07,
+     "bias": 3.77
+    },
+    "exp-a-v0.1": {
+     "mae": 28.07,
+     "bias": 3.77
+    },
+    "exp-m-v0.1": {
+     "mae": 25.51,
+     "bias": -1.06
+    },
+    "exp-s-v0.2": {
+     "mae": 28.07,
+     "bias": 3.77
+    },
+    "bench": {
+     "mae": 27.66,
+     "bias": 4.64
+    }
+   },
+   "18": {
+    "n": 125,
+    "baseline-v1": {
+     "mae": 21.47,
+     "bias": 2.66
+    },
+    "exp-a-v0.1": {
+     "mae": 21.47,
+     "bias": 2.66
+    },
+    "exp-m-v0.1": {
+     "mae": 22.27,
+     "bias": -2.73
+    },
+    "exp-s-v0.2": {
+     "mae": 21.47,
+     "bias": 2.66
+    },
+    "bench": {
+     "mae": 20.2,
+     "bias": 4.0
+    }
+   },
+   "19": {
+    "n": 158,
+    "baseline-v1": {
+     "mae": 26.02,
+     "bias": 3.83
+    },
+    "exp-a-v0.1": {
+     "mae": 26.02,
+     "bias": 3.83
+    },
+    "exp-m-v0.1": {
+     "mae": 28.46,
+     "bias": 0.85
+    },
+    "exp-s-v0.2": {
+     "mae": 26.02,
+     "bias": 3.83
+    },
+    "bench": {
+     "mae": 26.88,
+     "bias": 5.96
+    }
+   },
+   "2": {
+    "n": 141,
+    "baseline-v1": {
+     "mae": 29.62,
+     "bias": -0.26
+    },
+    "exp-a-v0.1": {
+     "mae": 29.62,
+     "bias": -0.26
+    },
+    "exp-m-v0.1": {
+     "mae": 25.31,
+     "bias": -4.23
+    },
+    "exp-s-v0.2": {
+     "mae": 29.62,
+     "bias": -0.26
+    },
+    "bench": {
+     "mae": 27.48,
+     "bias": 1.71
+    }
+   },
+   "20": {
+    "n": 139,
+    "baseline-v1": {
+     "mae": 28.58,
+     "bias": 5.42
+    },
+    "exp-a-v0.1": {
+     "mae": 28.58,
+     "bias": 5.42
+    },
+    "exp-m-v0.1": {
+     "mae": 25.84,
+     "bias": 0.89
+    },
+    "exp-s-v0.2": {
+     "mae": 28.58,
+     "bias": 5.42
+    },
+    "bench": {
+     "mae": 26.95,
+     "bias": 6.33
+    }
+   },
+   "3": {
+    "n": 115,
+    "baseline-v1": {
+     "mae": 13.41,
+     "bias": 3.21
+    },
+    "exp-a-v0.1": {
+     "mae": 13.41,
+     "bias": 3.21
+    },
+    "exp-m-v0.1": {
+     "mae": 14.29,
+     "bias": -2.59
+    },
+    "exp-s-v0.2": {
+     "mae": 13.41,
+     "bias": 3.21
+    },
+    "bench": {
+     "mae": 12.74,
+     "bias": 3.94
+    }
+   },
+   "4": {
+    "n": 143,
+    "baseline-v1": {
+     "mae": 22.7,
+     "bias": -0.16
+    },
+    "exp-a-v0.1": {
+     "mae": 22.7,
+     "bias": -0.16
+    },
+    "exp-m-v0.1": {
+     "mae": 21.78,
+     "bias": -2.46
+    },
+    "exp-s-v0.2": {
+     "mae": 22.7,
+     "bias": -0.16
+    },
+    "bench": {
+     "mae": 21.73,
+     "bias": 2.81
+    }
+   },
+   "5": {
+    "n": 118,
+    "baseline-v1": {
+     "mae": 20.57,
+     "bias": 4.81
+    },
+    "exp-a-v0.1": {
+     "mae": 20.57,
+     "bias": 4.81
+    },
+    "exp-m-v0.1": {
+     "mae": 19.96,
+     "bias": -0.44
+    },
+    "exp-s-v0.2": {
+     "mae": 20.57,
+     "bias": 4.81
+    },
+    "bench": {
+     "mae": 20.78,
+     "bias": 5.68
+    }
+   },
+   "6": {
+    "n": 154,
+    "baseline-v1": {
+     "mae": 32.31,
+     "bias": 4.99
+    },
+    "exp-a-v0.1": {
+     "mae": 32.31,
+     "bias": 4.99
+    },
+    "exp-m-v0.1": {
+     "mae": 28.74,
+     "bias": 0.53
+    },
+    "exp-s-v0.2": {
+     "mae": 32.31,
+     "bias": 4.99
+    },
+    "bench": {
+     "mae": 32.47,
+     "bias": 6.54
+    }
+   },
+   "7": {
+    "n": 137,
+    "baseline-v1": {
+     "mae": 26.98,
+     "bias": 1.48
+    },
+    "exp-a-v0.1": {
+     "mae": 26.98,
+     "bias": 1.48
+    },
+    "exp-m-v0.1": {
+     "mae": 25.4,
+     "bias": -2.81
+    },
+    "exp-s-v0.2": {
+     "mae": 26.98,
+     "bias": 1.48
+    },
+    "bench": {
+     "mae": 24.98,
+     "bias": 3.84
+    }
+   },
+   "8": {
+    "n": 145,
+    "baseline-v1": {
+     "mae": 26.39,
+     "bias": 0.73
+    },
+    "exp-a-v0.1": {
+     "mae": 26.39,
+     "bias": 0.73
+    },
+    "exp-m-v0.1": {
+     "mae": 26.03,
+     "bias": -2.41
+    },
+    "exp-s-v0.2": {
+     "mae": 26.39,
+     "bias": 0.73
+    },
+    "bench": {
+     "mae": 26.46,
+     "bias": 2.78
+    }
+   },
+   "9": {
+    "n": 127,
+    "baseline-v1": {
+     "mae": 22.95,
+     "bias": 3.43
+    },
+    "exp-a-v0.1": {
+     "mae": 22.95,
+     "bias": 3.43
+    },
+    "exp-m-v0.1": {
+     "mae": 23.52,
+     "bias": -2.11
+    },
+    "exp-s-v0.2": {
+     "mae": 22.95,
+     "bias": 3.43
+    },
+    "bench": {
+     "mae": 22.97,
+     "bias": 4.59
+    }
+   }
+  },
+  "start chance (model)": {
+   "10-40%": {
+    "n": 516,
+    "baseline-v1": {
+     "mae": 31.14,
+     "bias": -9.63
+    },
+    "exp-a-v0.1": {
+     "mae": 31.14,
+     "bias": -9.63
+    },
+    "exp-m-v0.1": {
+     "mae": 27.77,
+     "bias": -1.46
+    },
+    "exp-s-v0.2": {
+     "mae": 31.14,
+     "bias": -9.63
+    },
+    "bench": {
+     "mae": 31.03,
+     "bias": -5.55
+    }
+   },
+   "40-70%": {
+    "n": 647,
+    "baseline-v1": {
+     "mae": 34.4,
+     "bias": 0.66
+    },
+    "exp-a-v0.1": {
+     "mae": 34.4,
+     "bias": 0.66
+    },
+    "exp-m-v0.1": {
+     "mae": 28.8,
+     "bias": -4.23
+    },
+    "exp-s-v0.2": {
+     "mae": 34.4,
+     "bias": 0.66
+    },
+    "bench": {
+     "mae": 32.25,
+     "bias": 0.81
+    }
+   },
+   "70-90%": {
+    "n": 513,
+    "baseline-v1": {
+     "mae": 29.93,
+     "bias": 9.27
+    },
+    "exp-a-v0.1": {
+     "mae": 29.93,
+     "bias": 9.27
+    },
+    "exp-m-v0.1": {
+     "mae": 29.51,
+     "bias": -0.19
+    },
+    "exp-s-v0.2": {
+     "mae": 29.93,
+     "bias": 9.27
+    },
+    "bench": {
+     "mae": 29.9,
+     "bias": 12.34
+    }
+   },
+   "90%+": {
+    "n": 1017,
+    "baseline-v1": {
+     "mae": 11.07,
+     "bias": 7.21
+    },
+    "exp-a-v0.1": {
+     "mae": 11.07,
+     "bias": 7.21
+    },
+    "exp-m-v0.1": {
+     "mae": 15.29,
+     "bias": -0.49
+    },
+    "exp-s-v0.2": {
+     "mae": 11.07,
+     "bias": 7.21
+    },
+    "bench": {
+     "mae": 10.82,
+     "bias": 7.8
+    }
+   },
+   "<10%": {
+    "n": 21,
+    "baseline-v1": {
+     "mae": 20.95,
+     "bias": -7.56
+    },
+    "exp-a-v0.1": {
+     "mae": 20.95,
+     "bias": -7.56
+    },
+    "exp-m-v0.1": {
+     "mae": 21.71,
+     "bias": 2.9
+    },
+    "exp-s-v0.2": {
+     "mae": 20.95,
+     "bias": -7.56
+    },
+    "bench": {
+     "mae": 22.4,
+     "bias": -3.4
+    }
+   }
+  },
+  "recent minutes (last 4 avg)": {
+   "1-29": {
+    "n": 403,
+    "baseline-v1": {
+     "mae": 30.09,
+     "bias": -5.19
+    },
+    "exp-a-v0.1": {
+     "mae": 30.09,
+     "bias": -5.19
+    },
+    "exp-m-v0.1": {
+     "mae": 26.26,
+     "bias": -2.87
+    },
+    "exp-s-v0.2": {
+     "mae": 30.09,
+     "bias": -5.19
+    },
+    "bench": {
+     "mae": 29.4,
+     "bias": -8.62
+    }
+   },
+   "30-59": {
+    "n": 721,
+    "baseline-v1": {
+     "mae": 34.45,
+     "bias": -0.32
+    },
+    "exp-a-v0.1": {
+     "mae": 34.45,
+     "bias": -0.32
+    },
+    "exp-m-v0.1": {
+     "mae": 29.41,
+     "bias": -2.05
+    },
+    "exp-s-v0.2": {
+     "mae": 34.45,
+     "bias": -0.32
+    },
+    "bench": {
+     "mae": 33.88,
+     "bias": 1.73
+    }
+   },
+   "60-79": {
+    "n": 578,
+    "baseline-v1": {
+     "mae": 28.61,
+     "bias": 5.7
+    },
+    "exp-a-v0.1": {
+     "mae": 28.61,
+     "bias": 5.7
+    },
+    "exp-m-v0.1": {
+     "mae": 27.93,
+     "bias": -0.28
+    },
+    "exp-s-v0.2": {
+     "mae": 28.61,
+     "bias": 5.7
+    },
+    "bench": {
+     "mae": 28.05,
+     "bias": 8.85
+    }
+   },
+   "80+": {
+    "n": 1012,
+    "baseline-v1": {
+     "mae": 11.73,
+     "bias": 6.33
+    },
+    "exp-a-v0.1": {
+     "mae": 11.73,
+     "bias": 6.33
+    },
+    "exp-m-v0.1": {
+     "mae": 15.99,
+     "bias": -1.22
+    },
+    "exp-s-v0.2": {
+     "mae": 11.73,
+     "bias": 6.33
+    },
+    "bench": {
+     "mae": 11.07,
+     "bias": 8.86
+    }
+   }
+  },
+  "role (starts in last 4)": {
+   "fringe (0-1)": {
+    "n": 521,
+    "baseline-v1": {
+     "mae": 30.78,
+     "bias": -8.54
+    },
+    "exp-a-v0.1": {
+     "mae": 30.78,
+     "bias": -8.54
+    },
+    "exp-m-v0.1": {
+     "mae": 27.45,
+     "bias": -4.46
+    },
+    "exp-s-v0.2": {
+     "mae": 30.78,
+     "bias": -8.54
+    },
+    "bench": {
+     "mae": 30.55,
+     "bias": -9.33
+    }
+   },
+   "regular (4 of 4)": {
+    "n": 1240,
+    "baseline-v1": {
+     "mae": 14.58,
+     "bias": 7.58
+    },
+    "exp-a-v0.1": {
+     "mae": 14.58,
+     "bias": 7.58
+    },
+    "exp-m-v0.1": {
+     "mae": 18.09,
+     "bias": 1.03
+    },
+    "exp-s-v0.2": {
+     "mae": 14.58,
+     "bias": 7.58
+    },
+    "bench": {
+     "mae": 14.05,
+     "bias": 10.19
+    }
+   },
+   "rotation (2-3)": {
+    "n": 953,
+    "baseline-v1": {
+     "mae": 32.79,
+     "bias": 2.55
+    },
+    "exp-a-v0.1": {
+     "mae": 32.79,
+     "bias": 2.55
+    },
+    "exp-m-v0.1": {
+     "mae": 28.73,
+     "bias": -3.12
+    },
+    "exp-s-v0.2": {
+     "mae": 32.79,
+     "bias": 2.55
+    },
+    "bench": {
+     "mae": 31.84,
+     "bias": 4.28
+    }
+   }
+  },
+  "rest before the match (days)": {
+   "4 or fewer": {
+    "n": 417,
+    "baseline-v1": {
+     "mae": 24.44,
+     "bias": 1.52
+    },
+    "exp-a-v0.1": {
+     "mae": 24.44,
+     "bias": 1.52
+    },
+    "exp-m-v0.1": {
+     "mae": 24.13,
+     "bias": -2.03
+    },
+    "exp-s-v0.2": {
+     "mae": 24.44,
+     "bias": 1.52
+    },
+    "bench": {
+     "mae": 23.72,
+     "bias": 3.59
+    }
+   },
+   "5-6": {
+    "n": 613,
+    "baseline-v1": {
+     "mae": 23.56,
+     "bias": 3.13
+    },
+    "exp-a-v0.1": {
+     "mae": 23.56,
+     "bias": 3.13
+    },
+    "exp-m-v0.1": {
+     "mae": 23.48,
+     "bias": -0.56
+    },
+    "exp-s-v0.2": {
+     "mae": 23.56,
+     "bias": 3.13
+    },
+    "bench": {
+     "mae": 23.34,
+     "bias": 4.46
+    }
+   },
+   "7+": {
+    "n": 1684,
+    "baseline-v1": {
+     "mae": 24.19,
+     "bias": 2.87
+    },
+    "exp-a-v0.1": {
+     "mae": 24.19,
+     "bias": 2.87
+    },
+    "exp-m-v0.1": {
+     "mae": 23.55,
+     "bias": -1.69
+    },
+    "exp-s-v0.2": {
+     "mae": 24.19,
+     "bias": 2.87
+    },
+    "bench": {
+     "mae": 23.45,
+     "bias": 4.53
+    }
+   }
+  },
+  "club rotation (starters changed per match)": {
+   "1-2": {
+    "n": 1069,
+    "baseline-v1": {
+     "mae": 22.85,
+     "bias": 3.84
+    },
+    "exp-a-v0.1": {
+     "mae": 22.85,
+     "bias": 3.84
+    },
+    "exp-m-v0.1": {
+     "mae": 23.03,
+     "bias": -0.69
+    },
+    "exp-s-v0.2": {
+     "mae": 22.85,
+     "bias": 3.84
+    },
+    "bench": {
+     "mae": 22.24,
+     "bias": 5.4
+    }
+   },
+   "2-3": {
+    "n": 1007,
+    "baseline-v1": {
+     "mae": 25.93,
+     "bias": 1.66
+    },
+    "exp-a-v0.1": {
+     "mae": 25.93,
+     "bias": 1.66
+    },
+    "exp-m-v0.1": {
+     "mae": 24.63,
+     "bias": -2.27
+    },
+    "exp-s-v0.2": {
+     "mae": 25.93,
+     "bias": 1.66
+    },
+    "bench": {
+     "mae": 25.41,
+     "bias": 3.53
+    }
+   },
+   "3+": {
+    "n": 404,
+    "baseline-v1": {
+     "mae": 25.86,
+     "bias": 0.48
+    },
+    "exp-a-v0.1": {
+     "mae": 25.86,
+     "bias": 0.48
+    },
+    "exp-m-v0.1": {
+     "mae": 24.99,
+     "bias": -3.04
+    },
+    "exp-s-v0.2": {
+     "mae": 25.86,
+     "bias": 0.48
+    },
+    "bench": {
+     "mae": 24.94,
+     "bias": 1.89
+    }
+   },
+   "<1": {
+    "n": 234,
+    "baseline-v1": {
+     "mae": 18.74,
+     "bias": 6.06
+    },
+    "exp-a-v0.1": {
+     "mae": 18.74,
+     "bias": 6.06
+    },
+    "exp-m-v0.1": {
+     "mae": 19.64,
+     "bias": 0.93
+    },
+    "exp-s-v0.2": {
+     "mae": 18.74,
+     "bias": 6.06
+    },
+    "bench": {
+     "mae": 18.2,
+     "bias": 7.5
+    }
+   }
+  }
+ },
+ "decomposition": {
+  "baseline-v1": {
+   "starters": {
+    "n": 1823,
+    "mean_pred_start": 0.789,
+    "mean_xm": 69.0,
+    "mean_xm_if_start": 83.9,
+    "mean_actual": 82.6
+   },
+   "came_off_bench": {
+    "n": 388,
+    "mean_pred_start": 0.497,
+    "mean_xm": 43.7,
+    "mean_actual": 20.2
+   },
+   "did_not_play": {
+    "n": 503,
+    "mean_pred_start": 0.527,
+    "mean_xm": 45.9
+   },
+   "bench_benchmark": {
+    "starters_xm": 71.1,
+    "sub_xm": 45.6,
+    "dnp_xm": 45.8
+   }
+  },
+  "exp-a-v0.1": {
+   "starters": {
+    "n": 1823,
+    "mean_pred_start": 0.789,
+    "mean_xm": 69.0,
+    "mean_xm_if_start": 83.9,
+    "mean_actual": 82.6
+   },
+   "came_off_bench": {
+    "n": 388,
+    "mean_pred_start": 0.497,
+    "mean_xm": 43.7,
+    "mean_actual": 20.2
+   },
+   "did_not_play": {
+    "n": 503,
+    "mean_pred_start": 0.527,
+    "mean_xm": 45.9
+   },
+   "bench_benchmark": {
+    "starters_xm": 71.1,
+    "sub_xm": 45.6,
+    "dnp_xm": 45.8
+   }
+  },
+  "exp-m-v0.1": {
+   "starters": {
+    "n": 1823,
+    "mean_pred_start": 0.765,
+    "mean_xm": 65.7,
+    "mean_xm_if_start": 82.8,
+    "mean_actual": 82.6
+   },
+   "came_off_bench": {
+    "n": 388,
+    "mean_pred_start": 0.453,
+    "mean_xm": 40.4,
+    "mean_actual": 20.2
+   },
+   "did_not_play": {
+    "n": 503,
+    "mean_pred_start": 0.438,
+    "mean_xm": 37.7
+   },
+   "bench_benchmark": {
+    "starters_xm": 71.1,
+    "sub_xm": 45.6,
+    "dnp_xm": 45.8
+   }
+  },
+  "exp-s-v0.2": {
+   "starters": {
+    "n": 1823,
+    "mean_pred_start": 0.789,
+    "mean_xm": 69.0,
+    "mean_xm_if_start": 83.9,
+    "mean_actual": 82.6
+   },
+   "came_off_bench": {
+    "n": 388,
+    "mean_pred_start": 0.497,
+    "mean_xm": 43.7,
+    "mean_actual": 20.2
+   },
+   "did_not_play": {
+    "n": 503,
+    "mean_pred_start": 0.527,
+    "mean_xm": 45.9
+   },
+   "bench_benchmark": {
+    "starters_xm": 71.1,
+    "sub_xm": 45.6,
+    "dnp_xm": 45.8
+   }
+  }
+ },
+ "error_share": {
+  "baseline-v1": {
+   "starters": 11.77,
+   "subs": 3.81,
+   "dnp": 8.51
+  },
+  "exp-a-v0.1": {
+   "starters": 11.77,
+   "subs": 3.81,
+   "dnp": 8.51
+  },
+  "exp-m-v0.1": {
+   "starters": 13.16,
+   "subs": 3.47,
+   "dnp": 6.99
+  },
+  "exp-s-v0.2": {
+   "starters": 11.77,
+   "subs": 3.81,
+   "dnp": 8.51
+  },
+  "bench": {
+   "starters": 10.88,
+   "subs": 4.09,
+   "dnp": 8.49
+  }
+ },
+ "not_available": {
+  "injury flags": "Not stored for past gameweeks (FPL overwrites them); the live shadow has them from GW15.",
+  "midweek involvement": "European and cup minutes were only read live (ESPN, cached 30 minutes); stored in live bundles from GW15.",
+  "rest days": "League fixtures only; midweek cup and European matches aren't in the historical data."
+ }
+}

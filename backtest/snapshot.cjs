@@ -10,6 +10,12 @@
 //   node backtest/snapshot.cjs add --bundle perf/inputs/.../x.json.gz --models exp-s-v0.1
 //       Runs a model that wasn't in the original snapshot on the same saved bundle (identical inputs) and adds its
 //       snapshot beside the others. Refuses if any request is missing from the bundle, or if the snapshot exists.
+//   node backtest/snapshot.cjs derive --bundle perf/inputs/backtest/gwG/x.json.gz --fix price,own,pens,fdr --kind backtest-clean [--models ...]
+//       Historical-integrity variant of a rebuilt bundle (GW15 audit, docs/historical-integrity.md): replaces the fields the
+//       rebuild took from FPL's current data. price/own: the genuine values at G's deadline (element-summary 'value' and
+//       'selected' for round G; players not yet in the game removed). pens: penalty and set-piece order removed (FPL keeps no
+//       history). fdr: fixture difficulty derived from results before G only (deriveFdr). Everything else is the source
+//       bundle byte for byte, so the difference isolates these fields. Written as its own kind, never mixed with "backtest".
 //
 // Every file is written once (never overwritten), hashed (sha256) and listed in perf/manifest.jsonl.
 // No live model code is changed by this: model builds are frozen copies in models/<id>/index.html.
@@ -21,7 +27,8 @@ const ROOT = path.resolve(__dirname, ".."), PERF = path.join(ROOT, "perf"), UP =
 const CACHE = process.env.BT_CACHE || path.join(ROOT, "backtest", "cache"); // historical raw data (gitignored)
 const MODELS = { "baseline-v1": { file: "models/baseline-v1/index.html", query: "" }, "exp-a-v0.1": { file: "models/exp-a-v0.1/index.html", query: "&exp=ov" },
   "exp-s-v0.1": { file: "models/exp-s-v0.1/index.html", query: "&exp=stab" },
-  "exp-s-v0.2": { file: "models/exp-s-v0.2/index.html", query: "&exp=stab" } };
+  "exp-s-v0.2": { file: "models/exp-s-v0.2/index.html", query: "&exp=stab" },
+  "exp-m-v0.1": { file: "models/exp-m-v0.1/index.html", query: "&exp=min" } };
 const SCHEMA = 1, SEED_NOTE = "titleSim seed 20260, simMe seed 4242, Exp-A draws seed 20260/4242; no Math.random in the model";
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -29,7 +36,7 @@ const mode = process.argv[2];
 
 // ---------- harness injection: exposes internals read-only; applied when serving, the model file itself is unchanged ----------
 const INJ_ANCHOR = "if (/[?&]debug\\b/.test(location.search)) window.FC27 = {";
-const INJ = `if (/[?&]debug\\b/.test(location.search)) window.FC27X = { ensureFA: (a) => ensureFA(a), modelTune: () => modelTune(), gwTO: () => gwTO(), gp5: (e) => gp5(e), haulChance: (e) => haulChance(e), scoreChance: (e, t) => scoreChance(e, t), hasFx: (e, g) => (teamFx[e.team][g] || []).length > 0, gwNext: () => gwNext, gwCur: () => gwCur, me: () => me, titleSim: (c) => titleSim(c), bestXI: (ids) => bestXI(ids), loadNotes: () => loadNotes(), loadOfficial: () => loadOfficial(), CAL: () => CAL, notesN: () => Object.keys(NOTES || {}).length,
+const INJ = `if (/[?&]debug\\b/.test(location.search)) window.FC27X = { minReady: () => (typeof minExpEnsure === "function" ? minExpEnsure() : null), minState: () => (typeof MXD !== "undefined" && MXD && MXD.ok ? { ver: MXD.ver, w: MXD.w, subK: MXD.subK, n: MXD.n, P: MXD.P, last: MXD.last } : null), ensureFA: (a) => ensureFA(a), modelTune: () => modelTune(), gwTO: () => gwTO(), gp5: (e) => gp5(e), haulChance: (e) => haulChance(e), scoreChance: (e, t) => scoreChance(e, t), hasFx: (e, g) => (teamFx[e.team][g] || []).length > 0, gwNext: () => gwNext, gwCur: () => gwCur, me: () => me, titleSim: (c) => titleSim(c), bestXI: (ids) => bestXI(ids), loadNotes: () => loadNotes(), loadOfficial: () => loadOfficial(), CAL: () => CAL, notesN: () => Object.keys(NOTES || {}).length,
   plan: async (fielded) => { let eng = null; try { eng = await gwEngine(); } catch (e) { eng = null; } let src = "engine"; if (!eng) { src = "rebuilt"; if (!GWE.base) gwBuild(null); const B = GWE.base; eng = { base: B, adv: gwAdvice({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }) }; }
     const B = eng.base, adv = eng.adv, cap = adv.find((x) => x.sec === "cap" && x.capId), bx = bestXI(B.ids);
     let capF = null; if (fielded && fielded.length === 15) { try { const a2 = gwAdvice({ ids: fielded, cap: fielded[0], vc: fielded[1], xf: [] }), c2 = a2.find((x) => x.sec === "cap" && x.capId); capF = c2 ? { id: c2.capId, vc: c2.vcId, cands: c2.capCands } : null; } catch (e) { capF = { err: e.message }; } }
@@ -88,6 +95,51 @@ function rebuiltSource(G) {
     return rj({ error: "not available historically" }, 404);
   };
 }
+
+// ---------- historical-integrity variants (derive mode) ----------
+// FDR from data before the deadline: each club's xG difference per game over gameweeks 1..G-1 (players' xG for, keepers' xG
+// against, as the site's team profile does), shrunk towards 0 by games/(games + 4), ranked, and given FPL's usual spread of
+// ratings (the count of clubs at each level in the source bundle's own FDR, which is a distribution, not a club's rating).
+function deriveFdr(resp, G, els) {
+  const team = {}, gk = {}; els.forEach((e) => { team[e.id] = e.team; gk[e.id] = e.element_type === 1; });
+  const S = {}; for (let t = 1; t <= 20; t++) S[t] = { f: 0, a: 0, n: 0 };
+  for (let g = 1; g < G; g++) { const r = resp[`gwstats/${g}`]; if (!r || r.status !== 200) continue; const j = JSON.parse(r.body), seen = {};
+    for (const [id, row] of Object.entries(j.els || {})) { const t = team[id]; if (!t) continue; S[t].f += row[4] || 0; if (row[0] > 0 && row[6] && gk[id]) S[t].a += row[6]; if (row[0] > 0) seen[t] = 1; }
+    Object.keys(seen).forEach((t) => S[t].n++); }
+  const str = Object.entries(S).map(([t, s]) => [+t, s.n ? ((s.f - s.a) / s.n) * (s.n / (s.n + 4)) : 0]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  return str;
+}
+function deriveBundle(src, fixes, cacheDir) {
+  const b = JSON.parse(JSON.stringify(src)), G = b.meta.gw, resp = b.responses, bs = JSON.parse(resp["bootstrap-static/"].body), changed = {};
+  const es = (id) => { const f = path.join(cacheDir, "http", `_api_element_summary_${id}_`); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : null; };
+  if (fixes.includes("price") || fixes.includes("own")) {
+    const at = {}; bs.elements.forEach((e) => { const j = es(e.id); if (!j) return; const rows = j.history.filter((h) => h.round === G); const r = rows[0] || j.history.filter((h) => h.round < G).slice(-1)[0]; if (r) at[e.id] = r; });
+    const mgrs = Object.values(at).reduce((a, r) => a + r.selected, 0) / 15, before = bs.elements.length;
+    bs.elements = bs.elements.filter((e) => at[e.id]); changed.removed_not_in_game = before - bs.elements.length;
+    let np = 0, no = 0;
+    bs.elements.forEach((e) => { const r = at[e.id];
+      if (fixes.includes("price") && e.now_cost !== r.value) { np++; e.now_cost = r.value; } if (fixes.includes("price")) { e.cost_change_event = 0; e.cost_change_start = 0; e.cost_change_event_fall = 0; e.cost_change_start_fall = 0; }
+      if (fixes.includes("own")) { const v = ((100 * r.selected) / mgrs).toFixed(1); if (e.selected_by_percent !== v) no++; e.selected_by_percent = v; } });
+    changed.price = np; changed.own = no; changed.managers_at_G = Math.round(mgrs);
+  }
+  if (fixes.includes("pens")) { let n = 0; bs.elements.forEach((e) => { if (e.penalties_order || e.corners_and_indirect_freekicks_order || e.direct_freekicks_order) n++; e.penalties_order = null; e.corners_and_indirect_freekicks_order = null; e.direct_freekicks_order = null; e.penalties_text = ""; e.corners_and_indirect_freekicks_text = ""; e.direct_freekicks_text = ""; }); changed.pens_cleared = n; }
+  if (fixes.includes("fdr")) {
+    const fx = JSON.parse(resp["fixtures/"].body);
+    // distribution of ratings: per club, the difficulty others face against it (most common value)
+    const lv = {}; fx.forEach((f) => { (lv[f.team_a] ||= []).push(f.team_h_difficulty); (lv[f.team_h] ||= []).push(f.team_a_difficulty); });
+    const mode = (a) => { const c = {}; a.forEach((x) => (c[x] = (c[x] || 0) + 1)); return +Object.entries(c).sort((x, y) => y[1] - x[1] || y[0] - x[0])[0][0]; };
+    const dist = Object.values(lv).map(mode).sort((a, b) => b - a); // strongest first
+    const rank = deriveFdr(resp, G, JSON.parse(resp["bootstrap-static/"].body).elements), rate = {}; rank.forEach(([t], i) => (rate[t] = dist[i]));
+    let n = 0; fx.forEach((f) => { const h = rate[f.team_a], a = rate[f.team_h]; if (f.team_h_difficulty !== h || f.team_a_difficulty !== a) n++; f.team_h_difficulty = h; f.team_a_difficulty = a; });
+    resp["fixtures/"] = { ...resp["fixtures/"], body: JSON.stringify(fx) }; changed.fdr_fixtures = n; changed.fdr_rating = rate;
+  }
+  if (fixes.includes("fdrflat")) { // FDR excluded: every fixture rated 3 (no fixture information at all)
+    const fx = JSON.parse(resp["fixtures/"].body); let n = 0; fx.forEach((f) => { if (f.team_h_difficulty !== 3 || f.team_a_difficulty !== 3) n++; f.team_h_difficulty = 3; f.team_a_difficulty = 3; });
+    resp["fixtures/"] = { ...resp["fixtures/"], body: JSON.stringify(fx) }; changed.fdr_fixtures = n;
+  }
+  resp["bootstrap-static/"] = { ...resp["bootstrap-static/"], body: JSON.stringify(bs) };
+  return { b, changed };
+}
 // Live: record each response once; later requests (and the other models) get the recorded copy, so every model sees identical inputs.
 // Owner-only and write endpoints are never recorded or forwarded.
 const NEVER = /^owner-check/;
@@ -122,7 +174,7 @@ async function runModel(modelId, source, clockMs, fielded) {
     await p.waitForTimeout(3000);
     const out = await p.evaluate(async ([modelId, fielded]) => {
       const X = window.FC27X, F = window.FC27, E = F.E;
-      await X.ensureFA([]); try { await X.loadNotes(); } catch (e) { /* none */ } try { await X.modelTune(); } catch (e) { /* none */ }
+      try { await X.minReady(); } catch (e) { /* not this build */ } await X.ensureFA([]); try { await X.loadNotes(); } catch (e) { /* none */ } try { await X.modelTune(); } catch (e) { /* none */ }
       let ov = null; if (F.ovFit) { if (/exp=ov/.test(location.search)) { ov = await F.ovFit(); F.ovSet(ov); } else F.ovSet(null); }
       const G = X.gwNext(), TO = X.gwTO(), players = {};
       for (const e of Object.values(E)) {
@@ -133,14 +185,14 @@ async function runModel(modelId, source, clockMs, fielded) {
         let parts = null; try { const lb = F.layerBreakdown(e); parts = lb && typeof lb === "object" ? JSON.parse(JSON.stringify(lb, (k, v) => (typeof v === "number" ? +v.toFixed(3) : v))) : null; } catch (x) { parts = null; }
         players[e.id] = { t: e.element_type, team: e.team, cost: e.now_cost, st: e.status, cop: e.chance_of_playing_next_round, epn: e.ep_next == null ? null : +e.ep_next,
           xp: +F.gp1(e).toFixed(3), x5: +X.gp5(e).toFixed(3), ps: +mp.pStart.toFixed(3), p60: +mp.p60.toFixed(3), p70: +mp.p70.toFixed(3), pp: +mp.pPlay.toFixed(3), pc: +mp.pCameo.toFixed(3),
-          xmS: +mp.xMinsIfStart.toFixed(1), xm: +mp.xMins.toFixed(1), hc: +X.haulChance(e).toFixed(4), pg: sc ? +sc.p.toFixed(4) : null, lg: +lg.toFixed(4), la: +la.toFixed(4),
+          xmS: +mp.xMinsIfStart.toFixed(1), xm: +mp.xMins.toFixed(1), p80: mp.p80 == null ? null : +mp.p80.toFixed(3), psub: +(mp.pSub ?? mp.pCameo).toFixed(3), xmB: mp.xMinsIfSub == null ? null : +mp.xMinsIfSub.toFixed(1), hc: +X.haulChance(e).toFixed(4), pg: sc ? +sc.p.toFixed(4) : null, lg: +lg.toFixed(4), la: +la.toFixed(4),
           pret: +(1 - Math.exp(-(lg + la))).toFixed(4), cs: o && o.cs != null ? +o.cs.toFixed(4) : null, parts };
       }
       const plan = await X.plan(fielded);
       const lg = {}; for (const ch of [false, true]) { const r = X.titleSim(ch); lg[ch ? "chase" : "steady"] = Object.fromEntries(r.ms.map((x, i) => [x.entry, [+r.win[i].toFixed(4), +r.top3[i].toFixed(4), +r.top6[i].toFixed(4), +r.pos[i].toFixed(3)]])); }
       const oddsOK = !!(TO && Object.keys(TO).length && Object.values(TO).some((x) => x && x.cs != null));
       return { gw: G, gwCur: X.gwCur(), me: X.me(), players, plan, league: lg, ov: ov && { k: ov.k, c: ov.c, rho: ov.rho, d: ov.d, m: ov.m, g: ov.g, n: ov.n, flat: ov.flat },
-        state: { tune: F.btp ? F.btp() : null, calib: !!X.CAL(), notes: X.notesN(), odds: oddsOK, source: F.D.source } };
+        state: { minx: X.minState ? X.minState() : null, tune: F.btp ? F.btp() : null, calib: !!X.CAL(), notes: X.notesN(), odds: oddsOK, source: F.D.source } };
     }, [modelId, fielded || null]);
     return { out, errs };
   } finally { await b.close(); srv.close(); }
@@ -172,10 +224,25 @@ async function main() {
   } else if (mode === "rerun" || mode === "add") {
     const f = arg("bundle"); bundle = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.resolve(f)))); bundle.missing = {};
     kind = bundle.meta.kind; G = bundle.meta.gw; deadline = Date.parse(bundle.meta.deadline); clock = Date.parse(bundle.meta.captured_at); live = null;
-  } else throw new Error("usage: snapshot.cjs live|backtest --gw N|rerun --bundle f");
+  } else if (mode === "derive") {
+    const f = arg("bundle"), src = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.resolve(f)))), fixes = arg("fix", "").split(",").filter(Boolean), K = arg("kind");
+    if (src.meta.kind !== "backtest") throw new Error("derive works on rebuilt backtest bundles only");
+    if (!K || !/^backtest-[a-z0-9-]+$/.test(K)) throw new Error("--kind backtest-<name> required");
+    const inRel0 = path.relative(ROOT, path.resolve(f)), inSha0 = sha(fs.readFileSync(path.resolve(f)));
+    const row0 = fs.readFileSync(path.join(PERF, "manifest.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((r) => r.path === inRel0);
+    if (!row0 || row0.sha256 !== inSha0) throw new Error("source bundle not in the manifest or changed: " + inRel0);
+    const d = deriveBundle(src, fixes, CACHE); bundle = d.b; bundle.missing = {};
+    kind = K; G = bundle.meta.gw; deadline = Date.parse(bundle.meta.deadline); clock = Date.parse(bundle.meta.captured_at);
+    // requests the source bundle never recorded (the corrected prices change which players a plan looks at) are rebuilt with
+    // the same pre-deadline cut as the original backtest, and recorded into the new bundle
+    live = rebuiltSource(G);
+    bundle.meta = { ...bundle.meta, kind, derived_from: { path: inRel0, sha256: inSha0 }, fixes, changed: d.changed,
+      note: bundle.meta.note + ". Historical-integrity variant: " + fixes.join(", ") + " replaced (backtest/snapshot.cjs derive)" };
+    console.log(`derive GW${G} ${K}:`, JSON.stringify({ ...d.changed, fdr_rating: undefined }));
+  } else throw new Error("usage: snapshot.cjs live|backtest --gw N|rerun --bundle f|add|derive");
   // fielded XI for the backtest captain-on-your-XI check: your picks for G are public only after the deadline, so they're used only
   // to evaluate the captain choice given the XI you fielded, never as an input to any projection.
-  let fielded = null; if (kind === "backtest") { try { const lp = JSON.parse(fs.readFileSync(path.join(CACHE, `lp${G}.json`))); fielded = lp.managers.find((m) => m.entry === 1965328).picks.map((x) => x[0]); } catch (e) { fielded = null; } }
+  let fielded = null; if (/^backtest/.test(kind)) { try { const lp = JSON.parse(fs.readFileSync(path.join(CACHE, `lp${G}.json`))); fielded = lp.managers.find((m) => m.entry === 1965328).picks.map((x) => x[0]); } catch (e) { fielded = null; } }
   const stamp = bundle.meta.captured_at.replace(/[:.]/g, "-"), results = {};
   for (const m of models) {
     const src = recordingSource(bundle, live);

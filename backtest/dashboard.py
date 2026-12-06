@@ -52,7 +52,7 @@ def main():
     # counts
     preds_saved = sum(1 for r in snaps) * 677
     srcs = met.get("sources", {})
-    counts = {k: {"gameweeks": v.get("gameweeks", []), "player_weeks": (v.get("models", {}).get("baseline-v1", {}).get("all") or {}).get("player_weeks", 0)} for k, v in srcs.items()}
+    counts = {k: {"validity": v.get("validity"), "label": v.get("label"), "gameweeks": v.get("gameweeks", []), "player_weeks": (v.get("models", {}).get("baseline-v1", {}).get("all") or {}).get("player_weeks", 0)} for k, v in srcs.items()}
     # missing or insufficient data, stated plainly
     missing = []
     for p in met.get("pending", []):
@@ -62,10 +62,23 @@ def main():
     missing += [
         {"what": "GW1-4", "why": "Not scored: the benchmark and the evaluation pool need 4 finished gameweeks before the deadline."},
         {"what": "Odds, injury flags and news in backtests", "why": "Never stored before GW15, so backtests run without them (live shadow has them)."},
+        {"what": "Penalty order and FDR before GW12", "why": "FPL doesn't publish past values. The clean backtest removes the penalty order and rebuilds FDR from earlier results; the original backtest (historical data limitations) used today's, so it is never used as evidence."},
         {"what": "FPL's own expected points (benchmark)", "why": "FPL doesn't publish past values; recorded from GW15 in live snapshots."},
         {"what": "Captaincy and league chances", "why": "9 backtest gameweeks can't separate the models (intervals too wide); needs more weeks."},
     ]
+    dec = jl("results/decisions.json")
+    thr = jl("results/threshold_study.json")
+    mdg = jl("results/minutes_diag.json")
+    hist = jl("results/history_audit.json")
     now = dt.datetime.now(dt.timezone.utc)
+    KEYS = ("xp_mae", "xp_rmse", "xp_spearman", "top20_pts", "cap_pts", "start_brier", "xm_mae", "player_weeks", "gameweeks")
+
+    def slim(k, v):
+        if v.get("validity") != "sensitivity":
+            return v
+        return {**v, "per_gw": {}, "models": {m: {"all": {x: (r.get("all") or {}).get(x) for x in KEYS}} for m, r in v.get("models", {}).items()},
+                "compare_by_split": {"all": {p: {"gameweeks": c["gameweeks"], "metrics": {x: c["metrics"][x] for x in KEYS if x in c["metrics"]}} for p, c in (v.get("compare_by_split", {}).get("all") or {}).items()}}}
+    srcs = {k: slim(k, v) for k, v in srcs.items()}
     sched = [r for r in runs if r.get("trigger") == "scheduled"]
     dash = {
         "schema": 1, "generated_at": now.isoformat().replace("+00:00", "Z"), "me": ME,
@@ -75,11 +88,15 @@ def main():
                  "last_scheduled": sched[-1] if sched else None, "recent": runs[-12:]},
         "counts": counts, "predictions_saved": preds_saved, "snapshots": len(snaps),
         "metrics": {"generated_at": met.get("generated_at"), "level": met.get("level"), "bootstrap": met.get("bootstrap"), "pool": met.get("pool"),
-                    "practical": met.get("practical_thresholds"), "sources": {k: {"gameweeks": v.get("gameweeks"), "models": v.get("models"), "per_gw": v.get("per_gw"),
+                    "practical": met.get("practical_thresholds"), "sources": {k: {"validity": v.get("validity"), "label": v.get("label"), "gameweeks": v.get("gameweeks"), "models": v.get("models"), "per_gw": v.get("per_gw"),
                     "compare": v.get("compare_by_split", {"all": v.get("compare", {})})} for k, v in srcs.items()}},
         "league": league,
         "backlog": {"recommendation": bl.get("recommendation"), "items": [{k: it.get(k) for k in ("id", "title", "priority", "status", "impact", "confidence", "frequency", "complexity", "auto")} for it in bl.get("items", [])]},
         "missing": missing,
+        "decisions": dec,
+        "threshold_study": thr,
+        "minutes_diag": {k: mdg.get(k) for k in ("source", "players", "gameweeks", "overall", "groups", "decomposition", "error_share", "not_available")} if mdg else None,
+        "integrity": {"per_gw": hist.get("per_gw"), "anchor": hist.get("anchor")} if hist else None,
     }
     out = os.path.join(PERF, "results", "dash.json")
     json.dump(dash, open(out, "w"), separators=(",", ":"))

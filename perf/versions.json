@@ -1,111 +1,128 @@
 {
-  "schema": 1,
-  "note": "Model version registry. Each model is a frozen build (models/<id>/index.html) identified by its sha256; benchmarks are computed by backtest/evaluate.py from data before each deadline. Status changes only with the owner's approval.",
-  "models": [
-    {
-      "id": "baseline-v1",
-      "name": "FC27 Baseline v1",
-      "status": "Accepted (live)",
-      "role": "live",
-      "build": "models/baseline-v1/index.html",
-      "build_sha256": "6c5cd66584d6dc3722b3d8e4fcbf2dea3ca0f79b2179ff60ba7695028cbc4a4d",
-      "source_commit": "3dba524",
-      "query": "",
-      "parameters": "As in the live site at 3dba524: modelTune (form weight, pull k, points-vs-underlying), csCal, sos, calibration and notes as loaded from the Worker at snapshot time (recorded in each input bundle).",
-      "seeds": {
-        "titleSim": 20260,
-        "simMe": 4242
-      },
-      "changes": "Frozen copy of the deployed site.",
-      "evaluation": "docs/fc27-baseline-v1-evaluation.md"
-    },
-    {
-      "id": "exp-a-v0.1",
-      "name": "Exp-A v0.1 (overlap-aware league simulation)",
-      "status": "Refining (not live)",
-      "role": "experimental",
-      "build": "models/exp-a-v0.1/index.html",
-      "build_sha256": "19cffd243efa0dd0e94e2bb1ab97c1aa0d2f51c0b1b66fa86966bc8a3dd0df9b",
-      "source_commit": "cc20166",
-      "query": "&exp=ov",
-      "parameters": "ovFit on finished gameweeks before the deadline: k, c, rho (4-week blocks), d (4-week retention), m = 4 shrinkage. Player projections are identical to baseline-v1; only league probabilities and league-based labels differ.",
-      "seeds": {
-        "titleSim": 20260,
-        "simMe": 4242,
-        "ovDraw": "same seeds"
-      },
-      "changes": "League simulation shares player outcomes between managers (docs/exp-a-league-overlap.md). Verdict REFINE.",
-      "evaluation": "docs/exp-a-league-overlap.md"
-    },
-    {
-      "role": "experimental",
-      "query": "&exp=stab",
-      "seeds": {
-        "titleSim": 20260,
-        "simMe": 4242
-      },
-      "evaluation": "docs/phase1-data-architecture.md section 7",
-      "id": "exp-s-v0.1",
-      "name": "Exp-S v0.1 (stability rule, anchored on the first fit)",
-      "status": "Superseded by v0.2 (kept for the record)",
-      "build": "models/exp-s-v0.1/index.html",
-      "build_sha256": "9c2715d3797d4ebaf33746f0de0fe43d16f8ed0cb498835bcc418837c08ad5bd",
-      "source_commit": "this commit (built, then superseded before commit)",
-      "parameters": "modelTune with the stability rule: settings move only if the new fit beats the current settings with the newest gameweek left out and its squared-error gain exceeds 2 gameweek-clustered SEs. Starts from the first fit (GW7).",
-      "changes": "Baseline v1 + stability rule on modelTune (fw, k, a). Player data, odds, minutes and league simulation unchanged."
-    },
-    {
-      "role": "experimental",
-      "query": "&exp=stab",
-      "seeds": {
-        "titleSim": 20260,
-        "simMe": 4242
-      },
-      "evaluation": "docs/phase1-data-architecture.md section 7",
-      "id": "exp-s-v0.2",
-      "name": "Exp-S v0.2 (stability rule from the hand-set defaults)",
-      "status": "Experimental (awaiting owner review)",
-      "build": "models/exp-s-v0.2/index.html",
-      "build_sha256": "7fac13b4ee9e2c03e0c41fcf91955f5731f74b4ec92818ddbfe9a5a4a84b1276",
-      "source_commit": "this commit",
-      "parameters": "As v0.1, but starts from the defaults the model used before tuning existed (form 0.3, pull 6 games, balance 0.45).",
-      "changes": "Baseline v1 + stability rule. Same results as v0.1 on GW5-13 (the first move from the defaults passed the rule)."
-    }
-  ],
-  "benchmarks": [
-    {
-      "id": "bench-naive-v1",
-      "name": "Highest naive expected points",
-      "role": "benchmark",
-      "definition": "xP = a player's points over the last 4 finished gameweeks before the deadline, divided by 4 (0 for gameweeks he didn't play). Start chance = (starts in those 4 gameweeks + 0.5) / 5, a lightly smoothed share. Strategy: start the 11 with the highest xP in a legal formation, captain the highest, vice the second; one free transfer for the highest xP gain within budget, no hits, no chips.",
-      "inputs": "FPL gameweek stats before the deadline only (perf/results/outcomes, /api/gwstats).",
-      "seeds": "none (deterministic)",
-      "independent": true
-    },
-    {
-      "id": "bench-fpl-ep",
-      "name": "FPL's own ep_next",
-      "role": "benchmark",
-      "definition": "FPL's published expected points for the next gameweek, recorded in each live snapshot. Same strategy rules as bench-naive-v1.",
-      "inputs": "Live snapshots only (FPL does not publish past values), so available from GW15.",
-      "seeds": "none",
-      "independent": true
-    }
-  ],
-  "splits": {
-    "tuning": [
-      5,
-      6,
-      7,
-      8,
-      9
-    ],
-    "validation": [
-      10,
-      11,
-      12,
-      13
-    ],
-    "shadow_from": 14
+ "schema": 1,
+ "note": "Model version registry. Each model is a frozen build (models/<id>/index.html) identified by its sha256; benchmarks are computed by backtest/evaluate.py from data before each deadline. Status changes only with the owner's approval.",
+ "models": [
+  {
+   "id": "baseline-v1",
+   "name": "FC27 Baseline v1",
+   "status": "Accepted (live)",
+   "role": "live",
+   "build": "models/baseline-v1/index.html",
+   "build_sha256": "6c5cd66584d6dc3722b3d8e4fcbf2dea3ca0f79b2179ff60ba7695028cbc4a4d",
+   "source_commit": "3dba524",
+   "query": "",
+   "parameters": "As in the live site at 3dba524: modelTune (form weight, pull k, points-vs-underlying), csCal, sos, calibration and notes as loaded from the Worker at snapshot time (recorded in each input bundle).",
+   "seeds": {
+    "titleSim": 20260,
+    "simMe": 4242
+   },
+   "changes": "Frozen copy of the deployed site.",
+   "evaluation": "docs/fc27-baseline-v1-evaluation.md"
+  },
+  {
+   "id": "exp-a-v0.1",
+   "name": "Exp-A v0.1 (overlap-aware league simulation)",
+   "status": "Refining (not live)",
+   "role": "experimental",
+   "build": "models/exp-a-v0.1/index.html",
+   "build_sha256": "19cffd243efa0dd0e94e2bb1ab97c1aa0d2f51c0b1b66fa86966bc8a3dd0df9b",
+   "source_commit": "cc20166",
+   "query": "&exp=ov",
+   "parameters": "ovFit on finished gameweeks before the deadline: k, c, rho (4-week blocks), d (4-week retention), m = 4 shrinkage. Player projections are identical to baseline-v1; only league probabilities and league-based labels differ.",
+   "seeds": {
+    "titleSim": 20260,
+    "simMe": 4242,
+    "ovDraw": "same seeds"
+   },
+   "changes": "League simulation shares player outcomes between managers (docs/exp-a-league-overlap.md). Verdict REFINE.",
+   "evaluation": "docs/exp-a-league-overlap.md"
+  },
+  {
+   "role": "experimental",
+   "query": "&exp=stab",
+   "seeds": {
+    "titleSim": 20260,
+    "simMe": 4242
+   },
+   "evaluation": "docs/phase1-data-architecture.md section 7",
+   "id": "exp-s-v0.1",
+   "name": "Exp-S v0.1 (stability rule, anchored on the first fit)",
+   "status": "Superseded by v0.2 (kept for the record)",
+   "build": "models/exp-s-v0.1/index.html",
+   "build_sha256": "9c2715d3797d4ebaf33746f0de0fe43d16f8ed0cb498835bcc418837c08ad5bd",
+   "source_commit": "this commit (built, then superseded before commit)",
+   "parameters": "modelTune with the stability rule: settings move only if the new fit beats the current settings with the newest gameweek left out and its squared-error gain exceeds 2 gameweek-clustered SEs. Starts from the first fit (GW7).",
+   "changes": "Baseline v1 + stability rule on modelTune (fw, k, a). Player data, odds, minutes and league simulation unchanged."
+  },
+  {
+   "role": "experimental",
+   "query": "&exp=stab",
+   "seeds": {
+    "titleSim": 20260,
+    "simMe": 4242
+   },
+   "evaluation": "docs/phase1-data-architecture.md section 7",
+   "id": "exp-s-v0.2",
+   "name": "Exp-S v0.2 (stability rule from the hand-set defaults)",
+   "status": "Experimental (awaiting owner review)",
+   "build": "models/exp-s-v0.2/index.html",
+   "build_sha256": "7fac13b4ee9e2c03e0c41fcf91955f5731f74b4ec92818ddbfe9a5a4a84b1276",
+   "source_commit": "this commit",
+   "parameters": "As v0.1, but starts from the defaults the model used before tuning existed (form 0.3, pull 6 games, balance 0.45).",
+   "changes": "Baseline v1 + stability rule. Same results as v0.1 on GW5-13 (the first move from the defaults passed the rule)."
+  },
+  {
+   "id": "exp-m-v0.1",
+   "name": "Exp-M v0.1 (BL-2 minutes model)",
+   "status": "Experimental (not live)",
+   "role": "experimental",
+   "build": "models/exp-m-v0.1/index.html",
+   "build_sha256": "999d9a42b7b321ecf78e8bef5d841806c9a93b236780500cc956bdfb1310cc16",
+   "source_commit": "(this commit)",
+   "query": "&exp=min",
+   "parameters": "Recent club matches weighted 0.75 per match back (8), pulled to season shares (2 matches); start chance recalibrated by a walk-forward logistic fit on the 6 latest finished gameweeks (raw start chance, started last match); bench appearances scaled by observed/predicted; minutes if starting / off the bench and 60+/80+ shares pulled to the position's league figures (3 matches). Flags, bans, midweek effects and notes as in the live model.",
+   "seeds": {
+    "titleSim": 20260,
+    "simMe": 4242
+   },
+   "changes": "Only minutesProfile() (start, bench, 60+, 80+, no appearance, minutes if starting and if coming on); everything downstream uses it unchanged. Flags off = baseline-v1 exactly (checked on GW10).",
+   "evaluation": "docs/bl2-minutes.md"
   }
+ ],
+ "benchmarks": [
+  {
+   "id": "bench-naive-v1",
+   "name": "Highest naive expected points",
+   "role": "benchmark",
+   "definition": "xP = a player's points over the last 4 finished gameweeks before the deadline, divided by 4 (0 for gameweeks he didn't play). Start chance = (starts in those 4 gameweeks + 0.5) / 5, a lightly smoothed share. Strategy: start the 11 with the highest xP in a legal formation, captain the highest, vice the second; one free transfer for the highest xP gain within budget, no hits, no chips.",
+   "inputs": "FPL gameweek stats before the deadline only (perf/results/outcomes, /api/gwstats).",
+   "seeds": "none (deterministic)",
+   "independent": true
+  },
+  {
+   "id": "bench-fpl-ep",
+   "name": "FPL's own ep_next",
+   "role": "benchmark",
+   "definition": "FPL's published expected points for the next gameweek, recorded in each live snapshot. Same strategy rules as bench-naive-v1.",
+   "inputs": "Live snapshots only (FPL does not publish past values), so available from GW15.",
+   "seeds": "none",
+   "independent": true
+  }
+ ],
+ "splits": {
+  "tuning": [
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "validation": [
+   10,
+   11,
+   12,
+   13
+  ],
+  "shadow_from": 14
+ }
 }

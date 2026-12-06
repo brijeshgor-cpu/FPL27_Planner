@@ -1417,6 +1417,7 @@ body.sw-end-l #app { animation: swEndL .3s ease-out; }
 .md-tbl th { text-align: left; font-weight: 600; color: var(--muted); font-size: .76rem; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .md-tbl td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .md-tbl tr:last-child td { border-bottom: 0; }
+.md-tbl tr.md-hl td { background: color-mix(in srgb, var(--accent) 9%, transparent); } .md-tbl tr.md-grp td { padding-top: 12px; color: var(--muted); font-size: .78rem; } .md-lab.md-btl { color: var(--warn); }
 .md-tbl .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .md-sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
 .md-mn { border-bottom: 1px dotted var(--muted); cursor: help; }

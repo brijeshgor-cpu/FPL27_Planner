@@ -274,8 +274,21 @@
     const label = !hasFx ? `No GW${gwNext} match` : pStart >= 0.85 ? "Nailed" : pStart >= 0.65 ? "Likely starter" : pStart >= 0.4 ? "Rotation risk" : "Unlikely to start";
     const gws = h.length ? `GW${h[h.length - 1][0]}–${h[0][0]}` : "";
     const pattern = n ? `Started ${st} of his last ${n} (${gws})${f70 < st ? `, ${st - f70 === 1 ? "once" : st - f70 + " times"} taken off before 70'` : ""}${cameo ? `, ${cameo} cameo${cameo > 1 ? "s" : ""} under 30'` : ""}${dnp ? `, ${dnp} unused` : ""}` : `${e.starts} starts in ${gp} team matches this season`;
-    return { pStart, p60, p70, pPlay, pCameo, pAbsent, xMinsIfStart, playable, rStart, hasFx, label, n, st, f70, cameo, off, dnp, pattern, mins: h.slice().reverse().map((x) => `GW${x[0]} ${x[1]}'`), a: aM, mw: mwE,
+    const out = { pStart, p60, p70, pPlay, pCameo, pAbsent, xMinsIfStart, playable, rStart, hasFx, label, n, st, f70, cameo, off, dnp, pattern, mins: h.slice().reverse().map((x) => `GW${x[0]} ${x[1]}'`), a: aM, mw: mwE,
       rPlay, r60: Math.min(rPlay, blend(f60, s60)), xMins: rStart * xMinsIfStart + (rPlay - rStart) * 20 };
+    // Experimental only (Exp-M, flag ?exp=min): the BL-2 minutes model replaces the numbers; availability, midweek effects
+    // and notes are applied the same way. Off by default, so the live model is unchanged.
+    const x = MINX() ? minExpRaw(e) : null;
+    if (x) {
+      const rS = Math.min(1, x.pS * ntE.start), rB = Math.min(1 - rS, x.pB), r60 = rS * x.q60 + rB * x.b60, r80 = rS * x.q80 + rB * x.b60 * 0.5, r70 = (r60 + r80) / 2;
+      out.rStart = rS; out.rPlay = rS + rB; out.r60 = r60; out.xMinsIfStart = x.mS; out.xMinsIfSub = x.mB; out.xMins = rS * x.mS + rB * x.mB;
+      out.pStart = hasFx ? mwAdj(aM * rS) : 0; out.pPlay = hasFx ? Math.max(out.pStart, mwAdj(aM * (rS + rB))) : 0;
+      out.pSub = Math.max(0, out.pPlay - out.pStart); out.pCameo = out.pSub; out.pAbsent = hasFx ? 1 - out.pPlay : 1;
+      const k = rS > 0 ? out.pStart / rS : 0; out.p60 = hasFx ? Math.min(out.pPlay, r60 * (rS > 0 ? k : aM)) : 0; out.p80 = hasFx ? Math.min(out.p60, r80 * (rS > 0 ? k : aM)) : 0; out.p70 = hasFx ? Math.min(out.p60, r70 * (rS > 0 ? k : aM)) : 0;
+      out.label = !hasFx ? `No GW${gwNext} match` : out.pStart >= 0.85 ? "Nailed" : out.pStart >= 0.65 ? "Likely starter" : out.pStart >= 0.4 ? "Rotation risk" : "Unlikely to start";
+      out.playable = a === 1 && e.status === "a" && rS >= 0.7 && rB < 0.25; out.exp = MIN_VER;
+    }
+    return out;
   }
   const confCls = (p) => (p >= 0.85 ? "ok" : p >= 0.65 ? "" : p >= 0.4 ? "sev2" : "sev3");
   // Momentum and fixture: a player who returned in his last match and has an easy next fixture is kept
