@@ -423,7 +423,7 @@
     return { pS, pB, last: rec[0][1], n };
   }
   const ROTATION_LIVE = false;
-  const rotationEnabled = () => ROTATION_LIVE || /[?&]rotation=1(?:&|$)/.test(location.search);
+  const ROTATION_ENABLED = ROTATION_LIVE || /[?&]rotation=1(?:&|$)/.test(location.search);
 
   // Use the league schedule visible at the deadline and minutes from completed gameweeks.
   function rotationSchedule() {
@@ -528,7 +528,7 @@
         if (r[OI.ST] > 0) { q.s++; q.sm += r[OI.M]; q.s60 += r[OI.M] >= 60 ? 1 : 0; q.s80 += r[OI.M] >= 80 ? 1 : 0; } else if (r[OI.M] > 0) { q.b++; q.bm += r[OI.M]; } }));
       Object.values(P).forEach((q) => { q.mS = q.s ? q.sm / q.s : 80; q.q60 = q.s ? q.s60 / q.s : 0.85; q.q80 = q.s ? q.s80 / q.s : 0.7; q.mB = q.b ? q.bm / q.b : 20; });
       MXD = { ok: true, ver: MIN_VER, w, subK, P, rows, last, n: X.length, cache: {}, ms: [Math.round(t1 - t0), Math.round(performance.now() - t1)] };
-      if (rotationEnabled()) {
+      if (ROTATION_ENABLED) {
         const schedule = rotationSchedule();
         MXD.rotation = { schedule, fit: fitRotation(schedule, rows, fitWeeks, w) };
       }

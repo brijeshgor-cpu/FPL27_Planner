@@ -792,3 +792,16 @@ bench order, transfers or chip before the deadline?*
   (https://claude.ai/artifact/VtRnD4EKUNtXr9d6Xc35si) with `files: {"data.json": "site/data.json"}`.
 - Everything refreshes on every reload except the bookmaker odds, which refresh daily at about 11am UK time and 3 days and 1 day
   before each deadline.
+
+### Reproduce the league-rest rotation result
+
+From this branch, set up Playwright as in `AGENTS.md`, then run:
+
+```sh
+python3 scripts/build_site.py
+NODE_PATH="$(npm root -g)" node backtest/rotation-minutes.cjs
+python3 backtest/forecast-delta.py /tmp/fc27-rotation-replay.json
+```
+
+Group 1 is short rest, metric 0 is start Brier and metric 1 is xPts MAE. Close this candidate and leave the model code on
+this branch. BL-7 remains open for European and cup workload and projections for GW17–19, pending the next plan.

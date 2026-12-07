@@ -499,11 +499,11 @@
         let fac = FDR_MULT[f.fdr];
         const o = i === 0 && k === 0 ? TO[e.team] : null;
         if (o) fac = e.element_type <= 2 ? oddsDefMult(e.team, o) : oddsAttMult(e.team, o);
-        const fx = mp && rotationEnabled() ? fixtureMinutes(e, minExpRaw(e), g, k) : null;
+        const fx = mp && ROTATION_ENABLED ? fixtureMinutes(e, minExpRaw(e), g, k) : null;
         const minutes = fx ? Math.min(1, fx.mins / mpa) : mf;
-        p += (Math.min(base, 2) + Math.max(0, base - 2) * fac) * (rotationEnabled() && mp ? minutes : 1); // the fixture scales his returns, not his appearance points
+        p += (Math.min(base, 2) + Math.max(0, base - 2) * fac) * (ROTATION_ENABLED && mp ? minutes : 1); // the fixture scales his returns, not his appearance points
       });
-      per.push(p * availFor(e, g, i) * (rotationEnabled() && mp ? 1 : mf) * (1 - banMiss(e, i)) * compFactor(e, i));
+      per.push(p * availFor(e, g, i) * (ROTATION_ENABLED && mp ? 1 : mf) * (1 - banMiss(e, i)) * compFactor(e, i));
     }
     return { total: per.reduce((a, b) => a + b, 0), per, mins: mi };
   }

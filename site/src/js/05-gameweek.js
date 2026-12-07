@@ -281,7 +281,7 @@
     // availability, midweek effects and notes are applied the same way.
     const x = MINX() ? minExpRaw(e) : null;
     if (x) {
-      const fx = rotationEnabled() ? fixtureMinutes(e, x, gwNext, 0) : null;
+      const fx = ROTATION_ENABLED ? fixtureMinutes(e, x, gwNext, 0) : null;
       const rS = Math.min(1, x.pS * ntE.start), rB = Math.min(1 - rS, x.pB);
       const fS = fx ? Math.min(1, fx.start * ntE.start) : rS, fB = fx ? Math.min(1 - fS, fx.sub) : rB;
       const r60 = rS * x.q60 + rB * x.b60;

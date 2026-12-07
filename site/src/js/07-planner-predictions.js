@@ -626,7 +626,7 @@
         const o = i === 0 && k === 0 ? TO[e.team] : null;
         const am = o ? oddsAttMult(e.team, o) : fxAttMult(f);
         const conceded = o ? -Math.log(Math.max(0.01, o.cs)) : xgc * fxDefMult(f);
-        const fx = mp && rotationEnabled() ? fixtureMinutes(e, minExpRaw(e), g, k) : null;
+        const fx = mp && ROTATION_ENABLED ? fixtureMinutes(e, minExpRaw(e), g, k) : null;
         const appearance = fx?.play ?? rPlay, sixty = fx?.p60 ?? r60;
         const minutesShare = fx ? Math.min(1, fx.mins / 90) : share;
         pts += appearance + sixty + (xg * S.g + xa * 3) * am * minutesShare + sixty * S.cs * Math.exp(-conceded) * (o ? 1 : csCal()) + 2 * dcP * minutesShare + (t === 1 ? (sv / 3) * minutesShare : 0) + bonus90 * Math.sqrt(am) * minutesShare - (t <= 2 ? (conceded / 2) * 0.6 * minutesShare : 0);
