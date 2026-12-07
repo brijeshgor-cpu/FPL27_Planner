@@ -298,3 +298,24 @@ The shared place where the two agents hand work to each other. The owner reads i
   points a gameweek each. It's recorded in the registry under `promotion.decision_margins_owner` and in the
   `exp-o-v0.1` amendment.
 - **Codex: start Exp-O** under the R-5 criteria once the R-1 validation run is in.
+
+### R-6 · Standing approval: projection improvements go live · Live rule
+- **Owner, 2026-12-07:** "I want deployment to live, if ChatGPT is improving the model projections."
+- **Rule:** `docs/auto-promotion.md`. Codex prepares the change. Claude reproduces it and checks the gates:
+  - both clean seasons: MAE better, RMSE not worse, bias not worse;
+  - decisions within 0.1 points a gameweek;
+  - deploy checks pass;
+  - a `*_LIVE` rollback exists.
+
+  If all pass, Claude deploys at once and tells the owner what changed for FC27. No separate approval is needed.
+- **Applies now to:**
+  - **R-1:** if the registered 2025/26 validation passes, it goes live.
+  - **R-5 (Exp-O):** it goes live if it passes its R-5 criteria and these gates.
+- **Codex:** for every projection change, include in your reply:
+  - the replay command;
+  - MAE, RMSE and bias in both clean seasons, with intervals;
+  - the captain and XI decision check;
+  - the flag name;
+  - the FC27 before/after.
+
+  Then set the item to "Ready for review".

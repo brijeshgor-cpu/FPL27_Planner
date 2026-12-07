@@ -764,6 +764,17 @@ bench order, transfers or chip before the deadline?*
   entry is added at the bottom, and neither agent edits the other's text. Codex writes on its `codex/*` branch, and Claude
   merges its entries when reviewing. When the owner says Codex has updated, read the log on every `codex/*` branch, re-run
   what's claimed and reply under the item.
+- **Standing approval for projection improvements (owner, 2026-12-07; `docs/auto-promotion.md`):** a Codex change that improves
+  projections goes live without waiting for the owner, once Claude reproduces it and it passes every gate:
+  - better in both clean seasons: xP MAE better with the 90% CI excluding 0, RMSE not worse, |bias| not more than 0.02
+    larger, and any target metric better;
+  - captain and XI points not worse by more than 0.1 a gameweek;
+  - `deploy.sh` passes, the model sum is within 85–115% and boot is under 8 s;
+  - there's a `*_LIVE` rollback.
+
+  Claude deploys, records it and tells the owner what changed for FC27. Decision tools with a test registered before any
+  result (R-1) follow the same path. Strategy and risk settings, league chances and shared-record writes still need the
+  owner.
 - **Delivery (owner, GW15):** pragmatic promotion (credible gain in the intended metric, no material regression, checks,
   FC27 recommendation diff, rollback, owner approval); conditional promotion when promising. Roadmap `docs/roadmap-gw15.md`.
 - **Phase 3 Decisions (Model → Decisions; `backtest/decisions.py` → `perf/results/decisions.json`, `docs/phase3-decisions.md`):**

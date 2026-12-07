@@ -34,6 +34,11 @@
    "captain_points_per_gw": 0.1,
    "xi_points_per_gw": 0.1,
    "note": "Owner-approved non-inferiority margins for stage-2 decision checks, set before any Exp-O result."
+  },
+  "standing_approval_owner": {
+   "at": "2026-12-07",
+   "rule": "docs/auto-promotion.md",
+   "summary": "Projection improvements from Codex go live without a separate owner approval once Claude reproduces them and every gate passes (both clean seasons: xP MAE better with the 90% CI excluding 0, RMSE not worse, |bias| not >0.02 larger, target metric better; captain/XI not worse than 0.1 pts/GW; deploy checks; *_LIVE rollback). Decision tools with a registered test (R-1) likewise. Not strategy, league chances or shared-record writes."
   }
  },
  "experiments": [
