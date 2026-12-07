@@ -702,6 +702,15 @@ bench order, transfers or chip before the deadline?*
   - **Sequence search (`seqSearch(cur, bank, ft, sellFor, k0, nW)`):** the plan follows the Planner's projection window (`store "horizon"`: 3, 5 or 8 weeks, owner GW15; it was always 3). Weeks 2–N come from searching roll / one of the 3 best moves /
     two moves each week (25 sequences for 3 weeks; longer plans keep the best 25 or 12 states a week), scored by best XI over the next max(4, N) gameweeks − hits + 1.2 × `xferRollF()` per extra
     free transfer left. It shows the gain over the old greedy plan and the next-best sequences.
+  - **Experimental transfer comparison:** `?transfer-search=1` opts in to the two-deadline comparison in `gwBuys()`
+    and `seqSearch()`. It compares moving now, waiting one week and rolling twice, using the best legal XI in each of
+    up to five gameweeks, four points per hit and an estimate of remaining free transfer value. It uses today's prices
+    for both deadlines and today's availability for the buy shortlist. The comparison is off by default
+    (`TRANSFER_SEARCH_LIVE = false`), is bypassed during an active Free Hit or Wildcard, and does not save shared advice.
+    **Review:** preview only. In a local 2024/25 clean replay from GW5 (32 ownership-weighted squads, no chips,
+    shared Exp-M projections), it gained +0.92 net points/GW (90% four-GW block interval −0.01 to +1.83).
+    The 16-squad estimate was +1.53/GW and the 32-squad paired lower tail was weak, so the candidate stays off.
+    GW15 still recommended Van Hecke → Gabriel, with +5.7 xP from weekly XIs vs the old estimate of +6.0.
   - **Price timing:** each plan card has a Price timing line (`priceTxt`), and Gameweek → Transfers adds `#xferPrice`
     (`xferPriceHTML()`): your players about to fall or rise, and strong buys about to rise, from FPL's price projections.
 - **Experimental, not live: Exp-A overlap-aware league simulation (GW14; `12b-league-ov.js`).** Behind a flag (`?exp=ov` or

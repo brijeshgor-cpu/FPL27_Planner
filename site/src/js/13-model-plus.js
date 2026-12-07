@@ -293,33 +293,61 @@
 
   // ---- 5: multi-week plan by searching sequences, not one greedy move at a time ----
   // nW: weeks to plan after the GW plan (the Planner's projection window − 1). Scored over max(4, nW + 1) gameweeks.
-  function seqSearch(cur0, bank0, ft0, sellFor, k0 = 1, nW = 2) {
-    const H = Math.min(Math.max(4, nW + 1), 38 - gwNext); if (H < 1) return null;
+  const TRANSFER_SEARCH_LIVE = false;
+  const transferSearchEnabled = () => TRANSFER_SEARCH_LIVE || /[?&]transfer-search=1(?:&|$)/.test(location.search);
+  function seqSearch(cur0, bank0, ft0, sellFor, k0 = 1, nW = 2, compare = false) {
+    const H = compare ? Math.min(5, 39 - gwNext) : Math.min(Math.max(4, nW + 1), 38 - gwNext); if (H < 1) return null;
     const VC = {}, val = (k) => { const m = (VC[k] ||= {}); return (e) => (m[e.id] ??= predPer(e, k)); };
     const WC = {}, win = (k) => { const m = (WC[k] ||= {}); return (e) => (m[e.id] ??= windowXp(e, k)); };
-    const XC = {}, xiW = (ids, k) => { const key = k + ":" + [...ids].sort().join(); return (XC[key] ??= bestXI(ids, val(k)).sum); };
+    const XC = {}, xiW = (ids, k) => {
+      const key = k + ":" + [...ids].sort().join();
+      if (key in XC) return XC[key];
+      const f = val(k);
+      if (!compare) return (XC[key] = bestXI(ids, f).sum);
+      const byPosition = [[], [], [], [], []];
+      ids.forEach((id) => byPosition[E[id].element_type].push(f(E[id])));
+      const [keep, def, mid, fwd] = byPosition.slice(1).map((pts) => {
+        let sum = 0;
+        return [0, ...pts.sort((a, b) => b - a).map((p) => (sum += p))];
+      });
+      let outfield = -Infinity;
+      for (let d = 3; d <= 5; d++) for (let m = 2; m <= 5; m++) {
+        const a = 10 - d - m;
+        if (a >= 1 && a <= 3) outfield = Math.max(outfield, def[d] + mid[m] + fwd[a]);
+      }
+      return (XC[key] = keep[1] + outfield);
+    };
     const POOL = {};
     const pool = (k, t) => ((POOL[k + ":" + t]) ||= Object.values(E).filter((e) => e.element_type === t && isFit(e) && e.minutes >= minMins() && buySecure(e).ok).sort((a, b) => win(k)(b) - win(k)(a)).slice(0, 12));
-    const opts = (cur, bank, k, n) => {
-      const f = win(k), base = bestXI(cur, f).sum, tc = {}; cur.forEach((id) => (tc[E[id].team] = (tc[E[id].team] || 0) + 1)); const all = [];
+    const opts = (cur, bank, k, n, bought, first = null) => {
+      const f = win(k), tc = {};
+      const value = (ids) => compare
+        ? Array.from({ length: H - k }, (_, i) => xiW(ids, k + i)).reduce((a, b) => a + b, 0)
+        : bestXI(ids, f).sum;
+      const base = value(cur); cur.forEach((id) => (tc[E[id].team] = (tc[E[id].team] || 0) + 1)); const all = [];
       cur.forEach((id, slot) => { const e = E[id]; if (hasTag(id, "hold") || (e.element_type === 1 && slot === 11 && availability(e) > 0)) return;
-        const budget = bank + sellFor(id);
-        pool(k, e.element_type).forEach((c) => { if (cur.includes(c.id) || c.now_cost > budget || ((tc[c.team] || 0) - (c.team === e.team ? 1 : 0)) >= 3) return;
-          const nid = cur.map((x) => (x === id ? c.id : x)); all.push({ out: e, inn: c, gain: bestXI(nid, f).sum - base, nid, bankAfter: budget - c.now_cost }); }); });
+        if (compare && (first?.inn.id === id || (k === 0 && momentum(e).hold))) return;
+        const sellP = compare && bought.has(id) ? e.now_cost : sellFor(id), budget = bank + sellP;
+        const shortlist = compare
+          ? candidates(e.element_type, budget, new Set(cur), tc, e.team, gwTO(), new Set()).slice(0, 8).map((x) => x.e)
+          : pool(k, e.element_type);
+        shortlist.forEach((c) => { if ((compare && first?.out.id === c.id) || cur.includes(c.id) || c.now_cost > budget || ((tc[c.team] || 0) - (c.team === e.team ? 1 : 0)) >= 3) return;
+          const nid = cur.map((x) => (x === id ? c.id : x)); all.push({ out: e, inn: c, gain: value(nid) - base, nid, sellP, slot, bankAfter: budget - c.now_cost }); }); });
       all.sort((a, b) => b.gain - a.gain); const seen = new Set(), out = [];
       for (const o of all) { if (seen.has(o.out.id) || seen.has("i" + o.inn.id)) continue; seen.add(o.out.id); seen.add("i" + o.inn.id); out.push(o); if (out.length >= n) break; }
       return out;
     };
     // Children of a state at week k: roll; each of the 3 best single moves; the best move plus the best follow-up.
     const kids = (s, k) => {
-      const out = [{ ...s, ft: Math.min(5, s.ft + 1), path: [...s.path, []] }], o1 = opts(s.cur, s.bank, k, 3);
-      const step = (st, mv, used) => ({ cur: mv.nid, bank: mv.bankAfter, hits: st.hits + (used > st.ft ? 1 : 0) });
-      o1.forEach((m) => { const x = step(s, m, 1); if (x.hits - s.hits > 1) return; out.push({ ...s, ...x, ft: Math.min(5, Math.max(0, s.ft - 1) + 1), path: [...s.path, [{ ...m, hit: s.ft < 1 }]] }); });
-      if (o1[0] && s.ft >= 1) { const a = o1[0], b = opts(a.nid, a.bankAfter, k, 1)[0];
-        if (b && b.gain > 0) { const hit = s.ft < 2; out.push({ ...s, cur: b.nid, bank: b.bankAfter, hits: s.hits + (hit ? 1 : 0), ft: Math.min(5, Math.max(0, s.ft - 2) + 1), path: [...s.path, [{ ...a, hit: false }, { ...b, hit }]] }); } }
+      const out = [{ ...s, ft: Math.min(5, s.ft + 1), path: [...s.path, []] }], o1 = opts(s.cur, s.bank, k, 3, s.bought);
+      const step = (st, mv, used) => ({ cur: mv.nid, bank: mv.bankAfter, hits: st.hits + (used > st.ft ? 1 : 0),
+        bought: compare ? new Set([...st.bought, mv.inn.id]) : st.bought });
+      o1.forEach((m) => { const x = step(s, m, 1); if (s.ft === 0 && compare && m.gain - 4 < stratHit()) return; out.push({ ...s, ...x, ft: Math.min(5, Math.max(0, s.ft - 1) + 1), path: [...s.path, [{ ...m, hit: s.ft < 1 }]] }); });
+      if (o1[0] && s.ft >= 1) { const a = o1[0], b = opts(a.nid, a.bankAfter, k, 1, s.bought, a)[0];
+        if (b && b.gain > 0 && (!compare || s.ft >= 2 || b.gain - 4 >= stratHit())) { const hit = s.ft < 2; out.push({ ...s, bought: compare ? new Set([...s.bought, a.inn.id, b.inn.id]) : s.bought, cur: b.nid, bank: b.bankAfter, hits: s.hits + (hit ? 1 : 0), ft: Math.min(5, Math.max(0, s.ft - 2) + 1), path: [...s.path, [{ ...a, hit: false }, { ...b, hit }]] }); } }
       return out;
     };
-    let states = [{ cur: cur0, bank: bank0, ft: ft0, hits: 0, path: [], curs: [] }];
+    let states = [{ cur: cur0, bank: bank0, ft: ft0, hits: 0, bought: new Set(), path: [], curs: [] }];
     const weeks = Math.min(nW, H), rollV = 1.2 * xferRollF();
     // Longer plans keep the best states each week (a beam), so 5 or 8 weeks stays quick.
     const beam = weeks <= 2 ? 1e9 : weeks <= 4 ? 25 : 12;
@@ -332,6 +360,11 @@
     states.forEach((s) => (s.score = score(s)));
     states.sort((a, b) => b.score - a.score);
     const rollAll = states.find((s) => s.path.every((p) => !p.length));
+    if (compare) {
+      const move = states.find((s) => s.path[0].length);
+      const wait = states.find((s) => !s.path[0].length && s.path[1]?.length);
+      return { move, wait, roll: rollAll, H };
+    }
     return { best: states[0], alts: states.slice(1, 4), roll: rollAll, n: weeks <= 2 ? states.length : n, H, score, weeks };
   }
 

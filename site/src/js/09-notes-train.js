@@ -201,6 +201,7 @@
   // ---- Advice tracking: record the plan before the deadline, score it afterwards ----
   async function recordAdvice(eng) {
     if (!eng || !ownerKey() || D.source !== "live") return;
+    if (!TRANSFER_SEARCH_LIVE && transferSearchEnabled()) return;
     if (MIN_LIVE && !MINX()) return; // a device viewing the previous minutes model (?min=base) never overwrites the live advice
     const ev = D.events.find((x) => x.id === gwNext); if (!ev || Date.now() > Date.parse(ev.deadline)) return;
     const B = eng.base, adv = eng.adv, cap = adv.find((x) => x.sec === "cap" && x.capId);
