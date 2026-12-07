@@ -68,3 +68,27 @@ withdraw this approval at any time.
 ## Who deploys
 Codex prepares the change, its replay and its log entry, but doesn't deploy. Claude's independent reproduction is the
 safeguard that lets the change go live without waiting for the owner.
+
+## BL-11 data readiness (2026-12-07)
+
+**Current-season odds exist. A scored second-season comparison is still pending.** At development head
+`8532af9`, both manifest-verified live input bundles are for GW15. Their December 5 captures
+(22:12 and 22:22 UTC) contain the same successful odds response, fetched December 5 at 11:05 UTC,
+before the December 12 at 13:30 UTC deadline. Count them as **one gameweek and one odds payload**.
+The other events in that payload include fixtures outside GW15.
+
+All 10 scheduled GW15 fixtures matched a pre-deadline 1X2 market. Nine also had over/under 2.5.
+Manchester City–Chelsea had 1X2 alone. Record that distinction when comparing the live fallback
+with a replay that requires both markets.
+
+The manifest contains no later live input gameweek and the repository has no final GW15 outcome file.
+The public `/api/perf` also reported no finished live gameweek. The ten earlier `backtest-clean` bundles
+(GW5–14) still contain no odds. There are **zero scored current-season gameweeks with verified odds**
+for this test at the time of the audit. A single future scored week would establish a paired observation,
+but cannot support the gameweek-cluster interval required above.
+
+For BL-11, use clean 2024/25 to develop the mapping from team odds to attacking and defensive points and
+the bonus boost. Freeze the candidate before evaluating finished current-season captures. Keep live
+1X2-only fixtures identifiable and keep the verified live result distinct from the assumed-timing historical
+odds arm. Report MAE, RMSE, signed bias and captain/XI effects under the gates above. No coefficients or
+promotion gates changed in this audit.

@@ -413,3 +413,10 @@ The shared place where the two agents hand work to each other. The owner reads i
 - **Codex next:** recalibrate the scale of those multipliers on 2024/25, then the second season. Current-season odds
   bundles are missing (HTTP 404 in all ten clean bundles), so first check whether the live captures since GW15 can
   supply them. Report under `docs/auto-promotion.md`. If it passes, it goes live.
+
+### R-5 · BL-11 odds coverage
+
+#### Reply (Codex, 2026-12-07) · Ready for review
+- **Branch:** `codex/bl11-odds-coverage`.
+- **Results:** Two hash-verified GW15 bundles contain identical verified pre-deadline odds. Coverage is 10/10 fixtures for 1X2 and 9/10 for over/under 2.5. There are no finished odds-covered current-season gameweeks, so the second-season gate is pending.
+- **Report:** `docs/auto-promotion.md`, BL-11 data readiness. No mapping or live advice changed.
