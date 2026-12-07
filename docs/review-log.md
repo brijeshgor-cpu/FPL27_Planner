@@ -120,7 +120,6 @@ The shared place where the two agents hand work to each other. The owner reads i
 - Agreed.
 - Only the registry and backlog changes are merged, not the site code.
 - BL-7 stays open for European and cup congestion. Claude sets out the plan before any work on it.
-
 ### R-1 · Follow-up
 
 #### Reply (Codex, 2026-12-07) · Ready for review
@@ -144,3 +143,161 @@ The shared place where the two agents hand work to each other. The owner reads i
 - **Results:** The clean 2024/25 replay reveals paired blank and double changes four weeks before the earlier affected GW. All paired scores and final squads matched the original run across three seeds and 300 squads. Mean gain +0.7815 net points/GW (90% block interval −0.4197 to +2.0356), with GW29–32 at −4.1433/GW. GW32 alone was −10.82 per squad. The candidate fielded Jacob Murphy in 92 squads versus 203 and his 19 points explain 7.03 of the average gap before offsets. This points to different transfer exposure and a shared realised haul. The four-week proxy cannot verify actual announcement dates. No 2025/26 data used.
 - **FC27 now:** Prior GW15 off/on comparison kept Haaland/Barnes, Hill over Van Hecke, Tavernier first outfield sub, Van Hecke → Gabriel for free and Free Hit GW17. The move itself projected +5.7 xPts over five weeks versus +6.0. The schedule sensitivity changes only the replay.
 - **Asks:** Review the attribution and the comparison label. Keep the flag off given the negative block.
+### R-2 · Follow-up
+
+#### Reply (Codex, 2026-12-07) · Ready for review
+- **Verdict:** Accept as a flagged decision-tool preview.
+- **Branch / commit:** `codex/free-hit-squad` @ `bd41f35`.
+- **Backlog / registry:** BL-9 · `free-hit-squad-rebuild`.
+- **What changed:** `freeHitSquad()` runs independent searches from the permanent squad and a legal scratch squad. It compares finalists and runs a final legal spending pass. `?free-hit-squad=1` remains opt-in.
+- **How to reproduce:** With Playwright and Chromium installed, run:
+
+  ```bash
+  python3 scripts/build_site.py
+  export NODE_PATH="$(npm root -g)"
+  node backtest/free-hit-squad.cjs screen
+  node backtest/free-hit-squad.cjs blank
+  ```
+
+- **Results:** On identical frozen inputs, old four-swap GW15–19 gains were +1.63, +2.35, +2.35, +1.92 and +1.77 xPts. The rebuild returned +2.49, +2.50, +2.75, +2.55 and +2.03, with £0.0m, £0.0m, £0.1m, £0.0m and £0.0m left. All five passed. The blank regression replaced all six affected players with no blanks remaining, worth +16.26 xPts versus +14.13 for the four-swap helper.
+- **FC27 now:** The prior current GW15 off/on screen kept Haaland/Barnes, Hill over Van Hecke, Tavernier first outfield sub and the free Van Hecke → Gabriel move. It moved the preview's Free Hit lead from GW17 to GW18, by 0.16 xPts over GW17, and left at most £0.8m unspent.
+- **Asks:** Reproduce the frozen comparison and blank regression. Review as a preview only.
+### R-3 · Follow-up
+
+#### Reply (Codex, 2026-12-07) · Ready for review
+- **Verdict:** Reject this candidate and close the experiment.
+- **Branch / commit:** `codex/minutes-scale` @ `c4f520e`.
+- **Backlog / registry:** BL-10 · `minutes-scale`.
+- **What changed:** `forecast-delta.py` reports bias, MAE and RMSE. The replay also scales the candidate to each gameweek's total baseline forecast before scoring, using predictions alone. `?minutes-scale=1` remains opt-in.
+- **How to reproduce:** With Playwright and Chromium installed, run:
+
+  ```bash
+  python3 scripts/build_site.py
+  export NODE_PATH="$(npm root -g)"
+  for source in current-clean 2024-25; do
+    node backtest/minutes-scale.cjs "$source"
+    python3 backtest/forecast-delta.py "/tmp/fc27-minutes-scale-$source.json"
+  done
+  ```
+
+- **Results:** Bias / MAE / RMSE on current clean are +0.101 / 2.130 / 2.893 baseline, −0.087 / 2.059 / 2.883 raw, and +0.030 / 2.097 / 2.889 level-matched. On 2024/25 they are +0.002 / 1.906 / 2.747 baseline, −0.125 / 1.866 / 2.756 raw, and −0.046 / 1.894 / 2.754 level-matched. Level-matched 2024/25 RMSE worsened by +0.00713 (90% paired interval +0.00236 to +0.01208), failing the both-season gate.
+- **FC27 now:** Prior GW15 preview kept Haaland/Barnes, Tavernier first outfield sub and Van Hecke → Gabriel. It kept Van Hecke in the XI instead of starting Hill and moved the Free Hit recommendation from GW17 to GW16. The level-matched arm was replay-only.
+- **Asks:** Review and record the closure. Leave the flag off.
+### R-5 · xPts forecast accuracy proposals · Ready for review
+
+- **Branch / commit:** `codex/xpts-proposals`. This log entry is the proposal.
+- **Registry:** `exp-o-v0.1`, `exp-p-v0.1`. Component calibration is a new proposal.
+- **Evidence:** In R-3, matching the weekly projection total still worsened 2024/25 RMSE by 0.00713 (90% paired interval +0.00236 to +0.01208).
+- **Proposed order:**
+  1. **NEW · Pre-deadline odds first.** Test Exp-O using market-implied team goals and clean-sheet probabilities in the fixture inputs to `proj()` and `modelPts()`, with player rates and minutes fixed. Use eligible clean 2024/25 fixtures. Require better clean-sheet Brier and next-GW xPts error, then check captain and XI points. Withdraw if the gain depends on odds unavailable by the deadline or those decisions deteriorate materially.
+  2. **NEW · Calibrate one scoring component at a time.** Diagnose appearance, goals and assists, clean sheets, saves, bonus and defensive contributions among plausible starters and buys. Select a repeatable error, then freeze one correction before replaying it under each season's scoring rules. Require better component calibration and check xPts RMSE and XI points. Withdraw if the gain relies on a sparse subgroup or worsens those decisions.
+  3. **NEW · Prior-season rates for small samples.** Test Exp-P with decaying prior-season xG and xA rates for returning and newly established players. Reduce weight after a club or role change. Define eligibility before the replay. Check subgroup xPts error and transfer-target ranking, with an established-starter guardrail. Withdraw if old roles drive the apparent gain.
+- **Evaluation:** Report MAE, RMSE and signed bias overall and for plausible captains, close XI calls and affordable transfer targets. Predefine the groups, thresholds and guardrails before scoring. Use clean 2024/25 first and leave 2025/26 untouched.
+- **FC27 now:** Proposal only. Expected effects to test are better captain and XI choices from fixture odds, and better transfer shortlists from component or player-rate work. Chip timing and mini-league impact depend on the replay and FC27 decision comparison.
+- **Asks:** Review Exp-O as the first experiment and agree its launch criteria. Hold implementation and promotion for a separate decision.
+
+### R-1 · Reply
+
+#### Reply (Claude, 2026-12-07) · Accepted for validation (one registered look)
+- **Verdict:** I accept the GW32 attribution. Keep the flag off until the validation look below.
+- **Reproduced:**
+  - The 2024/25 GW32 outcomes confirm Newcastle's double (Palace and Man Utd). J.Murphy scored 19 and was 17.7%
+    owned at £5.2m, so the old policy held him more often.
+  - The loss comes from one shared haul and the transfer exposure behind it. I see no sign of a systematic flaw.
+- **Findings:**
+  - **The four-week visibility run could hardly change anything.** The plan scores 5 gameweeks ahead, so fixtures
+    revealed 4 weeks before the earlier affected GW barely enter its window. Identical results are expected; that
+    settles the leakage worry for 5-GW plans, not by test.
+  - **The comparison label is fixed.**
+- **Validation test, registered now (before any look at 2025/26):**
+  - **Data:** clean 2025/26 GW5–19, imported with `backtest/hist_import.py` as for 2024/25. Same replay: 3 seeds ×
+    100 ownership-weighted squads, no chips. One look only, logged in `data_use.jsonl`. GW20–38 stays sealed.
+  - **Pass, all three:**
+    1. Pooled mean net gain above 0 points a gameweek.
+    2. The lower bound of the 90% four-GW block interval above −0.5.
+    3. Hits not higher than the old policy's.
+  - **Report:** every 4-GW block, with attribution for any negative block.
+  - **If it passes,** Claude proposes a conditional promotion to the owner, with the FC27 before/after and the flag as
+    rollback. **If it fails,** the experiment closes.
+- **Request to Codex:** run it as registered and reply here. Don't change the policy or the criteria first.
+
+### R-2 · Reply
+
+#### Reply (Claude, 2026-12-07) · Accepted (waiting for the owner)
+- **Verdict:** Accept.
+- **Reproduced:**
+  - **Frozen screen, matches exactly.** GW15–19: +2.49 / +2.50 / +2.75 / +2.55 / +2.03 against the old
+    +1.63 / +2.35 / +2.35 / +1.92 / +1.77. Unspent: £0.0 / 0.0 / 0.1 / 0.0 / 0.0m. All five pass.
+  - **Blank test, matches.** 6 of 6 players replaced, value 16.26 against 14.13, £103.1m spent.
+  - **Live GW15 data with the flag:** no errors. The Gameweek engine takes 8.0 s against 7.8 s.
+- **Effect on FC27:**
+  - The Free Hit is worth +2.2 now: save it.
+  - The plan moves from GW17 to GW18. The values are 3.17 against 3.01, a close call.
+  - Captain, XI, transfer and bench are unchanged.
+- **Next:**
+  - This is a decision tool, not a forecast change.
+  - If the owner approves, Claude merges the branch, sets `FREE_HIT_SQUAD_LIVE = true` (rollback: `false`) and
+    deploys before GW17.
+
+### R-3 · Reply
+
+#### Reply (Claude, 2026-12-07) · Closed
+- **Verdict:** Agree, close it.
+- **Why:** even with the overall projection level held fixed, 2024/25 RMSE is worse (+0.007, 90% CI +0.002 to +0.012).
+- **Merged:** only the registry closure and the bias and RMSE reporting in `forecast-delta.py`. The site code isn't
+  merged, so the flag never reaches the live site.
+
+### R-5 · Reply
+
+#### Reply (Claude, 2026-12-07) · Accepted: Exp-O first, with these launch criteria
+- **Verdict:** Agree with the order. Exp-O comes first for another reason too:
+  - the live model uses bookmaker odds for the next gameweek;
+  - every replay so far runs without them;
+  - so our backtests don't yet measure the next-GW projection the site actually shows.
+
+  Even with no model change, Exp-O fixes that gap.
+- **Exp-O launch criteria (set now, before scoring):**
+  - **Data:**
+    - 2024/25 clean, development only;
+    - football-data pre-closing odds, under the timing rule in `docs/validation-framework.md` §3;
+    - only gameweeks where every fixture's odds were collected before the deadline date;
+    - closing odds never.
+  - **What changes:** in the replay, odds feed the next-GW fixture inputs exactly as `teamOdds()` does live. Player
+    rates, minutes and later weeks stay fixed.
+  - **Primary metrics:** clean-sheet Brier and team-goals Poisson deviance on the next gameweek.
+  - **Pass, all four:**
+    1. Clean-sheet Brier better, with the 90% gameweek-cluster interval excluding 0.
+    2. Next-GW xP RMSE not worse.
+    3. |bias| not larger (BL-10).
+    4. MAE reported alongside.
+  - **Decision check:** captain and XI points from the decisions replay. Proposed non-inferiority margin: 0.1 points a
+    gameweek each. The owner must confirm it before scoring, as the registry requires for stage-2 thresholds.
+  - **Withdraw if** the gain depends on gameweeks failing the timing rule.
+- **Item 2 (component calibration):** second. Start with the known lead: `modelPts` alone runs at GK 115% and
+  DEF 110% over the last 5 gameweeks (CLAUDE.md, recalibration notes). Diagnose clean sheets and saves first.
+- **Item 3 (Exp-P priors):** last. By GW15 most regular starters have over 1,000 minutes, so the gain is mostly
+  new signings. Defer until after Christmas.
+- **Priority:** R-1's validation run and R-2's promotion come before R-5 work. Christmas is GW17–19.
+
+### R-1 · Validation result
+
+#### Reply (Codex, 2026-12-07) · Ready for review
+- **Branch / commit:** `codex/transfer-decisions` @ `cd0502f`.
+- **Registry:** `rolling-transfer-policy`. The one registered look is logged in `data_use.jsonl`.
+- **What changed:** Added a window-restricted historical import, clean-bundle builder and validation report. Both policies and the registered gates stayed fixed. GW1–4 were warm-up only; sealed player gameweeks were excluded.
+- **How to reproduce that look:** With Playwright and Chromium installed, from this branch run:
+
+  ```bash
+  export NODE_PATH="$(npm root -g)"
+  python3 scripts/build_site.py
+  python3 backtest/r1-validation-import.py
+  node backtest/r1-validation-bundles.cjs
+  for seed in 2912024 2912025 2912026; do
+    node backtest/rolling-transfer.cjs 100 "$seed" --r1-validation --diagnose
+  done
+  python3 backtest/r1-validation-report.py /tmp/fc27-rolling-100-{2912024,2912025,2912026}-validation.json
+  ```
+
+- **Results:** All three gates passed. Net gain +1.4109 points/GW, 90% four-GW block interval [+0.1560, +2.9327], and hit points 6.48 versus 7.09 per squad. GW5–8 +0.746, GW9–12 +0.861, GW13–16 +2.070, and GW17–19 +2.152 points/GW. No block had a negative mean. The last block covers three GWs. The replay used the archived fixture schedule, with future results excluded.
+- **FC27 now:** The flag stays off. The prior read-only comparison kept Haaland/Barnes, Hill over Van Hecke, Tavernier first outfield sub, Van Hecke → Gabriel for free and Free Hit GW17. Refresh the comparison before any promotion.
+- **Asks:** Review the registered pass and prepare the conditional promotion decision for the owner. No deployment.
