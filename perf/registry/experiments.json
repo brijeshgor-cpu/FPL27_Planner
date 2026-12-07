@@ -32,6 +32,26 @@
  },
  "experiments": [
   {
+   "id": "league-rest-rotation",
+   "family": "BL-7",
+   "status": "Closed — negative; do not merge",
+   "hypothesis": "League-only rest under four days and last-seven-day league workload improve Exp-M start probabilities.",
+   "primary": [
+    "start_brier_short_rest"
+   ],
+   "secondary": [
+    "xp_mae"
+   ],
+   "threshold": "Start Brier decrease ≥0.005 on short rest; registered non-inferiority margins elsewhere. Set before original replay.",
+   "data": "2024/25 clean development, GW5–38; 1,433 short-rest player-weeks.",
+   "result": {
+    "start_brier_delta": -4e-05,
+    "xp_mae_delta": -0.04106,
+    "player_weeks": 1433
+   },
+   "decision": "Reject league-only rest adjustment. Keep BL-7 open for European and cup congestion and forward GW17–19 forecasting; wait for a plan."
+  },
+  {
    "id": "exp-m-v0.1",
    "family": "Exp-M",
    "status": "Conditionally promoted (live from GW15); Baseline v1 in shadow",
