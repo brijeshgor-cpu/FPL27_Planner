@@ -6,6 +6,15 @@ mini-league. Another agent (Claude) also develops it. Read these first, in order
    change something.
 2. `docs/chatgpt-reviewer-brief.md`: your role, the rules and the answer format.
 3. `docs/roadmap-gw15.md` and `perf/backlog.json`: what is planned and why.
+4. `docs/review-log.md`: the shared hand-over log with Claude. Read the latest version on `claude/lucid-lamport-bu8fxu`
+   before you start. Then act on any item marked "Changes requested" for you.
+
+## Hand-over with Claude (`docs/review-log.md`)
+- Every piece of work you push gets an entry: a new R-n item, or a reply under its existing item. Follow the log's
+  template: branch and commit, what changed, how to reproduce, results, FC27 before/after, asks.
+- Only add to the bottom of the log, and never edit Claude's text. Write the log on your own `codex/<topic>` branch;
+  Claude merges it.
+- When you finish, set the status to "Ready for review". Tell the owner the item numbers.
 
 ## Setup
 - Python 3 with `numpy`. Node 18+ with Playwright and Chromium:

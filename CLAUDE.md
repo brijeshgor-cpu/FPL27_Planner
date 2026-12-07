@@ -754,6 +754,10 @@ bench order, transfers or chip before the deadline?*
   diagnose), `free-hit-squad-rebuild` (BL-9: search fix pending), `minutes-scale` (rejected: its MAE gain is a downward level
   shift; 2024/25 bias −0.125, RMSE worse), `league-rest-rotation` (closed, negative). Lesson (BL-10): judge any xP change on bias
   and RMSE as well as MAE, because skewed points let a lower forecast win on MAE.
+- **Hand-over log (`docs/review-log.md`, owner GW15):** Codex and Claude record work and reviews there. Items are R-n, each
+  entry is added at the bottom, and neither agent edits the other's text. Codex writes on its `codex/*` branch, and Claude
+  merges its entries when reviewing. When the owner says Codex has updated, read the log on every `codex/*` branch, re-run
+  what's claimed and reply under the item.
 - **Delivery (owner, GW15):** pragmatic promotion (credible gain in the intended metric, no material regression, checks,
   FC27 recommendation diff, rollback, owner approval); conditional promotion when promising. Roadmap `docs/roadmap-gw15.md`.
 - **Phase 3 Decisions (Model → Decisions; `backtest/decisions.py` → `perf/results/decisions.json`, `docs/phase3-decisions.md`):**
