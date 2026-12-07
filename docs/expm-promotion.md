@@ -30,9 +30,10 @@ Exp-M. The Model tab compares them each finished gameweek: baseline (shadow) aga
 ## Checks before deploying (2026-12-07, GW15 inputs)
 | Check | Result |
 |---|---|
-| `check_site.cjs`: every sub-tab, desktop and phone | see the deploy log in the commit |
+| `check_site.cjs`: every sub-tab (27), desktop and iPhone | Passed twice: before the commit and in `deploy.sh`. No script or console errors, no sideways scrolling. |
 | Model sum (all players' GW15 xP) | 827.7 → 834.1. The healthy band is 85–115% of actual scoring per match. |
 | Time to first screen (local, proxied) | 2.1–2.9 s → 4.0–5.5 s. Fetching every gameweek's stats takes 0.24 s and the fit 0.02 s. The boot cap is 5 s. |
+| Deployed site (Worker version b16ab7b1, 2026-12-07) | Uses Exp-M v0.1 with no script errors. `?min=base` shows Baseline v1. Load time from this container: 7.0 s (5.1 s with `?min=base`). The stats fetch takes 0.46 s. |
 | Fit | 4,074 player-matches; weights −0.79, 0.65 × logit(raw), +1.27 if he started the last match; bench scale 1.02 |
 
 ### FC27's GW15 recommendations, previous model vs Exp-M

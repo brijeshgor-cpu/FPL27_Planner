@@ -9710,7 +9710,7 @@ details.md-more.panel > summary { color: var(--ink); }
     const lv = MD.league && MD.league.live, caps = lv ? Object.values(lv)[0] : [];
     return `<div class="panel md-empty"><p><b>No live shadow results yet.</b> Live capture started before the GW15 deadline: ${caps && caps.length ? caps.map((c) => `GW${c.gw} saved ${mdWhen(c.captured_at)}`).join(", ") : "nothing saved yet"}. Each live gameweek is scored automatically once FPL marks it final, so the first live shadow results arrive after GW15. Backtest results are shown under Backtest.</p></div>`;
   }
-  const expM = () => (MDS.exp && mrow(MDS.exp, "all") ? MDS.exp : "exp-s-v0.2");
+  const expM = () => (MDS.exp && mrow(MDS.exp, "all") ? MDS.exp : "exp-m-v0.1");
   const verName = (id) => { const v = (MD.versions.models || []).find((x) => x.id === id); return v ? v.name : M_NAME[id] || id; };
 
   function mdOverview() {
@@ -9730,7 +9730,7 @@ details.md-more.panel > summary { color: var(--ink); }
     const statusBanner = rs.k === "bad" || rs.k === "warn" || !nf ? `<ul class="insights md-alert"><li class="${!nf || rs.k === "bad" ? "bad" : "warn"}"><div><div class="t">${!nf ? "Validation failed: results are not trustworthy until fixed" : rs.t}</div><div class="d">${!nf ? esc((val.checks && Object.values(val.checks).flatMap((c) => c.fails).slice(0, 3).join(" · ")) || "") : rs.d}</div></div></li></ul>` : "";
     return `${statusBanner}
       <div class="md-strip">
-        <div><span class="k">Live model</span><b>${esc(live ? M_NAME[live.id] || live.name : "–")} <span class="pill ok">Live</span></b></div>
+        <div><span class="k">Live model</span><b>${esc(live ? M_NAME[live.id] || live.name : "–")} <span class="pill ok">${live && /^Conditionally/.test(live.status) ? "Live · conditional" : "Live"}</span></b>${V.filter((v) => v.role === "shadow").map((v) => `<span class="s">Shadow: ${esc(M_NAME[v.id] || v.name)} (rollback)</span>`).join("")}</div>
         <div><span class="k">Experimental</span>${exps.map((e) => `<b>${esc(M_NAME[e.id] || e.name)} <span class="pill">${esc(e.status.replace(/\s*\(.*\)$/, ""))}</span></b>`).join("")}</div>
         <div><span class="k">Validation</span><b class="${nf ? "md-ok" : "md-bad"}">${nf ? "Passed" : "Failed"}</b><span class="s">${fmt(val.files)} files · ${mdWhen(val.checked_at)}</span></div>
         <div><span class="k">Scheduled run</span><b class="md-${rs.k}">${esc(rs.t)}</b></div>
