@@ -699,6 +699,15 @@ bench order, transfers or chip before the deadline?*
     (`budgetXI`) minus your best XI, WC best 5-week squad minus yours less 2 a week (Assumption). The best assignment (one
     chip a week; first-half chips are lost unused) is ticked. `gwChips()` follows it ("plan it for GWx") and adds an
     expiry warning in the last 4 weeks.
+  - **Experimental Free Hit squad:** `?free-hit-squad=1` uses `freeHitSquad()` for both the chip planner and
+    Gameweek advice. It searches for a complete 15-player squad with sale-value budgeting and club limits, then
+    compares its XI, armband and estimated legal autosubs with the permanent squad. Future availability and prices
+    are estimates, and the search is bounded. `FREE_HIT_SQUAD_LIVE = false` keeps this preview off by default.
+    **Review:** preview only. Nine clean 2024/25 origins yielded 34 legal candidate squads across their forecast windows.
+    The old planner's chosen XI could be completed within budget in only five of those nine origins. The candidate
+    gained 5.2 realised points on average within those five matched timing windows. Treat this as a small screen:
+    its fixture schedule comes from the archive, and the replay does not establish announcement dates. For FC27,
+    GW17 and GW18 both project about +2.50 with the ordinary transfer plan included.
   - **Sequence search (`seqSearch(cur, bank, ft, sellFor, k0, nW)`):** the plan follows the Planner's projection window (`store "horizon"`: 3, 5 or 8 weeks, owner GW15; it was always 3). Weeks 2–N come from searching roll / one of the 3 best moves /
     two moves each week (25 sequences for 3 weeks; longer plans keep the best 25 or 12 states a week), scored by best XI over the next max(4, N) gameweeks − hits + 1.2 × `xferRollF()` per extra
     free transfer left. It shows the gain over the old greedy plan and the next-best sequences.
