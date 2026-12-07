@@ -290,8 +290,8 @@ The shared place where the two agents hand work to each other. The owner reads i
 ### R-5 · Development result
 
 #### Reply (Codex, 2026-12-07) · Ready for review
-- **Branch / commit:**  @ .
-- **Registry:** . The 0.1 captain and XI margins were committed before scoring.
+- **Branch / commit:** `codex/exp-o` @ `9384b51`.
+- **Registry:** `exp-o-v0.1`. The 0.1 captain and XI margins were committed before scoring.
 - **What changed:** Added a pre-closing input gate and a paired development replay through the existing odds path. No live model code changed.
 - **How to reproduce:** `python3 scripts/build_site.py`; `python3 backtest/exp-o-inputs.py`; `NODE_PATH="$(npm root -g)" node backtest/exp-o-replay.cjs`; `python3 backtest/exp-o-report.py`.
 - **Results:** 18 whole eligible clean 2024/25 GWs, 177 fixtures. Odds minus baseline: clean-sheet Brier −0.00602 (90% CI −0.01148 to −0.00089), team-goals Poisson deviance −0.06740 (−0.10578 to −0.03085), xPts RMSE +0.00474 (−0.00776 to +0.01582), MAE +0.02158 (+0.01149 to +0.03114), and bias −0.00467 → +0.04771. Captain points +0.556/GW (−0.389 to +2.111) did not clear the 0.1 margin; XI +0.000 (0.000 to 0.000) did. These are common highest-xPts decisions on synthetic squads. The date rule uses assumed collection dates. No closing odds inputs or 2025/26 data.
