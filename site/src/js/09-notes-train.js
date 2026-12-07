@@ -201,6 +201,7 @@
   // ---- Advice tracking: record the plan before the deadline, score it afterwards ----
   async function recordAdvice(eng) {
     if (!eng || !ownerKey() || D.source !== "live") return;
+    if (MIN_LIVE && !MINX()) return; // a device viewing the previous minutes model (?min=base) never overwrites the live advice
     const ev = D.events.find((x) => x.id === gwNext); if (!ev || Date.now() > Date.parse(ev.deadline)) return;
     const B = eng.base, adv = eng.adv, cap = adv.find((x) => x.sec === "cap" && x.capId);
     const bx = bestXI(B.ids);
@@ -218,7 +219,7 @@
     });
     let xsp = null;
     try { gwXfersHTML({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }); if (GWE.xs) { xsp = {}; GWE.xs.plans.forEach((p) => (xsp[p.k] = p.moves.map((m) => ({ o: m.out.id, i: m.inn.id, f: m.free ? 1 : 0, m5: +m.m5.toFixed(2), m1: +m.m1.toFixed(2) })))); } } catch (e) { xsp = null; }
-    const body = { v: 2, gw: gwNext, at: Date.now(), cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, xsp, wn: adv.filter((x) => x.jw).map((x) => ({ ...x.jw, k: x.k || "", t: String(x.t || "").replace(/<[^>]+>/g, "") })), holds: adv.filter((x) => x.hold).map((x) => x.hold), preds };
+    const body = { v: 2, gw: gwNext, at: Date.now(), minv: MXD && MXD.ok ? MXD.ver : "baseline", cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, xsp, wn: adv.filter((x) => x.jw).map((x) => ({ ...x.jw, k: x.k || "", t: String(x.t || "").replace(/<[^>]+>/g, "") })), holds: adv.filter((x) => x.hold).map((x) => x.hold), preds };
     const hash = JSON.stringify(["v2-ctx4", body.cap, body.vc, body.xi, body.buys, body.xsp, body.wn, body.holds, Object.keys(NOTES).length, body.capC]);
     if (store.get("recHash:" + gwNext, "") === hash) return;
     try { await ownerPost(`rec/${gwNext}`, body); store.set("recHash:" + gwNext, hash); } catch (e) { /* tried; will retry on the next load */ }

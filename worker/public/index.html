@@ -1757,7 +1757,7 @@ details.md-more.panel > summary { color: var(--ink); }
   const seasonSum = (m, idx) => m.history.reduce((a, r) => a + r[idx], 0);
 
   // Debug hook for checking the model from the browser console (only with ?debug in the address).
-  if (/[?&]debug\b/.test(location.search)) window.FC27 = { formRows: () => formRows(), ovFit: (o) => ovFit(o), ovBacktest: (h, v) => ovBacktest(h, v), ovSet: (p) => (OVP = p), ovGet: () => OVP, titleSim: (c) => titleSim(c), simBase: (c) => simBase(c), btp: () => BTP, tune: () => { BTP = null; return modelTune(); }, noTune: () => { BTP = null; XS.clear(); Object.keys(PRC).forEach((k) => delete PRC[k]); }, simMe: (a) => simMe(false, a), chipPlan: () => chipPlan(), pl: (id) => E[id], base: () => baseSquad(), routes: () => NAV.flatMap((t) => t.subs.map((x) => t.id + "-" + x.id)), modelSum: () => { let t = 0; Object.values(E).forEach((e) => (t += gp1(e))); return t; }, gwInfo: () => ({ next: gwNext, fin: D.events.filter((e) => e.finished).map((e) => e.id).slice(-3), nFx: Object.fromEntries(D.events.map((e) => [e.id, D.fixtures.filter((f) => f[1] === e.id).length])) }), get E() { return E; }, get OS() { return OS; }, get D() { return D; }, optaRows: (o) => { const k = { ...OS }; Object.assign(OS, o); try { return optaRows(); } finally { Object.assign(OS, k); } }, OI: () => OI, teamProfile: (t) => teamProfile(t), teamStrength: () => teamStrength(), gp1: (e) => gp1(e), modelPts: (e, n) => modelPts(e, n, teamOdds()), proj: (e, n) => proj(e, n, teamOdds()), scoreCore: (e, n) => scoreCore(e, n, teamOdds()), expertScore: (e, n) => expertScore(e, n, teamOdds()), minutesProfile: (e) => minutesProfile(e), teamOdds: () => teamOdds(), deservedPts: (t, a) => deservedPts(t, a), loadOptaGws: () => loadOptaGws(), ensureFA: (ids) => ensureFA(ids), noteFactor: (e) => noteFactor(e), layerBreakdown: (e) => layerBreakdown(e) };
+  if (/[?&]debug\b/.test(location.search)) window.FC27 = { formRows: () => formRows(), ovFit: (o) => ovFit(o), ovBacktest: (h, v) => ovBacktest(h, v), ovSet: (p) => (OVP = p), ovGet: () => OVP, titleSim: (c) => titleSim(c), simBase: (c) => simBase(c), btp: () => BTP, tune: () => { BTP = null; return modelTune(); }, noTune: () => { BTP = null; XS.clear(); Object.keys(PRC).forEach((k) => delete PRC[k]); }, simMe: (a) => simMe(false, a), chipPlan: () => chipPlan(), pl: (id) => E[id], base: () => baseSquad(), routes: () => NAV.flatMap((t) => t.subs.map((x) => t.id + "-" + x.id)), modelSum: () => { let t = 0; Object.values(E).forEach((e) => (t += gp1(e))); return t; }, gwInfo: () => ({ next: gwNext, fin: D.events.filter((e) => e.finished).map((e) => e.id).slice(-3), nFx: Object.fromEntries(D.events.map((e) => [e.id, D.fixtures.filter((f) => f[1] === e.id).length])) }), get E() { return E; }, get OS() { return OS; }, get D() { return D; }, optaRows: (o) => { const k = { ...OS }; Object.assign(OS, o); try { return optaRows(); } finally { Object.assign(OS, k); } }, OI: () => OI, teamProfile: (t) => teamProfile(t), teamStrength: () => teamStrength(), gp1: (e) => gp1(e), modelPts: (e, n) => modelPts(e, n, teamOdds()), proj: (e, n) => proj(e, n, teamOdds()), scoreCore: (e, n) => scoreCore(e, n, teamOdds()), expertScore: (e, n) => expertScore(e, n, teamOdds()), minutesProfile: (e) => minutesProfile(e), teamOdds: () => teamOdds(), deservedPts: (t, a) => deservedPts(t, a), loadOptaGws: () => loadOptaGws(), ensureFA: (ids) => ensureFA(ids), noteFactor: (e) => noteFactor(e), layerBreakdown: (e) => layerBreakdown(e), minModel: () => (MINX() && MXD && MXD.ok ? MXD.ver : "baseline"), minInfo: () => MXD && { ok: MXD.ok, w: MXD.w, subK: MXD.subK, n: MXD.n, last: MXD.last, ms: MXD.ms }, engine: async () => { const r = await gwEngine(); if (!r) return null; const nm = (id) => E[id] ? E[id].web_name : id; const bx = bestXI(r.base.ids); return { ids: r.base.ids.map(nm), bestXI: bx.ids.map(nm), xiSum: +bx.sum.toFixed(2), adv: r.adv.map((x) => ({ sec: x.sec, k: x.k, t: String(x.t || "").replace(/<[^>]+>/g, ""), d: String(x.d || "").replace(/<[^>]+>/g, "") })), mins: r.base.ids.map((id) => { const m = minutesProfile(E[id]); return [nm(id), +m.pStart.toFixed(2), +m.p60.toFixed(2), Math.round(m.xMinsIfStart), +gp1(E[id]).toFixed(2), +gp5(E[id]).toFixed(2)]; }) }; }, xfers: () => { const B = GWE.base; gwXfersHTML({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }); return GWE.xs ? GWE.xs.plans.map((p) => ({ k: p.k, moves: p.moves.map((m) => `${m.out.web_name} -> ${m.inn.web_name}${m.free ? "" : " (-4)"} m5 ${m.m5.toFixed(1)}`) })) : null; } };
   // ---------- routing: six tabs, each with sub-tabs ----------
   // Each sub-tab draws one of the original views (src) and then shows or hides its sections (show / hide rules:
   // "#id" or ".class" selectors, or a RegExp on the section heading). inject adds a section from another view.
@@ -2716,7 +2716,7 @@ details.md-more.panel > summary { color: var(--ink); }
       });
     });
     XS.clear();
-    if (MINX()) await minExpEnsure().catch(() => null); // experimental minutes model (flag only)
+    if (MINX()) await minExpEnsure().catch(() => null); // Exp-M minutes model (live from GW15)
   }
 
   // ---- Returning players: teammates back from injury (or due back) who can take minutes ----
@@ -3384,6 +3384,7 @@ details.md-more.panel > summary { color: var(--ink); }
     if (!GWE.mtP) GWE.mtP = fetch("api/my-team", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const mt = await GWE.mtP;
     if (!mt || !(mt.ok || mt.last)) return null;
+    if (MINX()) await minExpEnsure().catch(() => null); // the minutes model must be in before any projection is cached
     // odds, news and minutes must be in before any projection is cached
     try { await ensureFA((OFF ? OFF.picks : squadOf(myM)).map((p) => p[0])); await prefetchBuyPool(); } catch (e) { /* season data used */ }
     if (!GWE.base) gwBuild(mt);
@@ -3568,8 +3569,8 @@ details.md-more.panel > summary { color: var(--ink); }
     const pattern = n ? `Started ${st} of his last ${n} (${gws})${f70 < st ? `, ${st - f70 === 1 ? "once" : st - f70 + " times"} taken off before 70'` : ""}${cameo ? `, ${cameo} cameo${cameo > 1 ? "s" : ""} under 30'` : ""}${dnp ? `, ${dnp} unused` : ""}` : `${e.starts} starts in ${gp} team matches this season`;
     const out = { pStart, p60, p70, pPlay, pCameo, pAbsent, xMinsIfStart, playable, rStart, hasFx, label, n, st, f70, cameo, off, dnp, pattern, mins: h.slice().reverse().map((x) => `GW${x[0]} ${x[1]}'`), a: aM, mw: mwE,
       rPlay, r60: Math.min(rPlay, blend(f60, s60)), xMins: rStart * xMinsIfStart + (rPlay - rStart) * 20 };
-    // Experimental only (Exp-M, flag ?exp=min): the BL-2 minutes model replaces the numbers; availability, midweek effects
-    // and notes are applied the same way. Off by default, so the live model is unchanged.
+    // Exp-M v0.1 (live from GW15; rollback MIN_LIVE in 13-model-plus.js): the BL-2 minutes model replaces the numbers;
+    // availability, midweek effects and notes are applied the same way.
     const x = MINX() ? minExpRaw(e) : null;
     if (x) {
       const rS = Math.min(1, x.pS * ntE.start), rB = Math.min(1 - rS, x.pB), r60 = rS * x.q60 + rB * x.b60, r80 = rS * x.q80 + rB * x.b60 * 0.5, r70 = (r60 + r80) / 2;
@@ -6897,6 +6898,7 @@ details.md-more.panel > summary { color: var(--ink); }
   // ---- Advice tracking: record the plan before the deadline, score it afterwards ----
   async function recordAdvice(eng) {
     if (!eng || !ownerKey() || D.source !== "live") return;
+    if (MIN_LIVE && !MINX()) return; // a device viewing the previous minutes model (?min=base) never overwrites the live advice
     const ev = D.events.find((x) => x.id === gwNext); if (!ev || Date.now() > Date.parse(ev.deadline)) return;
     const B = eng.base, adv = eng.adv, cap = adv.find((x) => x.sec === "cap" && x.capId);
     const bx = bestXI(B.ids);
@@ -6914,7 +6916,7 @@ details.md-more.panel > summary { color: var(--ink); }
     });
     let xsp = null;
     try { gwXfersHTML({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }); if (GWE.xs) { xsp = {}; GWE.xs.plans.forEach((p) => (xsp[p.k] = p.moves.map((m) => ({ o: m.out.id, i: m.inn.id, f: m.free ? 1 : 0, m5: +m.m5.toFixed(2), m1: +m.m1.toFixed(2) })))); } } catch (e) { xsp = null; }
-    const body = { v: 2, gw: gwNext, at: Date.now(), cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, xsp, wn: adv.filter((x) => x.jw).map((x) => ({ ...x.jw, k: x.k || "", t: String(x.t || "").replace(/<[^>]+>/g, "") })), holds: adv.filter((x) => x.hold).map((x) => x.hold), preds };
+    const body = { v: 2, gw: gwNext, at: Date.now(), minv: MXD && MXD.ok ? MXD.ver : "baseline", cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, xsp, wn: adv.filter((x) => x.jw).map((x) => ({ ...x.jw, k: x.k || "", t: String(x.t || "").replace(/<[^>]+>/g, "") })), holds: adv.filter((x) => x.hold).map((x) => x.hold), preds };
     const hash = JSON.stringify(["v2-ctx4", body.cap, body.vc, body.xi, body.buys, body.xsp, body.wn, body.holds, Object.keys(NOTES).length, body.capC]);
     if (store.get("recHash:" + gwNext, "") === hash) return;
     try { await ownerPost(`rec/${gwNext}`, body); store.set("recHash:" + gwNext, hash); } catch (e) { /* tried; will retry on the next load */ }
@@ -9420,8 +9422,11 @@ details.md-more.panel > summary { color: var(--ink); }
     return "";
   }
 
-  // ---- Experimental, not live: Exp-M v0.1, the BL-2 minutes model (owner approved experimental development, GW15).
-  // Flag ?exp=min (or store minModel = "m1"); off, minutesProfile() is exactly the live model. It predicts separately, for
+  // ---- Exp-M v0.1, the BL-2 minutes model: LIVE since GW15 (owner approved a conditional promotion, GW15).
+  // Rollback: set MIN_LIVE = false and redeploy (the previous model is FC27 Baseline v1, frozen in models/baseline-v1/ and
+  // still run in shadow by backtest/weekly.sh). One device can view the previous model with ?min=base (store minModel =
+  // "base"; ?min=live clears it). Monitoring and rollback criteria: docs/expm-promotion.md.
+  // It predicts separately, for
   // the next match: the chance he starts, comes off the bench or doesn't appear; 60+ and 80+ minutes; and expected minutes
   // if he starts and if he comes on. Built from every finished gameweek's FPL match data (actual starts, not 50+ minutes):
   //  - recent club matches weighted 0.75 per match back (8 matches), with a 0-minute row when his club played without him,
@@ -9431,8 +9436,11 @@ details.md-more.panel > summary { color: var(--ink); }
   //    observed start rate; the chance of coming off the bench is scaled by its observed/predicted ratio in the same window;
   //  - minutes once he starts or comes on, and the 60+/80+ shares of his starts, pulled towards the position's league-wide
   //    figures (3 matches' weight).
-  // Availability (FPL flags, bans), midweek effects and notes are applied as in the live model.
-  const MINX = () => { try { return /[?&]exp=([^&#]*,)?min\b/.test(location.search) || store.get("minModel", "") === "m1"; } catch (e) { return false; } };
+  // Availability (FPL flags, bans), midweek effects and notes are applied as in the previous model. If the data isn't
+  // there (under 5 finished gameweeks, or the fetch fails) minutesProfile() falls back to the previous model.
+  const MIN_LIVE = true;
+  (() => { try { const m = /[?&]min=(base|live)\b/.exec(location.search); if (m) store.set("minModel", m[1] === "base" ? "base" : ""); } catch (e) { /* no storage */ } })();
+  const MINX = () => { try { if (store.get("minModel", "") === "base") return false; return MIN_LIVE || /[?&]exp=([^&#]*,)?min\b/.test(location.search) || store.get("minModel", "") === "m1"; } catch (e) { return MIN_LIVE; } };
   const MIN_VER = "Exp-M v0.1";
   let MXD = null, MXP = null;
   const sigm = (x) => 1 / (1 + Math.exp(-x)), logit = (p) => { const q = Math.max(0.02, Math.min(0.98, p)); return Math.log(q / (1 - q)); };
@@ -9459,7 +9467,7 @@ details.md-more.panel > summary { color: var(--ink); }
     if (!MINX() || MXD) return MXD;
     if (MXP) return MXP;
     MXP = (async () => {
-      await loadOptaGws();
+      const t0 = performance.now(); await loadOptaGws(); const t1 = performance.now();
       const G = []; for (let g = 1; g <= 38; g++) if (OS.gw[g] && OS.gw[g].els && D.events.find((x) => x.id === g && x.finished)) G.push(g);
       if (G.length < 5) return (MXD = { ok: false });
       const rows = mxRows(G), last = G[G.length - 1];
@@ -9487,7 +9495,7 @@ details.md-more.panel > summary { color: var(--ink); }
       G.filter((g) => g > last - 6).forEach((g) => Object.entries(OS.gw[g].els).forEach(([id, r]) => { const e = E[id]; if (!e || (r[OI.FX] || []).length !== 1) return; const q = P[e.element_type];
         if (r[OI.ST] > 0) { q.s++; q.sm += r[OI.M]; q.s60 += r[OI.M] >= 60 ? 1 : 0; q.s80 += r[OI.M] >= 80 ? 1 : 0; } else if (r[OI.M] > 0) { q.b++; q.bm += r[OI.M]; } }));
       Object.values(P).forEach((q) => { q.mS = q.s ? q.sm / q.s : 80; q.q60 = q.s ? q.s60 / q.s : 0.85; q.q80 = q.s ? q.s80 / q.s : 0.7; q.mB = q.b ? q.bm / q.b : 20; });
-      MXD = { ok: true, ver: MIN_VER, w, subK, P, rows, last, n: X.length, cache: {} };
+      MXD = { ok: true, ver: MIN_VER, w, subK, P, rows, last, n: X.length, cache: {}, ms: [Math.round(t1 - t0), Math.round(performance.now() - t1)] };
       XS.clear(); if (typeof PRC === "object") Object.keys(PRC).forEach((k) => delete PRC[k]);
       return MXD;
     })();

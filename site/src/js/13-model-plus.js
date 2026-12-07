@@ -381,8 +381,11 @@
     return "";
   }
 
-  // ---- Experimental, not live: Exp-M v0.1, the BL-2 minutes model (owner approved experimental development, GW15).
-  // Flag ?exp=min (or store minModel = "m1"); off, minutesProfile() is exactly the live model. It predicts separately, for
+  // ---- Exp-M v0.1, the BL-2 minutes model: LIVE since GW15 (owner approved a conditional promotion, GW15).
+  // Rollback: set MIN_LIVE = false and redeploy (the previous model is FC27 Baseline v1, frozen in models/baseline-v1/ and
+  // still run in shadow by backtest/weekly.sh). One device can view the previous model with ?min=base (store minModel =
+  // "base"; ?min=live clears it). Monitoring and rollback criteria: docs/expm-promotion.md.
+  // It predicts separately, for
   // the next match: the chance he starts, comes off the bench or doesn't appear; 60+ and 80+ minutes; and expected minutes
   // if he starts and if he comes on. Built from every finished gameweek's FPL match data (actual starts, not 50+ minutes):
   //  - recent club matches weighted 0.75 per match back (8 matches), with a 0-minute row when his club played without him,
@@ -392,8 +395,11 @@
   //    observed start rate; the chance of coming off the bench is scaled by its observed/predicted ratio in the same window;
   //  - minutes once he starts or comes on, and the 60+/80+ shares of his starts, pulled towards the position's league-wide
   //    figures (3 matches' weight).
-  // Availability (FPL flags, bans), midweek effects and notes are applied as in the live model.
-  const MINX = () => { try { return /[?&]exp=([^&#]*,)?min\b/.test(location.search) || store.get("minModel", "") === "m1"; } catch (e) { return false; } };
+  // Availability (FPL flags, bans), midweek effects and notes are applied as in the previous model. If the data isn't
+  // there (under 5 finished gameweeks, or the fetch fails) minutesProfile() falls back to the previous model.
+  const MIN_LIVE = true;
+  (() => { try { const m = /[?&]min=(base|live)\b/.exec(location.search); if (m) store.set("minModel", m[1] === "base" ? "base" : ""); } catch (e) { /* no storage */ } })();
+  const MINX = () => { try { if (store.get("minModel", "") === "base") return false; return MIN_LIVE || /[?&]exp=([^&#]*,)?min\b/.test(location.search) || store.get("minModel", "") === "m1"; } catch (e) { return MIN_LIVE; } };
   const MIN_VER = "Exp-M v0.1";
   let MXD = null, MXP = null;
   const sigm = (x) => 1 / (1 + Math.exp(-x)), logit = (p) => { const q = Math.max(0.02, Math.min(0.98, p)); return Math.log(q / (1 - q)); };
@@ -420,7 +426,7 @@
     if (!MINX() || MXD) return MXD;
     if (MXP) return MXP;
     MXP = (async () => {
-      await loadOptaGws();
+      const t0 = performance.now(); await loadOptaGws(); const t1 = performance.now();
       const G = []; for (let g = 1; g <= 38; g++) if (OS.gw[g] && OS.gw[g].els && D.events.find((x) => x.id === g && x.finished)) G.push(g);
       if (G.length < 5) return (MXD = { ok: false });
       const rows = mxRows(G), last = G[G.length - 1];
@@ -448,7 +454,7 @@
       G.filter((g) => g > last - 6).forEach((g) => Object.entries(OS.gw[g].els).forEach(([id, r]) => { const e = E[id]; if (!e || (r[OI.FX] || []).length !== 1) return; const q = P[e.element_type];
         if (r[OI.ST] > 0) { q.s++; q.sm += r[OI.M]; q.s60 += r[OI.M] >= 60 ? 1 : 0; q.s80 += r[OI.M] >= 80 ? 1 : 0; } else if (r[OI.M] > 0) { q.b++; q.bm += r[OI.M]; } }));
       Object.values(P).forEach((q) => { q.mS = q.s ? q.sm / q.s : 80; q.q60 = q.s ? q.s60 / q.s : 0.85; q.q80 = q.s ? q.s80 / q.s : 0.7; q.mB = q.b ? q.bm / q.b : 20; });
-      MXD = { ok: true, ver: MIN_VER, w, subK, P, rows, last, n: X.length, cache: {} };
+      MXD = { ok: true, ver: MIN_VER, w, subK, P, rows, last, n: X.length, cache: {}, ms: [Math.round(t1 - t0), Math.round(performance.now() - t1)] };
       XS.clear(); if (typeof PRC === "object") Object.keys(PRC).forEach((k) => delete PRC[k]);
       return MXD;
     })();

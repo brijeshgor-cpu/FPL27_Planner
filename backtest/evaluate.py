@@ -43,7 +43,7 @@ OI = {"M": 0, "ST": 1, "G": 2, "A": 3, "PTS": 24}
 PRACTICAL = {"xm_mae": 2.0, "p60_brier": 0.005, "ret_brier": 0.005, "haul_brier": 0.005, "xp_mae": 0.05, "xp_rmse": 0.05, "xp_bias_abs": 0.10, "xp_spearman": 0.02, "start_brier": 0.005,
              "top20_pts": 0.20, "cap_pts": 0.50, "cap_regret": 0.50}
 LOWER_BETTER = {"xp_mae", "xp_rmse", "xp_bias_abs", "start_brier", "cap_regret", "xm_mae", "p60_brier", "ret_brier", "haul_brier",
-                "xm_rmse", "xmS_mae", "xmB_mae", "p80_brier", "sub_brier", "dnp_brier"}
+                "xm_rmse", "xmS_mae", "xmS_rmse", "xmB_mae", "p80_brier", "sub_brier", "dnp_brier"}
 FETCH = "--no-fetch" not in sys.argv and not SEASON
 
 
@@ -246,7 +246,7 @@ def gw_stats(pred, o, pool, team, ptype):
             d = P["xm"] - m
             x = s_x["xm"]; x[0] += 1; x[1] += abs(d); x[2] += d * d; x[3] += d
         if st and P.get("xmS") is not None:
-            x = s_x.setdefault("xmS", [0, 0.0]); x[0] += 1; x[1] += abs(P["xmS"] - m)
+            x = s_x.setdefault("xmS", [0, 0.0, 0.0, 0.0]); x[0] += 1; x[1] += abs(P["xmS"] - m); x[2] += (P["xmS"] - m) ** 2; x[3] += P["xmS"] - m
         if m > 0 and not st and P.get("xmB") is not None:
             x = s_x.setdefault("xmB", [0, 0.0]); x[0] += 1; x[1] += abs(P["xmB"] - m)
         t = str(ptype.get(i, 0))
@@ -301,6 +301,9 @@ def agg(stats):
         c = [s.get(k) for s in stats]
         if all(c) and sum(x[0] for x in c):
             out[k + "_mae"] = sum(x[1] for x in c) / sum(x[0] for x in c)
+            if k == "xmS":  # a mean forecast (what xP uses) is judged on RMSE and bias; MAE rewards the median (GW15)
+                out["xmS_rmse"] = math.sqrt(sum(x[2] for x in c) / sum(x[0] for x in c))
+                out["xmS_bias"] = sum(x[3] for x in c) / sum(x[0] for x in c)
     for k, name in BRIER_KEY.items():
         if k == "ps":
             continue

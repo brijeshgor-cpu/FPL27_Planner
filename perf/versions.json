@@ -5,8 +5,8 @@
   {
    "id": "baseline-v1",
    "name": "FC27 Baseline v1",
-   "status": "Accepted (live)",
-   "role": "live",
+   "status": "Previous live model (rollback; run in shadow from GW15)",
+   "role": "shadow",
    "build": "models/baseline-v1/index.html",
    "build_sha256": "6c5cd66584d6dc3722b3d8e4fcbf2dea3ca0f79b2179ff60ba7695028cbc4a4d",
    "source_commit": "3dba524",
@@ -16,7 +16,7 @@
     "titleSim": 20260,
     "simMe": 4242
    },
-   "changes": "Frozen copy of the deployed site.",
+   "changes": "Frozen copy of the site deployed before GW15. Live until GW15; now the rollback version, run in shadow on every live snapshot.",
    "evaluation": "docs/fc27-baseline-v1-evaluation.md"
   },
   {
@@ -74,8 +74,8 @@
   {
    "id": "exp-m-v0.1",
    "name": "Exp-M v0.1 (BL-2 minutes model)",
-   "status": "Experimental (not live)",
-   "role": "experimental",
+   "status": "Conditionally promoted (live from GW15)",
+   "role": "live",
    "build": "models/exp-m-v0.1/index.html",
    "build_sha256": "999d9a42b7b321ecf78e8bef5d841806c9a93b236780500cc956bdfb1310cc16",
    "source_commit": "(this commit)",
@@ -86,7 +86,14 @@
     "simMe": 4242
    },
    "changes": "Only minutesProfile() (start, bench, 60+, 80+, no appearance, minutes if starting and if coming on); everything downstream uses it unchanged. Flags off = baseline-v1 exactly (checked on GW10).",
-   "evaluation": "docs/bl2-minutes.md"
+   "evaluation": "docs/bl2-minutes.md",
+   "promotion": {
+    "approved": "2026-12-07 by the owner (conditional promotion)",
+    "type": "conditional, not full scientific validation: the sealed test is untouched",
+    "live_build": "site/src (MIN_LIVE = true in 13-model-plus.js); functionally the frozen build models/exp-m-v0.1 with ?exp=min",
+    "rollback": "MIN_LIVE = false and redeploy (baseline-v1); one device: ?min=base",
+    "monitoring": "docs/expm-promotion.md"
+   }
   }
  ],
  "benchmarks": [

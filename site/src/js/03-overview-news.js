@@ -336,7 +336,7 @@
       });
     });
     XS.clear();
-    if (MINX()) await minExpEnsure().catch(() => null); // experimental minutes model (flag only)
+    if (MINX()) await minExpEnsure().catch(() => null); // Exp-M minutes model (live from GW15)
   }
 
   // ---- Returning players: teammates back from injury (or due back) who can take minutes ----

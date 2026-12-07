@@ -735,11 +735,17 @@ bench order, transfers or chip before the deadline?*
   checks derived bundles against their source's hash. Today's FDR flattered the baseline's ranking/top-20 edge by ~0.3 pts.
 - **Thresholds (`docs/thresholds.md`):** provisional, never tuned on results. `threshold_study.py` (noise added to the
   baseline's projections) prices 0.05 xP MAE at ~0.2 line-up points a week on average, ~1.7 near today's error.
-- **Experimental, not live: Exp-M v0.1 minutes model (BL-2, GW15; `13-model-plus.js` `minExpEnsure`/`minExpRaw`, applied at
-  the end of `minutesProfile`).** Flag `?exp=min` (store `minModel` = `m1`); off, the site equals baseline-v1. Separate
-  P(start) (walk-forward logistic recalibration), P(sub), P(60+), P(80+), P(no appearance), minutes if starting / off the bench.
-  Clean backtest: xP MAE −0.060, start Brier −0.024, Spearman +0.024 vs baseline (all practical); `docs/bl2-minutes.md`,
-  `backtest/minutes_diag.py`. Don't make it live without the owner's approval.
+- **Exp-M v0.1 minutes model: LIVE from GW15 (owner approved a conditional promotion; `docs/expm-promotion.md`).** `13-model-plus.js`
+  `minExpEnsure`/`minExpRaw`, applied at the end of `minutesProfile` (`MIN_LIVE = true`). Separate P(start) (walk-forward
+  logistic recalibration), P(sub), P(60+), P(80+), P(no appearance), minutes if starting / off the bench. Falls back to the
+  previous model if under 5 finished gameweeks or the fetch fails. Rollback: `MIN_LIVE = false` + deploy; one device: `?min=base`
+  (it never records advice). Baseline v1 (`models/baseline-v1/`) runs in shadow in `weekly.sh`; `perf/versions.json` roles
+  live/shadow. Recorded advice carries `minv`. Rollback criteria (start Brier, xP MAE vs margins from 3 live GWs) in the doc.
+  Evidence: clean backtest xP MAE −0.060, start Brier −0.024; 2024/25 −0.039 and −0.015; transfers +7.3 pts/GW (decision replay).
+  Its "minutes if starting" MAE loss is a scoring-rule effect (MAE rewards the median, 90; it predicts the mean that xP needs,
+  with better RMSE and bias), so Exp-M v0.2 was closed; `evaluate.py` adds `xmS_rmse`/`xmS_bias`.
+- **Delivery (owner, GW15):** pragmatic promotion (credible gain in the intended metric, no material regression, checks,
+  FC27 recommendation diff, rollback, owner approval); conditional promotion when promising. Roadmap `docs/roadmap-gw15.md`.
 - **Phase 3 Decisions (Model → Decisions; `backtest/decisions.py` → `perf/results/decisions.json`, `docs/phase3-decisions.md`):**
   isolated comparisons on the same real squad each gameweek (captain, XI with auto-subs, transfers judged on the line-up to 5
   GWs net of hits, regret, risk, armband vs league) and a separately labelled Simulated full-season run with one shared

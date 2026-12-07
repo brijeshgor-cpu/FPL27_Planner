@@ -92,6 +92,7 @@
     if (!GWE.mtP) GWE.mtP = fetch("api/my-team", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const mt = await GWE.mtP;
     if (!mt || !(mt.ok || mt.last)) return null;
+    if (MINX()) await minExpEnsure().catch(() => null); // the minutes model must be in before any projection is cached
     // odds, news and minutes must be in before any projection is cached
     try { await ensureFA((OFF ? OFF.picks : squadOf(myM)).map((p) => p[0])); await prefetchBuyPool(); } catch (e) { /* season data used */ }
     if (!GWE.base) gwBuild(mt);
@@ -276,8 +277,8 @@
     const pattern = n ? `Started ${st} of his last ${n} (${gws})${f70 < st ? `, ${st - f70 === 1 ? "once" : st - f70 + " times"} taken off before 70'` : ""}${cameo ? `, ${cameo} cameo${cameo > 1 ? "s" : ""} under 30'` : ""}${dnp ? `, ${dnp} unused` : ""}` : `${e.starts} starts in ${gp} team matches this season`;
     const out = { pStart, p60, p70, pPlay, pCameo, pAbsent, xMinsIfStart, playable, rStart, hasFx, label, n, st, f70, cameo, off, dnp, pattern, mins: h.slice().reverse().map((x) => `GW${x[0]} ${x[1]}'`), a: aM, mw: mwE,
       rPlay, r60: Math.min(rPlay, blend(f60, s60)), xMins: rStart * xMinsIfStart + (rPlay - rStart) * 20 };
-    // Experimental only (Exp-M, flag ?exp=min): the BL-2 minutes model replaces the numbers; availability, midweek effects
-    // and notes are applied the same way. Off by default, so the live model is unchanged.
+    // Exp-M v0.1 (live from GW15; rollback MIN_LIVE in 13-model-plus.js): the BL-2 minutes model replaces the numbers;
+    // availability, midweek effects and notes are applied the same way.
     const x = MINX() ? minExpRaw(e) : null;
     if (x) {
       const rS = Math.min(1, x.pS * ntE.start), rB = Math.min(1 - rS, x.pB), r60 = rS * x.q60 + rB * x.b60, r80 = rS * x.q80 + rB * x.b60 * 0.5, r70 = (r60 + r80) / 2;
