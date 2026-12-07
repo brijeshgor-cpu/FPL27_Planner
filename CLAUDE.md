@@ -749,6 +749,11 @@ bench order, transfers or chip before the deadline?*
   Evidence: clean backtest xP MAE −0.060, start Brier −0.024; 2024/25 −0.039 and −0.015; transfers +7.3 pts/GW (decision replay).
   Its "minutes if starting" MAE loss is a scoring-rule effect (MAE rewards the median, 90; it predicts the mean that xP needs,
   with better RMSE and bias), so Exp-M v0.2 was closed; `evaluate.py` adds `xmS_rmse`/`xmS_bias`.
+- **Codex experiments (GW15, reviewed by Claude; entries with a `review` block in `perf/registry/experiments.json`):** code lives
+  only on the `codex/*` branches, none merged into the site. `rolling-transfer-policy` (BL-8: +0.78 pts/GW, GW32 loss to
+  diagnose), `free-hit-squad-rebuild` (BL-9: search fix pending), `minutes-scale` (rejected: its MAE gain is a downward level
+  shift; 2024/25 bias −0.125, RMSE worse), `league-rest-rotation` (closed, negative). Lesson (BL-10): judge any xP change on bias
+  and RMSE as well as MAE, because skewed points let a lower forecast win on MAE.
 - **Delivery (owner, GW15):** pragmatic promotion (credible gain in the intended metric, no material regression, checks,
   FC27 recommendation diff, rollback, owner approval); conditional promotion when promising. Roadmap `docs/roadmap-gw15.md`.
 - **Phase 3 Decisions (Model → Decisions; `backtest/decisions.py` → `perf/results/decisions.json`, `docs/phase3-decisions.md`):**

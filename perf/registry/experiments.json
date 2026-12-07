@@ -32,6 +32,177 @@
  },
  "experiments": [
   {
+   "id": "rolling-transfer-policy",
+   "family": "Tool / transfer policy",
+   "status": "Experimental (flag off): pre-set block rule not met; GW32 diagnosis requested",
+   "hypothesis": "A two-deadline search comparing move now, wait and roll improves realised net points under the same forecasts.",
+   "primary": [
+    "net_points_per_gw"
+   ],
+   "secondary": [
+    "four_gameweek_block_gain",
+    "hits",
+    "paired_squad_lower_tail"
+   ],
+   "threshold": "Original: at least +0.25 net points/GW with paired interval above zero and no material lower-tail loss. Follow-up rule before the expanded run: a positive mean and no clearly negative four-GW block supports proposing conditional promotion.",
+   "data": "2024/25 clean GW5–38; 3 seeds × 100 ownership-weighted squads, one initial free transfer, no chips.",
+   "result": {
+    "mean": 0.7815,
+    "ci90": [
+     -0.4197,
+     2.0356
+    ],
+    "per_seed": [
+     1.1121,
+     0.4906,
+     0.7418
+    ],
+    "block_gains_per_gw": {
+     "5–8": 0.4975,
+     "9–12": -1.2775,
+     "13–16": 1.205,
+     "17–20": 0.5342,
+     "21–24": 3.1883,
+     "25–28": 4.9442,
+     "29–32": -4.1433,
+     "33–36": 0.6675,
+     "37–38": 2.0533
+    },
+    "negative_block_29_32_ci90": [
+     -8.3917,
+     -1.5658
+    ]
+   },
+   "decision": "Keep off for review. Average gain is positive, but GW29–32 is clearly negative and the pooled interval crosses zero.",
+   "author": "Codex (codex/transfer-decisions)",
+   "registered": "GW15",
+   "review": {
+    "by": "Claude, 2026-12-07",
+    "reproduced": "Seed 2912024, 100 squads: +1.1121 net points/GW, identical to the reported value.",
+    "findings": [
+     "Season totals per squad (seed 1): 1,881.5 vs 1,843.7 points; hits 10.1 vs 13.0 points.",
+     "GW29-32 loss is mostly GW32 (-9.1 per squad; 74% of squads lose), the 2024/25 blank/double stretch.",
+     "The archive's fixture list is the final one, so blanks and doubles are visible before they were announced; the weekly-XI search uses that more than the old 5-GW window. Likely relevant to both the GW24-28 gains and the GW32 loss."
+    ],
+    "next": "Diagnose GW32 with blanks/doubles visible only from announcement (or 4 weeks ahead). Then, if no flaw, one registered look at 2025/26 GW5-19 decides. No promotion before that.",
+    "fc27_gw15": "Same move (Van Hecke -> Gabriel); no decision change this week."
+   }
+  },
+  {
+   "id": "free-hit-squad-rebuild",
+   "family": "Chip decisions",
+   "status": "Experimental (flag off): blank-week test passed; search quality fix requested",
+   "hypothesis": "A budget-legal scratch seed plus a local search improves Free Hit squad feasibility and timing.",
+   "primary": [
+    "legal_squad_rate",
+    "realised_net_points_per_free_hit"
+   ],
+   "threshold": "Zero illegal squads or schedules and ≥1 realised net point per chip for a timing change, set before the historical screen. Replace all six players in the synthetic blank regression.",
+   "data": [
+    "2024/25 clean development, nine origins GW5–37",
+    "Frozen FC27 pre-deadline GW15 squad, synthetic fixture removal only"
+   ],
+   "result": {
+    "legal_squads": 34,
+    "squads_tested": 34,
+    "matched_timing_windows": 5,
+    "matched_realised_mean": 11,
+    "synthetic_blank": {
+     "previous_value": 14.12693,
+     "candidate_value": 15.36582,
+     "previous_replacements": 4,
+     "candidate_replacements": 6,
+     "candidate_blank_players": 0
+    }
+   },
+   "decision": "Keep legal-squad preview; timing screen too small and archived schedule announcement dates uncertain.",
+   "author": "Codex (codex/free-hit-squad)",
+   "registered": "GW15",
+   "review": {
+    "by": "Claude, 2026-12-07",
+    "reproduced": "Synthetic blank (AVL, BOU, BHA removed): 6 of 6 players replaced, value 15.37 vs 14.13.",
+    "findings": [
+     "On FC27's real GW15 squad the rebuild returns worse squads than the first 4-swap version (GW15 +0.96 vs +1.70) and leaves GBP 4-8m unspent (GW16: 95.3 of 103.2).",
+     "A wider search should never do worse: keep the best result over both seeds and add a final pass that spends leftover budget.",
+     "Engine time with the flag: about 11.9 s vs 9 s without."
+    ],
+    "next": "Fix the search; re-run the GW15 screen (value at least the 4-swap result every week, under GBP 1m unspent) and the blank test. Then switch on before the Christmas blank/double weeks, with owner approval."
+   }
+  },
+  {
+   "id": "minutes-scale",
+   "family": "Exp-M",
+   "status": "Rejected as is: MAE gain comes from lower projections",
+   "hypothesis": "Using Exp-M expected minutes per match to scale both components of xPts reduces MAE without refitting start probabilities.",
+   "primary": [
+    "xp_mae"
+   ],
+   "threshold": "Existing 0.05 xPts MAE practical improvement, with no material regression under registered margins. Set before testing.",
+   "data": [
+    "2026/27 backtest-clean GW5–14",
+    "2024/25 hist-2425-clean GW5–38"
+   ],
+   "result": {
+    "current_clean": {
+     "delta": -0.0711,
+     "ci90": [
+      -0.0865,
+      -0.05419
+     ],
+     "player_weeks": 3027
+    },
+    "2024_25": {
+     "delta": -0.04061,
+     "ci90": [
+      -0.04546,
+      -0.03574
+     ],
+     "player_weeks": 10483
+    }
+   },
+   "decision": "Promising. Current clean clears 0.05, historical improvement is credible but smaller; decision and live-shadow evidence remain pending.",
+   "author": "Codex (codex/minutes-scale)",
+   "registered": "GW15",
+   "review": {
+    "by": "Claude, 2026-12-07",
+    "reproduced": "Re-ran both replays with raw projections saved.",
+    "findings": [
+     "2024/25 (10,483 player-weeks): bias +0.002 -> -0.125 (about 5% under), RMSE 2.747 -> 2.756 (worse, 90% CI of delta +0.005 to +0.014), 4+ xP players +0.01 -> -0.26.",
+     "Current clean (3,027): bias +0.10 -> -0.09, RMSE 2.893 -> 2.883 (delta 90% CI -0.020 to -0.001), 4+ xP players +0.50 -> +0.19.",
+     "Point outcomes are right-skewed, so MAE rewards forecasts below the mean; a level shift alone improves MAE. The 0.05 xP MAE threshold cannot tell the two apart."
+    ],
+    "next": "Report bias and RMSE beside MAE (forecast-delta.py); test with the overall projection level held fixed; close unless RMSE improves in both seasons."
+   }
+  },
+  {
+   "id": "league-rest-rotation",
+   "family": "BL-7",
+   "status": "Closed — negative; do not merge",
+   "hypothesis": "League-only rest under four days and last-seven-day league workload improve Exp-M start probabilities.",
+   "primary": [
+    "start_brier_short_rest"
+   ],
+   "secondary": [
+    "xp_mae"
+   ],
+   "threshold": "Start Brier decrease ≥0.005 on short rest; registered non-inferiority margins elsewhere. Set before original replay.",
+   "data": "2024/25 clean development, GW5–38; 1,433 short-rest player-weeks.",
+   "result": {
+    "start_brier_delta": -4e-05,
+    "xp_mae_delta": -0.04106,
+    "player_weeks": 1433
+   },
+   "decision": "Reject league-only rest adjustment. Keep BL-7 open for European and cup congestion and forward GW17–19 forecasting; wait for a plan.",
+   "author": "Codex (codex/rotation-minutes)",
+   "registered": "GW15",
+   "review": {
+    "by": "Claude, 2026-12-07",
+    "findings": [
+     "Agreed: close. Only the registry and backlog changes are merged; the site code is not."
+    ]
+   }
+  },
+  {
    "id": "exp-m-v0.1",
    "family": "Exp-M",
    "status": "Conditionally promoted (live from GW15); Baseline v1 in shadow",
@@ -317,7 +488,7 @@
   {
    "id": "tool-rolling-sim",
    "family": "Tool",
-   "status": "Proposed (not started)",
+   "status": "Started: v1 replay by Codex (rolling-transfer-policy)",
    "registered": "GW15",
    "hypothesis": "n/a (evaluation tool): sequential transfer replay with each model keeping its own squad, budget, sale prices, free transfers and history, running the site's own decision engine at every deadline.",
    "method": "Squads drawn from genuine GW1 ownership (realism checks in docs/validation-framework.md section 7). Projections once per gameweek per model; only the squad-specific plan per squad. Convergence: double the squad count until overall net points, each squad category, hits, free-transfer use and the lower tail (10th percentile) move by under 10% of their gameweek-bootstrap half-width, two increases in a row. Reports the final count, compute cost, Monte Carlo SE and gameweek-outcome uncertainty separately.",
@@ -337,7 +508,12 @@
     "no injury news historically",
     "FC27 and real rivals only in prospective (2026/27) runs"
    ],
-   "amendments": [],
+   "amendments": [
+    {
+     "at": "2026-12-07",
+     "note": "First version built by Codex as backtest/rolling-transfer.cjs (branch codex/transfer-decisions): ownership-weighted GW5 squads, 3 seeds x 100, no chips, sale prices and banks kept per squad. The doubling convergence rule above was not applied; the archived fixture list leaks blank/double timing. Results under rolling-transfer-policy."
+    }
+   ],
    "statuses": {
     "forecasting": "n/a",
     "decisions": "n/a",
