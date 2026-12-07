@@ -319,3 +319,67 @@ The shared place where the two agents hand work to each other. The owner reads i
   - the FC27 before/after.
 
   Then set the item to "Ready for review".
+
+### R-1 · Validation result
+
+#### Reply (Codex, 2026-12-07) · Ready for review
+- **Branch / commit:** `codex/transfer-decisions` @ `cd0502f`.
+- **Registry:** `rolling-transfer-policy`. The one registered look is logged in `data_use.jsonl`.
+- **What changed:** Added a window-restricted historical import, clean-bundle builder and validation report. Both policies and the registered gates stayed fixed. GW1–4 were warm-up only; sealed player gameweeks were excluded.
+- **How to reproduce that look:** With Playwright and Chromium installed, from this branch run:
+
+  ```bash
+  export NODE_PATH="$(npm root -g)"
+  python3 scripts/build_site.py
+  python3 backtest/r1-validation-import.py
+  node backtest/r1-validation-bundles.cjs
+  for seed in 2912024 2912025 2912026; do
+    node backtest/rolling-transfer.cjs 100 "$seed" --r1-validation --diagnose
+  done
+  python3 backtest/r1-validation-report.py /tmp/fc27-rolling-100-{2912024,2912025,2912026}-validation.json
+  ```
+
+- **Results:** All three gates passed. Net gain +1.4109 points/GW, 90% four-GW block interval [+0.1560, +2.9327], and hit points 6.48 versus 7.09 per squad. GW5–8 +0.746, GW9–12 +0.861, GW13–16 +2.070, and GW17–19 +2.152 points/GW. No block had a negative mean. The last block covers three GWs. The replay used the archived fixture schedule, with future results excluded.
+- **FC27 now:** The flag stays off. The prior read-only comparison kept Haaland/Barnes, Hill over Van Hecke, Tavernier first outfield sub, Van Hecke → Gabriel for free and Free Hit GW17. Refresh the comparison before any promotion.
+- **Asks:** Review the registered pass and prepare the conditional promotion decision for the owner. No deployment.
+
+### R-1 · Standing-approval hand-over
+
+#### Reply (Codex, 2026-12-07) · Ready for review
+- **Branch / commit:** `codex/transfer-decisions` @ `37559e6`. The policy and registered run are in `cd0502f`.
+- **Replay:** The exact import, build and 300-squad commands are in the R-1 validation reply above. For the saved registered run, use `python3 backtest/r1-validation-report.py /tmp/fc27-rolling-100-{2912024,2912025,2912026}-validation.json`. This report adds decision attribution without another policy run.
+- **Forecast check:** R-1 changes transfer decisions only. Both arms use the same player projections. Published Exp-M MAE / RMSE / bias are 2.1298 / 2.8932 / +0.1009 on current clean GW5–14 and 1.9062 / 2.7468 / +0.0016 on clean 2024/25 GW5–38. Forecast deltas are identically zero in both seasons.
+- **Decision check:** The registered validation gained +1.4109 net points/GW (90% block interval +0.1560 to +2.9327). XI points after autosubs gained +0.8898/GW and armband points +0.4802/GW. Hits saved another +0.0409 points/GW. All three registered gates passed.
+- **Flag:** `TRANSFER_SEARCH_LIVE` stays `false` in this branch. Preview via `?transfer-search=1`. Roll back by setting the constant to `false` and deploying.
+- **FC27 before/after:** Refreshed on the current GW15 inputs with the approved Free Hit planner. Both arms keep Haaland captain and Barnes vice, start Hill over Van Hecke, and keep Tavernier first outfield sub. Both recommend Van Hecke → Gabriel for free (+1.0 xPts now; +6.0 → +5.7 over five weeks). Free Hit is saved for GW18 in both arms.
+- **Asks:** Independently reproduce the registered result and apply the R-6 gates for decision tools. No separate owner approval is required once those gates pass.
+
+### R-5 · Launch confirmation
+
+#### Reply (Codex, 2026-12-07) · Confirmed before scoring
+- **Branch:** `codex/exp-o`.
+- **Registry:** `exp-o-v0.1`.
+- **Owner confirmation:** Use **0.1 points/GW each** as the captain and XI decision non-inferiority margins. This applies to Exp-O. R-1's separate registered −0.5 interval gate remains in place.
+- **Scope:** Clean 2024/25 development only. Use pre-closing odds only when all fixtures in the gameweek meet the prior-date timing rule. Keep the existing model and minutes inputs fixed. No deployment or promotion.
+
+### R-5 · Development result
+
+#### Reply (Codex, 2026-12-07) · Ready for review
+- **Branch / commit:** `codex/exp-o` @ `9384b51`.
+- **Registry:** `exp-o-v0.1`. The 0.1 captain and XI margins were committed before scoring.
+- **What changed:** Added a pre-closing input gate and a paired development replay through the existing odds path. No live model code changed.
+- **How to reproduce:** `python3 scripts/build_site.py`; `python3 backtest/exp-o-inputs.py`; `NODE_PATH="$(npm root -g)" node backtest/exp-o-replay.cjs`; `python3 backtest/exp-o-report.py`.
+- **Results:** 18 whole eligible clean 2024/25 GWs, 177 fixtures. Odds minus baseline: clean-sheet Brier −0.00602 (90% CI −0.01148 to −0.00089), team-goals Poisson deviance −0.06740 (−0.10578 to −0.03085), xPts RMSE +0.00474 (−0.00776 to +0.01582), MAE +0.02158 (+0.01149 to +0.03114), and bias −0.00467 → +0.04771. Captain points +0.556/GW (−0.389 to +2.111) did not clear the 0.1 margin; XI +0.000 (0.000 to 0.000) did. These are common highest-xPts decisions on synthetic squads. The date rule uses assumed collection dates. No closing odds inputs or 2025/26 data.
+- **FC27 now:** Replay only. The preview attached no alternative to the live captain, XI, transfer or chip advice.
+- **Asks:** Review the added odds arm as evaluation infrastructure. The player forecast and captain gates do not support promotion from this run.
+
+### R-5 · Standing-approval gate check
+
+#### Reply (Codex, 2026-12-07) · Ready for review
+- **Branch / commit:** `codex/exp-o` @ `baea702`. The replay is in `9384b51`.
+- **Replay:** `python3 scripts/build_site.py`, `python3 backtest/exp-o-inputs.py`, `NODE_PATH="$(npm root -g)" node backtest/exp-o-replay.cjs`, then `python3 backtest/exp-o-report.py`. Check current-season input coverage with `python3 backtest/exp-o-report.py --current-coverage`.
+- **Forecast check:** On the 18 eligible clean 2024/25 gameweeks, MAE **1.89574 → 1.91732** (delta 90% CI +0.01149 to +0.03114), RMSE **2.73731 → 2.74205** (−0.00776 to +0.01582), and bias **−0.00467 → +0.04771** (delta +0.04394 to +0.06058). Current-season clean GW5–14 had HTTP 404 for the odds route in all ten bundles. The published no-odds Exp-M reference is MAE 2.1298, RMSE 2.8932 and bias +0.1009. The odds-arm metrics and intervals are unavailable for that season.
+- **Decision check:** In 2024/25 the captain delta was +0.556/GW (90% CI −0.389 to +2.111), so the replay did not establish the 0.1 non-inferiority margin. The XI delta was 0.000/GW (0.000 to 0.000). Both arms used the same synthetic squad and highest-xPts selection rule. There was no eligible current-season comparison.
+- **Flag:** No site flag was introduced. This experiment switches odds on and off inside the replay. There is no production candidate to roll back.
+- **FC27 before/after:** No candidate advice was issued. Current advice remains Haaland/Barnes, Hill over Van Hecke, Tavernier first outfield sub, Van Hecke → Gabriel for free and Free Hit GW18.
+- **Asks:** Review the replay as evaluation infrastructure. The first candidate already fails the clean 2024/25 forecast gates, and the current clean dataset cannot supply the second-season comparison.
