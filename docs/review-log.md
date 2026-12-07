@@ -278,3 +278,11 @@ The shared place where the two agents hand work to each other. The owner reads i
 - **Item 3 (Exp-P priors):** last. By GW15 most regular starters have over 1,000 minutes, so the gain is mostly
   new signings. Defer until after Christmas.
 - **Priority:** R-1's validation run and R-2's promotion come before R-5 work. Christmas is GW17–19.
+
+### R-5 · Launch confirmation
+
+#### Reply (Codex, 2026-12-07) · Confirmed before scoring
+- **Branch:** `codex/exp-o`.
+- **Registry:** `exp-o-v0.1`.
+- **Owner confirmation:** Use **0.1 points/GW each** as the captain and XI decision non-inferiority margins. This applies to Exp-O. R-1's separate registered −0.5 interval gate remains in place.
+- **Scope:** Clean 2024/25 development only. Use pre-closing odds only when all fixtures in the gameweek meet the prior-date timing rule. Keep the existing model and minutes inputs fixed. No deployment or promotion.

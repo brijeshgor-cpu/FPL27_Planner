@@ -515,7 +515,13 @@
   {
    "id": "exp-o-v0.1",
    "family": "Exp-O",
-   "status": "Proposed (data verified)",
+   "status": "Development launch criteria confirmed before scoring",
+   "development_launch": {
+    "data": "2024/25 clean development. Every fixture in a scored GW must have pre-closing odds collected before the UK deadline date under the registered timing assumption.",
+    "primary": ["clean_sheet_brier", "team_goals_poisson_deviance"],
+    "pass": "Clean-sheet Brier improves with 90% GW-cluster interval excluding zero; next-GW xPts RMSE and absolute bias do not worsen; report MAE.",
+    "decision_non_inferiority": {"captain_points_per_gw": 0.1, "xi_points_per_gw": 0.1}
+   },
    "registered": "GW15",
    "hypothesis": "Pre-deadline match odds (1X2, over/under 2.5, Asian handicap) improve the next-gameweek projection in the historical replay, as the live model assumes.",
    "method": "football-data.co.uk pre-closing average odds, margin removed, served through the model's existing odds route. Only fixtures whose documented collection date is before the deadline date; closing odds never as inputs (diagnostic only). Three arms: no odds, assumed historical odds, verified live odds (2026/27 from GW15). Also measures what the pre-closing-to-closing move (2.1 points of home-win probability on average) does to xP, clean sheet chances, rankings and decisions (closing odds as a diagnostic arm only).",
