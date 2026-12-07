@@ -806,9 +806,17 @@ python3 scripts/build_site.py
 export NODE_PATH="$(npm root -g)"
 node backtest/free-hit-squad.cjs
 node backtest/free-hit-squad.cjs blank
+node backtest/free-hit-squad.cjs screen
 ```
 
 The first command after setup uses nine frozen clean 2024/25 origins and writes the paired records to
 `/tmp/fc27-fh-timing.json`. The blank option compares the original commit (`fb27df4`) with this branch on a
 frozen pre-deadline FC27 squad after removing fixtures involving AVL, BOU and BHA. It checks both replacement
 count and that the new squad has zero blank players.
+
+
+The owned and scratch starts each run their own search. Finalists from both feed a last pass over legal upgrades,
+with preference for the highest-scoring squad within £0.9m of the budget. On the frozen screen, GW15–19 projected
++2.49, +2.50, +2.75, +2.55 and +2.03 xPts, with at most £0.1m unspent. The read-only current screen projected
++2.25, +2.63, +3.01, +3.17 and +2.52, with at most £0.8m unspent. The synthetic blank still replaced all six
+affected players (+16.26 xPts after the spending pass). The preview remains off by default.

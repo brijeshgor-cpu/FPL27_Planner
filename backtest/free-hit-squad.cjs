@@ -2,6 +2,7 @@ const fs=require('node:fs'), z=require('node:zlib'), http=require('node:http');
 const {chromium}=require('playwright');
 const {execFileSync}=require('node:child_process');
 const blank = process.argv[2] === 'blank';
+const screen = process.argv[2] === 'screen';
 const finite = (x) => Number.isFinite(x) ? x : null;
 const frozenBlankInput = 'perf/inputs/live/gw15/2026-12-05T22-22-54-677Z.json.gz';
 const input=g=>{
@@ -108,13 +109,24 @@ html=html.replace(anchor,`window.freeHitReplay = async () => {
  await new Promise(r=>srv.listen(0,r));
  const browser=await chromium.launch(), results=[];
  try {
-  if (blank) {
+  if (blank || screen) {
    bundle=JSON.parse(z.gunzipSync(fs.readFileSync(frozenBlankInput)));
    const page=await browser.newPage();
    await page.clock.setFixedTime(new Date(bundle.meta.captured_at));
-   await page.goto('http://localhost:'+srv.address().port+'/?debug#players-predict',{waitUntil:'domcontentloaded'});
+   await page.goto('http://localhost:'+srv.address().port+'/?debug'+(screen?'&free-hit-squad=1':'')+'#players-predict',{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>window.FC27&&window.FC27.D&&Object.keys(window.FC27.E).length>300);
-   console.log(JSON.stringify(await page.evaluate(()=>window.freeHitBlank()),null,2));
+   const result = await page.evaluate(async (screen) => {
+    if (!screen) return window.freeHitBlank();
+    await window.FC27.engine();
+    const plan = window.FC27.chipPlan();
+    if (!plan?.weeks.length || plan.weeks.some(week => !week.fh)) throw Error('Frozen Free Hit screen unavailable');
+    return plan.weeks.map(week => ({
+     gw:week.g, gain:week.v.freehit, unspent:(week.fh.budget-week.fh.spend)/10,
+     passes:week.v.freehit>=1.7 && week.fh.budget-week.fh.spend<10,
+    }));
+   }, screen);
+   console.log(JSON.stringify(result,null,2));
+   if (screen && result.some(week => !week.passes)) throw Error('GW15 Free Hit screen did not meet both targets');
    return;
   }
   for(const g of [5,9,13,17,21,25,29,33,37]) {

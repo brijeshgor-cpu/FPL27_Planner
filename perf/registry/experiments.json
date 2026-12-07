@@ -58,6 +58,14 @@
      "candidate_blank_players": 0
     }
    },
+   "follow_up": {
+    "threshold": "Each GW15–19 screen shows at least +1.7 xPts and under £1.0m unused.",
+    "frozen_gain": [2.49346,2.50421,2.75395,2.55155,2.02527],
+    "frozen_unspent_m": [0,0,0.1,0,0],
+    "live_gain": [2.248,2.631,3.014,3.169,2.525],
+    "live_unspent_m": [0.8,0,0.1,0,0],
+    "synthetic_blank_value": 16.26137
+   },
    "decision": "Keep legal-squad preview; timing screen too small and archived schedule announcement dates uncertain."
   },
   {

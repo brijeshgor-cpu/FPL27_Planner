@@ -246,13 +246,28 @@
       starters[type] = [...playable].sort((a, b) => byXP(a.id, b.id)).slice(0, 24).map((e) => e.id);
       pool[type] = [...new Set([...reserves[type], ...starters[type], ...cheap.map((e) => e.id), ...best.map((e) => e.id)])];
     });
+    const formations = [[3,4,3], [3,5,2], [4,4,2], [4,3,3], [4,5,1], [5,3,2], [5,4,1], [5,2,3]];
+    const forecast = new Map();
+    const xp = (id) => {
+      if (!forecast.has(id)) forecast.set(id, f(E[id]));
+      return forecast.get(id);
+    };
     const scored = new Map();
     const evaluate = (squad) => {
       const key = [...squad].sort((a, b) => a - b).join();
       if (scored.has(key)) return scored.get(key);
-      const xi = bestXI(squad, f), [cap, vc] = [...xi.ids].sort(byXP);
-      const bench = [xi.gkBench, ...xi.bench.sort(byXP)];
-      const row = { squad, ids: xi.ids, cap, vc, bench, score: xi.sum + f(E[cap]),
+      const groups = [[], [], [], [], []];
+      squad.forEach((id) => groups[E[id].element_type].push(id));
+      groups.forEach((ids) => ids.sort((a, b) => xp(b) - xp(a) || a - b));
+      let ids, total = -Infinity;
+      for (const [d, m, a] of formations) {
+        const lineup = [groups[1][0], ...groups[2].slice(0,d), ...groups[3].slice(0,m), ...groups[4].slice(0,a)];
+        const points = lineup.reduce((sum, id) => sum + xp(id), 0);
+        if (points > total) { ids = lineup; total = points; }
+      }
+      const [cap, vc] = [...ids].sort(byXP);
+      const bench = [groups[1][1], ...squad.filter((id) => E[id].element_type !== 1 && !ids.includes(id)).sort(byXP)];
+      const row = { squad, ids, cap, vc, bench, score: total + xp(cap),
         spend: squad.reduce((sum, id) => sum + cost(id), 0) };
       scored.set(key, row);
       return row;
@@ -268,7 +283,7 @@
     const blankCount = (row) => row.squad.filter((id) => !hasMatch(id)).length;
     const rank = (a, b) => blankCount(a) - blankCount(b) || b.score - a.score || a.spend - b.spend;
     const scratch = [];
-    for (const [d, m, a] of [[3,4,3], [3,5,2], [4,4,2], [4,3,3], [4,5,1], [5,3,2], [5,4,1], [5,2,3]]) {
+    for (const [d, m, a] of formations) {
       const count = [0, 2, 5, 5, 3], xi = [0, 1, d, m, a], slots = [];
       for (let type = 1; type <= 4; type++) {
         const buy = [...new Set([...starters[type], ...reserves[type]])];
@@ -296,23 +311,33 @@
       }
       scratch.push(...rows.slice(0, 8).map((row) => evaluate(row.ids)));
     }
-    let states = [...(legal(ids) ? [evaluate(ids)] : []), ...scratch.sort(rank).slice(0, 4)];
-    if (!states.length) return null;
-    let finalists = states;
-    for (let pass = 0; pass < 6; pass++) {
-      const next = new Set(states);
-      states.forEach((state) => state.squad.forEach((id, slot) => {
-        pool[E[id].element_type].forEach((candidate) => {
-          if (state.squad.includes(candidate) || state.spend - cost(id) + cost(candidate) > budget) return;
+    const swapOptions = (state, options, upgradesOnly = false) => {
+      const next = [];
+      state.squad.forEach((id, slot) => {
+        options[E[id].element_type].forEach((candidate) => {
+          const delta = cost(candidate) - cost(id);
+          if (state.squad.includes(candidate) || state.spend + delta > budget || (upgradesOnly && delta <= 0)) return;
           const squad = [...state.squad];
           squad[slot] = candidate;
-          if (legal(squad)) next.add(evaluate(squad));
+          if (legal(squad)) next.push(evaluate(squad));
         });
-      }));
-      const rows = [...next].sort(rank);
-      finalists = rows.slice(0, 8);
-      states = [...new Set([...rows.slice(0, 3), ...rows.sort((a, b) => blankCount(a) - blankCount(b) || a.spend - b.spend || rank(a, b)).slice(0, 2)])];
-    }
+      });
+      return next;
+    };
+    const search = (seeds) => {
+      let states = seeds;
+      const finalists = new Set(seeds);
+      for (let pass = 0; states.length && pass < 6; pass++) {
+        const rows = [...new Set(states.flatMap((row) => [row, ...swapOptions(row, pool)]))].sort(rank);
+        rows.slice(0, 8).forEach((row) => finalists.add(row));
+        states = [...new Set([...rows.slice(0, 3), ...rows.sort((a, b) => blankCount(a) - blankCount(b) || a.spend - b.spend || rank(a, b)).slice(0, 2)])];
+      }
+      return [...finalists].sort(rank).slice(0, 12);
+    };
+    const fromOwned = search(legal(ids) ? [evaluate(ids)] : []);
+    const fromScratch = search(scratch.sort(rank).slice(0, 4));
+    const finalists = [...new Set([...fromOwned, ...fromScratch])];
+    if (!finalists.length) return null;
     const probabilities = {};
     const available = (id) => (probabilities[id] ??= (() => {
       const e = E[id], mp = minutesProfile(e), gw = gwNext + k;
@@ -350,8 +375,27 @@
       return row.score + cover / 128 + (1 - available(row.cap)) * f(E[row.vc]);
     };
     const ordinary = Math.max(score(evaluate(ids)), score(evaluate(normal)) - hits);
-    const best = [...(legal(ids) ? [evaluate(ids)] : []), ...finalists].map((row) => ({ ...row, sum: score(row) })).sort((a, b) => blankCount(a) - blankCount(b) || b.sum - a.sum)[0];
-    return { ...best, ordinary, budget };
+    const scoredRank = (a, b) => blankCount(a) - blankCount(b) || b.sum - a.sum;
+    const withScore = (row) => ({ ...row, sum: score(row) });
+    const leaders = finalists.map(withScore).sort(scoredRank);
+    const best = leaders[0];
+    const upgrades = { 1: [], 2: [], 3: [], 4: [] };
+    Object.values(E).forEach((e) => {
+      if (hasMatch(e.id) && isFit(e)) upgrades[e.element_type].push(e.id);
+    });
+    // Keep the strongest squad from each search. Then look for unused budget that can
+    // buy a stronger bench or starter, using the same legality and autosub checks.
+    const spendingRank = (a, b) => blankCount(a) - blankCount(b) || b.score - a.score || b.spend - a.spend;
+    let spending = leaders.filter((row) => blankCount(row) === blankCount(best)).slice(0, 6);
+    const nearBudget = new Set(spending.filter((row) => budget - row.spend < 10));
+    for (let pass = 0; pass < 3; pass++) {
+      const rows = [...new Set(spending.flatMap((row) => swapOptions(row, upgrades, true)))]
+        .filter((row) => blankCount(row) === blankCount(best));
+      rows.filter((row) => budget - row.spend < 10).sort(spendingRank).slice(0, 18).forEach((row) => nearBudget.add(row));
+      spending = rows.sort(spendingRank).slice(0, 6);
+    }
+    const full = [...nearBudget].map(withScore).sort(scoredRank)[0];
+    return { ...(full || best), ordinary, budget };
   }
 
   function freeHitSquadHTML(fh, f) {
