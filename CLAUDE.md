@@ -794,3 +794,23 @@ bench order, transfers or chip before the deadline?*
   (https://claude.ai/artifact/VtRnD4EKUNtXr9d6Xc35si) with `files: {"data.json": "site/data.json"}`.
 - Everything refreshes on every reload except the bookmaker odds, which refresh daily at about 11am UK time and 3 days and 1 day
   before each deadline.
+
+### Exp-O development replay
+
+With the 0.1 points/GW captain and XI margins confirmed before scoring, the first development replay covered
+18 fully eligible clean 2024/25 gameweeks (177 fixtures). The no-odds and odds arms use the same loaded squad,
+player inputs and minutes; odds feed the existing next-GW route. Reported decision points use the common
+highest-xPts captain and legal XI rule on the replay's synthetic squads. The fixture collection date is an
+assumption based on the provider's schedule, with whole-GW exclusion for untimely or incomplete coverage.
+
+```bash
+export NODE_PATH="$(npm root -g)"
+python3 scripts/build_site.py
+python3 backtest/exp-o-inputs.py
+node backtest/exp-o-replay.cjs
+python3 backtest/exp-o-report.py
+```
+
+Clean-sheet Brier fell 0.00602 (90% paired interval −0.01148 to −0.00089) and team-goals Poisson deviance fell
+0.06740 (−0.10578 to −0.03085), but player xPts RMSE, MAE and absolute bias rose. The candidate did not clear
+the launch criteria. The existing live scoring route is unchanged.

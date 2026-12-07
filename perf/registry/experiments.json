@@ -515,7 +515,7 @@
   {
    "id": "exp-o-v0.1",
    "family": "Exp-O",
-   "status": "Development launch criteria confirmed before scoring",
+   "status": "Development comparison complete; launch criteria not met",
    "development_launch": {
     "data": "2024/25 clean development. Every fixture in a scored GW must have pre-closing odds collected before the UK deadline date under the registered timing assumption.",
     "primary": ["clean_sheet_brier", "team_goals_poisson_deviance"],
@@ -523,6 +523,7 @@
     "decision_non_inferiority": {"captain_points_per_gw": 0.1, "xi_points_per_gw": 0.1}
    },
    "registered": "GW15",
+   "development_result": {"eligible_gameweeks": [5, 6, 7, 8, 10, 11, 12, 15, 16, 17, 20, 22, 23, 28, 29, 31, 36, 38], "fixtures": 177, "delta": {"bias": 0.05238, "MAE": 0.02158, "RMSE": 0.00474, "clean-sheet Brier": -0.00602, "team-goals Poisson deviance": -0.0674, "captain points": 0.55556, "XI points": 0.0}, "ci90": {"bias": [0.04394, 0.06058], "MAE": [0.01149, 0.03114], "RMSE": [-0.00776, 0.01582], "clean-sheet Brier": [-0.01148, -0.00089], "team-goals Poisson deviance": [-0.10578, -0.03085], "captain points": [-0.38889, 2.11111], "XI points": [0.0, 0.0]}, "gates": {"clean_sheet_brier": true, "rmse": false, "absolute_bias": false, "captain_noninferiority": false, "xi_noninferiority": true}, "decision": "No promotion. Keep the clean historical odds arm as evaluation infrastructure. Captain and XI checks used the same synthetic squad and highest-xPts selection rule in both arms."},
    "hypothesis": "Pre-deadline match odds (1X2, over/under 2.5, Asian handicap) improve the next-gameweek projection in the historical replay, as the live model assumes.",
    "method": "football-data.co.uk pre-closing average odds, margin removed, served through the model's existing odds route. Only fixtures whose documented collection date is before the deadline date; closing odds never as inputs (diagnostic only). Three arms: no odds, assumed historical odds, verified live odds (2026/27 from GW15). Also measures what the pre-closing-to-closing move (2.1 points of home-win probability on average) does to xP, clean sheet chances, rankings and decisions (closing odds as a diagnostic arm only).",
    "primary": [
