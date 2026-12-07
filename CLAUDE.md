@@ -200,6 +200,14 @@ bench order, transfers or chip before the deadline?*
   In progress (mint outline, between matches), Finalising (quiet, hollow mint dot: all played, bonus not final) and
   Complete (emerald fill with ✓, within 48 hours of the last kick-off, then Upcoming). Fixture states come from `D.fixtures`, refreshed
   from `/api/gwstats/{gwCur}` (`fxs`) every 2 minutes during a gameweek. Phones use short labels (`.stg-s`).
+- **Deadline re-check (owner, GW15; `planDiff()` in `09-notes-train.js`):** compares the GW engine's current advice with the
+  reference plan: the one this device last acknowledged (`store "planSeen:{gw}"`), else the plan saved before the deadline
+  (`/api/recs`, read once per load by `planRef()` before `recordAdvice()` replaces it). Lists captain, vice, best XI,
+  transfers, bench order and chip calls that changed, each with its cause (FPL flag or news change, start chance ±15
+  points, xP ±0.3; a fit player is status "a" with no chance or 100%), plus news for squad players and planned buys. Shown
+  first in Home's deadline checklist (`id: "recheck"`); ticking it makes the current plan the reference. Saved plans now
+  carry `fl` ([status, chance, news time, start chance, xP]). `backtest/recheck.cjs` runs it headless on the deployed site
+  (`FC27.recheck()`, read-only) for the scheduled run 3 hours before each deadline, which sends a push notification.
 - **Home by phase:** `gwPhase()` is `deadline` (next deadline within 24 hours), `live` (current gameweek running)
     or `plan`. `#homePhase` (`fillHomePhase()`) shows the deadline checklist (`drawChecklist()`: ticks itself from
     the GW engine's advice and FPL's Pick Team, manual ticks in `store "chk:{gw}"`), the live mini-league table

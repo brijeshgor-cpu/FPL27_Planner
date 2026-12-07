@@ -1467,3 +1467,11 @@ details.md-more.panel > summary { color: var(--ink); }
   .md-cmp:not(.md-compact) td:first-child, .md-cmp:not(.md-compact) th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
 }
 .md-strip b .pill { font-weight: 600; vertical-align: 1px; margin-left: 2px; }
+
+/* Deadline re-check (GW15): changes since the plan, inside the Home checklist */
+.rc-list { margin: 4px 0 6px; padding-left: 0; list-style: none; }
+.rc-list li { margin: 4px 0; padding-left: 14px; position: relative; }
+.rc-list li::before { content: ""; position: absolute; left: 0; top: .5em; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.rc-list li.rc-bad::before { background: var(--bad); }
+.rc-list li.rc-info::before { background: var(--muted, #8a948f); }
+.rc-list a { text-decoration: none; font-weight: 600; }

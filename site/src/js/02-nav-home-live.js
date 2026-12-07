@@ -292,6 +292,7 @@
     box.innerHTML = `<p class="empty">Checking your FPL team against the advice for GW${gwNext}…</p>`;
     if (OFF === undefined) await loadOfficial().catch(() => null);
     if (!GWE.eng) GWE.eng = await gwEngine().catch(() => null);
+    GWE.diff = await planDiff(GWE.eng).catch(() => null);
     if (!document.body.contains(box)) return;
     drawChecklist(box);
   }
@@ -316,8 +317,19 @@
       const chip = by("chip"), use = chip.find((x) => x.k === "warn");
       rows.push(use ? { id: "chip", st: "warn", t: use.t, d: use.d, lab: use.lab, href: "#gameweek-decision", go: "Chips" } : { id: "chip", st: "ok", t: "No chip this week", d: chip.map((x) => strip(x.t)).join(" · "), lab: "Projection" });
     }
+    // Deadline re-check: changes since the plan (planDiff), first in the list
+    const df = GWE.diff;
+    if (df) {
+      const when = new Date(df.at).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit" });
+      const src = df.from === "seen" ? `the plan you marked as seen (${when})` : `the plan saved ${when}`;
+      rows.unshift(df.items.length
+        ? { id: "recheck", st: df.items.some((x) => x.k === "bad") ? "bad" : "warn", seen: true, lab: "Projection",
+            t: `${df.items.length} change${df.items.length > 1 ? "s" : ""} since your plan`,
+            d: `<ul class="rc-list">${df.items.map((x) => `<li class="rc-${x.k || "warn"}"><b>${x.t}</b> ${x.d}${x.go ? ` <a href="${x.go}">›</a>` : ""}</li>`).join("")}</ul><span class="note">Compared with ${src}. Tick when you've acted on it: the current plan becomes the reference.</span>` }
+        : { id: "recheck", st: "ok", lab: "Projection", t: "No changes since your plan", d: `Captain, XI, transfers, bench and chips match ${src}, and no flags changed.` });
+    }
     rows.unshift({ id: "news", st: "warn", manual: true, t: "Team news checked", d: "Read the press conferences and check \"Your players: will they start?\" for late doubts.", lab: "Assumption", href: "#gameweek-news", go: "Team news" });
-    rows.forEach((r) => { if (r.st !== "ok" && mine[r.id]) { r.st = "ok"; r.you = true; } });
+    rows.forEach((r) => { if (r.st !== "ok" && !r.seen && mine[r.id]) { r.st = "ok"; r.you = true; } });
     const done = rows.filter((r) => r.st === "ok").length, n = rows.length, left = n - done, C = 2 * Math.PI * 26;
     navBadge(left);
     const ev = D.events.find((e) => e.id === gwNext), dl = ev ? new Date(ev.deadline).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }) : "";
@@ -327,7 +339,7 @@
       <ul class="hp-list">${rows.map((r) => `<li class="hp-item ${r.st}"><button type="button" class="hp-tick" data-chk="${r.id}" aria-label="${r.st === "ok" ? "Done" : "Mark as checked"}" ${r.st === "ok" && !r.you ? "disabled" : ""}>✓</button>
         <div><div class="t">${r.t} ${tag(r)}</div>${r.d ? `<div class="d">${r.d}</div>` : ""}${r.st !== "ok" && r.href ? `<a class="hp-go" href="${r.href}">${r.go} →</a>` : ""}</div></li>`).join("")}</ul>
       <p class="note">${eng ? `Checked against your FPL Pick Team${OFF && OFF.fetched ? ` from ${new Date(OFF.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}. Items tick themselves when your FPL team matches the advice; tick the rest once you've looked.` : "Your FPL team couldn't be loaded, so only the manual checks are shown."}</p>`;
-    box.querySelectorAll("[data-chk]").forEach((b) => b.addEventListener("click", () => { const m = store.get(key, {}); m[b.dataset.chk] = !m[b.dataset.chk]; store.set(key, m); drawChecklist(box); }));
+    box.querySelectorAll("[data-chk]").forEach((b) => b.addEventListener("click", () => { if (b.dataset.chk === "recheck") { planSeen(); planDiff(GWE.eng).then((d) => { GWE.diff = d; drawChecklist(box); }).catch(() => {}); return; } const m = store.get(key, {}); m[b.dataset.chk] = !m[b.dataset.chk]; store.set(key, m); drawChecklist(box); }));
   }
   // During a gameweek: your points against the league, as FPL reports them.
   // ---------- Live gameweek: provisional bonus, automatic subs, vice-captain and hits ----------

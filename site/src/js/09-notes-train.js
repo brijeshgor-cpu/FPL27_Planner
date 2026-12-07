@@ -219,11 +219,80 @@
     });
     let xsp = null;
     try { gwXfersHTML({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }); if (GWE.xs) { xsp = {}; GWE.xs.plans.forEach((p) => (xsp[p.k] = p.moves.map((m) => ({ o: m.out.id, i: m.inn.id, f: m.free ? 1 : 0, m5: +m.m5.toFixed(2), m1: +m.m1.toFixed(2) })))); } } catch (e) { xsp = null; }
-    const body = { v: 2, gw: gwNext, at: Date.now(), minv: MXD && MXD.ok ? MXD.ver : "baseline", cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, xsp, wn: adv.filter((x) => x.jw).map((x) => ({ ...x.jw, k: x.k || "", t: String(x.t || "").replace(/<[^>]+>/g, "") })), holds: adv.filter((x) => x.hold).map((x) => x.hold), preds };
+    const body = { v: 2, gw: gwNext, at: Date.now(), minv: MXD && MXD.ok ? MXD.ver : "baseline", cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, xsp, wn: adv.filter((x) => x.jw).map((x) => ({ ...x.jw, k: x.k || "", t: String(x.t || "").replace(/<[^>]+>/g, "") })), holds: adv.filter((x) => x.hold).map((x) => x.hold), preds, fl: planFlags([...B.ids, ...buys.map((b) => b.inn), ...(cap && cap.capCands ? cap.capCands.map((c) => c.id) : [])]) };
     const hash = JSON.stringify(["v2-ctx4", body.cap, body.vc, body.xi, body.buys, body.xsp, body.wn, body.holds, Object.keys(NOTES).length, body.capC]);
     if (store.get("recHash:" + gwNext, "") === hash) return;
+    await planRef(); // the deadline re-check's reference is read before this device replaces it
     try { await ownerPost(`rec/${gwNext}`, body); store.set("recHash:" + gwNext, hash); } catch (e) { /* tried; will retry on the next load */ }
   }
+  // ---- Deadline re-check (owner, GW15): what changed since the plan ----
+  // Reference: the plan this device last acknowledged (store "planSeen:{gw}"), else the plan saved before the deadline
+  // (/api/recs, read once per page load before this device saves a new one). The current GW engine advice is compared
+  // with it: captain, vice, best XI, transfers, bench order and chip calls, plus every squad player (and planned buy)
+  // whose FPL flag or news changed or whose start chance moved 15+ points. Each change names its cause. Shown at the top
+  // of Home's deadline checklist; "Seen" makes the current plan the new reference.
+  let PLAN_REF = null;
+  const planRef = () => PLAN_REF || (PLAN_REF = D.source === "live"
+    ? fetch("api/recs", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => (j && j[gwNext]) || null).catch(() => null)
+    : Promise.resolve(null));
+  // [status, FPL chance next round, news time, start chance, xP] for each player
+  function planFlags(ids) {
+    const o = {}; [...new Set(ids)].forEach((id) => { const e = E[id]; if (e) o[id] = [e.status, e.chance_of_playing_next_round ?? null, e.news_added || null, +minutesProfile(e).pStart.toFixed(2), +gp1(e).toFixed(2)]; });
+    return o;
+  }
+  function planNow(eng) {
+    const B = eng.base, adv = eng.adv, cap = adv.find((x) => x.sec === "cap" && x.capId);
+    const buys = adv.filter((x) => x.act && x.act.a === "xfer").map((x) => ({ out: x.act.out, inn: x.act.inn }));
+    return { gw: gwNext, at: Date.now(), cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, xi: bestXI(B.ids).ids, squad: [...B.ids], buys,
+      wn: adv.filter((x) => x.jw).map((x) => ({ ...x.jw, k: x.k || "", t: String(x.t || "").replace(/<[^>]+>/g, "") })),
+      fl: planFlags([...B.ids, ...buys.map((b) => b.inn), ...(cap && cap.capCands ? cap.capCands.map((c) => c.id) : [])]) };
+  }
+  async function planDiff(eng) {
+    if (!eng) return null;
+    const seen = store.get("planSeen:" + gwNext, null), ref = seen && seen.gw === gwNext ? seen : await planRef();
+    if (!ref || ref.gw !== gwNext) return null;
+    const now = planNow(eng), nm = (id) => (E[id] ? esc(E[id].web_name) : "?"), items = [];
+    const list = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0] || "");
+    const refF = (id) => (ref.fl && ref.fl[id]) || (ref.preds && ref.preds[id] ? [null, null, null, ref.preds[id].ps, ref.preds[id].xp] : null);
+    const pctS = (p) => (p == null ? "?" : Math.round(p * 100) + "%");
+    // what moved for one player since the plan
+    const cause = (id) => {
+      const e = E[id], a = refF(id), b = now.fl[id] || planFlags([id])[id]; if (!e || !b) return "";
+      const bits = [];
+      // fit = status "a" with no chance or 100% (FPL often leaves 100% after clearing a flag)
+      const fit = (f) => f[0] === "a" && (f[1] == null || f[1] === 100), flagTxt = () => `flagged ${b[1] != null && b[1] < 100 ? b[1] + "%" : b[0] === "s" ? "suspended" : b[0] === "i" ? "injured" : b[0] === "u" ? "unavailable" : "doubtful"}${e.news ? ` (${esc(e.news)})` : ""}`;
+      if (a && a[0] != null) { if (fit(a) && !fit(b)) bits.push(flagTxt()); else if (!fit(a) && fit(b)) bits.push("flag removed"); else if (!fit(a) && !fit(b) && (a[0] !== b[0] || a[1] !== b[1])) bits.push(flagTxt()); }
+      else if (!fit(b)) bits.push(flagTxt());
+      if (a && a[3] != null && Math.abs(b[3] - a[3]) >= 0.15) bits.push(`start chance ${pctS(a[3])} → ${pctS(b[3])}`);
+      if (a && a[4] != null && Math.abs(b[4] - a[4]) >= 0.3) bits.push(`${(+a[4]).toFixed(1)} → ${b[4].toFixed(1)} xP`);
+      return bits.length ? `${nm(id)}: ${bits.join(", ")}` : "";
+    };
+    const why = (ids) => { const c = [...new Set(ids)].map(cause).filter(Boolean); return c.length ? c.join("; ") + "." : "The projections moved (odds, minutes or news), with no flag change."; };
+    const sameSquad = ref.squad && ref.squad.length === now.squad.length && ref.squad.every((id) => now.squad.includes(id));
+    const vs = (x, y) => `Now ${nm(x)} ${gp1(E[x]).toFixed(1)} xP vs ${nm(y)} ${gp1(E[y]).toFixed(1)}. `;
+    if (ref.cap && now.cap && ref.cap !== now.cap) items.push({ k: "bad", t: `Captain ${nm(now.cap)}, not ${nm(ref.cap)}`, d: vs(now.cap, ref.cap) + why([ref.cap, now.cap]), go: "#gameweek-decision" });
+    else if (ref.vc && now.vc && ref.vc !== now.vc) items.push({ k: "warn", t: `Vice-captain ${nm(now.vc)}, not ${nm(ref.vc)}`, d: vs(now.vc, ref.vc) + why([ref.vc, now.vc]), go: "#gameweek-decision" });
+    if (sameSquad && ref.xi) {
+      const ins = now.xi.filter((id) => !ref.xi.includes(id)), outs = ref.xi.filter((id) => !now.xi.includes(id));
+      if (ins.length) items.push({ k: "warn", t: `Start ${list(ins.map(nm))} instead of ${list(outs.map(nm))}`, d: why([...ins, ...outs]), go: "#gameweek-decision" });
+      const key = (a) => a.map((b) => b.out + ">" + b.inn).sort().join(","), rb = ref.buys || [];
+      if (key(rb) !== key(now.buys)) {
+        const mv = (a) => a.map((b) => `${nm(b.out)} → ${nm(b.inn)}`).join(", ");
+        items.push({ k: "warn", t: now.buys.length ? `Transfer: ${mv(now.buys)}` : `Roll the transfer instead of ${mv(rb)}`, d: `${rb.length ? `The plan was ${mv(rb)}.` : "The plan was to roll."} ${why([...rb, ...now.buys].flatMap((b) => [b.out, b.inn]))}`, go: "#gameweek-transfers" });
+      }
+      const rB = (ref.wn || []).find((w) => w.y === "bench"), nB = now.wn.find((w) => w.y === "bench"), bk = (w) => (w && w.ideal ? w.ideal.join(",") : "");
+      if (bk(rB) !== bk(nB)) items.push({ k: "warn", t: nB ? `Bench order: ${nB.ideal.map(nm).join(", ")}` : "Bench order: keep it as it is", d: why([...(rB && rB.ideal) || [], ...(nB && nB.ideal) || []]), go: "#gameweek-decision" });
+    }
+    now.wn.filter((w) => w.y === "chip").forEach((w) => { const r = (ref.wn || []).find((x) => x.y === "chip" && x.c === w.c); if (r && r.use !== w.use) items.push({ k: "warn", t: w.t, d: `The plan said ${r.use ? "use it" : "save it"}.`, go: "#gameweek-decision" }); });
+    // availability changes for anyone involved, even when the advice held
+    const shown = items.map((x) => x.d).join(" ");
+    Object.keys(now.fl).map(Number).filter((id) => now.squad.includes(id) || now.buys.some((b) => b.inn === id)).forEach((id) => {
+      const c = cause(id); if (!c || shown.includes(c) || !/flag|start chance/.test(c)) return;
+      const b = now.fl[id]; items.push({ k: b[0] !== "a" || b[3] < 0.5 ? "bad" : "info", t: `${nm(id)}: news since the plan`, d: c + ". The advice above already allows for it.", go: "#gameweek-news" });
+    });
+    return { at: ref.at, from: seen && seen.gw === gwNext ? "seen" : "saved", items, now };
+  }
+  function planSeen() { if (GWE.diff && GWE.diff.now) store.set("planSeen:" + gwNext, GWE.diff.now); }
   // Points a player scored in a gameweek (live for the current one).
   async function recPts(ids, gw) {
     if (gw === gwCur) { const o = {}; ids.forEach((id) => (o[id] = E[id] ? E[id].event_points : 0)); return o; }

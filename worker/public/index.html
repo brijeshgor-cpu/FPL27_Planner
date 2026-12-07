@@ -1475,6 +1475,14 @@ details.md-more.panel > summary { color: var(--ink); }
   .md-cmp:not(.md-compact) td:first-child, .md-cmp:not(.md-compact) th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
 }
 .md-strip b .pill { font-weight: 600; vertical-align: 1px; margin-left: 2px; }
+
+/* Deadline re-check (GW15): changes since the plan, inside the Home checklist */
+.rc-list { margin: 4px 0 6px; padding-left: 0; list-style: none; }
+.rc-list li { margin: 4px 0; padding-left: 14px; position: relative; }
+.rc-list li::before { content: ""; position: absolute; left: 0; top: .5em; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.rc-list li.rc-bad::before { background: var(--bad); }
+.rc-list li.rc-info::before { background: var(--muted, #8a948f); }
+.rc-list a { text-decoration: none; font-weight: 600; }
 </style>
 
 <header class="bar">
@@ -1757,7 +1765,7 @@ details.md-more.panel > summary { color: var(--ink); }
   const seasonSum = (m, idx) => m.history.reduce((a, r) => a + r[idx], 0);
 
   // Debug hook for checking the model from the browser console (only with ?debug in the address).
-  if (/[?&]debug\b/.test(location.search)) window.FC27 = { formRows: () => formRows(), ovFit: (o) => ovFit(o), ovBacktest: (h, v) => ovBacktest(h, v), ovSet: (p) => (OVP = p), ovGet: () => OVP, titleSim: (c) => titleSim(c), simBase: (c) => simBase(c), btp: () => BTP, tune: () => { BTP = null; return modelTune(); }, noTune: () => { BTP = null; XS.clear(); Object.keys(PRC).forEach((k) => delete PRC[k]); }, simMe: (a) => simMe(false, a), chipPlan: () => chipPlan(), pl: (id) => E[id], base: () => baseSquad(), routes: () => NAV.flatMap((t) => t.subs.map((x) => t.id + "-" + x.id)), modelSum: () => { let t = 0; Object.values(E).forEach((e) => (t += gp1(e))); return t; }, gwInfo: () => ({ next: gwNext, fin: D.events.filter((e) => e.finished).map((e) => e.id).slice(-3), nFx: Object.fromEntries(D.events.map((e) => [e.id, D.fixtures.filter((f) => f[1] === e.id).length])) }), get E() { return E; }, get OS() { return OS; }, get D() { return D; }, optaRows: (o) => { const k = { ...OS }; Object.assign(OS, o); try { return optaRows(); } finally { Object.assign(OS, k); } }, OI: () => OI, teamProfile: (t) => teamProfile(t), teamStrength: () => teamStrength(), gp1: (e) => gp1(e), modelPts: (e, n) => modelPts(e, n, teamOdds()), proj: (e, n) => proj(e, n, teamOdds()), scoreCore: (e, n) => scoreCore(e, n, teamOdds()), expertScore: (e, n) => expertScore(e, n, teamOdds()), minutesProfile: (e) => minutesProfile(e), teamOdds: () => teamOdds(), deservedPts: (t, a) => deservedPts(t, a), loadOptaGws: () => loadOptaGws(), ensureFA: (ids) => ensureFA(ids), noteFactor: (e) => noteFactor(e), layerBreakdown: (e) => layerBreakdown(e), minModel: () => (MINX() && MXD && MXD.ok ? MXD.ver : "baseline"), minInfo: () => MXD && { ok: MXD.ok, w: MXD.w, subK: MXD.subK, n: MXD.n, last: MXD.last, ms: MXD.ms }, engine: async () => { const r = await gwEngine(); if (!r) return null; const nm = (id) => E[id] ? E[id].web_name : id; const bx = bestXI(r.base.ids); return { ids: r.base.ids.map(nm), bestXI: bx.ids.map(nm), xiSum: +bx.sum.toFixed(2), adv: r.adv.map((x) => ({ sec: x.sec, k: x.k, t: String(x.t || "").replace(/<[^>]+>/g, ""), d: String(x.d || "").replace(/<[^>]+>/g, "") })), mins: r.base.ids.map((id) => { const m = minutesProfile(E[id]); return [nm(id), +m.pStart.toFixed(2), +m.p60.toFixed(2), Math.round(m.xMinsIfStart), +gp1(E[id]).toFixed(2), +gp5(E[id]).toFixed(2)]; }) }; }, xfers: () => { const B = GWE.base; gwXfersHTML({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }); return GWE.xs ? GWE.xs.plans.map((p) => ({ k: p.k, moves: p.moves.map((m) => `${m.out.web_name} -> ${m.inn.web_name}${m.free ? "" : " (-4)"} m5 ${m.m5.toFixed(1)}`) })) : null; } };
+  if (/[?&]debug\b/.test(location.search)) window.FC27 = { formRows: () => formRows(), ovFit: (o) => ovFit(o), ovBacktest: (h, v) => ovBacktest(h, v), ovSet: (p) => (OVP = p), ovGet: () => OVP, titleSim: (c) => titleSim(c), simBase: (c) => simBase(c), btp: () => BTP, tune: () => { BTP = null; return modelTune(); }, noTune: () => { BTP = null; XS.clear(); Object.keys(PRC).forEach((k) => delete PRC[k]); }, simMe: (a) => simMe(false, a), chipPlan: () => chipPlan(), pl: (id) => E[id], base: () => baseSquad(), routes: () => NAV.flatMap((t) => t.subs.map((x) => t.id + "-" + x.id)), modelSum: () => { let t = 0; Object.values(E).forEach((e) => (t += gp1(e))); return t; }, gwInfo: () => ({ next: gwNext, fin: D.events.filter((e) => e.finished).map((e) => e.id).slice(-3), nFx: Object.fromEntries(D.events.map((e) => [e.id, D.fixtures.filter((f) => f[1] === e.id).length])) }), get E() { return E; }, get OS() { return OS; }, get D() { return D; }, optaRows: (o) => { const k = { ...OS }; Object.assign(OS, o); try { return optaRows(); } finally { Object.assign(OS, k); } }, OI: () => OI, teamProfile: (t) => teamProfile(t), teamStrength: () => teamStrength(), gp1: (e) => gp1(e), modelPts: (e, n) => modelPts(e, n, teamOdds()), proj: (e, n) => proj(e, n, teamOdds()), scoreCore: (e, n) => scoreCore(e, n, teamOdds()), expertScore: (e, n) => expertScore(e, n, teamOdds()), minutesProfile: (e) => minutesProfile(e), teamOdds: () => teamOdds(), deservedPts: (t, a) => deservedPts(t, a), loadOptaGws: () => loadOptaGws(), ensureFA: (ids) => ensureFA(ids), noteFactor: (e) => noteFactor(e), layerBreakdown: (e) => layerBreakdown(e), minModel: () => (MINX() && MXD && MXD.ok ? MXD.ver : "baseline"), minInfo: () => MXD && { ok: MXD.ok, w: MXD.w, subK: MXD.subK, n: MXD.n, last: MXD.last, ms: MXD.ms }, engine: async () => { const r = await gwEngine(); if (!r) return null; const nm = (id) => E[id] ? E[id].web_name : id; const bx = bestXI(r.base.ids); return { ids: r.base.ids.map(nm), bestXI: bx.ids.map(nm), xiSum: +bx.sum.toFixed(2), adv: r.adv.map((x) => ({ sec: x.sec, k: x.k, t: String(x.t || "").replace(/<[^>]+>/g, ""), d: String(x.d || "").replace(/<[^>]+>/g, "") })), mins: r.base.ids.map((id) => { const m = minutesProfile(E[id]); return [nm(id), +m.pStart.toFixed(2), +m.p60.toFixed(2), Math.round(m.xMinsIfStart), +gp1(E[id]).toFixed(2), +gp5(E[id]).toFixed(2)]; }) }; }, recheck: async () => { const eng = GWE.eng || (GWE.eng = await gwEngine()); const d = await planDiff(eng); const st = (h) => String(h || "").replace(/<[^>]+>/g, ""); return d && { at: d.at, from: d.from, items: d.items.map((x) => ({ k: x.k, t: st(x.t), d: st(x.d) })) }; }, xfers: () => { const B = GWE.base; gwXfersHTML({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }); return GWE.xs ? GWE.xs.plans.map((p) => ({ k: p.k, moves: p.moves.map((m) => `${m.out.web_name} -> ${m.inn.web_name}${m.free ? "" : " (-4)"} m5 ${m.m5.toFixed(1)}`) })) : null; } };
   // ---------- routing: six tabs, each with sub-tabs ----------
   // Each sub-tab draws one of the original views (src) and then shows or hides its sections (show / hide rules:
   // "#id" or ".class" selectors, or a RegExp on the section heading). inject adds a section from another view.
@@ -2052,6 +2060,7 @@ details.md-more.panel > summary { color: var(--ink); }
     box.innerHTML = `<p class="empty">Checking your FPL team against the advice for GW${gwNext}…</p>`;
     if (OFF === undefined) await loadOfficial().catch(() => null);
     if (!GWE.eng) GWE.eng = await gwEngine().catch(() => null);
+    GWE.diff = await planDiff(GWE.eng).catch(() => null);
     if (!document.body.contains(box)) return;
     drawChecklist(box);
   }
@@ -2076,8 +2085,19 @@ details.md-more.panel > summary { color: var(--ink); }
       const chip = by("chip"), use = chip.find((x) => x.k === "warn");
       rows.push(use ? { id: "chip", st: "warn", t: use.t, d: use.d, lab: use.lab, href: "#gameweek-decision", go: "Chips" } : { id: "chip", st: "ok", t: "No chip this week", d: chip.map((x) => strip(x.t)).join(" · "), lab: "Projection" });
     }
+    // Deadline re-check: changes since the plan (planDiff), first in the list
+    const df = GWE.diff;
+    if (df) {
+      const when = new Date(df.at).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit" });
+      const src = df.from === "seen" ? `the plan you marked as seen (${when})` : `the plan saved ${when}`;
+      rows.unshift(df.items.length
+        ? { id: "recheck", st: df.items.some((x) => x.k === "bad") ? "bad" : "warn", seen: true, lab: "Projection",
+            t: `${df.items.length} change${df.items.length > 1 ? "s" : ""} since your plan`,
+            d: `<ul class="rc-list">${df.items.map((x) => `<li class="rc-${x.k || "warn"}"><b>${x.t}</b> ${x.d}${x.go ? ` <a href="${x.go}">›</a>` : ""}</li>`).join("")}</ul><span class="note">Compared with ${src}. Tick when you've acted on it: the current plan becomes the reference.</span>` }
+        : { id: "recheck", st: "ok", lab: "Projection", t: "No changes since your plan", d: `Captain, XI, transfers, bench and chips match ${src}, and no flags changed.` });
+    }
     rows.unshift({ id: "news", st: "warn", manual: true, t: "Team news checked", d: "Read the press conferences and check \"Your players: will they start?\" for late doubts.", lab: "Assumption", href: "#gameweek-news", go: "Team news" });
-    rows.forEach((r) => { if (r.st !== "ok" && mine[r.id]) { r.st = "ok"; r.you = true; } });
+    rows.forEach((r) => { if (r.st !== "ok" && !r.seen && mine[r.id]) { r.st = "ok"; r.you = true; } });
     const done = rows.filter((r) => r.st === "ok").length, n = rows.length, left = n - done, C = 2 * Math.PI * 26;
     navBadge(left);
     const ev = D.events.find((e) => e.id === gwNext), dl = ev ? new Date(ev.deadline).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }) : "";
@@ -2087,7 +2107,7 @@ details.md-more.panel > summary { color: var(--ink); }
       <ul class="hp-list">${rows.map((r) => `<li class="hp-item ${r.st}"><button type="button" class="hp-tick" data-chk="${r.id}" aria-label="${r.st === "ok" ? "Done" : "Mark as checked"}" ${r.st === "ok" && !r.you ? "disabled" : ""}>✓</button>
         <div><div class="t">${r.t} ${tag(r)}</div>${r.d ? `<div class="d">${r.d}</div>` : ""}${r.st !== "ok" && r.href ? `<a class="hp-go" href="${r.href}">${r.go} →</a>` : ""}</div></li>`).join("")}</ul>
       <p class="note">${eng ? `Checked against your FPL Pick Team${OFF && OFF.fetched ? ` from ${new Date(OFF.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}. Items tick themselves when your FPL team matches the advice; tick the rest once you've looked.` : "Your FPL team couldn't be loaded, so only the manual checks are shown."}</p>`;
-    box.querySelectorAll("[data-chk]").forEach((b) => b.addEventListener("click", () => { const m = store.get(key, {}); m[b.dataset.chk] = !m[b.dataset.chk]; store.set(key, m); drawChecklist(box); }));
+    box.querySelectorAll("[data-chk]").forEach((b) => b.addEventListener("click", () => { if (b.dataset.chk === "recheck") { planSeen(); planDiff(GWE.eng).then((d) => { GWE.diff = d; drawChecklist(box); }).catch(() => {}); return; } const m = store.get(key, {}); m[b.dataset.chk] = !m[b.dataset.chk]; store.set(key, m); drawChecklist(box); }));
   }
   // During a gameweek: your points against the league, as FPL reports them.
   // ---------- Live gameweek: provisional bonus, automatic subs, vice-captain and hits ----------
@@ -6916,11 +6936,80 @@ details.md-more.panel > summary { color: var(--ink); }
     });
     let xsp = null;
     try { gwXfersHTML({ ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }); if (GWE.xs) { xsp = {}; GWE.xs.plans.forEach((p) => (xsp[p.k] = p.moves.map((m) => ({ o: m.out.id, i: m.inn.id, f: m.free ? 1 : 0, m5: +m.m5.toFixed(2), m1: +m.m1.toFixed(2) })))); } } catch (e) { xsp = null; }
-    const body = { v: 2, gw: gwNext, at: Date.now(), minv: MXD && MXD.ok ? MXD.ver : "baseline", cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, xsp, wn: adv.filter((x) => x.jw).map((x) => ({ ...x.jw, k: x.k || "", t: String(x.t || "").replace(/<[^>]+>/g, "") })), holds: adv.filter((x) => x.hold).map((x) => x.hold), preds };
+    const body = { v: 2, gw: gwNext, at: Date.now(), minv: MXD && MXD.ok ? MXD.ver : "baseline", cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, capC: cap ? cap.capCands : null, capStance: cap ? cap.capStance : null, xi: bx.ids, squad: B.ids, buys, xsp, wn: adv.filter((x) => x.jw).map((x) => ({ ...x.jw, k: x.k || "", t: String(x.t || "").replace(/<[^>]+>/g, "") })), holds: adv.filter((x) => x.hold).map((x) => x.hold), preds, fl: planFlags([...B.ids, ...buys.map((b) => b.inn), ...(cap && cap.capCands ? cap.capCands.map((c) => c.id) : [])]) };
     const hash = JSON.stringify(["v2-ctx4", body.cap, body.vc, body.xi, body.buys, body.xsp, body.wn, body.holds, Object.keys(NOTES).length, body.capC]);
     if (store.get("recHash:" + gwNext, "") === hash) return;
+    await planRef(); // the deadline re-check's reference is read before this device replaces it
     try { await ownerPost(`rec/${gwNext}`, body); store.set("recHash:" + gwNext, hash); } catch (e) { /* tried; will retry on the next load */ }
   }
+  // ---- Deadline re-check (owner, GW15): what changed since the plan ----
+  // Reference: the plan this device last acknowledged (store "planSeen:{gw}"), else the plan saved before the deadline
+  // (/api/recs, read once per page load before this device saves a new one). The current GW engine advice is compared
+  // with it: captain, vice, best XI, transfers, bench order and chip calls, plus every squad player (and planned buy)
+  // whose FPL flag or news changed or whose start chance moved 15+ points. Each change names its cause. Shown at the top
+  // of Home's deadline checklist; "Seen" makes the current plan the new reference.
+  let PLAN_REF = null;
+  const planRef = () => PLAN_REF || (PLAN_REF = D.source === "live"
+    ? fetch("api/recs", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => (j && j[gwNext]) || null).catch(() => null)
+    : Promise.resolve(null));
+  // [status, FPL chance next round, news time, start chance, xP] for each player
+  function planFlags(ids) {
+    const o = {}; [...new Set(ids)].forEach((id) => { const e = E[id]; if (e) o[id] = [e.status, e.chance_of_playing_next_round ?? null, e.news_added || null, +minutesProfile(e).pStart.toFixed(2), +gp1(e).toFixed(2)]; });
+    return o;
+  }
+  function planNow(eng) {
+    const B = eng.base, adv = eng.adv, cap = adv.find((x) => x.sec === "cap" && x.capId);
+    const buys = adv.filter((x) => x.act && x.act.a === "xfer").map((x) => ({ out: x.act.out, inn: x.act.inn }));
+    return { gw: gwNext, at: Date.now(), cap: cap ? cap.capId : null, vc: cap ? cap.vcId : null, xi: bestXI(B.ids).ids, squad: [...B.ids], buys,
+      wn: adv.filter((x) => x.jw).map((x) => ({ ...x.jw, k: x.k || "", t: String(x.t || "").replace(/<[^>]+>/g, "") })),
+      fl: planFlags([...B.ids, ...buys.map((b) => b.inn), ...(cap && cap.capCands ? cap.capCands.map((c) => c.id) : [])]) };
+  }
+  async function planDiff(eng) {
+    if (!eng) return null;
+    const seen = store.get("planSeen:" + gwNext, null), ref = seen && seen.gw === gwNext ? seen : await planRef();
+    if (!ref || ref.gw !== gwNext) return null;
+    const now = planNow(eng), nm = (id) => (E[id] ? esc(E[id].web_name) : "?"), items = [];
+    const list = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0] || "");
+    const refF = (id) => (ref.fl && ref.fl[id]) || (ref.preds && ref.preds[id] ? [null, null, null, ref.preds[id].ps, ref.preds[id].xp] : null);
+    const pctS = (p) => (p == null ? "?" : Math.round(p * 100) + "%");
+    // what moved for one player since the plan
+    const cause = (id) => {
+      const e = E[id], a = refF(id), b = now.fl[id] || planFlags([id])[id]; if (!e || !b) return "";
+      const bits = [];
+      // fit = status "a" with no chance or 100% (FPL often leaves 100% after clearing a flag)
+      const fit = (f) => f[0] === "a" && (f[1] == null || f[1] === 100), flagTxt = () => `flagged ${b[1] != null && b[1] < 100 ? b[1] + "%" : b[0] === "s" ? "suspended" : b[0] === "i" ? "injured" : b[0] === "u" ? "unavailable" : "doubtful"}${e.news ? ` (${esc(e.news)})` : ""}`;
+      if (a && a[0] != null) { if (fit(a) && !fit(b)) bits.push(flagTxt()); else if (!fit(a) && fit(b)) bits.push("flag removed"); else if (!fit(a) && !fit(b) && (a[0] !== b[0] || a[1] !== b[1])) bits.push(flagTxt()); }
+      else if (!fit(b)) bits.push(flagTxt());
+      if (a && a[3] != null && Math.abs(b[3] - a[3]) >= 0.15) bits.push(`start chance ${pctS(a[3])} → ${pctS(b[3])}`);
+      if (a && a[4] != null && Math.abs(b[4] - a[4]) >= 0.3) bits.push(`${(+a[4]).toFixed(1)} → ${b[4].toFixed(1)} xP`);
+      return bits.length ? `${nm(id)}: ${bits.join(", ")}` : "";
+    };
+    const why = (ids) => { const c = [...new Set(ids)].map(cause).filter(Boolean); return c.length ? c.join("; ") + "." : "The projections moved (odds, minutes or news), with no flag change."; };
+    const sameSquad = ref.squad && ref.squad.length === now.squad.length && ref.squad.every((id) => now.squad.includes(id));
+    const vs = (x, y) => `Now ${nm(x)} ${gp1(E[x]).toFixed(1)} xP vs ${nm(y)} ${gp1(E[y]).toFixed(1)}. `;
+    if (ref.cap && now.cap && ref.cap !== now.cap) items.push({ k: "bad", t: `Captain ${nm(now.cap)}, not ${nm(ref.cap)}`, d: vs(now.cap, ref.cap) + why([ref.cap, now.cap]), go: "#gameweek-decision" });
+    else if (ref.vc && now.vc && ref.vc !== now.vc) items.push({ k: "warn", t: `Vice-captain ${nm(now.vc)}, not ${nm(ref.vc)}`, d: vs(now.vc, ref.vc) + why([ref.vc, now.vc]), go: "#gameweek-decision" });
+    if (sameSquad && ref.xi) {
+      const ins = now.xi.filter((id) => !ref.xi.includes(id)), outs = ref.xi.filter((id) => !now.xi.includes(id));
+      if (ins.length) items.push({ k: "warn", t: `Start ${list(ins.map(nm))} instead of ${list(outs.map(nm))}`, d: why([...ins, ...outs]), go: "#gameweek-decision" });
+      const key = (a) => a.map((b) => b.out + ">" + b.inn).sort().join(","), rb = ref.buys || [];
+      if (key(rb) !== key(now.buys)) {
+        const mv = (a) => a.map((b) => `${nm(b.out)} → ${nm(b.inn)}`).join(", ");
+        items.push({ k: "warn", t: now.buys.length ? `Transfer: ${mv(now.buys)}` : `Roll the transfer instead of ${mv(rb)}`, d: `${rb.length ? `The plan was ${mv(rb)}.` : "The plan was to roll."} ${why([...rb, ...now.buys].flatMap((b) => [b.out, b.inn]))}`, go: "#gameweek-transfers" });
+      }
+      const rB = (ref.wn || []).find((w) => w.y === "bench"), nB = now.wn.find((w) => w.y === "bench"), bk = (w) => (w && w.ideal ? w.ideal.join(",") : "");
+      if (bk(rB) !== bk(nB)) items.push({ k: "warn", t: nB ? `Bench order: ${nB.ideal.map(nm).join(", ")}` : "Bench order: keep it as it is", d: why([...(rB && rB.ideal) || [], ...(nB && nB.ideal) || []]), go: "#gameweek-decision" });
+    }
+    now.wn.filter((w) => w.y === "chip").forEach((w) => { const r = (ref.wn || []).find((x) => x.y === "chip" && x.c === w.c); if (r && r.use !== w.use) items.push({ k: "warn", t: w.t, d: `The plan said ${r.use ? "use it" : "save it"}.`, go: "#gameweek-decision" }); });
+    // availability changes for anyone involved, even when the advice held
+    const shown = items.map((x) => x.d).join(" ");
+    Object.keys(now.fl).map(Number).filter((id) => now.squad.includes(id) || now.buys.some((b) => b.inn === id)).forEach((id) => {
+      const c = cause(id); if (!c || shown.includes(c) || !/flag|start chance/.test(c)) return;
+      const b = now.fl[id]; items.push({ k: b[0] !== "a" || b[3] < 0.5 ? "bad" : "info", t: `${nm(id)}: news since the plan`, d: c + ". The advice above already allows for it.", go: "#gameweek-news" });
+    });
+    return { at: ref.at, from: seen && seen.gw === gwNext ? "seen" : "saved", items, now };
+  }
+  function planSeen() { if (GWE.diff && GWE.diff.now) store.set("planSeen:" + gwNext, GWE.diff.now); }
   // Points a player scored in a gameweek (live for the current one).
   async function recPts(ids, gw) {
     if (gw === gwCur) { const o = {}; ids.forEach((id) => (o[id] = E[id] ? E[id].event_points : 0)); return o; }
