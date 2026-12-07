@@ -50,15 +50,19 @@ html=html.replace(anchor,`window.minutesScaleReplay = async () => {
     const data=JSON.parse(response.body);
     for(const [id,stat] of Object.entries(data.els||{})) if(stat[1]>0) pool.add(id);
    }
+   // Match the baseline weekly projection sum using forecasts alone, before scoring.
+   const baselineTotal = Object.values(old).reduce((sum, row) => sum + row[1], 0);
+   const candidateTotal = Object.values(candidate).reduce((sum, row) => sum + row[1], 0);
+   const levelScale = candidateTotal > 0 ? baselineTotal / candidateTotal : 1;
    const samples=[[],[]];
    for(const e of boot.elements){
     const id=String(e.id);
     if(!old[id]||!candidate[id]||!pool.has(id)) continue;
     const y=Number((outcome.els[id]?.[1]||0)>0), points=outcome.els[id]?.[4]||0;
     const [p,x]=old[id], [q,w,applied]=candidate[id];
-    samples[0].push([(q-y)**2-(p-y)**2, Math.abs(w-points)-Math.abs(x-points), applied]);
+    samples[0].push([(q-y)**2-(p-y)**2, Math.abs(w-points)-Math.abs(x-points), applied, x-points, w-points, w*levelScale-points]);
    }
-   results.push({g,fit,samples});
+   results.push({g,fit,samples,levelScale});
    fs.writeFileSync('/tmp/fc27-minutes-scale-'+source+'.json', JSON.stringify(results));
    console.log(g,fit,samples[0].length);
    await page.context().close();

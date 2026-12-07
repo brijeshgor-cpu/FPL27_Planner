@@ -34,7 +34,7 @@
   {
    "id": "minutes-scale",
    "family": "Exp-M",
-   "status": "Experimental — flagged; review before promotion",
+   "status": "Closed — RMSE failed both-season criterion",
    "hypothesis": "Using Exp-M expected minutes per match to scale both components of xPts reduces MAE without refitting start probabilities.",
    "primary": [
     "xp_mae"
@@ -62,7 +62,12 @@
      "player_weeks": 10483
     }
    },
-   "decision": "Promising. Current clean clears 0.05, historical improvement is credible but smaller; decision and live-shadow evidence remain pending."
+   "level_check": {
+    "current_clean": {"baseline": [0.10090,2.12975,2.89321], "scaled": [-0.08747,2.05865,2.88322], "level_matched": [0.02953,2.09670,2.88896]},
+    "2024_25": {"baseline": [0.00158,1.90621,2.74676], "scaled": [-0.12539,1.86559,2.75603], "level_matched": [-0.04621,1.89354,2.75389]},
+    "metric_order": ["bias_forecast_minus_actual","MAE","RMSE"]
+   },
+   "decision": "Close. Pre-run follow-up gate required RMSE improvement in both seasons. Matching each GW forecast total to baseline without outcomes did not fix 2024/25 RMSE regression (+0.00713, 90% CI +0.00236 to +0.01208)."
   },
   {
    "id": "exp-m-v0.1",

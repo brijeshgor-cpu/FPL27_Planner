@@ -804,7 +804,10 @@ python3 backtest/forecast-delta.py /tmp/fc27-minutes-scale-2024-25.json
 Group 0 covers eligible player-weeks with a start in the previous four gameweeks. Negative MAE change favours the
 candidate. Current-season clean xPts MAE fell 0.07110 [0.05419, 0.08650] in magnitude. In 2024/25 it fell 0.04061
 [0.03574, 0.04546]. Start Brier was unchanged. The current clean result meets the 0.05 practical threshold, while
-the 2024/25 result supports a smaller gain. Decision and live shadow reviews are pending.
+the 2024/25 MAE result supports a smaller gain. The follow-up also tested matching each gameweek's total
+forecast to the baseline before viewing outcomes. Raw scaling raised 2024/25 RMSE from 2.74676 to 2.75603.
+Level-matching still raised it to 2.75389 (+0.00713, 90% paired interval +0.00236 to +0.01208). The agreed
+requirement was an RMSE improvement in both seasons, so this candidate is closed and the flag stays off.
 
 In the read-only FC27 GW15 screen, the candidate kept Van Hecke in the current XI instead of recommending Hill.
 Haaland/Barnes and Tavernier first outfield sub stayed the same. Van Hecke → Gabriel remained the free move
