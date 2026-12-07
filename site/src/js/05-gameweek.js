@@ -281,11 +281,15 @@
     // availability, midweek effects and notes are applied the same way.
     const x = MINX() ? minExpRaw(e) : null;
     if (x) {
-      const rS = Math.min(1, x.pS * ntE.start), rB = Math.min(1 - rS, x.pB), r60 = rS * x.q60 + rB * x.b60, r80 = rS * x.q80 + rB * x.b60 * 0.5, r70 = (r60 + r80) / 2;
+      const fx = rotationEnabled() ? fixtureMinutes(e, x, gwNext, 0) : null;
+      const rS = Math.min(1, x.pS * ntE.start), rB = Math.min(1 - rS, x.pB);
+      const fS = fx ? Math.min(1, fx.start * ntE.start) : rS, fB = fx ? Math.min(1 - fS, fx.sub) : rB;
+      const r60 = rS * x.q60 + rB * x.b60;
+      const f60 = fS * x.q60 + fB * x.b60, f80 = fS * x.q80 + fB * x.b60 * 0.5, f70 = (f60 + f80) / 2;
       out.rStart = rS; out.rPlay = rS + rB; out.r60 = r60; out.xMinsIfStart = x.mS; out.xMinsIfSub = x.mB; out.xMins = rS * x.mS + rB * x.mB;
-      out.pStart = hasFx ? mwAdj(aM * rS) : 0; out.pPlay = hasFx ? Math.max(out.pStart, mwAdj(aM * (rS + rB))) : 0;
+      out.pStart = hasFx ? mwAdj(aM * fS) : 0; out.pPlay = hasFx ? Math.max(out.pStart, mwAdj(aM * (fS + fB))) : 0;
       out.pSub = Math.max(0, out.pPlay - out.pStart); out.pCameo = out.pSub; out.pAbsent = hasFx ? 1 - out.pPlay : 1;
-      const k = rS > 0 ? out.pStart / rS : 0; out.p60 = hasFx ? Math.min(out.pPlay, r60 * (rS > 0 ? k : aM)) : 0; out.p80 = hasFx ? Math.min(out.p60, r80 * (rS > 0 ? k : aM)) : 0; out.p70 = hasFx ? Math.min(out.p60, r70 * (rS > 0 ? k : aM)) : 0;
+      const k = fS > 0 ? out.pStart / fS : aM; out.p60 = hasFx ? Math.min(out.pPlay, f60 * k) : 0; out.p80 = hasFx ? Math.min(out.p60, f80 * k) : 0; out.p70 = hasFx ? Math.min(out.p60, f70 * k) : 0;
       out.label = !hasFx ? `No GW${gwNext} match` : out.pStart >= 0.85 ? "Nailed" : out.pStart >= 0.65 ? "Likely starter" : out.pStart >= 0.4 ? "Rotation risk" : "Unlikely to start";
       out.playable = a === 1 && e.status === "a" && rS >= 0.7 && rB < 0.25; out.exp = MIN_VER;
     }

@@ -422,6 +422,78 @@
     const pS = (s + 2 * S0) / (W + 2), pB = Math.min(1 - pS, (a + 2 * A0) / (W + 2));
     return { pS, pB, last: rec[0][1], n };
   }
+  const ROTATION_LIVE = false;
+  const rotationEnabled = () => ROTATION_LIVE || /[?&]rotation=1(?:&|$)/.test(location.search);
+
+  // Use the league schedule visible at the deadline and minutes from completed gameweeks.
+  function rotationSchedule() {
+    const clubs = {};
+    D.fixtures.forEach(([id, gw, home, away, , , kick]) => {
+      const time = Date.parse(kick);
+      if (!gw || !Number.isFinite(time)) return;
+      [home, away].forEach((club) => (clubs[club] ||= []).push({ id, gw, time }));
+    });
+    Object.values(clubs).forEach((matches) => matches.sort((a, b) => a.time - b.time));
+    return clubs;
+  }
+
+  function rotationPredictors(matches, at, history, cutoff) {
+    const i = matches.indexOf(at);
+    if (i < 1 || at.time - matches[i - 1].time >= 4 * 864e5) return null;
+    const recent = matches.slice(0, i).filter((m) => at.time - m.time < 7 * 864e5);
+    const workload = recent.reduce((sum, m) => {
+      const row = m.gw < cutoff && matches.filter((f) => f.gw === m.gw).length === 1 && history.find((r) => r[0] === m.gw);
+      return sum + (row ? Math.min(90, row[2]) / 90 : 0);
+    }, 0);
+    return [1, workload];
+  }
+
+  function fitRotation(schedule, rows, weeks, w) {
+    const records = [];
+    Object.entries(rows).forEach(([id, history]) => {
+      const matches = schedule[E[id].team] || [];
+      weeks.forEach((gw) => {
+        const fixtures = matches.filter((m) => m.gw === gw);
+        if (fixtures.length !== 1) return;
+        const x = rotationPredictors(matches, fixtures[0], history, gw);
+        const label = history.find((row) => row[0] === gw), share = mxRaw(history, gw);
+        if (!x || !label || !share || share.n < 2) return;
+        records.push({ x, y: label[1], base: w[0] + w[1] * logit(share.pS) + w[2] * share.last });
+      });
+    });
+    if (records.length < 200) return null;
+    let a = 0, b = 0;
+    for (let i = 0; i < 15; i++) {
+      let g0 = a, g1 = b, h00 = 1, h01 = 0, h11 = 1;
+      records.forEach(({ x: [, load], y, base }) => {
+        const p = sigm(base + a + b * load), v = p * (1 - p);
+        g0 += p - y; g1 += (p - y) * load;
+        h00 += v; h01 += v * load; h11 += v * load * load;
+      });
+      const det = h00 * h11 - h01 * h01;
+      const da = (h11 * g0 - h01 * g1) / det;
+      const db = (h00 * g1 - h01 * g0) / det;
+      a -= Math.max(-1, Math.min(1, da));
+      b -= Math.max(-1, Math.min(1, db));
+      if (Math.abs(da) + Math.abs(db) < 1e-6) break;
+    }
+    return { a, b };
+  }
+
+  function fixtureMinutes(e, x, gw, index) {
+    const data = MXD?.rotation;
+    if (!data?.fit || !x) return null;
+    const matches = data.schedule[e.team] || [];
+    const match = matches.filter((m) => m.gw === gw)[index];
+    if (!match || !matches.some((m) => m.time < match.time && m.gw < gwNext && match.time - m.time < 7 * 864e5)) return null;
+    const features = rotationPredictors(matches, match, MXD.rows[e.id] || [], gwNext);
+    if (!features || x.pS <= 0 || x.pS >= 1) return null;
+    const start = sigm(Math.log(x.pS / (1 - x.pS)) + data.fit.a + data.fit.b * features[1]);
+    const sub = (1 - start) * x.pB / (1 - x.pS);
+    return { start, sub, play: start + sub, p60: start * x.q60 + sub * x.b60,
+      mins: start * x.mS + sub * x.mB };
+  }
+
   async function minExpEnsure() {
     if (!MINX() || MXD) return MXD;
     if (MXP) return MXP;
@@ -432,7 +504,8 @@
       const rows = mxRows(G), last = G[G.length - 1];
       // walk-forward fit on the 6 latest finished gameweeks (each with 4+ earlier ones), using only rows before each
       const X = [], subP = [], subY = [];
-      G.filter((h) => h > last - 6 && G.filter((g) => g < h).length >= 4).forEach((h) => Object.entries(rows).forEach(([id, l]) => {
+      const fitWeeks = G.filter((h) => h > last - 6 && G.filter((g) => g < h).length >= 4);
+      fitWeeks.forEach((h) => Object.entries(rows).forEach(([id, l]) => {
         const at = l.find((x) => x[0] === h); if (!at) return; const r = mxRaw(l, h); if (!r || r.n < 2) return;
         X.push([logit(r.pS), r.last, at[1]]); subP.push(r.pB); subY.push(!at[1] && at[2] > 0 ? 1 : 0);
       }));
@@ -455,6 +528,10 @@
         if (r[OI.ST] > 0) { q.s++; q.sm += r[OI.M]; q.s60 += r[OI.M] >= 60 ? 1 : 0; q.s80 += r[OI.M] >= 80 ? 1 : 0; } else if (r[OI.M] > 0) { q.b++; q.bm += r[OI.M]; } }));
       Object.values(P).forEach((q) => { q.mS = q.s ? q.sm / q.s : 80; q.q60 = q.s ? q.s60 / q.s : 0.85; q.q80 = q.s ? q.s80 / q.s : 0.7; q.mB = q.b ? q.bm / q.b : 20; });
       MXD = { ok: true, ver: MIN_VER, w, subK, P, rows, last, n: X.length, cache: {}, ms: [Math.round(t1 - t0), Math.round(performance.now() - t1)] };
+      if (rotationEnabled()) {
+        const schedule = rotationSchedule();
+        MXD.rotation = { schedule, fit: fitRotation(schedule, rows, fitWeeks, w) };
+      }
       XS.clear(); if (typeof PRC === "object") Object.keys(PRC).forEach((k) => delete PRC[k]);
       return MXD;
     })();

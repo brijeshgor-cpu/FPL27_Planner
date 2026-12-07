@@ -749,6 +749,13 @@ bench order, transfers or chip before the deadline?*
   Evidence: clean backtest xP MAE −0.060, start Brier −0.024; 2024/25 −0.039 and −0.015; transfers +7.3 pts/GW (decision replay).
   Its "minutes if starting" MAE loss is a scoring-rule effect (MAE rewards the median, 90; it predicts the mean that xP needs,
   with better RMSE and bias), so Exp-M v0.2 was closed; `evaluate.py` adds `xmS_rmse`/`xmS_bias`.
+- **Experimental rotation adjustment:** `?rotation=1` fits an offset to Exp-M's start probability on league fixtures
+  with less than four days' rest, using recorded league minutes in the previous seven days. A fitted adjustment feeds
+  the first fixture's displayed probabilities and fixture-level projections. Missing data falls back to Exp-M.
+  `ROTATION_LIVE = false` keeps the preview off by default and the preview does not save shared advice.
+  **Review:** do not promote this candidate. The 2024/25 clean replay gave a −0.00004 start Brier difference
+  on short-turnaround fixtures (90% paired interval −0.00163 to +0.00136, 1,433 player-weeks). xP MAE fell
+  0.041 there, but the start forecast missed the pre-set 0.005 gain. Other single-fixture player-weeks were unchanged.
 - **Delivery (owner, GW15):** pragmatic promotion (credible gain in the intended metric, no material regression, checks,
   FC27 recommendation diff, rollback, owner approval); conditional promotion when promising. Roadmap `docs/roadmap-gw15.md`.
 - **Phase 3 Decisions (Model → Decisions; `backtest/decisions.py` → `perf/results/decisions.json`, `docs/phase3-decisions.md`):**
