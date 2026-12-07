@@ -831,3 +831,27 @@ GW29–32: -4.1433 points/GW (-16.57 total), descriptive 90% CI [-8.3917, -1.565
 GW33–36: +0.6675 points/GW (+2.67 total), descriptive 90% CI [-1.0867, +2.4217]
 GW37–38: +2.0533 points/GW (+4.11 total), descriptive 90% CI [+1.5067, +2.6000]
 ```
+
+
+### GW32 and fixture visibility
+
+The 2024/25 sensitivity uses the nominal round for five rescheduled fixtures until four weeks before the earlier
+affected gameweek, then reveals the paired blank and double. This is a visibility proxy. The replay still scores
+the real results and uses no 2025/26 data. Results were identical to the unrestricted schedule for all 300 squads.
+
+```sh
+python3 scripts/build_site.py
+export NODE_PATH="$(npm root -g)"
+for seed in 2912024 2912025 2912026; do
+  node backtest/rolling-transfer.cjs 100 "$seed" --four-week-schedule --diagnose
+done
+python3 backtest/rolling-transfer-summary.py /tmp/fc27-rolling-100-2912024-four-week.json /tmp/fc27-rolling-100-2912025-four-week.json /tmp/fc27-rolling-100-2912026-four-week.json
+python3 backtest/rolling-transfer-gw32.py /tmp/fc27-rolling-100-2912024-four-week.json /tmp/fc27-rolling-100-2912025-four-week.json /tmp/fc27-rolling-100-2912026-four-week.json
+```
+
+In GW32 the new policy lost 10.82 points per squad: −10.53 XI points, −0.45 armband points and +0.16 from lower hits.
+The old policy bought Jacob Murphy in GW31 in 168 squads versus 71 and fielded him in GW32 in 203 versus 92.
+His 19-point return explains 7.03 points of the average gap before offsets. Virgil's 9-point return contributed a
+further 3.12 points to the gap. This is a shared outcome across the three seeds: the losses trace to differing
+transfer exposure and the realised hauls. The tested visibility rule did not expose a scheduling flaw. The
+negative GW29–32 block still stands, so the flag stays off.

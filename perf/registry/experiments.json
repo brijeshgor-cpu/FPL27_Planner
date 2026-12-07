@@ -73,6 +73,15 @@
      -1.5658
     ]
    },
+   "schedule_sensitivity": {
+    "rule": "Reveal paired blank and double changes four weeks before the earlier affected gameweek. Earlier forecasts use the nominal fixture round.",
+    "result": "All paired scores and final squads unchanged across the three 100-squad seeds.",
+    "gw32_mean": -10.81667,
+    "gw32_lineup_delta": -10.52667,
+    "gw32_armband_delta": -0.45,
+    "gw32_hit_delta": 0.16,
+    "interpretation": "Loss came from transfer-driven lineup exposure and realised hauls, especially Jacob Murphy. The visibility proxy does not explain the loss."
+   },
    "decision": "Keep off for review. Average gain is positive, but GW29–32 is clearly negative and the pooled interval crosses zero."
   },
   {

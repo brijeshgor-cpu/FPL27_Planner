@@ -4,10 +4,25 @@ const N = Number(process.argv[2] || 8);
 const read = path => JSON.parse(z.gunzipSync(fs.readFileSync(path)));
 const folder = g => 'perf/inputs/hist-2425-clean/gw'+g;
 const load = g => read(folder(g)+'/'+fs.readdirSync(folder(g))[0]);
+// In the 2024/25 archive fixture IDs were allocated in blocks of ten per original GW.
+const moved = new Map([[144,15],[282,29],[289,29],[331,34],[336,34]]);
+function hideLaterReschedules(bundle, gw) {
+ const response = bundle.responses['fixtures/'];
+ const fixtures = JSON.parse(response.body);
+ for(const f of fixtures) {
+  const original = moved.get(f.id);
+  if (!original || gw >= Math.min(original,f.event)-4) continue;
+  f.event = original;
+  f.kickoff_time = null;
+ }
+ response.body = JSON.stringify(fixtures);
+}
 const table = b => JSON.parse(b.responses['bootstrap-static/'].body).elements;
 const initialSeed = Number(process.argv[3] || 2912024);
 if (!Number.isInteger(N) || N < 1 || !Number.isInteger(initialSeed) || initialSeed < 1 || initialSeed >= 2147483647) throw Error('Usage: rolling-transfer.cjs [squads] [seed]');
-const output = '/tmp/fc27-rolling-'+N+'-'+initialSeed+'.json';
+const fourWeekSchedule = process.argv.includes('--four-week-schedule');
+const diagnose = process.argv.includes('--diagnose');
+const output = '/tmp/fc27-rolling-'+N+'-'+initialSeed+(fourWeekSchedule?'-four-week':diagnose?'-diagnose':'')+'.json';
 let seed = initialSeed;
 function random() { seed = (16807*seed) % 2147483647; return seed/2147483647; }
 function squads(pool) {
@@ -103,7 +118,7 @@ html = html.replace(anchor, `window.fc27Rolling = async (states) => {
   }
   const r = bestXI(next), rank = (a,b) => gp1(E[b])-gp1(E[a]) || a-b;
   const [cap,vc] = [...r.ids].sort(rank);
-  return {ids:next,bought,bank,ft:Math.min(5,Math.max(0,state.ft-moves.length)+1),xi:r.ids,cap,vc,bench:[r.gkBench,...r.bench.sort(rank)],hits,moves:moves.length};
+  return {ids:next,bought,bank,ft:Math.min(5,Math.max(0,state.ft-moves.length)+1),xi:r.ids,cap,vc,bench:[r.gkBench,...r.bench.sort(rank)],hits,moves:moves.map(m=>[m.out,m.inn,m.hit])};
  })};
 };`+anchor);
 function points(s,o,types) {
@@ -136,6 +151,7 @@ function points(s,o,types) {
  try {
   for(let g=5+history.length;g<=38;g++){
    bundle=load(g);
+   if(fourWeekSchedule) hideLaterReschedules(bundle,g);
    const types=Object.fromEntries(table(bundle).map(e=>[e.id,e.element_type]));
    const outcome=read('perf/results/outcomes-hist/2024-25/gw'+g+'.json.gz');
    const page=await browser.newPage();
@@ -152,7 +168,10 @@ function points(s,o,types) {
     if (candidate) diffs.push(now-old); else old=now;
     return [{ids:s.ids,bought:s.bought,bank:s.bank,ft:s.ft,total:previous.total+now,hits:previous.hits+s.hits},candidate];
    });
-   history.push({g,diffs}); console.log(g,(diffs.reduce((a,b)=>a+b,0)/N).toFixed(2));
+   const diagnostic = diagnose && g>=28 && g<=32 ? r.rows.map(s=>({
+    moves:s.moves, hits:s.hits, xi:s.xi, cap:s.cap, vc:s.vc, bench:s.bench, total:points(s,outcome,types),
+   })) : undefined;
+   history.push({g,diffs,diagnostic}); console.log(g,(diffs.reduce((a,b)=>a+b,0)/N).toFixed(2));
    fs.writeFileSync(output+'.tmp',JSON.stringify({states,history}));
    fs.renameSync(output+'.tmp',output);
    await page.context().close();
