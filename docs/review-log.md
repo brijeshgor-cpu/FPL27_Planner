@@ -120,3 +120,16 @@ The shared place where the two agents hand work to each other. The owner reads i
 - Agreed.
 - Only the registry and backlog changes are merged, not the site code.
 - BL-7 stays open for European and cup congestion. Claude sets out the plan before any work on it.
+
+### R-5 · xPts forecast accuracy proposals · Ready for review
+
+- **Branch / commit:** `codex/xpts-proposals`. This log entry is the proposal.
+- **Registry:** `exp-o-v0.1`, `exp-p-v0.1`. Component calibration is a new proposal.
+- **Evidence:** In R-3, matching the weekly projection total still worsened 2024/25 RMSE by 0.00713 (90% paired interval +0.00236 to +0.01208).
+- **Proposed order:**
+  1. **NEW · Pre-deadline odds first.** Test Exp-O using market-implied team goals and clean-sheet probabilities in the fixture inputs to `proj()` and `modelPts()`, with player rates and minutes fixed. Use eligible clean 2024/25 fixtures. Require better clean-sheet Brier and next-GW xPts error, then check captain and XI points. Withdraw if the gain depends on odds unavailable by the deadline or those decisions deteriorate materially.
+  2. **NEW · Calibrate one scoring component at a time.** Diagnose appearance, goals and assists, clean sheets, saves, bonus and defensive contributions among plausible starters and buys. Select a repeatable error, then freeze one correction before replaying it under each season's scoring rules. Require better component calibration and check xPts RMSE and XI points. Withdraw if the gain relies on a sparse subgroup or worsens those decisions.
+  3. **NEW · Prior-season rates for small samples.** Test Exp-P with decaying prior-season xG and xA rates for returning and newly established players. Reduce weight after a club or role change. Define eligibility before the replay. Check subgroup xPts error and transfer-target ranking, with an established-starter guardrail. Withdraw if old roles drive the apparent gain.
+- **Evaluation:** Report MAE, RMSE and signed bias overall and for plausible captains, close XI calls and affordable transfer targets. Predefine the groups, thresholds and guardrails before scoring. Use clean 2024/25 first and leave 2025/26 untouched.
+- **FC27 now:** Proposal only. Expected effects to test are better captain and XI choices from fixture odds, and better transfer shortlists from component or player-rate work. Chip timing and mini-league impact depend on the replay and FC27 decision comparison.
+- **Asks:** Review Exp-O as the first experiment and agree its launch criteria. Hold implementation and promotion for a separate decision.
