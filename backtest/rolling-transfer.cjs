@@ -2,8 +2,10 @@ const fs = require('node:fs'), z = require('node:zlib'), http = require('node:ht
 const {chromium} = require('playwright');
 const N = Number(process.argv[2] || 8);
 const read = path => JSON.parse(z.gunzipSync(fs.readFileSync(path)));
+const validation = process.argv.includes('--r1-validation');
+const end = validation ? 19 : 38;
 const folder = g => 'perf/inputs/hist-2425-clean/gw'+g;
-const load = g => read(folder(g)+'/'+fs.readdirSync(folder(g))[0]);
+const load = g => read(validation ? 'backtest/cache/r1-validation/bundle-'+g+'.json.gz' : folder(g)+'/'+fs.readdirSync(folder(g))[0]);
 // In the 2024/25 archive fixture IDs were allocated in blocks of ten per original GW.
 const moved = new Map([[144,15],[282,29],[289,29],[331,34],[336,34]]);
 function hideLaterReschedules(bundle, gw) {
@@ -22,7 +24,8 @@ const initialSeed = Number(process.argv[3] || 2912024);
 if (!Number.isInteger(N) || N < 1 || !Number.isInteger(initialSeed) || initialSeed < 1 || initialSeed >= 2147483647) throw Error('Usage: rolling-transfer.cjs [squads] [seed]');
 const fourWeekSchedule = process.argv.includes('--four-week-schedule');
 const diagnose = process.argv.includes('--diagnose');
-const output = '/tmp/fc27-rolling-'+N+'-'+initialSeed+(fourWeekSchedule?'-four-week':diagnose?'-diagnose':'')+'.json';
+if (validation && fourWeekSchedule) throw Error('The 2024/25 fixture mask cannot be used for validation');
+const output = '/tmp/fc27-rolling-'+N+'-'+initialSeed+(validation?'-validation':fourWeekSchedule?'-four-week':diagnose?'-diagnose':'')+'.json';
 let seed = initialSeed;
 function random() { seed = (16807*seed) % 2147483647; return seed/2147483647; }
 function squads(pool) {
@@ -149,11 +152,11 @@ function points(s,o,types) {
  const history=checkpoint?.history || [];
  if (checkpoint) states=checkpoint.states;
  try {
-  for(let g=5+history.length;g<=38;g++){
+  for(let g=5+history.length;g<=end;g++){
    bundle=load(g);
    if(fourWeekSchedule) hideLaterReschedules(bundle,g);
    const types=Object.fromEntries(table(bundle).map(e=>[e.id,e.element_type]));
-   const outcome=read('perf/results/outcomes-hist/2024-25/gw'+g+'.json.gz');
+   const outcome=read(validation?'backtest/cache/r1-validation/outcome-'+g+'.json.gz':'perf/results/outcomes-hist/2024-25/gw'+g+'.json.gz');
    const page=await browser.newPage();
    page.on('pageerror',e=>console.error('GW',g,e.message));
    await page.clock.setFixedTime(new Date(bundle.meta.captured_at));
@@ -168,7 +171,7 @@ function points(s,o,types) {
     if (candidate) diffs.push(now-old); else old=now;
     return [{ids:s.ids,bought:s.bought,bank:s.bank,ft:s.ft,total:previous.total+now,hits:previous.hits+s.hits},candidate];
    });
-   const diagnostic = diagnose && g>=28 && g<=32 ? r.rows.map(s=>({
+   const diagnostic = diagnose && (validation || (g>=28 && g<=32)) ? r.rows.map(s=>({
     moves:s.moves, hits:s.hits, xi:s.xi, cap:s.cap, vc:s.vc, bench:s.bench, total:points(s,outcome,types),
    })) : undefined;
    history.push({g,diffs,diagnostic}); console.log(g,(diffs.reduce((a,b)=>a+b,0)/N).toFixed(2));

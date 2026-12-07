@@ -12,8 +12,9 @@ def interval(draws):
 
 
 seeds = [json.loads(Path(path).read_text())['history'] for path in sys.argv[1:]]
-if not seeds or any([row['g'] for row in seed] != list(range(5, 39)) for seed in seeds):
-    raise SystemExit('Pass complete GW5–38 replay results.')
+end = 19 if all('-validation.json' in f for f in sys.argv[1:]) else 38
+if not seeds or any([row['g'] for row in seed] != list(range(5, end + 1)) for seed in seeds):
+    raise SystemExit(f'Pass complete GW5–{end} replay results.')
 if len(seeds) >= 3 and any(min(len(w['diffs']) for w in s) < 100 for s in seeds):
     raise SystemExit('The expanded review requires at least 100 squads per seed.')
 

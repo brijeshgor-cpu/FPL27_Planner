@@ -855,3 +855,11 @@ His 19-point return explains 7.03 points of the average gap before offsets. Virg
 further 3.12 points to the gap. This is a shared outcome across the three seeds: the losses trace to differing
 transfer exposure and the realised hauls. The tested visibility rule did not expose a scheduling flaw. The
 negative GW29–32 block still stands, so the flag stays off.
+
+### R-1 registered validation
+
+Run the published one-look result with the commands in `docs/review-log.md`. The importer reads individual
+2025/26 player gameweeks 1–19 only. It retains fixture schedule metadata and removes results after GW19.
+The existing rebuild and clean price, ownership and FDR transformations create the replay bundles in the ignored
+cache. The flag remains off. All three registered gates passed on GW5–19: +1.4109 net points/GW
+(90% four-GW block interval +0.1560 to +2.9327), and 6.48 versus 7.09 hit points per squad.
