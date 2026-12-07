@@ -397,6 +397,8 @@
   //    figures (3 matches' weight).
   // Availability (FPL flags, bans), midweek effects and notes are applied as in the previous model. If the data isn't
   // there (under 5 finished gameweeks, or the fetch fails) minutesProfile() falls back to the previous model.
+  const MINUTES_SCALE_LIVE = false;
+  const MINUTES_SCALE_ENABLED = MINUTES_SCALE_LIVE || new URLSearchParams(location.search).get("minutes-scale") === "1";
   const MIN_LIVE = true;
   (() => { try { const m = /[?&]min=(base|live)\b/.exec(location.search); if (m) store.set("minModel", m[1] === "base" ? "base" : ""); } catch (e) { /* no storage */ } })();
   const MINX = () => { try { if (store.get("minModel", "") === "base") return false; return MIN_LIVE || /[?&]exp=([^&#]*,)?min\b/.test(location.search) || store.get("minModel", "") === "m1"; } catch (e) { return MIN_LIVE; } };

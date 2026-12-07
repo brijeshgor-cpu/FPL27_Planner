@@ -613,10 +613,10 @@
     // the attacks were (sosA/sosD from modelTune, 1 until learned).
     const xg = shrink(+e.expected_goals_per_90 || 0, PM.xg, wM) / sosA(e), xa = shrink(+e.expected_assists_per_90 || 0, PM.xa, wM) / sosA(e), xgc = (+e.expected_goals_conceded_per_90 || 1.3) / sosD(e);
     const dc = +e.defensive_contribution_per_90 || 0, sv = +e.saves_per_90 || 0;
-    const share = Math.min(1, minutesInfo(e).avg / 90);
     // Appearance and clean sheet points only come if he plays (60+ minutes for the second point and the clean sheet).
     // Before GW15 every player got them in full, so 57 back-up keepers who never play were projected 27 points a week.
     const mp = LAYER.noRisk ? null : minutesProfile(e), rPlay = mp ? mp.rPlay : 1, r60 = mp ? mp.r60 : 1;
+    const share = Math.min(1, (MINUTES_SCALE_ENABLED && mp?.exp ? mp.xMins : minutesInfo(e).avg) / 90);
     const bonus90 = shrink(e.minutes > 0 ? (e.bonus / e.minutes) * 90 : 0, PM.bonus, wM);
     const dcP = t === 1 ? 0 : poisAtLeast(dc, t === 2 ? 10 : 12);
     let tot = 0;

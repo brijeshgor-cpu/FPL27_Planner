@@ -32,6 +32,39 @@
  },
  "experiments": [
   {
+   "id": "minutes-scale",
+   "family": "Exp-M",
+   "status": "Experimental — flagged; review before promotion",
+   "hypothesis": "Using Exp-M expected minutes per match to scale both components of xPts reduces MAE without refitting start probabilities.",
+   "primary": [
+    "xp_mae"
+   ],
+   "threshold": "Existing 0.05 xPts MAE practical improvement, with no material regression under registered margins. Set before testing.",
+   "data": [
+    "2026/27 backtest-clean GW5–14",
+    "2024/25 hist-2425-clean GW5–38"
+   ],
+   "result": {
+    "current_clean": {
+     "delta": -0.0711,
+     "ci90": [
+      -0.0865,
+      -0.05419
+     ],
+     "player_weeks": 3027
+    },
+    "2024_25": {
+     "delta": -0.04061,
+     "ci90": [
+      -0.04546,
+      -0.03574
+     ],
+     "player_weeks": 10483
+    }
+   },
+   "decision": "Promising. Current clean clears 0.05, historical improvement is credible but smaller; decision and live-shadow evidence remain pending."
+  },
+  {
    "id": "exp-m-v0.1",
    "family": "Exp-M",
    "status": "Conditionally promoted (live from GW15); Baseline v1 in shadow",

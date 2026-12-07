@@ -487,7 +487,7 @@
     // points per game counts more than FPL's form (only the last few games), and both are pulled towards the position average
     const gpN = e.minutes ? Math.max(1, Math.round(e.minutes / 80)) : 0, fw = tuneFormW(), raw = (fw * parseFloat(e.form) + (1 - fw) * parseFloat(e.points_per_game)) || 0; // weights tuned on past gameweeks (modelTune)
     const base = shrink(raw, posMean(e.element_type).ppg, gpN / (gpN + tuneK()));
-    const mi = minutesInfo(e), mp = LAYER.noRisk ? null : minutesProfile(e), mf0 = Math.max(mi.avg, mp ? mp.xMins : 90);
+    const mi = minutesInfo(e), mp = LAYER.noRisk ? null : minutesProfile(e), mf0 = MINUTES_SCALE_ENABLED && mp?.exp ? mp.xMins : Math.max(mi.avg, mp ? mp.xMins : 90);
     // Points per game is per appearance and already reflects his usual minutes, so scale by expected minutes against his
     // own minutes per appearance (not against 80, which counted short appearances twice).
     const ppg = parseFloat(e.points_per_game) || 0, apps = ppg > 0 ? Math.max(1, Math.round(e.total_points / ppg)) : Math.max(1, e.starts), mpa = Math.max(45, e.minutes / apps);

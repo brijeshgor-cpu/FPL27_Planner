@@ -785,3 +785,27 @@ bench order, transfers or chip before the deadline?*
   (https://claude.ai/artifact/VtRnD4EKUNtXr9d6Xc35si) with `files: {"data.json": "site/data.json"}`.
 - Everything refreshes on every reload except the bookmaker odds, which refresh daily at about 11am UK time and 3 days and 1 day
   before each deadline.
+
+### Experimental minutes scaling
+
+`?minutes-scale=1` applies Exp-M expected minutes per match in `proj()` and `modelPts()` for every scored fixture.
+Availability, suspension, appearance and clean-sheet probabilities keep their existing treatment. The flag is off
+by default and preview advice is excluded from shared writes. This experiment does not change the minutes fit.
+
+```sh
+python3 scripts/build_site.py
+export NODE_PATH="$(npm root -g)"
+node backtest/minutes-scale.cjs current-clean
+node backtest/minutes-scale.cjs 2024-25
+python3 backtest/forecast-delta.py /tmp/fc27-minutes-scale-current-clean.json
+python3 backtest/forecast-delta.py /tmp/fc27-minutes-scale-2024-25.json
+```
+
+Group 0 covers eligible player-weeks with a start in the previous four gameweeks. Negative MAE change favours the
+candidate. Current-season clean xPts MAE fell 0.07110 [0.05419, 0.08650] in magnitude. In 2024/25 it fell 0.04061
+[0.03574, 0.04546]. Start Brier was unchanged. The current clean result meets the 0.05 practical threshold, while
+the 2024/25 result supports a smaller gain. Decision and live shadow reviews are pending.
+
+In the read-only FC27 GW15 screen, the candidate kept Van Hecke in the current XI instead of recommending Hill.
+Haaland/Barnes and Tavernier first outfield sub stayed the same. Van Hecke → Gabriel remained the free move
+(+5.1 xPts over five GWs versus +6.0). The chip planner's lead moved from GW17 to GW16.
