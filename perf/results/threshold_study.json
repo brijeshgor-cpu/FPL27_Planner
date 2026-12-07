@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T23:58:33.669563Z",
+ "generated_at": "2026-12-07T19:50:38.720643Z",
  "source": "backtest-clean",
  "model": "baseline-v1",
  "gameweeks": [
@@ -11,84 +11,85 @@
   10,
   11,
   12,
-  13
+  13,
+  14
  ],
  "draws": 200,
  "seed": 20261205,
  "curve": [
   {
    "sigma": 0.0,
-   "mae": 2.1823,
-   "cap": 5.4444,
-   "line": 54.6667,
-   "top20": 4.4111
+   "mae": 2.1889,
+   "cap": 5.5,
+   "line": 54.8,
+   "top20": 4.35
   },
   {
    "sigma": 0.25,
-   "mae": 2.1893,
-   "cap": 5.2378,
-   "line": 54.1233,
-   "top20": 4.3651
+   "mae": 2.1959,
+   "cap": 5.211,
+   "line": 54.197,
+   "top20": 4.331
   },
   {
    "sigma": 0.5,
-   "mae": 2.2132,
-   "cap": 5.2956,
-   "line": 53.6356,
-   "top20": 4.2136
+   "mae": 2.2195,
+   "cap": 5.168,
+   "line": 53.696,
+   "top20": 4.169
   },
   {
    "sigma": 0.75,
-   "mae": 2.2549,
-   "cap": 5.085,
-   "line": 52.955,
-   "top20": 4.0415
+   "mae": 2.2614,
+   "cap": 5.0725,
+   "line": 53.374,
+   "top20": 4.0306
   },
   {
    "sigma": 1.0,
-   "mae": 2.3132,
-   "cap": 5.1511,
-   "line": 52.8661,
-   "top20": 3.8846
+   "mae": 2.3212,
+   "cap": 5.0585,
+   "line": 52.911,
+   "top20": 3.8753
   },
   {
    "sigma": 1.5,
-   "mae": 2.4852,
-   "cap": 4.9211,
-   "line": 52.1911,
-   "top20": 3.634
+   "mae": 2.4899,
+   "cap": 4.857,
+   "line": 52.4265,
+   "top20": 3.6266
   },
   {
    "sigma": 2.0,
-   "mae": 2.7092,
-   "cap": 4.9489,
-   "line": 52.1239,
-   "top20": 3.4603
+   "mae": 2.7156,
+   "cap": 4.8515,
+   "line": 52.1605,
+   "top20": 3.425
   }
  ],
  "slope": {
   "cap": {
-   "per_1_mae": -0.786,
-   "per_0_05_mae": -0.0393
+   "per_1_mae": -0.927,
+   "per_0_05_mae": -0.0463
   },
   "line": {
-   "per_1_mae": -4.103,
-   "per_0_05_mae": -0.2051
+   "per_1_mae": -4.216,
+   "per_0_05_mae": -0.2108
   },
   "top20": {
-   "per_1_mae": -1.747,
-   "per_0_05_mae": -0.0873
+   "per_1_mae": -1.721,
+   "per_0_05_mae": -0.086
   }
  },
  "local_per_0_05": {
-  "cap": -0.241,
-  "line": -1.668,
-  "top20": -0.32
+  "cap": -0.542,
+  "line": -1.804,
+  "top20": -0.296
  },
  "season_per_0_05": {
-  "cap": -1.49,
-  "line": -7.79,
-  "top20": -3.32
+  "cap": -1.76,
+  "line": -8.01,
+  "top20": -3.27
  },
  "note": "Random noise added to the baseline's projections; points lost per unit of extra MAE. A Simulated sensitivity, not a model comparison."
 }

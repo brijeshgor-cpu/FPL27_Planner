@@ -38,8 +38,8 @@
    },
    "auto": {
     "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-07T19:02:49.797629Z",
-    "value": 0.1842,
+    "reviewed_at": "2026-12-07T19:47:00.466216Z",
+    "value": 0.163,
     "source": "backtest-clean",
     "vs": {
      "diff": 0.0026,
@@ -50,8 +50,8 @@
      "verdict": "no detectable difference"
     },
     "previous": {
-     "reviewed_after_gw": 13,
-     "value": 0.1846
+     "reviewed_after_gw": 14,
+     "value": 0.1842
     },
     "trend": "evidence weakening"
    },
@@ -82,13 +82,13 @@
    },
    "auto": {
     "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-07T19:02:49.797629Z",
-    "value": 0.197,
+    "reviewed_at": "2026-12-07T19:47:00.466216Z",
+    "value": 0.1009,
     "source": "backtest-clean",
     "vs": null,
     "previous": {
-     "reviewed_after_gw": 13,
-     "value": 0.2087
+     "reviewed_after_gw": 14,
+     "value": 0.197
     },
     "trend": "evidence strengthening"
    }
@@ -114,7 +114,7 @@
    },
    "auto": {
     "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-07T19:02:49.797629Z",
+    "reviewed_at": "2026-12-07T19:47:00.466216Z",
     "value": 5.0,
     "source": "backtest-clean",
     "vs": {
@@ -126,8 +126,8 @@
      "verdict": "no detectable difference"
     },
     "previous": {
-     "reviewed_after_gw": 13,
-     "value": 5.4444
+     "reviewed_after_gw": 14,
+     "value": 5.0
     },
     "trend": "evidence strengthening"
    }
@@ -179,12 +179,20 @@
     "source": "backtest",
     "model": "exp-m-v0.1",
     "metric": "start_brier"
+   },
+   "auto": {
+    "reviewed_after_gw": 14,
+    "reviewed_at": "2026-12-07T19:47:00.466216Z",
+    "value": 0.163,
+    "source": "backtest-clean",
+    "vs": null,
+    "previous": null
    }
   }
  ],
  "recommendation": {
   "after_gw": 14,
-  "at": "2026-12-07T19:40:00Z",
+  "at": "2026-12-07T19:47:00.466216Z",
   "next": "BL-7",
   "title": "Christmas rotation: rest days and fixture congestion not in the start chance",
   "score": 13.5,
