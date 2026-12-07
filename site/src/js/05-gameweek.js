@@ -606,7 +606,12 @@
     const sh0 = squadHealth(st.ids).n;
     let bank = c.bank, cur = [...st.ids]; const tc = {}; cur.forEach((id) => (tc[E[id].team] = (tc[E[id].team] || 0) + 1));
     const xi5 = (ids) => bestXI(ids, gp5).sum, xi1 = (ids) => bestXI(ids, gp1).sum;
-    const picks = [], held = {}, noteHeld = new Set();
+    let picks = [];
+    const held = {}, noteHeld = new Set();
+    const comparison = TRANSFER_SEARCH_ENABLED && !B.unlimited
+      ? seqSearch(cur, bank, ftLeft, sellFor, 0, 2, true)
+      : null;
+    // With the comparison enabled, this legacy loop only supplies the Keep cards.
     for (let round = 0; round <= Math.min(ftLeft, 4); round++) {
       const base5 = xi5(cur), sh = squadHealth(cur).n; let best = null;
       cur.forEach((id, slot) => {
@@ -625,14 +630,24 @@
           if (!best || g + cover > best.score) best = opt;
         });
       });
-      if (!best) break;
+      if (comparison || !best) break;
       const free = round < ftLeft;
       if (free ? best.score < Math.max(3, rollValue + 1.5) : best.score - 4 < stratHit()) break;
       picks.push({ ...best, g1: xi1(best.nid) - xi1(cur), free, bankAfter: best.budget - best.inn.now_cost, sellP: sellFor(best.out.id) });
       bank = best.budget - best.inn.now_cost; tc[best.out.team]--; tc[best.inn.team] = (tc[best.inn.team] || 0) + 1; cur = best.nid;
       if (!free) break;
     }
+    if (comparison) {
+      const { move, wait, roll } = comparison;
+      const baseline = Math.max(roll.score, wait?.score ?? -Infinity);
+      picks = move && move.score > baseline
+        ? move.path[0].map((m, i, moves) => ({
+            ...m, free: !m.hit, g1: xi1(m.nid) - xi1(i ? moves[i - 1].nid : st.ids),
+          }))
+        : [];
+    }
     const dl = Date.parse(D.events.find((x) => x.id === gwNext)?.deadline || 0), hoursLeft = (dl - Date.now()) / 36e5;
+    const horizon = comparison?.H ?? 5;
     const res = picks.map((x, i) => {
       const pmI = priceMove(x.inn), pmO = priceMove(x.out);
       const timing = pmI.cls === "up" ? `${nm(x.inn)}'s price is rising (${pmI.txt.charAt(0).toLowerCase() + pmI.txt.slice(1)}): buy before the overnight update or pay £0.1m more.`
@@ -646,11 +661,11 @@
       const freed = x.out.now_cost - x.inn.now_cost >= 25 ? ` It frees £${price(x.sellP - x.inn.now_cost)}m: plan where it goes next week rather than leaving it in the bank.` : "";
       return {
         sec: "buy", k: x.free ? "good" : "warn", lab: "Projection",
-        kn: [[fmt1(x.free ? x.gain : x.gain - 4), `xP · 5 GWs${x.free ? "" : " after −4"}`], [`£${price(x.bankAfter)}m`, "left"], pmI.cls === "up" ? ["Rising", "buy early"] : pmO.cls === "down" ? ["Falling", "sell early"] : null],
+        kn: [[fmt1(x.free ? x.gain : x.gain - 4), `xP · ${horizon} GW${horizon === 1 ? "" : "s"}${x.free ? "" : " after −4"}`], [`£${price(x.bankAfter)}m`, "left"], pmI.cls === "up" ? ["Rising", "buy early"] : pmO.cls === "down" ? ["Falling", "sell early"] : null],
         t: `${x.free ? "" : "Worth a −4: "}Sell ${nm(x.out)}, buy ${nm(x.inn)} (${tShort(x.inn.team)}, £${price(x.inn.now_cost)}m)`,
-        d: `${why ? why.trim() + " " : ""}Your best XI gains ${fmt1(x.gain)} xP over the next 5 gameweeks${x.free ? "" : ` (${fmt1(x.gain - 4)} after the hit)`} and ${fmt1(x.g1)} in GW${gwNext}${x.slot > 10 ? ` (${nm(x.out)} is on your bench now)` : ""}.${i === 0 && x.free ? ` That beats rolling, which is worth about ${rollValue.toFixed(1)} pts of flexibility.` : ""} ${nm(x.out)} sells for £${price(x.sellP)}m (now £${price(x.out.now_cost)}m); leaves £${price(x.bankAfter)}m in the bank.${sh1 !== sh0 ? ` Playable squad ${sh0} → ${sh1} of 15.` : ""}${tmpl}${freed} ${timing}`,
+        d: `${why ? why.trim() + " " : ""}Your best XI gains ${fmt1(x.gain)} xP over ${horizon} gameweek${horizon === 1 ? "" : "s"}${x.free ? "" : ` (${fmt1(x.gain - 4)} after the hit)`} and ${fmt1(x.g1)} in GW${gwNext}${x.slot > 10 ? ` (${nm(x.out)} is on your bench now)` : ""}.${i === 0 && x.free && !comparison ? ` That beats rolling, which is worth about ${rollValue.toFixed(1)} pts of flexibility.` : ""} ${nm(x.out)} sells for £${price(x.sellP)}m (now £${price(x.out.now_cost)}m); leaves £${price(x.bankAfter)}m in the bank.${sh1 !== sh0 ? ` Playable squad ${sh0} → ${sh1} of 15.` : ""}${tmpl}${freed} ${timing}`,
         unc: `${nm(x.inn)}: ${pct(minutesProfile(x.inn).pStart)} to start in GW${gwNext}, next 3 ${[0, 1, 2].map((k) => (teamFx[x.inn.team][gwNext + k] || []).map(fxLabel).join(" + ") || "blank").join(", ")}. The 5-gameweek gain is a projection; fixtures after GW${gwNext} use FDR, not odds.`,
-        why: whyHTML([x.out, x.inn]), act: { a: "xfer", out: x.out.id, inn: x.inn.id, gain: x.gain, hit: !x.free, bankAfter: x.bankAfter, l: `Make this transfer` },
+        why: whyHTML([x.out, x.inn]), act: { a: "xfer", out: x.out.id, inn: x.inn.id, gain: x.gain, hit: !x.free, bankAfter: x.bankAfter, gainNow: x.g1, sellP: x.sellP, l: `Make this transfer` },
       };
     });
     // Players kept this week on momentum and fixture, even though the 5-gameweek model would sell them.
@@ -662,7 +677,16 @@
         why: whyHTML([h.out, h.inn]) });
     });
     noteHeld.forEach((id) => res.push({ sec: "buy", k: "info", lab: "Assumption", hold: id, t: `Keep ${nm(E[id])} (your note)`, d: `${noteTxt(id)}. The model doesn't consider selling him while the note stands.`, unc: "Remove or change the note in Your notes if things change." }));
-    if (!res.some((x) => x.act)) res.push({ sec: "buy", k: "good", lab: "Assumption", t: ftLeft ? `Roll your transfer` : "No upgrade worth a −4 hit", d: ftLeft ? `No affordable signing adds more than ${Math.max(3, rollValue + 1.5).toFixed(1)} xP to your best XI over 5 gameweeks (bank £${price(c.bank)}m), which is less than the value of rolling. You'll have ${Math.min(5, ftLeft + 1)} free transfer${ftLeft + 1 > 1 ? "s" : ""} next gameweek.` : `You've used your free transfers. No upgrade gains enough over 5 gameweeks to cover the 4-point cost.`, unc: "An injury in team news could make a transfer worthwhile: check before the deadline." });
+    if (comparison) {
+      const { H, move, wait, roll } = comparison;
+      const describe = (s, week) => s ? `${s.path[week].map((m) => `${nm(m.out)} → ${nm(m.inn)}`).join(", ")} (${fmt1(s.score - roll.score)})` : "no eligible move";
+      res.push({ sec: "buy", k: "info", lab: "Projection",
+        t: picks.length ? "Moving now leads the transfer comparison" : "Keep the transfer this week",
+        d: `Over ${H} gameweeks versus rolling both weeks: move now ${describe(move, 0)}. Wait one week: ${describe(wait, 1)}. These figures include next week’s follow-up moves, hits and the value of free transfers left.`,
+        unc: "Next week's prices and availability could change the plan.",
+      });
+    }
+    if (!comparison && !res.some((x) => x.act)) res.push({ sec: "buy", k: "good", lab: "Assumption", t: ftLeft ? `Roll your transfer` : "No upgrade worth a −4 hit", d: ftLeft ? `No affordable signing adds more than ${Math.max(3, rollValue + 1.5).toFixed(1)} xP to your best XI over 5 gameweeks (bank £${price(c.bank)}m), which is less than the value of rolling. You'll have ${Math.min(5, ftLeft + 1)} free transfer${ftLeft + 1 > 1 ? "s" : ""} next gameweek.` : `You've used your free transfers. No upgrade gains enough over 5 gameweeks to cover the 4-point cost.`, unc: "An injury in team news could make a transfer worthwhile: check before the deadline." });
     GWE.buys = { key, out: res };
     return res;
   }
@@ -825,8 +849,8 @@
     if (GWE.xs && GWE.xs.key === key) return GWE.xs.html;
     const nm = (e) => esc(e.web_name), sg = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1), L = leagueCtx();
     const model = gwBuys(st).filter((x) => x.act && x.act.a === "xfer");
-    const plans = [{ k: "model", name: "Model's pick", tag: "Recommended", lab: "Projection", how: "The site's main recommendation: the biggest gain to your best XI's expected points over the next 5 gameweeks, after the value of rolling a transfer.",
-      moves: model.map((x) => { const out = E[x.act.out], inn = E[x.act.inn]; const nid = st.ids.map((id) => (id === out.id ? inn.id : id)); return { out, inn, free: !x.act.hit, m5: x.act.gain, m1: bestXI(nid, gp1).sum - bestXI(st.ids, gp1).sum, bankAfter: x.act.bankAfter, sellP: GWE.base.sell[out.id] ?? out.now_cost }; }) },
+    const plans = [{ k: "model", name: "Model's pick", tag: "Recommended", lab: "Projection", how: TRANSFER_SEARCH_ENABLED && !GWE.base.unlimited ? "Compares moving now, waiting a gameweek and rolling against the best XI each week." : "The site's main recommendation: the biggest gain to your best XI's expected points over the next 5 gameweeks, after the value of rolling a transfer.",
+      moves: model.map((x) => { const out = E[x.act.out], inn = E[x.act.inn]; const nid = st.ids.map((id) => (id === out.id ? inn.id : id)); return { out, inn, free: !x.act.hit, m5: x.act.gain, m1: TRANSFER_SEARCH_ENABLED ? x.act.gainNow : bestXI(nid, gp1).sum - bestXI(st.ids, gp1).sum, bankAfter: x.act.bankAfter, sellP: x.act.sellP }; }) },
       ...SCEN.map((sc) => ({ ...sc, ...scenPlan(st, sc) }))];
     { const p = plans[0], last = model.filter((x) => x.act).slice(-1)[0];
       if (p.moves.length && last) { let cur = [...st.ids]; p.moves.forEach((m) => (cur = cur.map((id) => (id === m.out.id ? m.inn.id : id))));

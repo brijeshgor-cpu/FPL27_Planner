@@ -708,6 +708,12 @@ bench order, transfers or chip before the deadline?*
   - **Sequence search (`seqSearch(cur, bank, ft, sellFor, k0, nW)`):** the plan follows the Planner's projection window (`store "horizon"`: 3, 5 or 8 weeks, owner GW15; it was always 3). Weeks 2–N come from searching roll / one of the 3 best moves /
     two moves each week (25 sequences for 3 weeks; longer plans keep the best 25 or 12 states a week), scored by best XI over the next max(4, N) gameweeks − hits + 1.2 × `xferRollF()` per extra
     free transfer left. It shows the gain over the old greedy plan and the next-best sequences.
+  - **Transfer comparison (Codex R-1, BL-8; live from GW15 under the standing approval):** `gwBuys()` calls
+    `seqSearch(..., compare = true)`, which scores three paths on the best XI picked for each of the next 5 gameweeks: move now
+    (with next week's follow-up), wait one week, and roll both weeks, net of hits and the value of the free transfers left. It
+    respects momentum holds, hold notes and `buySecure`; a hit needs `stratHit()`. "Moving now leads…" / "Keep the transfer this
+    week" card. Evidence: registered 2025/26 GW5–19 validation +1.41 pts/GW (90% CI +0.16 to +2.93), reproduced by Claude.
+    `TRANSFER_SEARCH_LIVE` (rollback: false); `?transfer-search=0` shows the old greedy pick on one device, which doesn't save advice.
   - **Price timing:** each plan card has a Price timing line (`priceTxt`), and Gameweek → Transfers adds `#xferPrice`
     (`xferPriceHTML()`): your players about to fall or rise, and strong buys about to rise, from FPL's price projections.
 - **Experimental, not live: Exp-A overlap-aware league simulation (GW14; `12b-league-ov.js`).** Behind a flag (`?exp=ov` or
@@ -755,10 +761,11 @@ bench order, transfers or chip before the deadline?*
   Evidence: clean backtest xP MAE −0.060, start Brier −0.024; 2024/25 −0.039 and −0.015; transfers +7.3 pts/GW (decision replay).
   Its "minutes if starting" MAE loss is a scoring-rule effect (MAE rewards the median, 90; it predicts the mean that xP needs,
   with better RMSE and bias), so Exp-M v0.2 was closed; `evaluate.py` adds `xmS_rmse`/`xmS_bias`.
-- **Codex experiments (GW15, reviewed by Claude; entries with a `review` block in `perf/registry/experiments.json`):** code lives
-  only on the `codex/*` branches, none merged into the site. `rolling-transfer-policy` (BL-8: +0.78 pts/GW, GW32 loss to
-  diagnose), `free-hit-squad-rebuild` (BL-9: live), `minutes-scale` (rejected: its MAE gain is a downward level
-  shift; 2024/25 bias −0.125, RMSE worse), `league-rest-rotation` (closed, negative). Lesson (BL-10): judge any xP change on bias
+- **Codex experiments (GW15, reviewed by Claude; entries with a `review` block in `perf/registry/experiments.json`):** merged into the site only when
+  live (Free Hit, transfer comparison); the rest stays on the `codex/*` branches. `rolling-transfer-policy` (BL-8: live after the registered
+  2025/26 validation), `free-hit-squad-rebuild` (BL-9: live), `minutes-scale` (rejected: its MAE gain is a downward level
+  shift; 2024/25 bias −0.125, RMSE worse), `league-rest-rotation` (closed, negative), `exp-o-v0.1` (odds
+  help team forecasts but worsen player xP; lead BL-11 on the odds-to-points mapping). Lesson (BL-10): judge any xP change on bias
   and RMSE as well as MAE, because skewed points let a lower forecast win on MAE.
 - **Hand-over log (`docs/review-log.md`, owner GW15):** Codex and Claude record work and reviews there. Items are R-n, each
   entry is added at the bottom, and neither agent edits the other's text. Codex writes on its `codex/*` branch, and Claude

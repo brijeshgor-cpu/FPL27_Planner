@@ -45,7 +45,30 @@
   {
    "id": "rolling-transfer-policy",
    "family": "Tool / transfer policy",
-   "status": "Accepted for validation: one registered 2025/26 GW5-19 look",
+   "status": "Live (standing approval, 2026-12-07; rollback TRANSFER_SEARCH_LIVE = false)",
+   "validation_result": {
+    "window": "2025/26 GW5–19 only; 300 ownership-weighted squads, three seeds, no chips",
+    "mean_net_points_per_gw": 1.41089,
+    "ci90_four_gw_block": [
+     0.156,
+     2.93267
+    ],
+    "hit_points_per_squad_old_new": [
+     7.09333,
+     6.48
+    ],
+    "decision_deltas_per_gw": {
+     "xi": 0.88978,
+     "captain": 0.48022
+    },
+    "block_means": {
+     "5–8": 0.74583,
+     "9–12": 0.86083,
+     "13–16": 2.07,
+     "17–19": 2.15222
+    },
+    "decision": "All three registered gates passed. Ready for independent reproduction under standing approval. Claude checks the registered test before enabling the rollback flag."
+   },
    "hypothesis": "A two-deadline search comparing move now, wait and roll improves realised net points under the same forecasts.",
    "primary": [
     "net_points_per_gw"
@@ -123,8 +146,19 @@
       ],
       "then": "pass: conditional promotion proposed to the owner; fail: closed"
      }
+    },
+    {
+     "by": "Claude, 2026-12-07 (R-1)",
+     "reproduced": "Registered 2025/26 GW5-19 validation, 3 seeds x 100 squads: mean +1.4109 pts/GW, 90% block CI [+0.156, +2.933], hit points 6.48 vs 7.09; all three registered gates pass; identical to Codex. Blocks +0.75 / +0.86 / +2.07 / +2.15 per GW.",
+     "gates_r6": "Projections unchanged (decision tool); XI +0.89 and armband +0.48 pts/GW, both above the 0.1 margin; deploy checks passed; boot 3.8-5.4 s; rollback flag."
     }
-   ]
+   ],
+   "promotion": {
+    "by": "standing approval (owner, 2026-12-07; docs/auto-promotion.md)",
+    "at": "2026-12-07",
+    "worker_version": "3fc997c9",
+    "fc27_effect": "None this week: Haaland/Barnes, Hill over Van Hecke, Van Hecke -> Gabriel (5-GW gain shown as +5.7 instead of +6.0), Free Hit GW18. Adds the 'Moving now leads the transfer comparison' card (move now +7.0 vs wait +5.9)."
+   }
   },
   {
    "id": "free-hit-squad-rebuild",
@@ -533,8 +567,90 @@
   {
    "id": "exp-o-v0.1",
    "family": "Exp-O",
-   "status": "Ready to start (criteria and margin set before scoring)",
+   "status": "Development result: fails the xP gates; kept as evaluation infrastructure",
+   "development_launch": {
+    "data": "2024/25 clean development. Every fixture in a scored GW must have pre-closing odds collected before the UK deadline date under the registered timing assumption.",
+    "primary": [
+     "clean_sheet_brier",
+     "team_goals_poisson_deviance"
+    ],
+    "pass": "Clean-sheet Brier improves with 90% GW-cluster interval excluding zero; next-GW xPts RMSE and absolute bias do not worsen; report MAE.",
+    "decision_non_inferiority": {
+     "captain_points_per_gw": 0.1,
+     "xi_points_per_gw": 0.1
+    }
+   },
    "registered": "GW15",
+   "development_result": {
+    "eligible_gameweeks": [
+     5,
+     6,
+     7,
+     8,
+     10,
+     11,
+     12,
+     15,
+     16,
+     17,
+     20,
+     22,
+     23,
+     28,
+     29,
+     31,
+     36,
+     38
+    ],
+    "fixtures": 177,
+    "delta": {
+     "bias": 0.05238,
+     "MAE": 0.02158,
+     "RMSE": 0.00474,
+     "clean-sheet Brier": -0.00602,
+     "team-goals Poisson deviance": -0.0674,
+     "captain points": 0.55556,
+     "XI points": 0.0
+    },
+    "ci90": {
+     "bias": [
+      0.04394,
+      0.06058
+     ],
+     "MAE": [
+      0.01149,
+      0.03114
+     ],
+     "RMSE": [
+      -0.00776,
+      0.01582
+     ],
+     "clean-sheet Brier": [
+      -0.01148,
+      -0.00089
+     ],
+     "team-goals Poisson deviance": [
+      -0.10578,
+      -0.03085
+     ],
+     "captain points": [
+      -0.38889,
+      2.11111
+     ],
+     "XI points": [
+      0.0,
+      0.0
+     ]
+    },
+    "gates": {
+     "clean_sheet_brier": true,
+     "rmse": false,
+     "absolute_bias": false,
+     "captain_noninferiority": false,
+     "xi_noninferiority": true
+    },
+    "decision": "No promotion. Keep the clean historical odds arm as evaluation infrastructure. Captain and XI checks used the same synthetic squad and highest-xPts selection rule in both arms."
+   },
    "hypothesis": "Pre-deadline match odds (1X2, over/under 2.5, Asian handicap) improve the next-gameweek projection in the historical replay, as the live model assumes.",
    "method": "football-data.co.uk pre-closing average odds, margin removed, served through the model's existing odds route. Only fixtures whose documented collection date is before the deadline date; closing odds never as inputs (diagnostic only). Three arms: no odds, assumed historical odds, verified live odds (2026/27 from GW15). Also measures what the pre-closing-to-closing move (2.1 points of home-win probability on average) does to xP, clean sheet chances, rankings and decisions (closing odds as a diagnostic arm only).",
    "primary": [
@@ -553,18 +669,22 @@
     "no anytime-goalscorer odds historically",
     "few usable validation gameweeks"
    ],
-   "amendments": [
-    {
-     "at": "2026-12-07",
-     "note": "Launch criteria agreed in docs/review-log.md R-5 (development on 2024/25 first; clean-sheet Brier better with the 90% cluster interval excluding 0; next-GW xP RMSE not worse and |bias| not larger; MAE reported). Owner approved the decision margin before scoring: captain and XI points may not fall by more than 0.1 points a gameweek each."
-    }
-   ],
+   "amendments": [],
    "statuses": {
     "forecasting": "INCONCLUSIVE",
     "decisions": "INCONCLUSIVE",
     "strategy": "n/a"
    },
-   "validation_versions_used": 0
+   "validation_versions_used": 0,
+   "review": [
+    {
+     "by": "Claude, 2026-12-07 (R-5)",
+     "findings": [
+      "Agree: on 18 eligible 2024/25 GWs odds improve clean-sheet Brier (-0.006) and team-goals deviance (-0.067) but worsen xP MAE (+0.022) and bias (+0.048); RMSE inconclusive. Not promoted.",
+      "Lead: better team-level odds giving worse player xP points at the mapping from odds to points (oddsAttMult/oddsDefMult and the bonus sqrt boost), which the live model uses for every next-GW projection. Registered as BL-11."
+     ]
+    }
+   ]
   },
   {
    "id": "exp-s-v0.2",
