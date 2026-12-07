@@ -28,11 +28,10 @@ def read(file):
         return json.load(source)
 
 
+total_components = [0, 0, 0]
 for i in range(0, 15, 4):
     block = weeks[i:i+4]
     print(f'GW{i+5}–{i+4+len(block)}: {mean(block):+.4f} per GW ({sum(block):+.2f} total)')
-    if mean(block) >= 0:
-        continue
     components = [0, 0, 0]
     attribution = Counter()
     for g in range(i+5, i+5+len(block)):
@@ -74,6 +73,10 @@ for i in range(0, 15, 4):
                     attribution[(g, names[pid])] += sign * points(pid)
                 if armband:
                     attribution[(g, names[captain])] += sign * armband
+    for k, delta in enumerate(components):
+        total_components[k] += delta
     print('  XI, armband, hits per squad across block:', [round(x/300, 3) for x in components])
-    print('  Largest losses:', [(g,name,round(delta/300,3)) for (g,name),delta in
-          sorted(attribution.items(), key=lambda item:item[1])[:5]])
+    if mean(block) < 0:
+        print('  Largest losses:', [(g,name,round(delta/300,3)) for (g,name),delta in
+              sorted(attribution.items(), key=lambda item:item[1])[:5]])
+print('Mean XI, armband and hit-point contribution per squad per GW:', [round(x/(300*15), 5) for x in total_components])
