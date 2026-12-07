@@ -1,7 +1,7 @@
 
   // =====================================================================================
-  // Model tab (Model Performance dashboard, Phase 2, GW15): Overview and Predictions; Decisions, Diagnostics, Versions and
-  // Learning ready for the next phases. Reads only the committed performance data (perf/results/dash.json, built by
+  // Model tab (Model Performance dashboard, GW15): four sub-tabs (owner, GW15): Overview, Predictions (with the
+  // expected-minutes breakdown), Decisions, and Backlog & versions. Reads only the committed performance data (perf/results/dash.json, built by
   // backtest/dashboard.py after every scheduled run): it never changes the model, its weights or a decision.
   // Every figure is labelled Backtest (rebuilt from data before each past deadline), Live shadow (captured before a real
   // deadline) or Simulated (league chances).
@@ -11,7 +11,7 @@
   // Sources (GW15 integrity audit): the clean backtest is the default and the only backtest used as evidence; the original
   // backtest is shown as "historical data limitations" (today's price, ownership, penalty order and FDR).
   const MD_CLEAN = "backtest-clean";
-  const MDS = { src: store.get("mdSrc2", MD_CLEAN), split: store.get("mdSplit", "all"), prob: store.get("mdProb", "ps"), exp: store.get("mdExp", "exp-s-v0.2") };
+  const MDS = { src: store.get("mdSrc2", MD_CLEAN), split: store.get("mdSplit", "all"), prob: store.get("mdProb", "ps"), exp: store.get("mdExp", "exp-m-v0.1") };
   function loadPerf() {
     if (MD_P) return MD_P;
     const get = (u) => fetch(u, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))).then((j) => { if (!j || j.schema !== 1) throw new Error("unexpected data"); return j; });
@@ -168,11 +168,12 @@
 
   // ---------- the view ----------
   async function renderModel() {
-    const app = $("#app"), sub = CUR ? CUR.id : "overview", title = { overview: "Model performance", predictions: "Prediction accuracy", decisions: "Decision quality", diagnostics: "Diagnostics", versions: "Model versions", learning: "Model learning" }[sub] || "Model";
+    const app = $("#app"), sub = CUR ? CUR.id : "overview", title = { overview: "Model performance", predictions: "Prediction accuracy", decisions: "Decision quality", backlog: "Backlog & versions" }[sub] || "Model";
     app.innerHTML = `<section class="view md"><div class="panel-head"><h2>${title}</h2></div><p class="empty">Loading the performance data…</p></section>`;
     await loadPerf(); if (view !== "model") return;
     if (!MD) { app.innerHTML = `<section class="view md"><div class="panel-head"><h2>${title}</h2></div><div class="panel"><p class="err">The performance data couldn't be loaded (${esc(MD_ERR || "unknown error")}). Nothing is shown rather than old or made-up figures. Reload to try again.</p></div></section>`; return; }
-    const body = { overview: mdOverview, predictions: mdPredictions, decisions: mdDecisions, diagnostics: mdDiagnostics, versions: mdVersions, learning: mdLearning }[sub] || mdOverview;
+    // four sub-tabs (owner, GW15): the minutes breakdown sits under Predictions; Learning and Versions are one page
+    const body = { overview: mdOverview, predictions: () => mdPredictions() + mdMinutes(), decisions: mdDecisions, backlog: () => mdLearning() + mdVersions() }[sub] || mdOverview;
     app.innerHTML = `<section class="view md"><div class="panel-head"><h2>${title}</h2><span class="note">Data built ${mdAgo(MD.generated_at)} · ${mdWhen(MD.generated_at)}${MD_FROM === "repository" ? " · read from the repository" : ""}</span></div>${body()}</section>`;
     wireModel(); drawCharts();
   }
@@ -319,9 +320,7 @@
       ${["xp_mae", "xp_rmse", "xp_bias_abs", "start_brier"].filter((k) => MET[k] || k === "xp_bias_abs").map((k) => `<tr><td>${MET[k] ? MET[k].n : "|xP bias|"}</td><td>${row(cB, k)}</td><td>${row(cX, k)}</td></tr>`).join("")}</tbody></table></div>
       <p class="note">Nested intervals resample gameweeks, then clubs within each gameweek, so team-level shocks count too. Available for the measures summed per club.</p>`;
   }
-  function plannedHTML(phase, items) {
-    return `<div class="panel md-planned"><div class="panel-head"><h3>Coming in Phase ${phase}</h3><span class="pill">Not built yet</span></div><p class="lede">No results are shown here until they're computed from the saved snapshots.</p><ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul></div>`;
-  }
+
   // ---------- Historical data integrity (Overview) ----------
   function integrityHTML() {
     const S = MD.metrics.sources, ks = ["backtest-clean", "backtest", "backtest-pit", "backtest-nopens", "backtest-fdrd", "backtest-fdrflat"].filter((k) => S[k]);
@@ -402,7 +401,7 @@
       <details class="md-more panel"><summary>Gameweek by gameweek</summary><div class="tbl-wrap"><table class="md-tbl"><thead><tr><th></th>${msC.map((m) => `<th colspan="3">${esc(M_NAME[m] || m)}</th>`).join("")}<th class="n">Best</th><th class="n">League arm.</th></tr>
         <tr><th>GW</th>${msC.map(() => `<th>Captain (pts)</th><th class="n">Line-up</th><th>Moves (net)</th>`).join("")}<th class="n">hindsight</th><th class="n">avg</th></tr></thead><tbody>${gwRows}</tbody></table></div></details>`;
   }
-  function mdDiagnostics() {
+  function mdMinutes() { // the expected-minutes breakdown (was the Diagnostics sub-tab)
     const Q = MD.minutes_diag;
     const minutes = Q ? (() => {
       const ms = Object.keys(Q.overall).filter((m) => m === M_BASE || m === "exp-m-v0.1" || m === "bench"), nmQ = (m) => (m === "bench" ? "Benchmark" : M_NAME[m] || m);
@@ -416,9 +415,7 @@
         ${D[M_BASE] ? `<p class="note"><b>Why the baseline trails:</b> it can't tell who'll come off the bench from who won't play: those who didn't play had a ${mdPct(D[M_BASE].did_not_play.mean_pred_start)} start chance, those who came on ${mdPct(D[M_BASE].came_off_bench.mean_pred_start)}. Minutes once he starts are right (${D[M_BASE].starters.mean_xm_if_start} expected, ${D[M_BASE].starters.mean_actual} played). ${D["exp-m-v0.1"] ? `Exp-M: ${mdPct(D["exp-m-v0.1"].did_not_play.mean_pred_start)} and ${mdPct(D["exp-m-v0.1"].came_off_bench.mean_pred_start)}, bias removed.` : ""} The average miss rewards a median forecast (90 for a regular, 0 for a fringe player), so a calibrated chance can lose on it while winning on squared error and Brier scores.</p>` : ""}
         <p class="note">Not available historically: ${Object.entries(Q.not_available || {}).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v)}`).join(" · ")}</p></div>`;
     })() : "";
-    return minutes + plannedHTML(4, ["Recurring errors: where the model misses repeatedly (positions, teams, price bands, minutes types, fixtures), separated from one-off variance.",
-      "Error classification of each miss (benching, early sub, output, defence, unpredictable) from the saved predictions.",
-      "Weaknesses ranked by points at stake, feeding the improvement backlog."]);
+    return minutes;
   }
   function mdVersions() {
     const V = MD.versions.models || [], Bm = MD.versions.benchmarks || [];
@@ -426,13 +423,13 @@
     return `<div class="panel"><div class="panel-head"><h3>Registered models</h3>${mdLab("fact")}</div><div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Model</th><th>Status</th><th>What changes</th><th class="n">Snapshots</th><th>Build</th></tr></thead><tbody>
       ${V.map((v) => { const n = snapN(v.id); return `<tr><td><b>${esc(v.name)}</b><br><small class="note">${esc(v.id)}${v.role === "live" ? " · live build" : v.role === "shadow" ? " · rollback build, run in shadow" : v.query ? " · flag " + esc(v.query.replace("&", "?")) : ""}</small></td><td><span class="pill ${v.role === "live" ? "ok" : ""}">${esc(v.status)}</span></td><td><small>${esc(v.changes || "")}</small></td><td class="n">${n[0]} backtest<br>${n[1]} live</td><td><code>${esc((v.build_sha256 || "").slice(0, 10))}</code></td></tr>`; }).join("")}
       ${Bm.map((b) => `<tr><td><b>${esc(b.name)}</b><br><small class="note">${esc(b.id)} · benchmark</small></td><td><span class="pill">Benchmark</span></td><td><small>${esc(b.definition)}</small></td><td class="n">–</td><td>–</td></tr>`).join("")}</tbody></table></div>
-      <p class="note">Each version is a frozen copy of the site with its own hash. The live build runs Exp-M v0.1 (conditional promotion, GW15); the other experimental flags are off, and Baseline v1 is kept as the rollback and run in shadow. A version changes status only with your approval. Version comparison charts arrive in Phase 4.</p></div>`;
+      <p class="note">Each version is a frozen copy of the site with its own hash. The live build runs Exp-M v0.1 (conditional promotion, GW15); the other experimental flags are off, and Baseline v1 is kept as the rollback and run in shadow. A version changes status only with your approval.</p></div>`;
   }
   function mdLearning() {
     const L = MD.backlog || {}, rec = L.recommendation;
     return `${rec ? `<ul class="insights"><li class="info"><div><div class="t">Next: ${esc(rec.next)} ${esc(rec.title)} <span class="lab lab-asm">Recommendation</span></div><div class="d">${esc(rec.why)}</div><div class="unc"><b>Main uncertainty:</b> evidence from 9 backtest gameweeks; the live shadow will confirm or weaken it. ${esc(rec.note)}</div></div></li></ul>` : ""}
       <div class="panel"><div class="panel-head"><h3>Model improvement backlog</h3><span class="note">Reviewed after every finished gameweek</span></div><div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Item</th><th>Priority</th><th>Status</th><th class="n" title="Impact · confidence · frequency · complexity, each 1–5">I · C · F · X</th><th>Latest evidence</th></tr></thead><tbody>
       ${(L.items || []).map((i) => `<tr><td><b>${esc(i.id)}</b> ${esc(i.title)}</td><td>${esc(i.priority)}</td><td><small>${esc(i.status)}</small></td><td class="n">${i.impact} · ${i.confidence} · ${i.frequency} · ${i.complexity}</td><td><small>${i.auto && i.auto.vs ? `${(i.auto.vs.diff > 0 ? "+" : "") + i.auto.vs.diff} vs benchmark (${i.auto.vs.ci90.join(" to ")}): ${esc(i.auto.vs.verdict)}` : i.auto && i.auto.value != null ? `value ${i.auto.value}` : "–"}</small></td></tr>`).join("")}</tbody></table></div>
-      <p class="note">I · C · F · X: impact, confidence, frequency and complexity, each 1–5. The ranking (impact × confidence × frequency ÷ complexity) only recommends; nothing is implemented without your approval. The weekly learning report arrives in Phase 4; Season → Learning keeps the current learning panels.</p></div>`;
+      <p class="note">I · C · F · X: impact, confidence, frequency and complexity, each 1–5. The ranking (impact × confidence × frequency ÷ complexity) only recommends; nothing is implemented without your approval. The site's own learning panels (calibration, captain and news learning) are in Season → Learning.</p></div>`;
   }
 })();

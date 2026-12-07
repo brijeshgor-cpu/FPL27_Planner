@@ -723,18 +723,15 @@ bench order, transfers or chip before the deadline?*
   recommendation (never implements anything); `validate.py` checks integrity; `transfer_audit.py` checks the GW5–14 replay
   state; `backtest/weekly.sh` is the scheduled run (twice a day; commits `perf/` only). Never edit or delete a file listed
   in the manifest. A new model version gets a new `models/` folder and registry entry, then `snapshot.cjs add` on the saved bundles.
-- **Model tab (Phase 2, GW15; `14-model-dash.js`, view `model`):** a seventh top tab with six sub-tabs (Overview, Predictions,
-  Decisions, Diagnostics, Versions, Learning). On phones it shares the Season icon (`bn: "season"` in `NAV`) so the bottom bar
-  keeps six items, and a Season | Model switch (`.sn-pair`) starts the sub-tab strip. It reads only `perf/results/dash.json`
-  (built by `backtest/dashboard.py` at the end of every `weekly.sh` run from metrics, validation, versions, backlog, the run log
-  `perf/runs.jsonl` and the snapshots' league chances) through the Worker's `/api/perf` (proxies the branch's committed file,
-  5-minute cache), falling back to the raw GitHub file. It never changes the model. Labels: Backtest / Live shadow /
-  Simulated. Overview: versions, validation, scheduled-run status (failed = red, none for 13+ hours = missed), counts, xP and
-  minutes accuracy, baseline vs experimental vs benchmark with verdict chips, league chances, the backlog's recommendation,
-  the seven data checks. Predictions: Source / Gameweeks / experimental-model / probability filters, the full comparison with
-  90% intervals, cumulative error and top-20 charts, predicted vs actual, error and bias trends, position bars, calibration.
-  Decisions and Diagnostics are placeholders for Phases 3–4 (no numbers). Charts are inline SVG (`drawChart`), colours
-  `--m-base`/`--m-exp`/`--m-bench`, benchmark dashed. Locally `check_site.cjs` serves `/api/perf` from the working copy.
+- **Model tab (`14-model-dash.js`, view `model`):** a seventh top tab with four sub-tabs (owner, GW15): Overview, Predictions
+  (with the expected-minutes breakdown, `mdMinutes()`), Decisions, and Backlog & versions (`mdLearning()` + `mdVersions()`). The
+  old Diagnostics, Versions and Learning addresses redirect (`NAV_ALIAS`). On phones it shares the Season icon (`bn: "season"` in
+  `NAV`) so the bottom bar keeps six items, and a Season | Model switch (`.sn-pair`) starts the sub-tab strip. It reads only
+  `perf/results/dash.json` (built by `backtest/dashboard.py` at the end of every `weekly.sh` run) through the Worker's `/api/perf`
+  (5-minute cache), falling back to the raw GitHub file; it never changes the model. Labels: Backtest / Live shadow / Simulated.
+  Overview's accuracy tiles show the live model (`role: "live"` in `perf/versions.json`, Exp-M v0.1 from GW15): xP average miss and
+  start-chance Brier (minutes MAE rewards guessing 0 or 90, so it isn't the headline). Charts are inline SVG (`drawChart`),
+  colours `--m-base`/`--m-exp`/`--m-bench`, benchmark dashed. Locally `check_site.cjs` serves `/api/perf` from the working copy.
 - **Historical data integrity (GW15, `docs/historical-integrity.md`):** the original backtests took price, ownership, penalty
   order and FDR from FPL's current data (static fields, which the gameweek-dated leakage check can't see). `snapshot.cjs derive`
   builds variants from them (`backtest/integrity_runs.sh`): `backtest-clean` (genuine price and ownership at G from

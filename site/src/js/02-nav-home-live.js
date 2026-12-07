@@ -48,12 +48,13 @@
     // a Season | Model switch at the start of the sub-tabs moves between them.
     { id: "model", name: "Model", bn: "season", q: "How well is the model predicting, and is the experiment better?", subs: [
       { id: "overview", name: "Overview", src: "model" }, { id: "predictions", name: "Predictions", src: "model" },
-      { id: "decisions", name: "Decisions", src: "model" }, { id: "diagnostics", name: "Diagnostics", src: "model" },
-      { id: "versions", name: "Versions", src: "model" }, { id: "learning", name: "Learning", src: "model" }] },
+      { id: "decisions", name: "Decisions", src: "model" }, { id: "backlog", name: "Backlog & versions", src: "model" }] },
   ];
   // old addresses (bookmarks and links inside the site) go to the new home of each section
   const NAV_ALIAS = { overview: "home", gw: "gameweek-decision", news: "gameweek-news", planner: "gameweek-planner", analysis: "league-rivals",
-    predict: "players-predictions", opta: "players-stats", insights: "season-review", matches: "fixtures-matches", train: "season-train", odds: "fixtures-odds" };
+    predict: "players-predictions", opta: "players-stats", insights: "season-review", matches: "fixtures-matches", train: "season-train", odds: "fixtures-odds",
+    // Model tab, six sub-tabs merged into four (owner, GW15)
+    "model-diagnostics": "model-predictions", "model-versions": "model-backlog", "model-learning": "model-backlog" };
   const RENDER = () => ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, league: renderLeague, planner: renderPlanner,
     predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds, model: renderModel });
   let CUR = null, CUR_TAB = null, navObs = null;
