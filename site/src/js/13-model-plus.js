@@ -226,6 +226,187 @@
     });
     return best;
   }
+  // Free Hit valued with a full legal squad (Codex BL-9, owner approved GW15). Rollback: false + deploy; one device: ?free-hit-squad=0.
+  const FREE_HIT_SQUAD_LIVE = true;
+  const FREE_HIT_SQUAD_ENABLED = /[?&]free-hit-squad=0(?:&|$)/.test(location.search) ? false : FREE_HIT_SQUAD_LIVE || /[?&]free-hit-squad=1(?:&|$)/.test(location.search);
+
+  // Search around the permanent squad. Holding a player uses his selling value, so the
+  // budget preserves any price rise on a player who stays in the squad.
+  function freeHitSquad(ids, sell, bank, f, k, normal = ids, hits = 0) {
+    const owned = new Set(ids), budget = bank + ids.reduce((sum, id) => sum + sell(id), 0);
+    const cost = (id) => owned.has(id) ? sell(id) : E[id].now_cost;
+    const byXP = (a, b) => f(E[b]) - f(E[a]) || a - b;
+    const hasMatch = (id) => (teamFx[E[id].team][gwNext + k] || []).length > 0;
+    const pool = {}, starters = {}, reserves = {};
+    [1, 2, 3, 4].forEach((type) => {
+      const available = Object.values(E).filter((e) => e.element_type === type);
+      const cheap = available.sort((a, b) => a.now_cost - b.now_cost || a.id - b.id).slice(0, 12);
+      const best = available.filter(isFit).sort((a, b) => byXP(a.id, b.id)).slice(0, 20);
+      const playable = available.filter((e) => hasMatch(e.id) && isFit(e) && minutesProfile(e).rPlay >= 0.5);
+      reserves[type] = playable.slice(0, 12).map((e) => e.id);
+      starters[type] = [...playable].sort((a, b) => byXP(a.id, b.id)).slice(0, 24).map((e) => e.id);
+      pool[type] = [...new Set([...reserves[type], ...starters[type], ...cheap.map((e) => e.id), ...best.map((e) => e.id)])];
+    });
+    const formations = [[3,4,3], [3,5,2], [4,4,2], [4,3,3], [4,5,1], [5,3,2], [5,4,1], [5,2,3]];
+    const forecast = new Map();
+    const xp = (id) => {
+      if (!forecast.has(id)) forecast.set(id, f(E[id]));
+      return forecast.get(id);
+    };
+    const scored = new Map();
+    const evaluate = (squad) => {
+      const key = [...squad].sort((a, b) => a - b).join();
+      if (scored.has(key)) return scored.get(key);
+      const groups = [[], [], [], [], []];
+      squad.forEach((id) => groups[E[id].element_type].push(id));
+      groups.forEach((ids) => ids.sort((a, b) => xp(b) - xp(a) || a - b));
+      let ids, total = -Infinity;
+      for (const [d, m, a] of formations) {
+        const lineup = [groups[1][0], ...groups[2].slice(0,d), ...groups[3].slice(0,m), ...groups[4].slice(0,a)];
+        const points = lineup.reduce((sum, id) => sum + xp(id), 0);
+        if (points > total) { ids = lineup; total = points; }
+      }
+      const [cap, vc] = [...ids].sort(byXP);
+      const bench = [groups[1][1], ...squad.filter((id) => E[id].element_type !== 1 && !ids.includes(id)).sort(byXP)];
+      const row = { squad, ids, cap, vc, bench, score: total + xp(cap),
+        spend: squad.reduce((sum, id) => sum + cost(id), 0) };
+      scored.set(key, row);
+      return row;
+    };
+    const legal = (squad) => {
+      const clubs = {};
+      return squad.length === 15 && new Set(squad).size === 15 && squad.every((id) => {
+        const club = E[id].team;
+        clubs[club] = (clubs[club] || 0) + 1;
+        return clubs[club] <= 3;
+      });
+    };
+    const blankCount = (row) => row.squad.filter((id) => !hasMatch(id)).length;
+    const rank = (a, b) => blankCount(a) - blankCount(b) || b.score - a.score || a.spend - b.spend;
+    const scratch = [];
+    for (const [d, m, a] of formations) {
+      const count = [0, 2, 5, 5, 3], xi = [0, 1, d, m, a], slots = [];
+      for (let type = 1; type <= 4; type++) {
+        const buy = [...new Set([...starters[type], ...reserves[type]])];
+        for (let i = 0; i < xi[type]; i++) slots.push({ pool: buy, starter: true });
+        for (let i = xi[type]; i < count[type]; i++) slots.push({ pool: reserves[type], starter: false });
+      }
+      let rows = [{ ids: [], clubs: {}, spend: 0, value: 0 }];
+      for (const [i, slot] of slots.entries()) {
+        const floor = slots.slice(i + 1).reduce((sum, x) => sum + Math.min(...x.pool.map(cost)), 0);
+        const next = new Map();
+        for (const row of rows) for (const id of slot.pool) {
+          const club = E[id].team, spend = row.spend + cost(id);
+          if (spend + floor > budget || row.ids.includes(id) || (row.clubs[club] || 0) >= 3) continue;
+          const ids = [...row.ids, id], key = [...ids].sort((a, b) => a - b).join();
+          const value = row.value + (slot.starter ? f(E[id]) : 0);
+          if (!next.has(key) || next.get(key).value < value)
+            next.set(key, { ids, clubs: { ...row.clubs, [club]: (row.clubs[club] || 0) + 1 }, spend, value });
+        }
+        const choices = [...next.values()];
+        rows = [...new Set([
+          ...choices.sort((x, y) => y.value - x.value || x.spend - y.spend).slice(0, 22),
+          ...choices.sort((x, y) => x.spend - y.spend || y.value - x.value).slice(0, 10),
+        ])];
+        if (!rows.length) break;
+      }
+      scratch.push(...rows.slice(0, 8).map((row) => evaluate(row.ids)));
+    }
+    const swapOptions = (state, options, upgradesOnly = false) => {
+      const next = [];
+      state.squad.forEach((id, slot) => {
+        options[E[id].element_type].forEach((candidate) => {
+          const delta = cost(candidate) - cost(id);
+          if (state.squad.includes(candidate) || state.spend + delta > budget || (upgradesOnly && delta <= 0)) return;
+          const squad = [...state.squad];
+          squad[slot] = candidate;
+          if (legal(squad)) next.push(evaluate(squad));
+        });
+      });
+      return next;
+    };
+    const search = (seeds) => {
+      let states = seeds;
+      const finalists = new Set(seeds);
+      for (let pass = 0; states.length && pass < 6; pass++) {
+        const rows = [...new Set(states.flatMap((row) => [row, ...swapOptions(row, pool)]))].sort(rank);
+        rows.slice(0, 8).forEach((row) => finalists.add(row));
+        states = [...new Set([...rows.slice(0, 3), ...rows.sort((a, b) => blankCount(a) - blankCount(b) || a.spend - b.spend || rank(a, b)).slice(0, 2)])];
+      }
+      return [...finalists].sort(rank).slice(0, 12);
+    };
+    const fromOwned = search(legal(ids) ? [evaluate(ids)] : []);
+    const fromScratch = search(scratch.sort(rank).slice(0, 4));
+    const finalists = [...new Set([...fromOwned, ...fromScratch])];
+    if (!finalists.length) return null;
+    const probabilities = {};
+    const available = (id) => (probabilities[id] ??= (() => {
+      const e = E[id], mp = minutesProfile(e), gw = gwNext + k;
+      const count = (teamFx[e.team][gw] || []).length;
+      const one = k === 0 ? mp.pPlay : mp.rPlay * availFor(e, gw, k);
+      return 1 - (1 - one) ** count;
+    })());
+    const draws = {};
+    const uniform = (id) => (draws[id] ??= (() => {
+      let seed = (id * 2654435761) >>> 0;
+      return Array.from({ length: 128 }, () => {
+        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      });
+    })());
+    const score = (row) => {
+      let cover = 0;
+      const appears = (id, i) => uniform(id)[i] < available(id);
+      for (let i = 0; i < 128; i++) {
+        const counts = [0, 0, 0, 0, 0];
+        row.ids.filter((id) => appears(id, i)).forEach((id) => counts[E[id].element_type]++);
+        for (const sub of row.bench) {
+          if (!appears(sub, i)) continue;
+          const type = E[sub].element_type;
+          if (counts[type] >= FORM_LIM[type][1]) continue;
+          if (type > 1) {
+            const vacant = 9 - counts[2] - counts[3] - counts[4];
+            const required = [2, 3, 4].reduce((n, t) => n + Math.max(0, FORM_LIM[t][0] - counts[t] - +(t === type)), 0);
+            if (required > vacant) continue;
+          }
+          counts[type]++;
+          cover += f(E[sub]) / available(sub);
+        }
+      }
+      return row.score + cover / 128 + (1 - available(row.cap)) * f(E[row.vc]);
+    };
+    const ordinary = Math.max(score(evaluate(ids)), score(evaluate(normal)) - hits);
+    const scoredRank = (a, b) => blankCount(a) - blankCount(b) || b.sum - a.sum;
+    const withScore = (row) => ({ ...row, sum: score(row) });
+    const leaders = finalists.map(withScore).sort(scoredRank);
+    const best = leaders[0];
+    const upgrades = { 1: [], 2: [], 3: [], 4: [] };
+    Object.values(E).forEach((e) => {
+      if (hasMatch(e.id) && isFit(e)) upgrades[e.element_type].push(e.id);
+    });
+    // Keep the strongest squad from each search. Then look for unused budget that can
+    // buy a stronger bench or starter, using the same legality and autosub checks.
+    const spendingRank = (a, b) => blankCount(a) - blankCount(b) || b.score - a.score || b.spend - a.spend;
+    let spending = leaders.filter((row) => blankCount(row) === blankCount(best)).slice(0, 6);
+    const nearBudget = new Set(spending.filter((row) => budget - row.spend < 10));
+    for (let pass = 0; pass < 3; pass++) {
+      const rows = [...new Set(spending.flatMap((row) => swapOptions(row, upgrades, true)))]
+        .filter((row) => blankCount(row) === blankCount(best));
+      rows.filter((row) => budget - row.spend < 10).sort(spendingRank).slice(0, 18).forEach((row) => nearBudget.add(row));
+      spending = rows.sort(spendingRank).slice(0, 6);
+    }
+    const full = [...nearBudget].map(withScore).sort(scoredRank)[0];
+    // Spending leftover money is only worth it when it scores at least as well as the best squad found.
+    return { ...(full && full.sum >= best.sum ? full : best), ordinary, budget };
+  }
+
+  function freeHitSquadHTML(fh, f) {
+    const player = (id) => `${esc(E[id].web_name)}${id === fh.cap ? " (C)" : id === fh.vc ? " (VC)" : ""} <span class="note">${f(E[id]).toFixed(1)} xP</span>`;
+    return `<details class="why"><summary>Free Hit squad · £${price(fh.spend)}m of £${price(fh.budget)}m</summary>
+      <div class="why-b"><div class="why-p"><strong>Starting XI</strong><ul>${fh.ids.map((id) => `<li>${player(id)}</li>`).join("")}</ul>
+      <strong>Bench</strong><ol>${fh.bench.map((id) => `<li>${player(id)}</li>`).join("")}</ol></div></div></details>`;
+  }
+
   const CHIP_NM = { bboost: "Bench Boost", "3xc": "Triple Captain", freehit: "Free Hit", wildcard: "Wildcard" };
   function chipAvail() {
     const B = GWE.base, live = B && B.mt && (B.mt.ok ? B.mt : B.mt.last);
@@ -233,23 +414,44 @@
     return a.filter((n) => CHIP_NM[n]);
   }
   let CHP = null;
-  function chipPlan() {
+  function chipPlan(state = null) {
     const B = GWE.base; if (!B) return null;
-    const ids = GWE.st ? GWE.st.ids : B.ids, key = gwNext + ":" + ids.join();
+    const st = state || GWE.st || { ids: B.ids, xf: [] };
+    const ids = st.ids, cash = FREE_HIT_SQUAD_ENABLED ? gwCalc(st).bank : B.bank;
+    const plan = FREE_HIT_SQUAD_ENABLED && !B.unlimited
+      ? gwBuys(st).filter((x) => x.act?.a === "xfer").map((x) => x.act)
+      : [];
+    const future = [...ids], bought = new Set();
+    let futureBank = cash;
+    for (const m of plan) {
+      future[future.indexOf(m.out)] = m.inn;
+      bought.add(m.inn);
+      futureBank = m.bankAfter;
+    }
+    const key = gwNext + ":" + ids.join() + ":" + cash + ":" + future.join();
     if (CHP && CHP.key === key) return CHP;
     const def = (D.chips_def || []).find(([, s, e]) => gwNext >= s && gwNext <= e), expires = def ? def[2] : 38, firstHalf = expires < 38;
     const W = Math.max(1, Math.min(6, expires - gwNext + 1)), avail = chipAvail();
     const budgetAll = ids.reduce((a, id) => a + (B.sell[id] ?? E[id].now_cost), 0) + (B.bank || 0);
+    const sell = (id) => st.xf.some((m) => m.inn === id) ? E[id].now_cost : B.sell[id] ?? E[id].now_cost;
+    const futureSell = (id) => bought.has(id) ? E[id].now_cost : sell(id);
+    const hits = 4 * plan.filter((m) => m.hit).length;
     const weeks = [];
     for (let k = 0; k < W && gwNext + k <= 38; k++) {
       const memo = {}, f = (e) => (memo[e.id] ??= predPer(e, k));
       const xi = bestXI(ids, f), bench = ids.filter((id) => !xi.ids.includes(id));
       const v = { bboost: bench.reduce((a, id) => a + f(E[id]), 0), "3xc": Math.max(...xi.ids.map((id) => f(E[id]))) };
-      if (avail.includes("freehit")) { const fh = budgetXI(f, budgetAll); v.freehit = fh ? Math.max(0, fh.sum - xi.sum) : 0; }
+      const fh = avail.includes("freehit") && FREE_HIT_SQUAD_ENABLED
+        ? (k ? freeHitSquad(future, futureSell, futureBank, f, k) : freeHitSquad(ids, sell, cash, f, k, future, hits))
+        : null;
+      if (avail.includes("freehit")) {
+        if (FREE_HIT_SQUAD_ENABLED) v.freehit = fh ? Math.max(0, fh.sum - fh.ordinary) : 0;
+        else { const old = budgetXI(f, budgetAll); v.freehit = old ? Math.max(0, old.sum - xi.sum) : 0; }
+      }
       if (avail.includes("wildcard")) { const n = Math.min(5, 39 - gwNext - k), mw = {}, fw = (e) => (mw[e.id] ??= windowXp(e, k, n)); const wc = budgetXI(fw, budgetAll), own5 = bestXI(ids, fw).sum;
         v.wildcard = wc ? Math.max(0, wc.sum - own5 - 2 * Math.min(n, 3)) : 0; } // minus what free transfers would get anyway (≈2 a week, Assumption)
       const dbl = ids.filter((id) => (teamFx[E[id].team][gwNext + k] || []).length > 1).length, blank = ids.filter((id) => !(teamFx[E[id].team][gwNext + k] || []).length).length;
-      weeks.push({ g: gwNext + k, v, dbl, blank, cap: xi.ids.reduce((a, id) => (f(E[id]) > f(E[a]) ? id : a), xi.ids[0]) });
+      weeks.push({ g: gwNext + k, v, fh, dbl, blank, cap: xi.ids.reduce((a, id) => (f(E[id]) > f(E[a]) ? id : a), xi.ids[0]) });
     }
     // Best assignment: one chip a week; in the first half an unused chip is lost, later "save" keeps it for a double.
     const keep = { bboost: 10, "3xc": 9, freehit: 12, wildcard: 15 };
@@ -283,12 +485,15 @@
         `${why[0].toUpperCase() + why.slice(1)}.${w.dbl ? ` ${w.dbl} of your players play twice that week.` : ""}${w.blank ? ` ${w.blank} have no game.` : ""} Other weeks: ${P.weeks.map((x, j) => j === k ? "" : `GW${x.g} ${(x.v[c] || 0).toFixed(1)}`).filter(Boolean).join(", ")}.`,
         { bboost: "an injury on your bench that week; keep all 15 playable going into it.", "3xc": "the captain's minutes and team news that week.", freehit: "it's measured on today's projections; a blank gameweek appearing would make it far more valuable.", wildcard: "it's an upper bound: the rebuilt squad assumes today's prices and fitness." }[c]));
     });
+    const fhWeek = P.as.freehit == null ? null : P.weeks[P.as.freehit];
+    const fhDetails = fhWeek?.fh ? freeHitSquadHTML(fhWeek.fh, (e) => predPer(e, fhWeek.g - gwNext)) : "";
     const cell = (c, x, j) => { const v = x.v[c]; if (v == null) return `<td class="n note">–</td>`; return `<td class="n ${P.as[c] === j ? "cp-pick" : ""}">${P.as[c] === j ? "<strong>" : ""}${v.toFixed(1)}${P.as[c] === j ? "</strong> ✓" : ""}</td>`; };
     box.innerHTML = `<div class="panel-head"><h2>Chip plan${P.firstHalf ? `: use them by GW${P.expires}` : ""}</h2><span class="note">Points each chip adds, GW${gwNext}–${P.weeks[P.weeks.length - 1].g} <span class="lab lab-proj">Projection</span></span></div>
       <ul class="insights">${ins.join("")}</ul>
       <div class="tbl-wrap"><table class="cards-sm cp-tbl"><thead><tr><th>Chip</th>${P.weeks.map((x) => `<th class="n">GW${x.g}${x.dbl ? ` <small>${x.dbl}×2</small>` : ""}${x.blank ? ` <small class="down">${x.blank} blank</small>` : ""}</th>`).join("")}</tr></thead>
         <tbody>${order.map((c) => `<tr><td>${CHIP_NM[c]}</td>${P.weeks.map((x, j) => cell(c, x, j)).join("")}</tr>`).join("")}</tbody></table></div>
-      <p class="note">Bench Boost: your bench's projected points. Triple Captain: your best captain's projection. Free Hit: the best one-week XI your squad's value buys, minus your own best XI. Wildcard: the best squad's 5-week projection minus yours, less about 2 points a week that free transfers would gain anyway <span class="lab lab-asm">Assumption</span>. ✓ is the best combination with one chip a week${P.firstHalf ? "; an unused first-half chip is lost" : ""}.</p>`;
+      ${fhDetails}
+      <p class="note">Bench Boost: your bench's projected points. Triple Captain: your best captain's projection. ${FREE_HIT_SQUAD_ENABLED ? "Free Hit: projected temporary squad with captaincy and autosubs, compared with the ordinary plan." : "Free Hit: the best one-week XI your squad's value buys, minus your own best XI."} Wildcard: the best squad's 5-week projection minus yours, less about 2 points a week that free transfers would gain anyway <span class="lab lab-asm">Assumption</span>. ✓ is the best combination with one chip a week${P.firstHalf ? "; an unused first-half chip is lost" : ""}.</p>`;
   }
 
   // ---- 5: multi-week plan by searching sequences, not one greedy move at a time ----

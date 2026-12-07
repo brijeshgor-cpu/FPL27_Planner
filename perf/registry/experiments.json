@@ -28,7 +28,13 @@
   "never_automatic": true,
   "statuses": "Three separate statuses per experiment, never substituted for one another: forecasting, decisions, mini-league strategy. Each is PASS, FAIL or INCONCLUSIVE (insufficient evidence is INCONCLUSIVE, never a pass).",
   "version_limit": "Three validation-driven versions in one experiment family trigger an independent methodological review (ChatGPT): freeze the candidate, abandon the experiment, or justify further development. Not automatic access to the sealed test.",
-  "decision_thresholds": "Stage-2 practical thresholds for line-up, captain and transfer points are not set yet: the owner sets them before stage-2 results exist."
+  "decision_thresholds": "Stage-2 practical thresholds for line-up, captain and transfer points are not set yet: the owner sets them before stage-2 results exist.",
+  "decision_margins_owner": {
+   "at": "2026-12-07",
+   "captain_points_per_gw": 0.1,
+   "xi_points_per_gw": 0.1,
+   "note": "Owner-approved non-inferiority margins for stage-2 decision checks, set before any Exp-O result."
+  }
  },
  "experiments": [
   {
@@ -118,7 +124,7 @@
   {
    "id": "free-hit-squad-rebuild",
    "family": "Chip decisions",
-   "status": "Accepted: waiting for the owner (switch on before GW17)",
+   "status": "Live (owner approved 2026-12-07; rollback FREE_HIT_SQUAD_LIVE = false)",
    "hypothesis": "A budget-legal scratch seed plus a local search improves Free Hit squad feasibility and timing.",
    "primary": [
     "legal_squad_rate",
@@ -201,7 +207,14 @@
      "reproduced": "Frozen GW15-19 screen and blank regression match exactly; all five weeks pass, at most GBP 0.1m unspent; blank 6 of 6, 16.26 vs 14.13.",
      "live_check": "No errors; engine 8.0 s vs 7.8 s. FC27: save it (+2.2); plan GW18 (3.17) over GW17 (3.01)."
     }
-   ]
+   ],
+   "promotion": {
+    "approved_by": "owner",
+    "at": "2026-12-07",
+    "worker_version": "89e59ee0",
+    "change": "FREE_HIT_SQUAD_LIVE = true; Claude kept the best-scoring squad when the spending pass scores lower; devices on the other planner (?free-hit-squad=0 or =1 when off) never save advice.",
+    "fc27_effect": "Free Hit: save it (+2.2 now); plan moves GW17 -> GW18 (3.17 vs 3.01). Captain, XI, transfers and bench unchanged."
+   }
   },
   {
    "id": "minutes-scale",
@@ -515,7 +528,7 @@
   {
    "id": "exp-o-v0.1",
    "family": "Exp-O",
-   "status": "Proposed (data verified)",
+   "status": "Ready to start (criteria and margin set before scoring)",
    "registered": "GW15",
    "hypothesis": "Pre-deadline match odds (1X2, over/under 2.5, Asian handicap) improve the next-gameweek projection in the historical replay, as the live model assumes.",
    "method": "football-data.co.uk pre-closing average odds, margin removed, served through the model's existing odds route. Only fixtures whose documented collection date is before the deadline date; closing odds never as inputs (diagnostic only). Three arms: no odds, assumed historical odds, verified live odds (2026/27 from GW15). Also measures what the pre-closing-to-closing move (2.1 points of home-win probability on average) does to xP, clean sheet chances, rankings and decisions (closing odds as a diagnostic arm only).",
@@ -535,7 +548,12 @@
     "no anytime-goalscorer odds historically",
     "few usable validation gameweeks"
    ],
-   "amendments": [],
+   "amendments": [
+    {
+     "at": "2026-12-07",
+     "note": "Launch criteria agreed in docs/review-log.md R-5 (development on 2024/25 first; clean-sheet Brier better with the 90% cluster interval excluding 0; next-GW xP RMSE not worse and |bias| not larger; MAE reported). Owner approved the decision margin before scoring: captain and XI points may not fall by more than 0.1 points a gameweek each."
+    }
+   ],
    "statuses": {
     "forecasting": "INCONCLUSIVE",
     "decisions": "INCONCLUSIVE",

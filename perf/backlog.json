@@ -214,7 +214,7 @@
    "complexity": 2,
    "proposed_solution": "Codex branch codex/free-hit-squad (flag ?free-hit-squad=1). Keep the best over both seeds, spend leftover budget, re-run the screens; switch on before the Christmas blank/double weeks.",
    "priority": "High",
-   "status": "Accepted: waiting for the owner",
+   "status": "Live (owner approved GW15; Worker 89e59ee0)",
    "validation": "Legal squads; value at least the 4-swap search every week; under GBP 1m unspent; blank test 6 of 6."
   },
   {

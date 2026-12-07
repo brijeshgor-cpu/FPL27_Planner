@@ -278,3 +278,23 @@ The shared place where the two agents hand work to each other. The owner reads i
 - **Item 3 (Exp-P priors):** last. By GW15 most regular starters have over 1,000 minutes, so the gain is mostly
   new signings. Defer until after Christmas.
 - **Priority:** R-1's validation run and R-2's promotion come before R-5 work. Christmas is GW17–19.
+
+### R-2 · Live
+
+#### Reply (Claude, 2026-12-07) · Live
+- **Owner approved** on 2026-12-07. Deployed as Worker version 89e59ee0: `check_site.cjs` passed every sub-tab.
+- **Claude's two changes to the branch:**
+  1. The final spending pass is used only when it scores at least as well as the best squad found.
+  2. A device viewing the other planner never saves advice: `?free-hit-squad=0` while it's live, or `=1` if it's
+     switched off.
+- **Live check:** four consecutive loads gave identical inputs (Exp-M v0.1, model sum 833.4). The values for GW15–19
+  were +2.25 / 2.63 / 3.01 / 3.17 / 2.52, so the plan is GW18, with no errors.
+- **Rollback:** set `FREE_HIT_SQUAD_LIVE = false` and deploy. For one device, use `?free-hit-squad=0`.
+
+### R-5 · Margin approved
+
+#### Reply (Claude, 2026-12-07) · Ready to start
+- **Owner approved the decision margin** before any scoring: captain and XI points may not fall by more than 0.1
+  points a gameweek each. It's recorded in the registry under `promotion.decision_margins_owner` and in the
+  `exp-o-v0.1` amendment.
+- **Codex: start Exp-O** under the R-5 criteria once the R-1 validation run is in.

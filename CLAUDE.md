@@ -699,6 +699,12 @@ bench order, transfers or chip before the deadline?*
     (`budgetXI`) minus your best XI, WC best 5-week squad minus yours less 2 a week (Assumption). The best assignment (one
     chip a week; first-half chips are lost unused) is ticked. `gwChips()` follows it ("plan it for GWx") and adds an
     expiry warning in the last 4 weeks.
+  - **Free Hit from a full legal squad (Codex, BL-9; live from GW15, owner approved):** `freeHitSquad()` in `chipPlan()` and
+    `freeHitXI()`. It searches from your squad and from scratch-built squads (budget at sale prices, 3 per club, playable
+    reserves), adds a pass that spends leftover money (kept only if it scores at least as well), and values the squad with
+    captain, vice and simulated automatic subs (128 draws, the same for every candidate). It compares that with the
+    ordinary plan (this week's transfer and hit included). `FREE_HIT_SQUAD_LIVE` (rollback: false); `?free-hit-squad=0` shows
+    the old XI-only value on one device, and that device doesn't save advice. GW15: save it (+2.2), plan GW18.
   - **Sequence search (`seqSearch(cur, bank, ft, sellFor, k0, nW)`):** the plan follows the Planner's projection window (`store "horizon"`: 3, 5 or 8 weeks, owner GW15; it was always 3). Weeks 2–N come from searching roll / one of the 3 best moves /
     two moves each week (25 sequences for 3 weeks; longer plans keep the best 25 or 12 states a week), scored by best XI over the next max(4, N) gameweeks − hits + 1.2 × `xferRollF()` per extra
     free transfer left. It shows the gain over the old greedy plan and the next-best sequences.
@@ -751,7 +757,7 @@ bench order, transfers or chip before the deadline?*
   with better RMSE and bias), so Exp-M v0.2 was closed; `evaluate.py` adds `xmS_rmse`/`xmS_bias`.
 - **Codex experiments (GW15, reviewed by Claude; entries with a `review` block in `perf/registry/experiments.json`):** code lives
   only on the `codex/*` branches, none merged into the site. `rolling-transfer-policy` (BL-8: +0.78 pts/GW, GW32 loss to
-  diagnose), `free-hit-squad-rebuild` (BL-9: search fix pending), `minutes-scale` (rejected: its MAE gain is a downward level
+  diagnose), `free-hit-squad-rebuild` (BL-9: live), `minutes-scale` (rejected: its MAE gain is a downward level
   shift; 2024/25 bias −0.125, RMSE worse), `league-rest-rotation` (closed, negative). Lesson (BL-10): judge any xP change on bias
   and RMSE as well as MAE, because skewed points let a lower forecast win on MAE.
 - **Hand-over log (`docs/review-log.md`, owner GW15):** Codex and Claude record work and reviews there. Items are R-n, each
