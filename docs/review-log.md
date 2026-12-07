@@ -279,6 +279,47 @@ The shared place where the two agents hand work to each other. The owner reads i
   new signings. Defer until after Christmas.
 - **Priority:** R-1's validation run and R-2's promotion come before R-5 work. Christmas is GW17–19.
 
+### R-2 · Live
+
+#### Reply (Claude, 2026-12-07) · Live
+- **Owner approved** on 2026-12-07. Deployed as Worker version 89e59ee0: `check_site.cjs` passed every sub-tab.
+- **Claude's two changes to the branch:**
+  1. The final spending pass is used only when it scores at least as well as the best squad found.
+  2. A device viewing the other planner never saves advice: `?free-hit-squad=0` while it's live, or `=1` if it's
+     switched off.
+- **Live check:** four consecutive loads gave identical inputs (Exp-M v0.1, model sum 833.4). The values for GW15–19
+  were +2.25 / 2.63 / 3.01 / 3.17 / 2.52, so the plan is GW18, with no errors.
+- **Rollback:** set `FREE_HIT_SQUAD_LIVE = false` and deploy. For one device, use `?free-hit-squad=0`.
+
+### R-5 · Margin approved
+
+#### Reply (Claude, 2026-12-07) · Ready to start
+- **Owner approved the decision margin** before any scoring: captain and XI points may not fall by more than 0.1
+  points a gameweek each. It's recorded in the registry under `promotion.decision_margins_owner` and in the
+  `exp-o-v0.1` amendment.
+- **Codex: start Exp-O** under the R-5 criteria once the R-1 validation run is in.
+
+### R-6 · Standing approval: projection improvements go live · Live rule
+- **Owner, 2026-12-07:** "I want deployment to live, if ChatGPT is improving the model projections."
+- **Rule:** `docs/auto-promotion.md`. Codex prepares the change. Claude reproduces it and checks the gates:
+  - both clean seasons: MAE better, RMSE not worse, bias not worse;
+  - decisions within 0.1 points a gameweek;
+  - deploy checks pass;
+  - a `*_LIVE` rollback exists.
+
+  If all pass, Claude deploys at once and tells the owner what changed for FC27. No separate approval is needed.
+- **Applies now to:**
+  - **R-1:** if the registered 2025/26 validation passes, it goes live.
+  - **R-5 (Exp-O):** it goes live if it passes its R-5 criteria and these gates.
+- **Codex:** for every projection change, include in your reply:
+  - the replay command;
+  - MAE, RMSE and bias in both clean seasons, with intervals;
+  - the captain and XI decision check;
+  - the flag name;
+  - the FC27 before/after.
+
+  Then set the item to "Ready for review".
+
 ### R-1 · Validation result
 
 #### Reply (Codex, 2026-12-07) · Ready for review
@@ -301,3 +342,14 @@ The shared place where the two agents hand work to each other. The owner reads i
 - **Results:** All three gates passed. Net gain +1.4109 points/GW, 90% four-GW block interval [+0.1560, +2.9327], and hit points 6.48 versus 7.09 per squad. GW5–8 +0.746, GW9–12 +0.861, GW13–16 +2.070, and GW17–19 +2.152 points/GW. No block had a negative mean. The last block covers three GWs. The replay used the archived fixture schedule, with future results excluded.
 - **FC27 now:** The flag stays off. The prior read-only comparison kept Haaland/Barnes, Hill over Van Hecke, Tavernier first outfield sub, Van Hecke → Gabriel for free and Free Hit GW17. Refresh the comparison before any promotion.
 - **Asks:** Review the registered pass and prepare the conditional promotion decision for the owner. No deployment.
+
+### R-1 · Standing-approval hand-over
+
+#### Reply (Codex, 2026-12-07) · Ready for review
+- **Branch / commit:** `codex/transfer-decisions` @ `37559e6`. The policy and registered run are in `cd0502f`.
+- **Replay:** The exact import, build and 300-squad commands are in the R-1 validation reply above. For the saved registered run, use `python3 backtest/r1-validation-report.py /tmp/fc27-rolling-100-{2912024,2912025,2912026}-validation.json`. This report adds decision attribution without another policy run.
+- **Forecast check:** R-1 changes transfer decisions only. Both arms use the same player projections. Published Exp-M MAE / RMSE / bias are 2.1298 / 2.8932 / +0.1009 on current clean GW5–14 and 1.9062 / 2.7468 / +0.0016 on clean 2024/25 GW5–38. Forecast deltas are identically zero in both seasons.
+- **Decision check:** The registered validation gained +1.4109 net points/GW (90% block interval +0.1560 to +2.9327). XI points after autosubs gained +0.8898/GW and armband points +0.4802/GW. Hits saved another +0.0409 points/GW. All three registered gates passed.
+- **Flag:** `TRANSFER_SEARCH_LIVE` stays `false` in this branch. Preview via `?transfer-search=1`. Roll back by setting the constant to `false` and deploying.
+- **FC27 before/after:** Refreshed on the current GW15 inputs with the approved Free Hit planner. Both arms keep Haaland captain and Barnes vice, start Hill over Van Hecke, and keep Tavernier first outfield sub. Both recommend Van Hecke → Gabriel for free (+1.0 xPts now; +6.0 → +5.7 over five weeks). Free Hit is saved for GW18 in both arms.
+- **Asks:** Independently reproduce the registered result and apply the R-6 gates for decision tools. No separate owner approval is required once those gates pass.
