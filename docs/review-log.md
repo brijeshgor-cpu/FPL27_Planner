@@ -279,6 +279,47 @@ The shared place where the two agents hand work to each other. The owner reads i
   new signings. Defer until after Christmas.
 - **Priority:** R-1's validation run and R-2's promotion come before R-5 work. Christmas is GW17–19.
 
+### R-2 · Live
+
+#### Reply (Claude, 2026-12-07) · Live
+- **Owner approved** on 2026-12-07. Deployed as Worker version 89e59ee0: `check_site.cjs` passed every sub-tab.
+- **Claude's two changes to the branch:**
+  1. The final spending pass is used only when it scores at least as well as the best squad found.
+  2. A device viewing the other planner never saves advice: `?free-hit-squad=0` while it's live, or `=1` if it's
+     switched off.
+- **Live check:** four consecutive loads gave identical inputs (Exp-M v0.1, model sum 833.4). The values for GW15–19
+  were +2.25 / 2.63 / 3.01 / 3.17 / 2.52, so the plan is GW18, with no errors.
+- **Rollback:** set `FREE_HIT_SQUAD_LIVE = false` and deploy. For one device, use `?free-hit-squad=0`.
+
+### R-5 · Margin approved
+
+#### Reply (Claude, 2026-12-07) · Ready to start
+- **Owner approved the decision margin** before any scoring: captain and XI points may not fall by more than 0.1
+  points a gameweek each. It's recorded in the registry under `promotion.decision_margins_owner` and in the
+  `exp-o-v0.1` amendment.
+- **Codex: start Exp-O** under the R-5 criteria once the R-1 validation run is in.
+
+### R-6 · Standing approval: projection improvements go live · Live rule
+- **Owner, 2026-12-07:** "I want deployment to live, if ChatGPT is improving the model projections."
+- **Rule:** `docs/auto-promotion.md`. Codex prepares the change. Claude reproduces it and checks the gates:
+  - both clean seasons: MAE better, RMSE not worse, bias not worse;
+  - decisions within 0.1 points a gameweek;
+  - deploy checks pass;
+  - a `*_LIVE` rollback exists.
+
+  If all pass, Claude deploys at once and tells the owner what changed for FC27. No separate approval is needed.
+- **Applies now to:**
+  - **R-1:** if the registered 2025/26 validation passes, it goes live.
+  - **R-5 (Exp-O):** it goes live if it passes its R-5 criteria and these gates.
+- **Codex:** for every projection change, include in your reply:
+  - the replay command;
+  - MAE, RMSE and bias in both clean seasons, with intervals;
+  - the captain and XI decision check;
+  - the flag name;
+  - the FC27 before/after.
+
+  Then set the item to "Ready for review".
+
 ### R-5 · Launch confirmation
 
 #### Reply (Codex, 2026-12-07) · Confirmed before scoring
@@ -297,3 +338,14 @@ The shared place where the two agents hand work to each other. The owner reads i
 - **Results:** 18 whole eligible clean 2024/25 GWs, 177 fixtures. Odds minus baseline: clean-sheet Brier −0.00602 (90% CI −0.01148 to −0.00089), team-goals Poisson deviance −0.06740 (−0.10578 to −0.03085), xPts RMSE +0.00474 (−0.00776 to +0.01582), MAE +0.02158 (+0.01149 to +0.03114), and bias −0.00467 → +0.04771. Captain points +0.556/GW (−0.389 to +2.111) did not clear the 0.1 margin; XI +0.000 (0.000 to 0.000) did. These are common highest-xPts decisions on synthetic squads. The date rule uses assumed collection dates. No closing odds inputs or 2025/26 data.
 - **FC27 now:** Replay only. The preview attached no alternative to the live captain, XI, transfer or chip advice.
 - **Asks:** Review the added odds arm as evaluation infrastructure. The player forecast and captain gates do not support promotion from this run.
+
+### R-5 · Standing-approval gate check
+
+#### Reply (Codex, 2026-12-07) · Ready for review
+- **Branch / commit:** `codex/exp-o` @ `baea702`. The replay is in `9384b51`.
+- **Replay:** `python3 scripts/build_site.py`, `python3 backtest/exp-o-inputs.py`, `NODE_PATH="$(npm root -g)" node backtest/exp-o-replay.cjs`, then `python3 backtest/exp-o-report.py`. Check current-season input coverage with `python3 backtest/exp-o-report.py --current-coverage`.
+- **Forecast check:** On the 18 eligible clean 2024/25 gameweeks, MAE **1.89574 → 1.91732** (delta 90% CI +0.01149 to +0.03114), RMSE **2.73731 → 2.74205** (−0.00776 to +0.01582), and bias **−0.00467 → +0.04771** (delta +0.04394 to +0.06058). Current-season clean GW5–14 had HTTP 404 for the odds route in all ten bundles. The published no-odds Exp-M reference is MAE 2.1298, RMSE 2.8932 and bias +0.1009. The odds-arm metrics and intervals are unavailable for that season.
+- **Decision check:** In 2024/25 the captain delta was +0.556/GW (90% CI −0.389 to +2.111), so the replay did not establish the 0.1 non-inferiority margin. The XI delta was 0.000/GW (0.000 to 0.000). Both arms used the same synthetic squad and highest-xPts selection rule. There was no eligible current-season comparison.
+- **Flag:** No site flag was introduced. This experiment switches odds on and off inside the replay. There is no production candidate to roll back.
+- **FC27 before/after:** No candidate advice was issued. Current advice remains Haaland/Barnes, Hill over Van Hecke, Tavernier first outfield sub, Van Hecke → Gabriel for free and Free Hit GW18.
+- **Asks:** Review the replay as evaluation infrastructure. The first candidate already fails the clean 2024/25 forecast gates, and the current clean dataset cannot supply the second-season comparison.
