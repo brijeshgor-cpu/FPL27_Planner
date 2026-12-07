@@ -745,6 +745,14 @@ bench order, transfers or chip before the deadline?*
   GWs net of hits, regret, risk, armband vs league) and a separately labelled Simulated full-season run with one shared
   policy. Clean backtest and live shadow only. The Model tab's source filter defaults to the clean backtest ("Limited data"
   shows the original with a warning); Diagnostics shows the minutes breakdown.
+- **Historical validation framework (GW15, agreed with the independent reviewer; `docs/validation-framework.md`):**
+  `backtest/hist_audit.py` checks the public 2024/25 and 2025/26 archives (vaastav/Fantasy-Premier-League; FPL points
+  rebuild exactly under each season's rules) and football-data.co.uk odds (pre-closing only, and only where collected
+  before the deadline date). Splits: 2024/25 training; 2025/26 GW1–10 extra training, GW11–19 validation, GW20–38 a
+  **sealed test** opened once per frozen candidate. Experiments are registered before testing in
+  `perf/registry/experiments.json`. Every look at validation or test data goes in the append-only
+  `perf/registry/data_use.jsonl`. Promotion is in three stages (forecasting, decisions, live shadow non-inferiority with
+  the registered margins) and never automatic. Nothing is imported or implemented in a model yet.
 - **Data you can't get for free:** penalty-box touches, shots, chances created, duels and manager
   comments aren't in FPL's free data, so say so instead of guessing. FPL's xG includes penalties;
   non-penalty xG is estimated by taking about 0.76 xG off per penalty for the first-choice taker.

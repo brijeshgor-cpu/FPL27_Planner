@@ -1,0 +1,490 @@
+{
+ "generated": "2026-12-07T18:06:46Z",
+ "seasons": {
+  "2024-25": {
+   "season": "2024-25",
+   "sources": {
+    "archive": "vaastav/Fantasy-Premier-League data/2024-25",
+    "odds": "football-data.co.uk mmz4281/2425/E0.csv"
+   },
+   "completeness": {
+    "rows": 27605,
+    "gameweeks": [
+     1,
+     38,
+     38
+    ],
+    "players": 804,
+    "fixtures": 380,
+    "fixtures_without_gw": 0,
+    "rows_per_gw_min_max": [
+     616,
+     954
+    ],
+    "zero_minute_rows": 16039,
+    "double_gw_teams": {
+     "24": 2,
+     "25": 2,
+     "32": 2,
+     "33": 4
+    },
+    "blank_gw_teams": {
+     "15": 2,
+     "29": 4,
+     "34": 4
+    },
+    "assistant_manager_rows": 322,
+    "columns": [
+     "name",
+     "position",
+     "team",
+     "xP",
+     "assists",
+     "bonus",
+     "bps",
+     "clean_sheets",
+     "creativity",
+     "element",
+     "expected_assists",
+     "expected_goal_involvements",
+     "expected_goals",
+     "expected_goals_conceded",
+     "fixture",
+     "goals_conceded",
+     "goals_scored",
+     "ict_index",
+     "influence",
+     "kickoff_time",
+     "minutes",
+     "mng_clean_sheets",
+     "mng_draw",
+     "mng_goals_scored",
+     "mng_loss",
+     "mng_underdog_draw",
+     "mng_underdog_win",
+     "mng_win",
+     "modified",
+     "opponent_team",
+     "own_goals",
+     "penalties_missed",
+     "penalties_saved",
+     "red_cards",
+     "round",
+     "saves",
+     "selected",
+     "starts",
+     "team_a_score",
+     "team_h_score",
+     "threat",
+     "total_points",
+     "transfers_balance",
+     "transfers_in",
+     "transfers_out",
+     "value",
+     "was_home",
+     "yellow_cards",
+     "GW"
+    ]
+   },
+   "club_at_match_time": {
+    "rows_where_team_column_differs": 0,
+    "players_affected": 0,
+    "note": "derive the club from fixture + was_home, never from the team column"
+   },
+   "point_in_time": {
+    "players_price_varies": 516,
+    "players_ownership_varies": 801,
+    "players": 804,
+    "fdr_in_fixtures_file": "end-of-season values: not usable (derive from earlier results)"
+   },
+   "scoring": {
+    "rules": {
+     "min1": 1,
+     "min60": 2,
+     "goal": {
+      "GK": 6,
+      "DEF": 6,
+      "MID": 5,
+      "FWD": 4
+     },
+     "assist": 3,
+     "cs": {
+      "GK": 4,
+      "DEF": 4,
+      "MID": 1,
+      "FWD": 0
+     },
+     "gc2": {
+      "GK": -1,
+      "DEF": -1
+     },
+     "save3": 1,
+     "pen_save": 5,
+     "pen_miss": -2,
+     "yc": -1,
+     "rc": -3,
+     "og": -2,
+     "defcon": null
+    },
+    "exact_share": {
+     "MID": 0.99992,
+     "GK": 1.0,
+     "DEF": 1.0,
+     "FWD": 1.0
+    },
+    "rows": {
+     "MID": 12250,
+     "GK": 2869,
+     "DEF": 9146,
+     "FWD": 3018
+    },
+    "residuals": {
+     "MID": {
+      "-1.0": 1
+     }
+    },
+    "examples": [
+     {
+      "name": "Pablo Sarabia",
+      "position": "MID",
+      "GW": "8",
+      "minutes": "0",
+      "goals_scored": "0",
+      "assists": "0",
+      "clean_sheets": "0",
+      "goals_conceded": "0",
+      "saves": "0",
+      "bonus": "0",
+      "total_points": "-1",
+      "diff": -1.0
+     }
+    ]
+   },
+   "odds": {
+    "rows": 380,
+    "matched_to_fpl": 380,
+    "unmatched": [],
+    "coverage": {
+     "AvgH": 380,
+     "Avg>2.5": 380,
+     "AHh": 380,
+     "AvgCH": 380,
+     "PSH": 380,
+     "B365H": 380
+    },
+    "fixture_timing": {
+     "deadline_day_unverified": 108,
+     "before_deadline_day": 261,
+     "after_deadline": 11
+    },
+    "gameweeks": {
+     "diagnostic_only": 11,
+     "usable": 21,
+     "partly_usable": 6
+    },
+    "gw_class": {
+     "1": "diagnostic_only",
+     "2": "usable",
+     "3": "usable",
+     "4": "usable",
+     "5": "usable",
+     "6": "usable",
+     "7": "usable",
+     "8": "usable",
+     "9": "diagnostic_only",
+     "10": "usable",
+     "11": "usable",
+     "12": "usable",
+     "13": "diagnostic_only",
+     "14": "diagnostic_only",
+     "15": "usable",
+     "16": "usable",
+     "17": "usable",
+     "18": "partly_usable",
+     "19": "partly_usable",
+     "20": "usable",
+     "21": "diagnostic_only",
+     "22": "usable",
+     "23": "usable",
+     "24": "partly_usable",
+     "25": "diagnostic_only",
+     "26": "diagnostic_only",
+     "27": "diagnostic_only",
+     "28": "usable",
+     "29": "usable",
+     "30": "diagnostic_only",
+     "31": "usable",
+     "32": "partly_usable",
+     "33": "partly_usable",
+     "34": "partly_usable",
+     "35": "diagnostic_only",
+     "36": "usable",
+     "37": "diagnostic_only",
+     "38": "usable"
+    },
+    "pre_to_closing_home_prob_move": {
+     "mean": 0.0208,
+     "p90": 0.045
+    },
+    "rule": "pre-closing (Friday/Tuesday) odds only, and only where the collection date is before the deadline date; closing odds never as inputs"
+   },
+   "splits": [
+    [
+     1,
+     38,
+     "train"
+    ]
+   ]
+  },
+  "2025-26": {
+   "season": "2025-26",
+   "sources": {
+    "archive": "vaastav/Fantasy-Premier-League data/2025-26",
+    "odds": "football-data.co.uk mmz4281/2526/E0.csv"
+   },
+   "completeness": {
+    "rows": 29757,
+    "gameweeks": [
+     1,
+     38,
+     38
+    ],
+    "players": 841,
+    "fixtures": 380,
+    "fixtures_without_gw": 0,
+    "rows_per_gw_min_max": [
+     582,
+     1077
+    ],
+    "zero_minute_rows": 18259,
+    "double_gw_teams": {
+     "26": 2,
+     "33": 6,
+     "36": 2
+    },
+    "blank_gw_teams": {
+     "31": 4,
+     "34": 6
+    },
+    "assistant_manager_rows": 0,
+    "columns": [
+     "name",
+     "position",
+     "team",
+     "xP",
+     "assists",
+     "bonus",
+     "bps",
+     "clean_sheets",
+     "creativity",
+     "element",
+     "expected_assists",
+     "expected_goal_involvements",
+     "expected_goals",
+     "expected_goals_conceded",
+     "fixture",
+     "goals_conceded",
+     "goals_scored",
+     "ict_index",
+     "influence",
+     "kickoff_time",
+     "minutes",
+     "modified",
+     "opponent_team",
+     "own_goals",
+     "penalties_missed",
+     "penalties_saved",
+     "red_cards",
+     "round",
+     "saves",
+     "selected",
+     "starts",
+     "team_a_score",
+     "team_h_score",
+     "threat",
+     "total_points",
+     "transfers_balance",
+     "transfers_in",
+     "transfers_out",
+     "value",
+     "was_home",
+     "yellow_cards",
+     "clearances_blocks_interceptions",
+     "defensive_contribution",
+     "recoveries",
+     "tackles",
+     "GW"
+    ]
+   },
+   "club_at_match_time": {
+    "rows_where_team_column_differs": 0,
+    "players_affected": 0,
+    "note": "derive the club from fixture + was_home, never from the team column"
+   },
+   "point_in_time": {
+    "players_price_varies": 600,
+    "players_ownership_varies": 840,
+    "players": 841,
+    "fdr_in_fixtures_file": "end-of-season values: not usable (derive from earlier results)"
+   },
+   "scoring": {
+    "rules": {
+     "min1": 1,
+     "min60": 2,
+     "goal": {
+      "GK": 10,
+      "DEF": 6,
+      "MID": 5,
+      "FWD": 4
+     },
+     "assist": 3,
+     "cs": {
+      "GK": 4,
+      "DEF": 4,
+      "MID": 1,
+      "FWD": 0
+     },
+     "gc2": {
+      "GK": -1,
+      "DEF": -1
+     },
+     "save3": 1,
+     "pen_save": 5,
+     "pen_miss": -2,
+     "yc": -1,
+     "rc": -3,
+     "og": -2,
+     "defcon": {
+      "DEF": 10,
+      "MID": 12,
+      "FWD": 12,
+      "pts": 2
+     }
+    },
+    "exact_share": {
+     "DEF": 1.0,
+     "MID": 1.0,
+     "FWD": 0.9997,
+     "GK": 1.0
+    },
+    "rows": {
+     "DEF": 9733,
+     "MID": 13310,
+     "FWD": 3287,
+     "GK": 3427
+    },
+    "residuals": {
+     "FWD": {
+      "-1.0": 1
+     }
+    },
+    "examples": [
+     {
+      "name": "Ashley Barnes",
+      "position": "FWD",
+      "GW": "22",
+      "minutes": "0",
+      "goals_scored": "0",
+      "assists": "0",
+      "clean_sheets": "0",
+      "goals_conceded": "0",
+      "saves": "0",
+      "bonus": "0",
+      "total_points": "-1",
+      "diff": -1.0
+     }
+    ],
+    "gk_goal_check": {
+     "rows": 0,
+     "match_10": 0,
+     "match_6": 0
+    }
+   },
+   "odds": {
+    "rows": 380,
+    "matched_to_fpl": 380,
+    "unmatched": [],
+    "coverage": {
+     "AvgH": 380,
+     "Avg>2.5": 380,
+     "AHh": 379,
+     "AvgCH": 380,
+     "PSH": 210,
+     "B365H": 380
+    },
+    "fixture_timing": {
+     "deadline_day_unverified": 163,
+     "before_deadline_day": 210,
+     "after_deadline": 7
+    },
+    "gameweeks": {
+     "diagnostic_only": 17,
+     "usable": 19,
+     "partly_usable": 2
+    },
+    "gw_class": {
+     "1": "diagnostic_only",
+     "2": "diagnostic_only",
+     "3": "usable",
+     "4": "usable",
+     "5": "usable",
+     "6": "usable",
+     "7": "diagnostic_only",
+     "8": "usable",
+     "9": "diagnostic_only",
+     "10": "usable",
+     "11": "usable",
+     "12": "usable",
+     "13": "usable",
+     "14": "diagnostic_only",
+     "15": "usable",
+     "16": "usable",
+     "17": "usable",
+     "18": "diagnostic_only",
+     "19": "diagnostic_only",
+     "20": "usable",
+     "21": "diagnostic_only",
+     "22": "usable",
+     "23": "usable",
+     "24": "usable",
+     "25": "diagnostic_only",
+     "26": "diagnostic_only",
+     "27": "usable",
+     "28": "diagnostic_only",
+     "29": "diagnostic_only",
+     "30": "usable",
+     "31": "diagnostic_only",
+     "32": "diagnostic_only",
+     "33": "partly_usable",
+     "34": "diagnostic_only",
+     "35": "diagnostic_only",
+     "36": "partly_usable",
+     "37": "diagnostic_only",
+     "38": "usable"
+    },
+    "pre_to_closing_home_prob_move": {
+     "mean": 0.0206,
+     "p90": 0.0436
+    },
+    "rule": "pre-closing (Friday/Tuesday) odds only, and only where the collection date is before the deadline date; closing odds never as inputs"
+   },
+   "splits": [
+    [
+     1,
+     10,
+     "train"
+    ],
+    [
+     11,
+     19,
+     "validation"
+    ],
+    [
+     20,
+     38,
+     "sealed-test"
+    ]
+   ]
+  }
+ }
+}

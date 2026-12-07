@@ -1,0 +1,79 @@
+{
+ "schema": 1,
+ "note": "Experiment registry (validation framework, GW15; docs/validation-framework.md). Each experiment is registered before testing: hypothesis, method, metrics, periods, promotion criteria and limitations. Changing a registered entry after results are seen is recorded in `amendments` with the reason; it never silently replaces the original. Data use (every look at validation or test data) is logged in perf/registry/data_use.jsonl. Status changes need the owner's approval. Nothing here changes the live decision engine.",
+ "periods": {
+  "development": "2024/25 GW1-38 (walk-forward; scored GW5-38) and 2026/27 clean backtest GW5-13 (already used repeatedly, so development only)",
+  "train_extra": "2025/26 GW1-10 (scored GW5-10)",
+  "validation": "2025/26 GW11-19",
+  "sealed_test": "2025/26 GW20-38: opened once per frozen candidate version, logged; never used to refine a model",
+  "live_shadow": "2026/27 from GW15 (stage 3)",
+  "status": "Agreed with the reviewer (GW15). A counter-proposal to widen validation to 2025/26 GW5-19 is open (docs/validation-framework.md section 5)."
+ },
+ "promotion": {
+  "stage1": "Forecasting: the experiment's primary measures (Holm-adjusted within the stage, 90% paired gameweek-bootstrap). Outcomes per measure: IMPROVED (interval excludes 0 on the good side), PRACTICAL (IMPROVED and estimate >= threshold), CONFIRMED PRACTICAL (lower bound >= threshold), NO DIFFERENCE, WORSE.",
+  "stage2": "Decisions, only if stage 1 passes: line-up points (isolated) and rolling-simulation net points, same outcome labels. No practical decision threshold has been set yet (owner to set before stage-2 results exist).",
+  "stage3": "Live shadow. Forecasting experiments: non-inferiority with the margins below: PASS (upper bound of deterioration < margin), FAIL (deterioration interval excludes 0 and estimate > margin, or lower bound > margin), INCONCLUSIVE otherwise. No significant deterioration is never read as PASS. Experiments designed to improve mini-league strategy: superiority required.",
+  "non_inferiority_margins": {"xp_mae": 0.025, "spearman": 0.01, "start_brier": 0.0025, "minutes_mae": 1.0, "top20_pts": 0.1, "lineup_pts_per_gw": 0.5, "captain_pts_per_gw": 0.25},
+  "margins_note": "Proposed GW15, before any stage-3 test: half of each provisional practical threshold (docs/thresholds.md). Provisional; any change needs the owner's approval and a reason other than which model it favours.",
+  "never_automatic": true
+ },
+ "experiments": [
+  {
+   "id": "exp-m-v0.1", "family": "Exp-M", "status": "Stage 3 (live shadow collecting)", "registered": "GW15 (retrospective: designed and tested before this registry existed)",
+   "hypothesis": "Separating P(start), P(sub), P(no appearance) and conditional minutes, with P(start) recalibrated walk-forward, improves minutes probabilities and xP accuracy.",
+   "method": "docs/bl2-minutes.md section 2",
+   "primary": ["xp_mae", "start_brier"], "secondary": ["spearman", "p60_brier", "minutes_mae", "minutes_rmse", "xmS_mae", "dnp_brier", "sub_brier", "top20_pts", "lineup_pts", "transfer_net"],
+   "training": "none fitted across seasons; walk-forward recalibration on the last 6 finished gameweeks", "validation": "2026/27 clean backtest GW5-13 (used); 2024/25 and 2025/26 GW5-19 once imported", "test": "2025/26 GW20-38 (not yet opened)",
+   "promotion": "stages 1-3 as above",
+   "limitations": ["availability stage untestable historically (no injury flags)", "worse conditional minutes for regulars (+0.57)", "9 clean gameweeks so far"],
+   "amendments": []
+  },
+  {
+   "id": "exp-m-v0.2", "family": "Exp-M", "status": "Proposed (not started)", "registered": "GW15",
+   "hypothesis": "Sample-dependent partial pooling of conditional minutes (weight k/(k + n starts), plus a consecutive-starts feature) removes v0.1's regular-starter loss without hurting P(start) calibration.",
+   "method": "Hierarchical: availability (live only), P(start), P(sub | not start), minutes | start, minutes | sub. k learned on development data only. Consistency checks on every prediction: P80 <= P60 <= P(start) + allowance; P(start) + P(sub) + P(no app) = 1.",
+   "primary": ["xmS_mae", "start_brier"], "secondary": ["xp_mae", "minutes_mae", "p60_brier", "p80_brier", "spearman", "lineup_pts"],
+   "comparators": ["exp-m-v0.1", "baseline-v1", "bench-naive-v1"],
+   "training": "2024/25", "validation": "2025/26 GW11-19", "test": "2025/26 GW20-38",
+   "promotion": "stage 1 needs xmS_mae IMPROVED vs v0.1 and start_brier non-inferior to v0.1 (margin 0.0025)",
+   "limitations": ["availability stage only testable live"], "amendments": []
+  },
+  {
+   "id": "exp-c-v0.1", "family": "Exp-C", "status": "Proposed: diagnostics first", "registered": "GW15",
+   "hypothesis": "Top-ranked projections and haul probabilities are over-estimated by selection on noise (winner's curse), while the aggregate under-projects because of points the pool barely models; per-player uncertainty-aware shrinkage corrects the first without a blanket adjustment.",
+   "method": "Diagnostics by projected band, rank (top 5/10/20/50), position, minutes sample and forecast uncertainty; then candidates: empirical-Bayes shrinkage by forecast variance, isotonic calibration by band, separate haul-probability calibration. Fitted on development data only.",
+   "primary": ["top20_bias", "haul_brier"], "secondary": ["xp_mae", "spearman", "top5_bias", "top10_bias", "top50_bias", "captain_pts", "transfer_net", "hit_decisions"],
+   "training": "2024/25", "validation": "2025/26 GW11-19", "test": "2025/26 GW20-38",
+   "promotion": "stage 2 must show captain or transfer decisions not worse; a monotone calibration cannot change rankings, so line-up gains are not expected",
+   "limitations": ["haul calibration needs many gameweeks", "aggregate under-projection may have a separate cause"], "amendments": []
+  },
+  {
+   "id": "exp-p-v0.1", "family": "Exp-P", "status": "Proposed (not started)", "registered": "GW15",
+   "hypothesis": "Earlier-season priors (fixed, or learned time-decayed hierarchical) improve early- and mid-season projections over current-season-only estimates.",
+   "method": "Player identity across seasons by FPL `code`. Priors on xG/xA per 90, minutes share, defensive contributions (2025/26 on only), adjusted for club change, manager change and role; rule differences handled per season. Weight and decay learned on training data only.",
+   "primary": ["xp_mae", "spearman"], "secondary": ["start_brier", "top20_pts", "early_season_xp_mae (GW1-8)"],
+   "training": "2024/25 with 2023/24 as its prior season (needs the 2023/24 import)", "validation": "2025/26 GW1-19", "test": "2025/26 GW20-38",
+   "limitations": ["injury history not available", "age only from FPL birth data if present", "manager changes must be compiled by hand from public records (dated)"], "amendments": []
+  },
+  {
+   "id": "exp-o-v0.1", "family": "Exp-O", "status": "Proposed (data verified)", "registered": "GW15",
+   "hypothesis": "Pre-deadline match odds (1X2, over/under 2.5, Asian handicap) improve the next-gameweek projection in the historical replay, as the live model assumes.",
+   "method": "football-data.co.uk pre-closing average odds, margin removed, served through the model's existing odds route. Only fixtures whose documented collection date is before the deadline date; closing odds never as inputs (diagnostic only).",
+   "primary": ["xp_mae_gw1", "cs_brier"], "secondary": ["spearman", "captain_pts"],
+   "training": "2024/25 usable gameweeks (21)", "validation": "2025/26 GW11-19 usable (6)", "test": "2025/26 GW20-38 usable (7)",
+   "limitations": ["no per-row timestamps: date-level only, an Assumption from the provider's stated schedule", "no anytime-goalscorer odds historically", "few usable validation gameweeks"], "amendments": []
+  },
+  {
+   "id": "exp-s-v0.2", "family": "Exp-S", "status": "Experimental (not live)", "registered": "GW15 (retrospective)",
+   "hypothesis": "Stability rule for modelTune reduces setting churn without losing accuracy.", "method": "docs/phase1-data-architecture.md section 7",
+   "primary": ["xp_mae"], "secondary": ["setting_changes", "lineup_pts"], "training": "walk-forward", "validation": "2026/27 clean backtest GW5-13 (used)", "test": "not opened",
+   "limitations": ["gain below the practical threshold"], "amendments": []
+  },
+  {
+   "id": "exp-a-v0.1", "family": "Exp-A", "status": "Refining (not live)", "registered": "GW15 (retrospective)",
+   "hypothesis": "Sharing player outcomes between managers gives better-calibrated league chances.", "method": "docs/exp-a-league-overlap.md",
+   "primary": ["gap_variance_calibration"], "secondary": ["title_brier (untestable on one league)"], "training": "2026/27 GW1-13", "validation": "live", "test": "n/a",
+   "limitations": ["one league, one season: title probabilities can't be validated directly"], "amendments": []
+  }
+ ]
+}
