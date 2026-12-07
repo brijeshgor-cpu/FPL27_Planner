@@ -227,7 +227,7 @@
     return best;
   }
   const FREE_HIT_SQUAD_LIVE = false;
-  const freeHitSquadEnabled = () => FREE_HIT_SQUAD_LIVE || /[?&]free-hit-squad=1(?:&|$)/.test(location.search);
+  const FREE_HIT_SQUAD_ENABLED = FREE_HIT_SQUAD_LIVE || /[?&]free-hit-squad=1(?:&|$)/.test(location.search);
 
   // Search around the permanent squad. Holding a player uses his selling value, so the
   // budget preserves any price rise on a player who stays in the squad.
@@ -235,12 +235,16 @@
     const owned = new Set(ids), budget = bank + ids.reduce((sum, id) => sum + sell(id), 0);
     const cost = (id) => owned.has(id) ? sell(id) : E[id].now_cost;
     const byXP = (a, b) => f(E[b]) - f(E[a]) || a - b;
-    const pool = {};
+    const hasMatch = (id) => (teamFx[E[id].team][gwNext + k] || []).length > 0;
+    const pool = {}, starters = {}, reserves = {};
     [1, 2, 3, 4].forEach((type) => {
       const available = Object.values(E).filter((e) => e.element_type === type);
       const cheap = available.sort((a, b) => a.now_cost - b.now_cost || a.id - b.id).slice(0, 12);
       const best = available.filter(isFit).sort((a, b) => byXP(a.id, b.id)).slice(0, 20);
-      pool[type] = [...new Set([...cheap, ...best].map((e) => e.id))];
+      const playable = available.filter((e) => hasMatch(e.id) && isFit(e) && minutesProfile(e).rPlay >= 0.5);
+      reserves[type] = playable.slice(0, 12).map((e) => e.id);
+      starters[type] = [...playable].sort((a, b) => byXP(a.id, b.id)).slice(0, 24).map((e) => e.id);
+      pool[type] = [...new Set([...reserves[type], ...starters[type], ...cheap.map((e) => e.id), ...best.map((e) => e.id)])];
     });
     const scored = new Map();
     const evaluate = (squad) => {
@@ -261,10 +265,41 @@
         return clubs[club] <= 3;
       });
     };
-    if (!legal(ids)) return null;
-    let states = [evaluate(ids)], finalists = states;
-    const rank = (a, b) => b.score - a.score || a.spend - b.spend;
-    for (let pass = 0; pass < 4; pass++) {
+    const blankCount = (row) => row.squad.filter((id) => !hasMatch(id)).length;
+    const rank = (a, b) => blankCount(a) - blankCount(b) || b.score - a.score || a.spend - b.spend;
+    const scratch = [];
+    for (const [d, m, a] of [[3,4,3], [3,5,2], [4,4,2], [4,3,3], [4,5,1], [5,3,2], [5,4,1], [5,2,3]]) {
+      const count = [0, 2, 5, 5, 3], xi = [0, 1, d, m, a], slots = [];
+      for (let type = 1; type <= 4; type++) {
+        const buy = [...new Set([...starters[type], ...reserves[type]])];
+        for (let i = 0; i < xi[type]; i++) slots.push({ pool: buy, starter: true });
+        for (let i = xi[type]; i < count[type]; i++) slots.push({ pool: reserves[type], starter: false });
+      }
+      let rows = [{ ids: [], clubs: {}, spend: 0, value: 0 }];
+      for (const [i, slot] of slots.entries()) {
+        const floor = slots.slice(i + 1).reduce((sum, x) => sum + Math.min(...x.pool.map(cost)), 0);
+        const next = new Map();
+        for (const row of rows) for (const id of slot.pool) {
+          const club = E[id].team, spend = row.spend + cost(id);
+          if (spend + floor > budget || row.ids.includes(id) || (row.clubs[club] || 0) >= 3) continue;
+          const ids = [...row.ids, id], key = [...ids].sort((a, b) => a - b).join();
+          const value = row.value + (slot.starter ? f(E[id]) : 0);
+          if (!next.has(key) || next.get(key).value < value)
+            next.set(key, { ids, clubs: { ...row.clubs, [club]: (row.clubs[club] || 0) + 1 }, spend, value });
+        }
+        const choices = [...next.values()];
+        rows = [...new Set([
+          ...choices.sort((x, y) => y.value - x.value || x.spend - y.spend).slice(0, 22),
+          ...choices.sort((x, y) => x.spend - y.spend || y.value - x.value).slice(0, 10),
+        ])];
+        if (!rows.length) break;
+      }
+      scratch.push(...rows.slice(0, 8).map((row) => evaluate(row.ids)));
+    }
+    let states = [...(legal(ids) ? [evaluate(ids)] : []), ...scratch.sort(rank).slice(0, 4)];
+    if (!states.length) return null;
+    let finalists = states;
+    for (let pass = 0; pass < 6; pass++) {
       const next = new Set(states);
       states.forEach((state) => state.squad.forEach((id, slot) => {
         pool[E[id].element_type].forEach((candidate) => {
@@ -276,7 +311,7 @@
       }));
       const rows = [...next].sort(rank);
       finalists = rows.slice(0, 8);
-      states = [...new Set([...rows.slice(0, 3), ...rows.sort((a, b) => a.spend - b.spend || rank(a, b)).slice(0, 2)])];
+      states = [...new Set([...rows.slice(0, 3), ...rows.sort((a, b) => blankCount(a) - blankCount(b) || a.spend - b.spend || rank(a, b)).slice(0, 2)])];
     }
     const probabilities = {};
     const available = (id) => (probabilities[id] ??= (() => {
@@ -297,28 +332,25 @@
       let cover = 0;
       const appears = (id, i) => uniform(id)[i] < available(id);
       for (let i = 0; i < 128; i++) {
-        const counts = [0, 0, 0, 0, 0], used = new Set();
-        row.ids.forEach((id) => counts[E[id].element_type]++);
-        row.ids.forEach((id) => {
-          if (appears(id, i)) return;
-          const type = E[id].element_type;
-          const sub = row.bench.find((b) => {
-            if (used.has(b) || !appears(b, i)) return false;
-            const replacement = E[b].element_type;
-            return type === replacement || (type > 1 && replacement > 1 && counts[type] > FORM_LIM[type][0] && counts[replacement] < FORM_LIM[replacement][1]);
-          });
-          if (sub) {
-            used.add(sub);
-            counts[type]--;
-            counts[E[sub].element_type]++;
-            cover += f(E[sub]) / available(sub);
+        const counts = [0, 0, 0, 0, 0];
+        row.ids.filter((id) => appears(id, i)).forEach((id) => counts[E[id].element_type]++);
+        for (const sub of row.bench) {
+          if (!appears(sub, i)) continue;
+          const type = E[sub].element_type;
+          if (counts[type] >= FORM_LIM[type][1]) continue;
+          if (type > 1) {
+            const vacant = 9 - counts[2] - counts[3] - counts[4];
+            const required = [2, 3, 4].reduce((n, t) => n + Math.max(0, FORM_LIM[t][0] - counts[t] - +(t === type)), 0);
+            if (required > vacant) continue;
           }
-        });
+          counts[type]++;
+          cover += f(E[sub]) / available(sub);
+        }
       }
       return row.score + cover / 128 + (1 - available(row.cap)) * f(E[row.vc]);
     };
     const ordinary = Math.max(score(evaluate(ids)), score(evaluate(normal)) - hits);
-    const best = [evaluate(ids), ...finalists].map((row) => ({ ...row, sum: score(row) })).sort((a, b) => b.sum - a.sum)[0];
+    const best = [...(legal(ids) ? [evaluate(ids)] : []), ...finalists].map((row) => ({ ...row, sum: score(row) })).sort((a, b) => blankCount(a) - blankCount(b) || b.sum - a.sum)[0];
     return { ...best, ordinary, budget };
   }
 
@@ -339,8 +371,8 @@
   function chipPlan(state = null) {
     const B = GWE.base; if (!B) return null;
     const st = state || GWE.st || { ids: B.ids, xf: [] };
-    const ids = st.ids, cash = freeHitSquadEnabled() ? gwCalc(st).bank : B.bank;
-    const plan = freeHitSquadEnabled() && !B.unlimited
+    const ids = st.ids, cash = FREE_HIT_SQUAD_ENABLED ? gwCalc(st).bank : B.bank;
+    const plan = FREE_HIT_SQUAD_ENABLED && !B.unlimited
       ? gwBuys(st).filter((x) => x.act?.a === "xfer").map((x) => x.act)
       : [];
     const future = [...ids], bought = new Set();
@@ -363,11 +395,11 @@
       const memo = {}, f = (e) => (memo[e.id] ??= predPer(e, k));
       const xi = bestXI(ids, f), bench = ids.filter((id) => !xi.ids.includes(id));
       const v = { bboost: bench.reduce((a, id) => a + f(E[id]), 0), "3xc": Math.max(...xi.ids.map((id) => f(E[id]))) };
-      const fh = avail.includes("freehit") && freeHitSquadEnabled()
+      const fh = avail.includes("freehit") && FREE_HIT_SQUAD_ENABLED
         ? (k ? freeHitSquad(future, futureSell, futureBank, f, k) : freeHitSquad(ids, sell, cash, f, k, future, hits))
         : null;
       if (avail.includes("freehit")) {
-        if (freeHitSquadEnabled()) v.freehit = fh ? Math.max(0, fh.sum - fh.ordinary) : 0;
+        if (FREE_HIT_SQUAD_ENABLED) v.freehit = fh ? Math.max(0, fh.sum - fh.ordinary) : 0;
         else { const old = budgetXI(f, budgetAll); v.freehit = old ? Math.max(0, old.sum - xi.sum) : 0; }
       }
       if (avail.includes("wildcard")) { const n = Math.min(5, 39 - gwNext - k), mw = {}, fw = (e) => (mw[e.id] ??= windowXp(e, k, n)); const wc = budgetXI(fw, budgetAll), own5 = bestXI(ids, fw).sum;
@@ -415,7 +447,7 @@
       <div class="tbl-wrap"><table class="cards-sm cp-tbl"><thead><tr><th>Chip</th>${P.weeks.map((x) => `<th class="n">GW${x.g}${x.dbl ? ` <small>${x.dbl}×2</small>` : ""}${x.blank ? ` <small class="down">${x.blank} blank</small>` : ""}</th>`).join("")}</tr></thead>
         <tbody>${order.map((c) => `<tr><td>${CHIP_NM[c]}</td>${P.weeks.map((x, j) => cell(c, x, j)).join("")}</tr>`).join("")}</tbody></table></div>
       ${fhDetails}
-      <p class="note">Bench Boost: your bench's projected points. Triple Captain: your best captain's projection. ${freeHitSquadEnabled() ? "Free Hit: projected temporary squad with captaincy and autosubs, compared with the ordinary plan." : "Free Hit: the best one-week XI your squad's value buys, minus your own best XI."} Wildcard: the best squad's 5-week projection minus yours, less about 2 points a week that free transfers would gain anyway <span class="lab lab-asm">Assumption</span>. ✓ is the best combination with one chip a week${P.firstHalf ? "; an unused first-half chip is lost" : ""}.</p>`;
+      <p class="note">Bench Boost: your bench's projected points. Triple Captain: your best captain's projection. ${FREE_HIT_SQUAD_ENABLED ? "Free Hit: projected temporary squad with captaincy and autosubs, compared with the ordinary plan." : "Free Hit: the best one-week XI your squad's value buys, minus your own best XI."} Wildcard: the best squad's 5-week projection minus yours, less about 2 points a week that free transfers would gain anyway <span class="lab lab-asm">Assumption</span>. ✓ is the best combination with one chip a week${P.firstHalf ? "; an unused first-half chip is lost" : ""}.</p>`;
   }
 
   // ---- 5: multi-week plan by searching sequences, not one greedy move at a time ----

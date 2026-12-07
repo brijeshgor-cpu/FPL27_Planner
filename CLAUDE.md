@@ -703,11 +703,13 @@ bench order, transfers or chip before the deadline?*
     Gameweek advice. It searches for a complete 15-player squad with sale-value budgeting and club limits, then
     compares its XI, armband and estimated legal autosubs with the permanent squad. Future availability and prices
     are estimates, and the search is bounded. `FREE_HIT_SQUAD_LIVE = false` keeps this preview off by default.
-    **Review:** preview only. Nine clean 2024/25 origins yielded 34 legal candidate squads across their forecast windows.
-    The old planner's chosen XI could be completed within budget in only five of those nine origins. The candidate
-    gained 5.2 realised points on average within those five matched timing windows. Treat this as a small screen:
-    its fixture schedule comes from the archive, and the replay does not establish announcement dates. For FC27,
-    GW17 and GW18 both project about +2.50 with the ordinary transfer plan included.
+    The scratch seed builds a full squad under budget and the club limit before local swaps. The solver prefers
+    squads with fixtures when feasible. Autosub formation checks count only players who appeared.
+    **Review:** preview only. The rebuilt planner produced 34 legal squads across nine clean 2024/25 origins.
+    Only five legacy timing choices had a legal bench completion. That matched comparison is too small for a timing
+    claim, and the archive does not establish fixture announcement dates. In a synthetic FC27 GW15 blank, the
+    previous search replaced four of six affected players (+14.13 xPts); the rebuild replaced all six (+15.37 xPts).
+
   - **Sequence search (`seqSearch(cur, bank, ft, sellFor, k0, nW)`):** the plan follows the Planner's projection window (`store "horizon"`: 3, 5 or 8 weeks, owner GW15; it was always 3). Weeks 2–N come from searching roll / one of the 3 best moves /
     two moves each week (25 sequences for 3 weeks; longer plans keep the best 25 or 12 states a week), scored by best XI over the next max(4, N) gameweeks − hits + 1.2 × `xferRollF()` per extra
     free transfer left. It shows the gain over the old greedy plan and the next-best sequences.
@@ -794,3 +796,19 @@ bench order, transfers or chip before the deadline?*
   (https://claude.ai/artifact/VtRnD4EKUNtXr9d6Xc35si) with `files: {"data.json": "site/data.json"}`.
 - Everything refreshes on every reload except the bookmaker odds, which refresh daily at about 11am UK time and 3 days and 1 day
   before each deadline.
+
+### Reproduce the Free Hit checks
+
+From this branch with Playwright and Chromium installed as in `AGENTS.md`:
+
+```sh
+python3 scripts/build_site.py
+export NODE_PATH="$(npm root -g)"
+node backtest/free-hit-squad.cjs
+node backtest/free-hit-squad.cjs blank
+```
+
+The first command after setup uses nine frozen clean 2024/25 origins and writes the paired records to
+`/tmp/fc27-fh-timing.json`. The blank option compares the original commit (`fb27df4`) with this branch on a
+frozen pre-deadline FC27 squad after removing fixtures involving AVL, BOU and BHA. It checks both replacement
+count and that the new squad has zero blank players.

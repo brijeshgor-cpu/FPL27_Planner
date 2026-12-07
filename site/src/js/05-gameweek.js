@@ -702,7 +702,7 @@
     if (avail.includes("freehit")) {
       const fh = freeHitXI(st), curBest = fh?.ordinary ?? bestXI(st.ids).sum, gain = fh ? fh.sum - curBest : 0, blanks = blank(0);
       const now = gain >= 15 || blanks >= 4;
-      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "freehit", use: now ? 1 : 0 }, t: now ? `Free Hit: worth using this week` : `Free Hit: save it`, d: fh?.squad ? `A legal Free Hit squad projects ${fh.sum.toFixed(1)} xP against ${curBest.toFixed(1)} for the ordinary plan (${gain >= 0 ? "+" : ""}${gain.toFixed(1)}). Includes estimated autosubs and captaincy. After Free Hit, your permanent squad returns.` : fh ? `The best XI you could field for one week within your £${price(fh.budget)}m projects ${fh.sum.toFixed(1)} xP vs ${curBest.toFixed(1)} for your best XI: ${gain >= 0 ? "+" : ""}${gain.toFixed(1)}. ${blanks ? `${blanks} of your players have no GW${gwNext} game. ` : ""}A Free Hit is best saved for a blank or double gameweek, when the gap is much bigger. Your squad returns unchanged afterwards.` : "Couldn't build a Free Hit team.", unc: `Must be used by GW${expires}. ${scen.length ? `Scenarios: ${scen.join("; ")}.` : "No blanks or doubles scheduled yet."}`, why: fh?.squad ? freeHitSquadHTML(fh, gp1) : fh ? `<details class="why"><summary>Free Hit XI</summary><div class="why-b"><div class="why-p"><ul>${fh.ids.map((id) => `<li>${esc(E[id].web_name)} (${tShort(E[id].team)}, £${price(E[id].now_cost)}m) ${gp1(E[id]).toFixed(1)}</li>`).join("")}</ul></div></div></details>` : "" });
+      out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "freehit", use: now ? 1 : 0 }, t: now ? `Free Hit: worth using this week` : `Free Hit: save it`, d: fh?.squad ? `A legal Free Hit squad projects ${fh.sum.toFixed(1)} xP against ${curBest.toFixed(1)} for the ordinary plan (${gain >= 0 ? "+" : ""}${gain.toFixed(1)}). Includes estimated autosubs and captaincy. ${blanks ? `${blanks} of your players have no GW${gwNext} game. ` : ""}After Free Hit, your permanent squad returns.` : fh ? `The best XI you could field for one week within your £${price(fh.budget)}m projects ${fh.sum.toFixed(1)} xP vs ${curBest.toFixed(1)} for your best XI: ${gain >= 0 ? "+" : ""}${gain.toFixed(1)}. ${blanks ? `${blanks} of your players have no GW${gwNext} game. ` : ""}A Free Hit is best saved for a blank or double gameweek, when the gap is much bigger. Your squad returns unchanged afterwards.` : "Couldn't build a Free Hit team.", unc: `Must be used by GW${expires}. ${scen.length ? `Scenarios: ${scen.join("; ")}.` : "No blanks or doubles scheduled yet."}`, why: fh?.squad ? freeHitSquadHTML(fh, gp1) : fh ? `<details class="why"><summary>Free Hit XI</summary><div class="why-b"><div class="why-p"><ul>${fh.ids.map((id) => `<li>${esc(E[id].web_name)} (${tShort(E[id].team)}, £${price(E[id].now_cost)}m) ${gp1(E[id]).toFixed(1)}</li>`).join("")}</ul></div></div></details>` : "" });
     }
     if (avail.includes("wildcard")) {
       const sh = squadHealth(st.ids).n, buys = GWE.buys ? GWE.buys.out.filter((x) => x.act).length : 0;
@@ -710,7 +710,7 @@
       out.push({ sec: "chip", k: now ? "warn" : "good", lab: "Projection", jw: { y: "chip", c: "wildcard", use: now ? 1 : 0 }, t: now ? `Wildcard: consider it` : `Wildcard: save it`, d: `${sh} of 15 players are genuinely playable${buys ? ` and ${buys} upgrade${buys > 1 ? "s" : ""} fit within your free transfers` : ""}. A Wildcard pays off when you need 4+ transfers, or before a fixture swing or double gameweek.`, unc: `Must be used by GW${expires}.` });
     }
     // First-half chips expire: the chip plan's best combination (one chip a week) decides which week each goes in.
-    let P = null; if (avail.length && expires < 38) { try { P = chipPlan(freeHitSquadEnabled() ? st : null); } catch (e) { P = null; } }
+    let P = null; if (avail.length && expires < 38) { try { P = chipPlan(FREE_HIT_SQUAD_ENABLED ? st : null); } catch (e) { P = null; } }
     if (P) out.forEach((x) => { if (!x.jw || x.jw.y !== "chip") return; const k = P.as[x.jw.c]; if (k == null) return; const now = k === 0;
       if (now !== !!x.jw.use) { x.jw.use = now ? 1 : 0; x.k = now ? "warn" : "good"; x.d += ` Chip plan: with ${P.avail.length} chip${P.avail.length > 1 ? "s" : ""} to use by GW${P.expires}, one a week, the best combination puts it in GW${P.weeks[k].g}.`; }
       x.t = `${CHIP_NM[x.jw.c]}: ${now ? "use it this week" : `plan it for GW${P.weeks[k].g}`}`;
@@ -725,7 +725,7 @@
   }
   // Free Hit: the best one-week XI within your total selling value, with a cheap bench.
   function freeHitXI(st) {
-    if (freeHitSquadEnabled()) return chipPlan(st)?.weeks[0]?.fh || null;
+    if (FREE_HIT_SQUAD_ENABLED) return chipPlan(st)?.weeks[0]?.fh || null;
     if (GWE.fh && GWE.fh.key === gwNext) return GWE.fh.v;
     const B = GWE.base, budgetAll = GWE.st.ids.reduce((a, id) => a + (B.sell[id] ?? E[id].now_cost), 0) + gwCalc(GWE.st).bank;
     const pool = Object.values(E).filter((e) => isFit(e) && e.minutes >= 270 && (teamFx[e.team][gwNext] || []).length);

@@ -32,6 +32,35 @@
  },
  "experiments": [
   {
+   "id": "free-hit-squad-rebuild",
+   "family": "Chip decisions",
+   "status": "Experimental — flagged preview",
+   "hypothesis": "A budget-legal scratch seed plus a local search improves Free Hit squad feasibility and timing.",
+   "primary": [
+    "legal_squad_rate",
+    "realised_net_points_per_free_hit"
+   ],
+   "threshold": "Zero illegal squads or schedules and ≥1 realised net point per chip for a timing change, set before the historical screen. Replace all six players in the synthetic blank regression.",
+   "data": [
+    "2024/25 clean development, nine origins GW5–37",
+    "Frozen FC27 pre-deadline GW15 squad, synthetic fixture removal only"
+   ],
+   "result": {
+    "legal_squads": 34,
+    "squads_tested": 34,
+    "matched_timing_windows": 5,
+    "matched_realised_mean": 11,
+    "synthetic_blank": {
+     "previous_value": 14.12693,
+     "candidate_value": 15.36582,
+     "previous_replacements": 4,
+     "candidate_replacements": 6,
+     "candidate_blank_players": 0
+    }
+   },
+   "decision": "Keep legal-squad preview; timing screen too small and archived schedule announcement dates uncertain."
+  },
+  {
    "id": "exp-m-v0.1",
    "family": "Exp-M",
    "status": "Conditionally promoted (live from GW15); Baseline v1 in shadow",
