@@ -707,10 +707,10 @@ bench order, transfers or chip before the deadline?*
     up to five gameweeks, four points per hit and an estimate of remaining free transfer value. It uses today's prices
     for both deadlines and today's availability for the buy shortlist. The comparison is off by default
     (`TRANSFER_SEARCH_LIVE = false`), is bypassed during an active Free Hit or Wildcard, and does not save shared advice.
-    **Review:** preview only. In a local 2024/25 clean replay from GW5 (32 ownership-weighted squads, no chips,
-    shared Exp-M projections), it gained +0.92 net points/GW (90% four-GW block interval −0.01 to +1.83).
-    The 16-squad estimate was +1.53/GW and the 32-squad paired lower tail was weak, so the candidate stays off.
-    GW15 still recommended Van Hecke → Gabriel, with +5.7 xP from weekly XIs vs the old estimate of +6.0.
+    **Review:** three seeds of 100 squads in the clean 2024/25 replay averaged +0.7815 net points/GW
+    (90% four-GW block interval −0.4197 to +2.0356). GW29–32 lost 4.1433 points/GW (descriptive 90% interval
+    −8.3917 to −1.5658), so the conditional-promotion criterion was not met and the switch stays off.
+    GW15 still recommended Van Hecke → Gabriel, with +5.7 xPts from weekly XIs versus the old +6.0.
   - **Price timing:** each plan card has a Price timing line (`priceTxt`), and Gameweek → Transfers adds `#xferPrice`
     (`xferPriceHTML()`): your players about to fall or rise, and strong buys about to rise, from FPL's price projections.
 - **Experimental, not live: Exp-A overlap-aware league simulation (GW14; `12b-league-ov.js`).** Behind a flag (`?exp=ov` or
@@ -794,3 +794,40 @@ bench order, transfers or chip before the deadline?*
   (https://claude.ai/artifact/VtRnD4EKUNtXr9d6Xc35si) with `files: {"data.json": "site/data.json"}`.
 - Everything refreshes on every reload except the bookmaker odds, which refresh daily at about 11am UK time and 3 days and 1 day
   before each deadline.
+
+### Reproduce the rolling transfer comparison
+
+From this branch with Playwright and Chromium installed as in `AGENTS.md`:
+
+```sh
+python3 scripts/build_site.py
+export NODE_PATH="$(npm root -g)"
+for seed in 2912024 2912025 2912026; do
+  node backtest/rolling-transfer.cjs 100 "$seed"
+done
+python3 backtest/rolling-transfer-summary.py /tmp/fc27-rolling-100-{2912024,2912025,2912026}.json
+```
+
+The replay uses frozen clean 2024/25 bundles. Each seed draws 100 GW5 squads with ownership weighting and starts
+them at one free transfer. Both policies share forecasts and lineup scoring, pay four points per hit, and retain
+their own squads, purchase prices and bank. There are no chips in this comparison. GW5 shares Exp-M's early-season
+fallback. The pooled interval resamples four consecutive gameweeks, keeping outcomes paired across both policies
+and all seeds. The separate block intervals are descriptive and show where losses and gains occur.
+
+Expanded replay output (gain per GW, then total in each block):
+
+```text
+Seed 1, 100 squads: +1.1121 net points/GW
+Seed 2, 100 squads: +0.4906 net points/GW
+Seed 3, 100 squads: +0.7418 net points/GW
+Pooled: +0.7815 net points/GW, 90% four-GW block CI [-0.4197, +2.0356]
+GW5–8: +0.4975 points/GW (+1.99 total), descriptive 90% CI [-0.4350, +1.1200]
+GW9–12: -1.2775 points/GW (-5.11 total), descriptive 90% CI [-2.8592, +0.5067]
+GW13–16: +1.2050 points/GW (+4.82 total), descriptive 90% CI [-1.2642, +3.9925]
+GW17–20: +0.5342 points/GW (+2.14 total), descriptive 90% CI [-0.6350, +1.7033]
+GW21–24: +3.1883 points/GW (+12.75 total), descriptive 90% CI [-0.5600, +8.2533]
+GW25–28: +4.9442 points/GW (+19.78 total), descriptive 90% CI [+1.7792, +8.5383]
+GW29–32: -4.1433 points/GW (-16.57 total), descriptive 90% CI [-8.3917, -1.5658] CLEARLY NEGATIVE
+GW33–36: +0.6675 points/GW (+2.67 total), descriptive 90% CI [-1.0867, +2.4217]
+GW37–38: +2.0533 points/GW (+4.11 total), descriptive 90% CI [+1.5067, +2.6000]
+```

@@ -294,7 +294,7 @@
   // ---- 5: multi-week plan by searching sequences, not one greedy move at a time ----
   // nW: weeks to plan after the GW plan (the Planner's projection window − 1). Scored over max(4, nW + 1) gameweeks.
   const TRANSFER_SEARCH_LIVE = false;
-  const transferSearchEnabled = () => TRANSFER_SEARCH_LIVE || /[?&]transfer-search=1(?:&|$)/.test(location.search);
+  const TRANSFER_SEARCH_ENABLED = TRANSFER_SEARCH_LIVE || /[?&]transfer-search=1(?:&|$)/.test(location.search);
   function seqSearch(cur0, bank0, ft0, sellFor, k0 = 1, nW = 2, compare = false) {
     const H = compare ? Math.min(5, 39 - gwNext) : Math.min(Math.max(4, nW + 1), 38 - gwNext); if (H < 1) return null;
     const VC = {}, val = (k) => { const m = (VC[k] ||= {}); return (e) => (m[e.id] ??= predPer(e, k)); };

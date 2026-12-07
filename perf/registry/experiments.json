@@ -32,6 +32,50 @@
  },
  "experiments": [
   {
+   "id": "rolling-transfer-policy",
+   "family": "Tool / transfer policy",
+   "status": "Experimental — flagged; conditional promotion criterion not met",
+   "hypothesis": "A two-deadline search comparing move now, wait and roll improves realised net points under the same forecasts.",
+   "primary": [
+    "net_points_per_gw"
+   ],
+   "secondary": [
+    "four_gameweek_block_gain",
+    "hits",
+    "paired_squad_lower_tail"
+   ],
+   "threshold": "Original: at least +0.25 net points/GW with paired interval above zero and no material lower-tail loss. Follow-up rule before the expanded run: a positive mean and no clearly negative four-GW block supports proposing conditional promotion.",
+   "data": "2024/25 clean GW5–38; 3 seeds × 100 ownership-weighted squads, one initial free transfer, no chips.",
+   "result": {
+    "mean": 0.7815,
+    "ci90": [
+     -0.4197,
+     2.0356
+    ],
+    "per_seed": [
+     1.1121,
+     0.4906,
+     0.7418
+    ],
+    "block_gains_per_gw": {
+     "5–8": 0.4975,
+     "9–12": -1.2775,
+     "13–16": 1.205,
+     "17–20": 0.5342,
+     "21–24": 3.1883,
+     "25–28": 4.9442,
+     "29–32": -4.1433,
+     "33–36": 0.6675,
+     "37–38": 2.0533
+    },
+    "negative_block_29_32_ci90": [
+     -8.3917,
+     -1.5658
+    ]
+   },
+   "decision": "Keep off for review. Average gain is positive, but GW29–32 is clearly negative and the pooled interval crosses zero."
+  },
+  {
    "id": "exp-m-v0.1",
    "family": "Exp-M",
    "status": "Conditionally promoted (live from GW15); Baseline v1 in shadow",

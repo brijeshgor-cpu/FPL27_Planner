@@ -608,9 +608,10 @@
     const xi5 = (ids) => bestXI(ids, gp5).sum, xi1 = (ids) => bestXI(ids, gp1).sum;
     let picks = [];
     const held = {}, noteHeld = new Set();
-    const comparison = transferSearchEnabled() && !B.unlimited
+    const comparison = TRANSFER_SEARCH_ENABLED && !B.unlimited
       ? seqSearch(cur, bank, ftLeft, sellFor, 0, 2, true)
       : null;
+    // With the comparison enabled, this legacy loop only supplies the Keep cards.
     for (let round = 0; round <= Math.min(ftLeft, 4); round++) {
       const base5 = xi5(cur), sh = squadHealth(cur).n; let best = null;
       cur.forEach((id, slot) => {
@@ -629,7 +630,7 @@
           if (!best || g + cover > best.score) best = opt;
         });
       });
-      if (!best) break;
+      if (comparison || !best) break;
       const free = round < ftLeft;
       if (free ? best.score < Math.max(3, rollValue + 1.5) : best.score - 4 < stratHit()) break;
       picks.push({ ...best, g1: xi1(best.nid) - xi1(cur), free, bankAfter: best.budget - best.inn.now_cost, sellP: sellFor(best.out.id) });
@@ -681,7 +682,7 @@
       const describe = (s, week) => s ? `${s.path[week].map((m) => `${nm(m.out)} → ${nm(m.inn)}`).join(", ")} (${fmt1(s.score - roll.score)})` : "no eligible move";
       res.push({ sec: "buy", k: "info", lab: "Projection",
         t: picks.length ? "Moving now leads the transfer comparison" : "Keep the transfer this week",
-        d: `Over ${H} gameweeks versus rolling both weeks: move now ${describe(move, 0)}. Wait one week: ${describe(wait, 1)}. These figures include any follow-up moves, hits and the estimated value of remaining free transfers.`,
+        d: `Over ${H} gameweeks versus rolling both weeks: move now ${describe(move, 0)}. Wait one week: ${describe(wait, 1)}. These figures include next week’s follow-up moves, hits and the value of free transfers left.`,
         unc: "Next week's prices and availability could change the plan.",
       });
     }
@@ -847,8 +848,8 @@
     if (GWE.xs && GWE.xs.key === key) return GWE.xs.html;
     const nm = (e) => esc(e.web_name), sg = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1), L = leagueCtx();
     const model = gwBuys(st).filter((x) => x.act && x.act.a === "xfer");
-    const plans = [{ k: "model", name: "Model's pick", tag: "Recommended", lab: "Projection", how: transferSearchEnabled() && !GWE.base.unlimited ? "Compares moving now, waiting a gameweek and rolling against the best XI each week." : "The site's main recommendation: the biggest gain to your best XI's expected points over the next 5 gameweeks, after the value of rolling a transfer.",
-      moves: model.map((x) => { const out = E[x.act.out], inn = E[x.act.inn]; const nid = st.ids.map((id) => (id === out.id ? inn.id : id)); return { out, inn, free: !x.act.hit, m5: x.act.gain, m1: transferSearchEnabled() ? x.act.gainNow : bestXI(nid, gp1).sum - bestXI(st.ids, gp1).sum, bankAfter: x.act.bankAfter, sellP: x.act.sellP }; }) },
+    const plans = [{ k: "model", name: "Model's pick", tag: "Recommended", lab: "Projection", how: TRANSFER_SEARCH_ENABLED && !GWE.base.unlimited ? "Compares moving now, waiting a gameweek and rolling against the best XI each week." : "The site's main recommendation: the biggest gain to your best XI's expected points over the next 5 gameweeks, after the value of rolling a transfer.",
+      moves: model.map((x) => { const out = E[x.act.out], inn = E[x.act.inn]; const nid = st.ids.map((id) => (id === out.id ? inn.id : id)); return { out, inn, free: !x.act.hit, m5: x.act.gain, m1: TRANSFER_SEARCH_ENABLED ? x.act.gainNow : bestXI(nid, gp1).sum - bestXI(st.ids, gp1).sum, bankAfter: x.act.bankAfter, sellP: x.act.sellP }; }) },
       ...SCEN.map((sc) => ({ ...sc, ...scenPlan(st, sc) }))];
     { const p = plans[0], last = model.filter((x) => x.act).slice(-1)[0];
       if (p.moves.length && last) { let cur = [...st.ids]; p.moves.forEach((m) => (cur = cur.map((id) => (id === m.out.id ? m.inn.id : id))));
