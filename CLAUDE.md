@@ -748,7 +748,7 @@ bench order, transfers or chip before the deadline?*
 - **Historical validation framework (GW15, agreed with the independent reviewer; `docs/validation-framework.md`):**
   `backtest/hist_audit.py` checks the public 2024/25 and 2025/26 archives (vaastav/Fantasy-Premier-League; FPL points
   rebuild exactly under each season's rules) and football-data.co.uk odds (pre-closing only, and only where collected
-  before the deadline date). Splits: 2024/25 training; 2025/26 GW1–10 extra training, GW11–19 validation, GW20–38 a
+  before the deadline date). Splits: 2024/25 training; 2025/26 GW1–4 warm-up, GW5–19 validation (approved GW15), GW20–38 a
   **sealed test** opened once per frozen candidate. Experiments are registered before testing in
   `perf/registry/experiments.json`. Every look at validation or test data goes in the append-only
   `perf/registry/data_use.jsonl`. Promotion is in three stages (forecasting, decisions, live shadow non-inferiority with
