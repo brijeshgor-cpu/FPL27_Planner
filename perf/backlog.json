@@ -193,28 +193,28 @@
    "id": "BL-8",
    "title": "Transfer comparison: move now, wait a week or roll (weekly best XIs)",
    "description": "gwBuys/seqSearch compare three two-deadline paths on the best XI each week, not one 5-GW XI.",
-   "evidence": "2024/25 replay, 3 x 100 squads: +0.78 net pts/GW (90% CI -0.42 to +2.04); GW29-32 clearly negative (mostly GW32).",
+   "evidence": "2024/25 replay, 3 x 100 squads: +0.78 net pts/GW (90% CI -0.42 to +2.04); GW29-32 clearly negative (mostly GW32). GW32 loss traced to one shared haul (J.Murphy 19 in Newcastle's double).",
    "frequency": 4,
    "impact": 3,
    "confidence": 2,
    "complexity": 2,
    "proposed_solution": "Codex branch codex/transfer-decisions (flag ?transfer-search=1). Diagnose GW32 with blanks/doubles only visible once announced, then one registered 2025/26 GW5-19 look.",
    "priority": "High",
-   "status": "In progress (Codex): GW32 diagnosis",
+   "status": "Validation registered (one 2025/26 GW5-19 look by Codex)",
    "validation": "Net points per GW, no clearly negative 4-GW block (rule set before the run)."
   },
   {
    "id": "BL-9",
    "title": "Free Hit value from a full legal squad",
    "description": "Chip plan values the Free Hit with a legal 15-man squad, sale prices, captain and autosubs, against the ordinary plan.",
-   "evidence": "Synthetic blank test passed (6 of 6 replaced). On FC27's GW15 squad the full rebuild still underperforms the 4-swap search and leaves GBP 4-8m unspent.",
+   "evidence": "Rebuild beats the 4-swap search in all of GW15-19 (+2.0 to +2.8 vs +1.6 to +2.4), at most GBP 0.1m unspent; blank test 6 of 6. Reproduced by Claude.",
    "frequency": 2,
    "impact": 3,
    "confidence": 3,
    "complexity": 2,
    "proposed_solution": "Codex branch codex/free-hit-squad (flag ?free-hit-squad=1). Keep the best over both seeds, spend leftover budget, re-run the screens; switch on before the Christmas blank/double weeks.",
    "priority": "High",
-   "status": "In progress (Codex): search fix",
+   "status": "Accepted: waiting for the owner",
    "validation": "Legal squads; value at least the 4-swap search every week; under GBP 1m unspent; blank test 6 of 6."
   },
   {
@@ -228,7 +228,7 @@
    "complexity": 1,
    "proposed_solution": "evaluate.py and forecast-delta.py report xP bias and RMSE; an xP change needs RMSE not worse and |bias| not larger, beside the MAE threshold.",
    "priority": "Medium",
-   "status": "Open",
+   "status": "Open (forecast-delta.py done; evaluate.py to do)",
    "validation": "Applied to every future xP candidate; thresholds set before the next test."
   }
  ],

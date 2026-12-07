@@ -34,7 +34,7 @@
   {
    "id": "rolling-transfer-policy",
    "family": "Tool / transfer policy",
-   "status": "Experimental (flag off): pre-set block rule not met; GW32 diagnosis requested",
+   "status": "Accepted for validation: one registered 2025/26 GW5-19 look",
    "hypothesis": "A two-deadline search comparing move now, wait and roll improves realised net points under the same forecasts.",
    "primary": [
     "net_points_per_gw"
@@ -73,25 +73,52 @@
      -1.5658
     ]
    },
+   "schedule_sensitivity": {
+    "rule": "Reveal paired blank and double changes four weeks before the earlier affected gameweek. Earlier forecasts use the nominal fixture round.",
+    "result": "All paired scores and final squads unchanged across the three 100-squad seeds.",
+    "gw32_mean": -10.81667,
+    "gw32_lineup_delta": -10.52667,
+    "gw32_armband_delta": -0.45,
+    "gw32_hit_delta": 0.16,
+    "interpretation": "Loss came from transfer-driven lineup exposure and realised hauls, especially Jacob Murphy. The visibility proxy does not explain the loss."
+   },
    "decision": "Keep off for review. Average gain is positive, but GW29–32 is clearly negative and the pooled interval crosses zero.",
    "author": "Codex (codex/transfer-decisions)",
    "registered": "GW15",
-   "review": {
-    "by": "Claude, 2026-12-07",
-    "reproduced": "Seed 2912024, 100 squads: +1.1121 net points/GW, identical to the reported value.",
-    "findings": [
-     "Season totals per squad (seed 1): 1,881.5 vs 1,843.7 points; hits 10.1 vs 13.0 points.",
-     "GW29-32 loss is mostly GW32 (-9.1 per squad; 74% of squads lose), the 2024/25 blank/double stretch.",
-     "The archive's fixture list is the final one, so blanks and doubles are visible before they were announced; the weekly-XI search uses that more than the old 5-GW window. Likely relevant to both the GW24-28 gains and the GW32 loss."
-    ],
-    "next": "Diagnose GW32 with blanks/doubles visible only from announcement (or 4 weeks ahead). Then, if no flaw, one registered look at 2025/26 GW5-19 decides. No promotion before that.",
-    "fc27_gw15": "Same move (Van Hecke -> Gabriel); no decision change this week."
-   }
+   "review": [
+    {
+     "by": "Claude, 2026-12-07",
+     "reproduced": "Seed 2912024, 100 squads: +1.1121 net points/GW, identical to the reported value.",
+     "findings": [
+      "Season totals per squad (seed 1): 1,881.5 vs 1,843.7 points; hits 10.1 vs 13.0 points.",
+      "GW29-32 loss is mostly GW32 (-9.1 per squad; 74% of squads lose), the 2024/25 blank/double stretch.",
+      "The archive's fixture list is the final one, so blanks and doubles are visible before they were announced; the weekly-XI search uses that more than the old 5-GW window. Likely relevant to both the GW24-28 gains and the GW32 loss."
+     ],
+     "next": "Diagnose GW32 with blanks/doubles visible only from announcement (or 4 weeks ahead). Then, if no flaw, one registered look at 2025/26 GW5-19 decides. No promotion before that.",
+     "fc27_gw15": "Same move (Van Hecke -> Gabriel); no decision change this week."
+    },
+    {
+     "by": "Claude, 2026-12-07 (R-1)",
+     "findings": [
+      "GW32 loss attributed to Newcastle's double: J.Murphy 19 pts, held more by the old policy; no systematic flaw found.",
+      "The four-week visibility run cannot change a 5-GW plan, so identical results are expected; it settles leakage for this horizon."
+     ],
+     "validation_registered": {
+      "data": "clean 2025/26 GW5-19, 3 seeds x 100 squads, no chips, one look",
+      "pass": [
+       "pooled mean net gain > 0 pts/GW",
+       "90% four-GW block interval lower bound > -0.5",
+       "hits not higher than the old policy"
+      ],
+      "then": "pass: conditional promotion proposed to the owner; fail: closed"
+     }
+    }
+   ]
   },
   {
    "id": "free-hit-squad-rebuild",
    "family": "Chip decisions",
-   "status": "Experimental (flag off): blank-week test passed; search quality fix requested",
+   "status": "Accepted: waiting for the owner (switch on before GW17)",
    "hypothesis": "A budget-legal scratch seed plus a local search improves Free Hit squad feasibility and timing.",
    "primary": [
     "legal_squad_rate",
@@ -115,24 +142,71 @@
      "candidate_blank_players": 0
     }
    },
+   "follow_up": {
+    "threshold": "Each GW15–19 screen shows at least +1.7 xPts and under £1.0m unused.",
+    "frozen_gain": [
+     2.49346,
+     2.50421,
+     2.75395,
+     2.55155,
+     2.02527
+    ],
+    "same_input_four_swap_gain": [
+     1.6337,
+     2.35183,
+     2.35333,
+     1.91918,
+     1.76721
+    ],
+    "same_input_comparison": "All five candidate gains met or beat the four-swap result and all left under £1m.",
+    "frozen_unspent_m": [
+     0,
+     0,
+     0.1,
+     0,
+     0
+    ],
+    "live_gain": [
+     2.248,
+     2.631,
+     3.014,
+     3.169,
+     2.525
+    ],
+    "live_unspent_m": [
+     0.8,
+     0,
+     0.1,
+     0,
+     0
+    ],
+    "synthetic_blank_value": 16.26137
+   },
    "decision": "Keep legal-squad preview; timing screen too small and archived schedule announcement dates uncertain.",
    "author": "Codex (codex/free-hit-squad)",
    "registered": "GW15",
-   "review": {
-    "by": "Claude, 2026-12-07",
-    "reproduced": "Synthetic blank (AVL, BOU, BHA removed): 6 of 6 players replaced, value 15.37 vs 14.13.",
-    "findings": [
-     "On FC27's real GW15 squad the rebuild returns worse squads than the first 4-swap version (GW15 +0.96 vs +1.70) and leaves GBP 4-8m unspent (GW16: 95.3 of 103.2).",
-     "A wider search should never do worse: keep the best result over both seeds and add a final pass that spends leftover budget.",
-     "Engine time with the flag: about 11.9 s vs 9 s without."
-    ],
-    "next": "Fix the search; re-run the GW15 screen (value at least the 4-swap result every week, under GBP 1m unspent) and the blank test. Then switch on before the Christmas blank/double weeks, with owner approval."
-   }
+   "review": [
+    {
+     "by": "Claude, 2026-12-07",
+     "reproduced": "Synthetic blank (AVL, BOU, BHA removed): 6 of 6 players replaced, value 15.37 vs 14.13.",
+     "findings": [
+      "On FC27's real GW15 squad the rebuild returns worse squads than the first 4-swap version (GW15 +0.96 vs +1.70) and leaves GBP 4-8m unspent (GW16: 95.3 of 103.2).",
+      "A wider search should never do worse: keep the best result over both seeds and add a final pass that spends leftover budget.",
+      "Engine time with the flag: about 11.9 s vs 9 s without."
+     ],
+     "next": "Fix the search; re-run the GW15 screen (value at least the 4-swap result every week, under GBP 1m unspent) and the blank test. Then switch on before the Christmas blank/double weeks, with owner approval."
+    },
+    {
+     "by": "Claude, 2026-12-07 (R-2)",
+     "reproduced": "Frozen GW15-19 screen and blank regression match exactly; all five weeks pass, at most GBP 0.1m unspent; blank 6 of 6, 16.26 vs 14.13.",
+     "live_check": "No errors; engine 8.0 s vs 7.8 s. FC27: save it (+2.2); plan GW18 (3.17) over GW17 (3.01)."
+    }
+   ]
   },
   {
    "id": "minutes-scale",
    "family": "Exp-M",
-   "status": "Rejected as is: MAE gain comes from lower projections",
+   "status": "Closed: level-matched 2024/25 RMSE worse",
    "hypothesis": "Using Exp-M expected minutes per match to scale both components of xPts reduces MAE without refitting start probabilities.",
    "primary": [
     "xp_mae"
@@ -160,19 +234,68 @@
      "player_weeks": 10483
     }
    },
-   "decision": "Promising. Current clean clears 0.05, historical improvement is credible but smaller; decision and live-shadow evidence remain pending.",
+   "level_check": {
+    "current_clean": {
+     "baseline": [
+      0.1009,
+      2.12975,
+      2.89321
+     ],
+     "scaled": [
+      -0.08747,
+      2.05865,
+      2.88322
+     ],
+     "level_matched": [
+      0.02953,
+      2.0967,
+      2.88896
+     ]
+    },
+    "2024_25": {
+     "baseline": [
+      0.00158,
+      1.90621,
+      2.74676
+     ],
+     "scaled": [
+      -0.12539,
+      1.86559,
+      2.75603
+     ],
+     "level_matched": [
+      -0.04621,
+      1.89354,
+      2.75389
+     ]
+    },
+    "metric_order": [
+     "bias_forecast_minus_actual",
+     "MAE",
+     "RMSE"
+    ]
+   },
+   "decision": "Close. Pre-run follow-up gate required RMSE improvement in both seasons. Matching each GW forecast total to baseline without outcomes did not fix 2024/25 RMSE regression (+0.00713, 90% CI +0.00236 to +0.01208).",
    "author": "Codex (codex/minutes-scale)",
    "registered": "GW15",
-   "review": {
-    "by": "Claude, 2026-12-07",
-    "reproduced": "Re-ran both replays with raw projections saved.",
-    "findings": [
-     "2024/25 (10,483 player-weeks): bias +0.002 -> -0.125 (about 5% under), RMSE 2.747 -> 2.756 (worse, 90% CI of delta +0.005 to +0.014), 4+ xP players +0.01 -> -0.26.",
-     "Current clean (3,027): bias +0.10 -> -0.09, RMSE 2.893 -> 2.883 (delta 90% CI -0.020 to -0.001), 4+ xP players +0.50 -> +0.19.",
-     "Point outcomes are right-skewed, so MAE rewards forecasts below the mean; a level shift alone improves MAE. The 0.05 xP MAE threshold cannot tell the two apart."
-    ],
-    "next": "Report bias and RMSE beside MAE (forecast-delta.py); test with the overall projection level held fixed; close unless RMSE improves in both seasons."
-   }
+   "review": [
+    {
+     "by": "Claude, 2026-12-07",
+     "reproduced": "Re-ran both replays with raw projections saved.",
+     "findings": [
+      "2024/25 (10,483 player-weeks): bias +0.002 -> -0.125 (about 5% under), RMSE 2.747 -> 2.756 (worse, 90% CI of delta +0.005 to +0.014), 4+ xP players +0.01 -> -0.26.",
+      "Current clean (3,027): bias +0.10 -> -0.09, RMSE 2.893 -> 2.883 (delta 90% CI -0.020 to -0.001), 4+ xP players +0.50 -> +0.19.",
+      "Point outcomes are right-skewed, so MAE rewards forecasts below the mean; a level shift alone improves MAE. The 0.05 xP MAE threshold cannot tell the two apart."
+     ],
+     "next": "Report bias and RMSE beside MAE (forecast-delta.py); test with the overall projection level held fixed; close unless RMSE improves in both seasons."
+    },
+    {
+     "by": "Claude, 2026-12-07 (R-3)",
+     "findings": [
+      "Agree with closure. Only the registry entry and forecast-delta.py's bias and RMSE reporting are merged."
+     ]
+    }
+   ]
   },
   {
    "id": "league-rest-rotation",
