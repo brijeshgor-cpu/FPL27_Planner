@@ -9812,6 +9812,9 @@ details.md-more.panel > summary { color: var(--ink); }
     const V = MD.versions.models || [], live = V.find((v) => v.role === "live"), exps = V.filter((v) => v.role === "experimental" && !/^Superseded/.test(v.status));
     const B = bt && bt.models[M_BASE] && bt.models[M_BASE].all, N = bt && bt.models[M_BENCH] && bt.models[M_BENCH].all, X = bt && bt.models[expM()] && bt.models[expM()].all;
     const cB = bt ? (bt.compare.all || {})[`${M_BASE} vs ${M_BENCH}`] : null;
+    // headline accuracy is the live model's (Exp-M v0.1 from GW15), not the rollback baseline's
+    const LV = live ? live.id : M_BASE, LB = bt && bt.models[LV] && bt.models[LV].all, cL = bt ? (bt.compare.all || {})[`${LV} vs ${M_BENCH}`] : null;
+    const vdL = (k) => (cL ? verdictChip(cL.metrics[k], k) : "");
     const lgB = MD.league.live && MD.league.live[M_BASE], lgA = MD.league.live && MD.league.live["exp-a-v0.1"], lb = lgB && lgB[lgB.length - 1], la = lgA && lgA[lgA.length - 1];
     const rec = MD.backlog && MD.backlog.recommendation, recIt = rec && MD.backlog.items.find((i) => i.id === rec.next);
     const tile = (k, v, s, lab) => `<div class="kpi"><span class="k">${k}</span><span class="v">${v}</span><span class="s">${s}</span>${lab || ""}</div>`;
@@ -9827,8 +9830,8 @@ details.md-more.panel > summary { color: var(--ink); }
       <div class="kpis md-kpis">
         ${tile("Gameweeks evaluated", bt ? bt.gameweeks.length : 0, `GW${bt ? bt.gameweeks[0] + "–" + bt.gameweeks[bt.gameweeks.length - 1] : "–"} backtest · ${live_ ? live_.gameweeks.length : 0} live shadow`, mdLab("bt"))}
         ${tile("Player predictions evaluated", fmt(B ? B.player_weeks : 0), `per model · ${fmt(MD.predictions_saved)} saved in ${MD.snapshots} snapshots`, mdLab("bt"))}
-        ${tile("xP accuracy", B ? mdFx(B.xp_mae, 2) : "–", `average miss, points · benchmark ${N ? mdFx(N.xp_mae, 2) : "–"}`, vd("xp_mae"))}
-        ${tile("Minutes accuracy", B ? mdFx(B.xm_mae, 1) : "–", `average miss, minutes · benchmark ${N ? mdFx(N.xm_mae, 1) : "–"}`, vd("xm_mae"))}
+        ${tile("xP accuracy", LB ? mdFx(LB.xp_mae, 2) : "–", `${esc(M_NAME[LV] || LV)} (live), average miss, points · benchmark ${N ? mdFx(N.xp_mae, 2) : "–"}`, vdL("xp_mae"))}
+        ${tile("Start-chance accuracy", LB ? mdFx(LB.start_brier, 3) : "–", `${esc(M_NAME[LV] || LV)} (live), Brier score, lower is better · benchmark ${N ? mdFx(N.start_brier, 3) : "–"}`, vdL("start_brier"))}
         ${tile("Mini-league win chance", lb ? mdPct(lb.win, 1) : "–", lb ? `top 3 ${mdPct(lb.top3)} · top 6 ${mdPct(lb.top6)} · GW${lb.gw}` : "no live capture yet", mdLab("sim"))}
       </div>
       <div class="panel"><div class="panel-head"><h3>Baseline vs experimental vs benchmark</h3>${mdLab("bt")}</div>
@@ -10032,9 +10035,9 @@ details.md-more.panel > summary { color: var(--ink); }
     const V = MD.versions.models || [], Bm = MD.versions.benchmarks || [];
     const snapN = (id) => ["backtest", "live"].map((k) => ((MD.league[k] || {})[id] || []).length);
     return `<div class="panel"><div class="panel-head"><h3>Registered models</h3>${mdLab("fact")}</div><div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Model</th><th>Status</th><th>What changes</th><th class="n">Snapshots</th><th>Build</th></tr></thead><tbody>
-      ${V.map((v) => { const n = snapN(v.id); return `<tr><td><b>${esc(v.name)}</b><br><small class="note">${esc(v.id)}${v.query ? " · flag " + esc(v.query.replace("&", "?")) : " · live build"}</small></td><td><span class="pill ${v.role === "live" ? "ok" : ""}">${esc(v.status)}</span></td><td><small>${esc(v.changes || "")}</small></td><td class="n">${n[0]} backtest<br>${n[1]} live</td><td><code>${esc((v.build_sha256 || "").slice(0, 10))}</code></td></tr>`; }).join("")}
+      ${V.map((v) => { const n = snapN(v.id); return `<tr><td><b>${esc(v.name)}</b><br><small class="note">${esc(v.id)}${v.role === "live" ? " · live build" : v.role === "shadow" ? " · rollback build, run in shadow" : v.query ? " · flag " + esc(v.query.replace("&", "?")) : ""}</small></td><td><span class="pill ${v.role === "live" ? "ok" : ""}">${esc(v.status)}</span></td><td><small>${esc(v.changes || "")}</small></td><td class="n">${n[0]} backtest<br>${n[1]} live</td><td><code>${esc((v.build_sha256 || "").slice(0, 10))}</code></td></tr>`; }).join("")}
       ${Bm.map((b) => `<tr><td><b>${esc(b.name)}</b><br><small class="note">${esc(b.id)} · benchmark</small></td><td><span class="pill">Benchmark</span></td><td><small>${esc(b.definition)}</small></td><td class="n">–</td><td>–</td></tr>`).join("")}</tbody></table></div>
-      <p class="note">Each version is a frozen copy of the site with its own hash; the live build has every experimental flag off. A version changes status only with your approval. Version comparison charts arrive in Phase 4.</p></div>`;
+      <p class="note">Each version is a frozen copy of the site with its own hash. The live build runs Exp-M v0.1 (conditional promotion, GW15); the other experimental flags are off, and Baseline v1 is kept as the rollback and run in shadow. A version changes status only with your approval. Version comparison charts arrive in Phase 4.</p></div>`;
   }
   function mdLearning() {
     const L = MD.backlog || {}, rec = L.recommendation;
