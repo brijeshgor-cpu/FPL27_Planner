@@ -22,6 +22,19 @@ import gzip, hashlib, json, math, os, random, sys, glob, urllib.request, datetim
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PERF = os.path.join(ROOT, "perf")
 CACHE = os.environ.get("BT_CACHE", os.path.join(ROOT, "backtest", "cache"))
+# Past-season mode (validation framework, GW15): `evaluate.py --season 2024-25 --period development --purpose "..."` scores only
+# that season's hist-YYYY kinds against that season's results (from the import), writes perf/results/hist/{season}.json, never
+# the current-season metrics or backlog, and logs the look in perf/registry/data_use.jsonl. 2025/26 GW20-38 (sealed) refused.
+SEASON = sys.argv[sys.argv.index("--season") + 1] if "--season" in sys.argv else None
+HKIND = ("hist-" + SEASON[2:4] + SEASON[5:7]) if SEASON else None
+PERIODS = {"2024-25": {"development": (1, 38)}, "2025-26": {"train": (1, 4), "validation": (5, 19), "sealed-test": (20, 38)},
+           "2023-24": {"prior": (1, 38)}}
+if SEASON:
+    CACHE = os.path.join(ROOT, "backtest", "cache", "hist", SEASON, "bt")
+    PERIOD = sys.argv[sys.argv.index("--period") + 1] if "--period" in sys.argv else None
+    if PERIOD not in PERIODS.get(SEASON, {}) or PERIOD == "sealed-test" and "--unseal" not in sys.argv:
+        sys.exit(f"--period must be one of {list(PERIODS.get(SEASON, {}))} for {SEASON} (sealed test needs --unseal <candidate>)")
+    GW_RANGE = PERIODS[SEASON][PERIOD]
 UP = "https://fc27-planner.fc27-fpl.workers.dev/api/"
 LEAGUE, ME = 111899, 1965328
 SEED, B, LEVEL = 20261205, 5000, 0.90
@@ -31,7 +44,7 @@ PRACTICAL = {"xm_mae": 2.0, "p60_brier": 0.005, "ret_brier": 0.005, "haul_brier"
              "top20_pts": 0.20, "cap_pts": 0.50, "cap_regret": 0.50}
 LOWER_BETTER = {"xp_mae", "xp_rmse", "xp_bias_abs", "start_brier", "cap_regret", "xm_mae", "p60_brier", "ret_brier", "haul_brier",
                 "xm_rmse", "xmS_mae", "xmB_mae", "p80_brier", "sub_brier", "dnp_brier"}
-FETCH = "--no-fetch" not in sys.argv
+FETCH = "--no-fetch" not in sys.argv and not SEASON
 
 
 def now():
@@ -67,7 +80,7 @@ def write_once(rel, buf, row):
 
 # ---------- results (frozen once final) ----------
 def outcome(g):
-    rel = f"perf/results/outcomes/gw{g}.json.gz"
+    rel = f"perf/results/outcomes/gw{g}.json.gz" if not SEASON else f"perf/results/outcomes-hist/{SEASON}/gw{g}.json.gz"
     ab = os.path.join(ROOT, rel)
     if os.path.exists(ab):
         return json.load(gzip.open(ab))
@@ -88,11 +101,11 @@ def outcome(g):
     if not gs or not gs.get("final"):
         return None
     mine = next((m for m in (lp or {}).get("managers", []) if m["entry"] == ME), None)
-    o = {"gw": g, "final": True, "frozen_at": now(), "source": "/api/gwstats (FPL live data, bonus final)",
+    o = {"gw": g, "final": True, "frozen_at": now(), "source": "/api/gwstats (FPL live data, bonus final)" if not SEASON else f"archive {SEASON} (backtest/hist_import.py)",
          "els": {k: [v[OI["M"]], v[OI["ST"]], v[OI["G"]], v[OI["A"]], v[OI["PTS"]]] for k, v in gs["els"].items()},
          "fielded": mine["picks"] if mine else None, "chip": mine.get("chip") if mine else None}
     write_once(rel, gzip.compress(json.dumps(o, sort_keys=True).encode(), mtime=0),
-               {"type": "outcome", "gw": g, "final": True, "source": "/api/gwstats + /api/league-picks"})
+               {"type": "outcome", "gw": g, "final": True, "source": "/api/gwstats + /api/league-picks" if not SEASON else f"archive {SEASON}", **({"season": SEASON} if SEASON else {})})
     return o
 
 
@@ -116,6 +129,10 @@ def snapshots():
             continue
         if ts(r["captured_at"]) >= ts(r["deadline"]):
             continue  # never use anything captured after the deadline
+        if r["kind"].startswith("hist-") != bool(SEASON) or SEASON and not (r["kind"] == HKIND or r["kind"].startswith(HKIND + "-")):
+            continue  # past seasons are scored only in --season mode, against their own results (gameweek numbers differ)
+        if SEASON and not (GW_RANGE[0] <= r["gw"] <= GW_RANGE[1]):
+            continue
         k = (r["kind"], r["gw"], r["model"])
         if k not in best or r["captured_at"] > best[k]["captured_at"]:
             best[k] = r
@@ -163,7 +180,11 @@ VALIDITY = {"backtest-clean": ("valid", "Backtest, clean: genuine prices and own
             "backtest-pit": ("sensitivity", "Sensitivity: genuine prices and ownership only"),
             "backtest-nopens": ("sensitivity", "Sensitivity: penalty and set-piece order removed only"),
             "backtest-fdrd": ("sensitivity", "Sensitivity: fixture difficulty from earlier results only"),
-            "backtest-fdrflat": ("sensitivity", "Sensitivity: fixture difficulty removed (all 3)")}
+            "backtest-fdrflat": ("sensitivity", "Sensitivity: fixture difficulty removed (all 3)"),
+            "hist-2425-clean": ("valid", "Past season 2024/25 (development), clean: genuine price and ownership, no penalty order, FDR from earlier results; no odds, flags or news; synthetic league"),
+            "hist-2425": ("limited", "Past season 2024/25, raw rebuild: end-of-season FDR and set-piece order"),
+            "hist-2526-clean": ("valid", "Past season 2025/26, clean: genuine price and ownership, no penalty order, FDR from earlier results; no odds, flags or news; synthetic league"),
+            "hist-2526": ("limited", "Past season 2025/26, raw rebuild: end-of-season FDR and set-piece order")}
 
 
 # ---------- metrics ----------
@@ -464,6 +485,20 @@ def main():
         src["compare"] = src["compare_by_split"].get("all", {})
         result["sources"][kind] = src
     os.makedirs(os.path.join(PERF, "results"), exist_ok=True)
+    if SEASON:
+        purpose = sys.argv[sys.argv.index("--purpose") + 1] if "--purpose" in sys.argv else "unspecified"
+        result.update(season=SEASON, period=PERIOD, gw_range=GW_RANGE)
+        os.makedirs(os.path.join(PERF, "results", "hist"), exist_ok=True)
+        with open(os.path.join(PERF, "results", "hist", f"{SEASON}-{PERIOD}.json"), "w") as f:
+            json.dump(result, f, indent=1, sort_keys=True)
+        with open(os.path.join(PERF, "registry", "data_use.jsonl"), "a") as f:
+            f.write(json.dumps({"at": now(), "period": f"{SEASON} {PERIOD} GW{GW_RANGE[0]}-{GW_RANGE[1]}", "role": PERIOD, "experiments": models,
+                                "purpose": purpose, "looks": 1, "sealed": PERIOD == "sealed-test"}) + "\n")
+        for kind, src in result["sources"].items():
+            for k, v in src.get("compare", {}).items():
+                print(kind, k, {m: (x["diff"], x["ci90"], x["verdict"]) for m, x in v["metrics"].items() if m in ("xp_mae", "xp_spearman", "start_brier", "top20_pts", "cap_pts")})
+        print("pending:", len(result["pending"]))
+        return
     with open(os.path.join(PERF, "results", "metrics.json"), "w") as f:
         json.dump(result, f, indent=1, sort_keys=True)
     review_backlog(result, outs)

@@ -18,15 +18,16 @@ CACHE = os.path.join(ROOT, "backtest", "cache", "hist")
 OUT = os.path.join(ROOT, "perf", "results", "hist_audit.json")
 VA = "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data/{s}/{f}"
 FD = "https://www.football-data.co.uk/mmz4281/{y}/E0.csv"
-SEASONS = {"2024-25": "2425", "2025-26": "2526"}
+SEASONS = {"2023-24": "2324", "2024-25": "2425", "2025-26": "2526"}
 # Split agreed with the reviewer (GW15). The sealed test is never scored before a frozen candidate exists.
-SPLITS = {"2024-25": [(1, 38, "train")], "2025-26": [(1, 10, "train"), (11, 19, "validation"), (20, 38, "sealed-test")]}
+SPLITS = {"2023-24": [(1, 38, "exp-p-prior")], "2024-25": [(1, 38, "train")], "2025-26": [(1, 4, "warm-up"), (5, 19, "validation"), (20, 38, "sealed-test")]}
 
 # FPL scoring by season. Values are the published rules; the reconstruction below checks them against total_points.
 BASE = {"min1": 1, "min60": 2, "goal": {"GK": 10, "DEF": 6, "MID": 5, "FWD": 4}, "assist": 3,
         "cs": {"GK": 4, "DEF": 4, "MID": 1, "FWD": 0}, "gc2": {"GK": -1, "DEF": -1}, "save3": 1, "pen_save": 5,
         "pen_miss": -2, "yc": -1, "rc": -3, "og": -2}
 RULES = {
+    "2023-24": {**BASE, "goal": {"GK": 6, "DEF": 6, "MID": 5, "FWD": 4}, "defcon": None},
     "2024-25": {**BASE, "goal": {"GK": 6, "DEF": 6, "MID": 5, "FWD": 4}, "defcon": None},
     "2025-26": {**BASE, "defcon": {"DEF": 10, "MID": 12, "FWD": 12, "pts": 2}},
 }

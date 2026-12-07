@@ -34,7 +34,7 @@ def main():
     if os.path.exists(rp):
         runs = [json.loads(l) for l in open(rp) if l.strip()]
     man = [json.loads(l) for l in open(os.path.join(PERF, "manifest.jsonl")) if l.strip()]
-    snaps = [r for r in man if r["type"] == "snapshot"]
+    snaps = [r for r in man if r["type"] == "snapshot" and not r["kind"].startswith("hist-")]  # past seasons: synthetic league
     # league chances (Simulated): FC27's steady chances from every model's latest snapshot per gameweek and source
     league = {}
     latest = {}

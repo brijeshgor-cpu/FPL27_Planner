@@ -24,7 +24,17 @@ const { chromium } = require("playwright");
 try { const { EnvHttpProxyAgent, setGlobalDispatcher } = require("undici"); setGlobalDispatcher(new EnvHttpProxyAgent()); } catch (e) { /* direct */ }
 
 const ROOT = path.resolve(__dirname, ".."), PERF = path.join(ROOT, "perf"), UP = "https://fc27-planner.fc27-fpl.workers.dev";
-const CACHE = process.env.BT_CACHE || path.join(ROOT, "backtest", "cache"); // historical raw data (gitignored)
+let CACHE = process.env.BT_CACHE || path.join(ROOT, "backtest", "cache"); // historical raw data (gitignored)
+// Past seasons (validation framework, GW15): backtest/hist_import.py builds an FPL-shaped cache per season. The sealed test
+// (2025/26 GW20-38) is refused unless --unseal names a frozen candidate registered in perf/registry and logged in data_use.jsonl.
+const SEASON_CACHE = (s) => path.join(ROOT, "backtest", "cache", "hist", s, "bt");
+const histKind = (s) => "hist-" + s.slice(2, 4) + s.slice(5, 7);
+function sealedGuard(season, G) {
+  if (season !== "2025-26" || G < 20) return;
+  const cand = arg("unseal"); if (!cand) throw new Error("2025/26 GW20-38 is the sealed test: refused (pass --unseal <frozen candidate id>)");
+  const log = fs.readFileSync(path.join(PERF, "registry", "data_use.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  if (!log.some((r) => r.sealed === true && (r.experiments || []).includes(cand))) throw new Error("no sealed-test entry for " + cand + " in perf/registry/data_use.jsonl");
+}
 const MODELS = { "baseline-v1": { file: "models/baseline-v1/index.html", query: "" }, "exp-a-v0.1": { file: "models/exp-a-v0.1/index.html", query: "&exp=ov" },
   "exp-s-v0.1": { file: "models/exp-s-v0.1/index.html", query: "&exp=stab" },
   "exp-s-v0.2": { file: "models/exp-s-v0.2/index.html", query: "&exp=stab" },
@@ -218,16 +228,21 @@ async function main() {
     if (clock >= deadline) throw new Error("deadline passed: refusing to snapshot");
     bundle = { meta: { kind, gw: G, captured_at: new Date(clock).toISOString(), deadline: nx.deadline_time }, responses: {}, missing: {} }; live = true;
   } else if (mode === "backtest") {
-    G = +arg("gw"); const bs = JSON.parse(fs.readFileSync(path.join(CACHE, "http", "_api_bootstrap_static_"))), ev = bs.events.find((e) => e.id === G);
-    kind = "backtest"; deadline = Date.parse(ev.deadline_time); clock = deadline - 3 * 3600e3;
-    bundle = { meta: { kind, gw: G, captured_at: new Date(clock).toISOString(), deadline: ev.deadline_time, note: "rebuilt from data before the deadline: no odds, injury flags, news, notes or Pick Team" }, responses: {}, missing: {} }; live = rebuiltSource(G);
+    G = +arg("gw"); const season = arg("season"); if (season) { if (!/^20\d\d-\d\d$/.test(season)) throw new Error("--season like 2024-25"); sealedGuard(season, G); CACHE = SEASON_CACHE(season); }
+    const bs = JSON.parse(fs.readFileSync(path.join(CACHE, "http", "_api_bootstrap_static_"))), ev = bs.events.find((e) => e.id === G);
+    kind = season ? histKind(season) : "backtest"; deadline = Date.parse(ev.deadline_time); clock = deadline - 3 * 3600e3;
+    bundle = { meta: { kind, gw: G, captured_at: new Date(clock).toISOString(), deadline: ev.deadline_time, ...(season ? { season, import_digest: JSON.parse(fs.readFileSync(path.join(CACHE, "import_manifest.json"))).digest } : {}),
+      note: season ? `past season ${season} rebuilt from the public archive (backtest/hist_import.py) with data before the deadline: no odds, injury flags, news, notes or Pick Team; synthetic league` : "rebuilt from data before the deadline: no odds, injury flags, news, notes or Pick Team" }, responses: {}, missing: {} }; live = rebuiltSource(G);
   } else if (mode === "rerun" || mode === "add") {
     const f = arg("bundle"); bundle = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.resolve(f)))); bundle.missing = {};
     kind = bundle.meta.kind; G = bundle.meta.gw; deadline = Date.parse(bundle.meta.deadline); clock = Date.parse(bundle.meta.captured_at); live = null;
+    if (bundle.meta.season) { sealedGuard(bundle.meta.season, G); CACHE = SEASON_CACHE(bundle.meta.season); }
   } else if (mode === "derive") {
     const f = arg("bundle"), src = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.resolve(f)))), fixes = arg("fix", "").split(",").filter(Boolean), K = arg("kind");
-    if (src.meta.kind !== "backtest") throw new Error("derive works on rebuilt backtest bundles only");
-    if (!K || !/^backtest-[a-z0-9-]+$/.test(K)) throw new Error("--kind backtest-<name> required");
+    const hist = /^hist-\d{4}$/.test(src.meta.kind);
+    if (src.meta.kind !== "backtest" && !hist) throw new Error("derive works on rebuilt backtest bundles only");
+    if (hist ? !(K && K.startsWith(src.meta.kind + "-") && /^hist-\d{4}-[a-z0-9-]+$/.test(K)) : !K || !/^backtest-[a-z0-9-]+$/.test(K)) throw new Error("--kind backtest-<name> (or hist-YYYY-<name> for a past season) required");
+    if (hist) { sealedGuard(src.meta.season, src.meta.gw); CACHE = SEASON_CACHE(src.meta.season); }
     const inRel0 = path.relative(ROOT, path.resolve(f)), inSha0 = sha(fs.readFileSync(path.resolve(f)));
     const row0 = fs.readFileSync(path.join(PERF, "manifest.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((r) => r.path === inRel0);
     if (!row0 || row0.sha256 !== inSha0) throw new Error("source bundle not in the manifest or changed: " + inRel0);

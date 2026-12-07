@@ -12,7 +12,7 @@ Each check has an id the dashboard shows (perf/results/validation.json, "checks"
   duplicates  no file listed twice, no two snapshots for the same capture and model, no two files with the same content
   freshness   odds age at capture (live), requests missing from a bundle
 """
-import gzip, hashlib, json, os, subprocess, sys, datetime as dt
+import re, gzip, hashlib, json, os, subprocess, sys, datetime as dt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PERF = os.path.join(ROOT, "perf")
@@ -84,16 +84,20 @@ def static_check(b, r, by_path, lim, fail):
     if k == "backtest":
         lim.setdefault("backtest", []).append(G)
         return
+    if re.fullmatch(r"hist-\d{4}", k):  # past season, raw rebuild: end-of-season FDR and pens, so limited like "backtest"
+        lim.setdefault("hist", []).append(f"{k} GW{G}")
+        return
+    cache = os.path.join(ROOT, "backtest", "cache", "hist", m["season"], "bt", "http") if m.get("season") else CACHE
     src = (m.get("derived_from") or {}).get("path")
     if not src or src not in by_path or by_path[src]["sha256"] != m["derived_from"]["sha256"]:
         fail("leakage", f"derived bundle {r['path']}: source bundle missing or changed")
     bs = json.loads(b["responses"]["bootstrap-static/"]["body"])
     if "pens" in fixes and any(e.get("penalties_order") or e.get("corners_and_indirect_freekicks_order") or e.get("direct_freekicks_order") for e in bs["elements"]):
         fail("leakage", f"{r['path']}: penalty or set-piece order still present")
-    if ("price" in fixes or "own" in fixes) and os.path.isdir(CACHE):
+    if ("price" in fixes or "own" in fixes) and os.path.isdir(cache):
         bad = 0
         for e in bs["elements"]:
-            f = os.path.join(CACHE, f"_api_element_summary_{e['id']}_")
+            f = os.path.join(cache, f"_api_element_summary_{e['id']}_")
             if not os.path.exists(f):
                 continue
             h = json.load(open(f))["history"]
@@ -104,6 +108,8 @@ def static_check(b, r, by_path, lim, fail):
             fail("leakage", f"{r['path']}: {bad} players' prices differ from FPL's value at GW{G}")
     if k == "backtest-clean":
         lim.setdefault("clean", []).append(G)
+    if re.fullmatch(r"hist-\d{4}-clean", k):
+        lim.setdefault("hist_clean", []).append(f"{k} GW{G}")
 
 
 def main():
@@ -156,7 +162,7 @@ def main():
         except Exception as e:
             fail("complete", f"unreadable input bundle {p}: {e}")
             continue
-        if r["kind"].startswith("backtest"):
+        if r["kind"].startswith("backtest") or r["kind"].startswith("hist-"):
             bad = leak_check(b, r["gw"])
             nb += 1
             for k in bad[:5]:
@@ -174,6 +180,10 @@ def main():
     if lim.get("backtest"):
         warn("leakage", f"{len(lim['backtest'])} original backtest bundles (GW{min(lim['backtest'])}-{max(lim['backtest'])}) use price, ownership, penalty order "
              "and FDR from after their deadline: labelled 'historical data limitations' and never used as evidence for a model")
+    if lim.get("hist"):
+        C["leakage"]["notes"].append(f"{len(lim['hist'])} past-season raw rebuilds (hist-YYYY): end-of-season FDR and set-piece order, used only as sources for the clean variants")
+    if lim.get("hist_clean"):
+        C["leakage"]["notes"].append(f"{len(lim['hist_clean'])} past-season clean bundles (hist-YYYY-clean): genuine price and ownership at each deadline, no penalty order, FDR from earlier results")
     if lim.get("clean"):
         C["leakage"]["notes"].append(f"{len(lim['clean'])} clean backtest bundles: genuine prices and ownership at each deadline, no penalty order, "
                                      "fixture difficulty from earlier results only" + (" (values re-checked against FPL's match histories)" if os.path.isdir(CACHE) else ""))

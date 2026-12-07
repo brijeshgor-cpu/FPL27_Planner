@@ -752,7 +752,15 @@ bench order, transfers or chip before the deadline?*
   **sealed test** opened once per frozen candidate. Experiments are registered before testing in
   `perf/registry/experiments.json`. Every look at validation or test data goes in the append-only
   `perf/registry/data_use.jsonl`. Promotion is in three stages (forecasting, decisions, live shadow non-inferiority with
-  the registered margins) and never automatic. Nothing is imported or implemented in a model yet.
+  the registered margins) and never automatic.
+  - **Import (GW15):** `backtest/hist_import.py` builds an FPL-shaped cache per season (deterministic, git-ignored).
+    `backtest/hist_runs.sh S from to` replays it with `snapshot.cjs backtest --season S`, giving kind `hist-YYYY` (raw,
+    a derive source only) and then `hist-YYYY-clean`. The sealed test is refused without `--unseal`.
+  - **Scoring:** `evaluate.py --season S --period P` scores past seasons only against their own results, writing
+    `perf/results/hist/` and logging the look. The current-season tools ignore `hist-*`.
+  - **Done so far:** 2024/25 GW5–38 replayed (development). Exp-M v0.1 improves xP by −0.039 there, below the
+    threshold, and start Brier by −0.015.
+  - **Squad realism:** `squad_realism.py` (ownership^1.6, spend at least £99.0m).
 - **Data you can't get for free:** penalty-box touches, shots, chances created, duels and manager
   comments aren't in FPL's free data, so say so instead of guessing. FPL's xG includes penalties;
   non-penalty xG is estimated by taking about 0.76 xG off per penalty for the first-choice taker.

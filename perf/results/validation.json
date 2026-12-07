@@ -1,11 +1,11 @@
 {
  "by_type": {
-  "inputs": 62,
+  "inputs": 130,
   "live-record": 11,
   "outcome": 13,
-  "snapshot": 256
+  "snapshot": 392
  },
- "checked_at": "2026-12-07T18:10:21.947033Z",
+ "checked_at": "2026-12-07T18:36:50.185187Z",
  "checks": {
   "complete": {
    "fails": [],
@@ -32,7 +32,7 @@
    "fails": [],
    "name": "Models compared under identical conditions",
    "notes": [
-    "62 captures: every model in each ran on one input bundle and started from the same squad; evaluation uses one model-free pool of players per gameweek and the XI actually fielded for captains."
+    "130 captures: every model in each ran on one input bundle and started from the same squad; evaluation uses one model-free pool of players per gameweek and the XI actually fielded for captains."
    ],
    "status": "pass",
    "warns": []
@@ -41,14 +41,18 @@
    "fails": [],
    "name": "Snapshots unchanged since saved",
    "notes": [],
-   "status": "pass",
-   "warns": []
+   "status": "warn",
+   "warns": [
+    "204 data file(s) not committed yet (immutability checked once committed)"
+   ]
   },
   "leakage": {
    "fails": [],
    "name": "No hindsight or data leakage",
    "notes": [
-    "60 rebuilt bundles checked: no gameweek stats, picks, transfers, fixtures results or player histories from the gameweek itself or later. Live bundles captured before the deadline.",
+    "128 rebuilt bundles checked: no gameweek stats, picks, transfers, fixtures results or player histories from the gameweek itself or later. Live bundles captured before the deadline.",
+    "34 past-season raw rebuilds (hist-YYYY): end-of-season FDR and set-piece order, used only as sources for the clean variants",
+    "34 past-season clean bundles (hist-YYYY-clean): genuine price and ownership at each deadline, no penalty order, FDR from earlier results",
     "10 clean backtest bundles: genuine prices and ownership at each deadline, no penalty order, fixture difficulty from earlier results only (values re-checked against FPL's match histories)"
    ],
    "status": "warn",
@@ -58,7 +62,7 @@
   }
  },
  "fails": [],
- "files": 342,
+ "files": 546,
  "freshness": {
   "backtest GW10 2026-11-06T15:30:00.000Z": {
    "calib": false,
@@ -720,6 +724,754 @@
    "odds_gw": null,
    "recorded_paths": 284
   },
+  "hist-2425 GW10 2024-11-02T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-11-02T08:00:00.000Z",
+   "gw": 10,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 153
+  },
+  "hist-2425 GW11 2024-11-09T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-11-09T10:30:00.000Z",
+   "gw": 11,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 157
+  },
+  "hist-2425 GW12 2024-11-23T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-11-23T08:00:00.000Z",
+   "gw": 12,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 161
+  },
+  "hist-2425 GW13 2024-11-29T15:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-11-29T15:30:00.000Z",
+   "gw": 13,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 164
+  },
+  "hist-2425 GW14 2024-12-03T15:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-03T15:00:00.000Z",
+   "gw": 14,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 167
+  },
+  "hist-2425 GW15 2024-12-07T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-07T10:30:00.000Z",
+   "gw": 15,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 170
+  },
+  "hist-2425 GW16 2024-12-14T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-14T10:30:00.000Z",
+   "gw": 16,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 178
+  },
+  "hist-2425 GW17 2024-12-21T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-21T08:00:00.000Z",
+   "gw": 17,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 183
+  },
+  "hist-2425 GW18 2024-12-26T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-26T08:00:00.000Z",
+   "gw": 18,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 186
+  },
+  "hist-2425 GW19 2024-12-29T10:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-29T10:00:00.000Z",
+   "gw": 19,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 190
+  },
+  "hist-2425 GW20 2025-01-04T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-01-04T08:00:00.000Z",
+   "gw": 20,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 192
+  },
+  "hist-2425 GW21 2025-01-14T15:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-01-14T15:00:00.000Z",
+   "gw": 21,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 196
+  },
+  "hist-2425 GW22 2025-01-18T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-01-18T08:00:00.000Z",
+   "gw": 22,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 199
+  },
+  "hist-2425 GW23 2025-01-25T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-01-25T10:30:00.000Z",
+   "gw": 23,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 203
+  },
+  "hist-2425 GW24 2025-02-01T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-02-01T08:00:00.000Z",
+   "gw": 24,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 204
+  },
+  "hist-2425 GW25 2025-02-14T15:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-02-14T15:30:00.000Z",
+   "gw": 25,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 206
+  },
+  "hist-2425 GW26 2025-02-21T15:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-02-21T15:30:00.000Z",
+   "gw": 26,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 208
+  },
+  "hist-2425 GW27 2025-02-25T15:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-02-25T15:00:00.000Z",
+   "gw": 27,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 210
+  },
+  "hist-2425 GW28 2025-03-08T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-03-08T08:00:00.000Z",
+   "gw": 28,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 213
+  },
+  "hist-2425 GW29 2025-03-15T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-03-15T10:30:00.000Z",
+   "gw": 29,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 216
+  },
+  "hist-2425 GW30 2025-04-01T14:15:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-04-01T14:15:00.000Z",
+   "gw": 30,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 217
+  },
+  "hist-2425 GW31 2025-04-05T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-04-05T07:00:00.000Z",
+   "gw": 31,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 218
+  },
+  "hist-2425 GW32 2025-04-12T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-04-12T07:00:00.000Z",
+   "gw": 32,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 222
+  },
+  "hist-2425 GW33 2025-04-19T09:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-04-19T09:30:00.000Z",
+   "gw": 33,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 224
+  },
+  "hist-2425 GW34 2025-04-26T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-04-26T07:00:00.000Z",
+   "gw": 34,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 226
+  },
+  "hist-2425 GW35 2025-05-02T14:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-05-02T14:30:00.000Z",
+   "gw": 35,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 228
+  },
+  "hist-2425 GW36 2025-05-10T09:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-05-10T09:30:00.000Z",
+   "gw": 36,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 230
+  },
+  "hist-2425 GW37 2025-05-16T14:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-05-16T14:00:00.000Z",
+   "gw": 37,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 232
+  },
+  "hist-2425 GW38 2025-05-25T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-05-25T10:30:00.000Z",
+   "gw": 38,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 233
+  },
+  "hist-2425 GW5 2024-09-21T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-09-21T07:00:00.000Z",
+   "gw": 5,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 127
+  },
+  "hist-2425 GW6 2024-09-28T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-09-28T07:00:00.000Z",
+   "gw": 6,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 130
+  },
+  "hist-2425 GW7 2024-10-05T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-10-05T07:00:00.000Z",
+   "gw": 7,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 132
+  },
+  "hist-2425 GW8 2024-10-19T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-10-19T07:00:00.000Z",
+   "gw": 8,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 144
+  },
+  "hist-2425 GW9 2024-10-25T14:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-10-25T14:30:00.000Z",
+   "gw": 9,
+   "kind": "hist-2425",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 148
+  },
+  "hist-2425-clean GW10 2024-11-02T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-11-02T08:00:00.000Z",
+   "gw": 10,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 162
+  },
+  "hist-2425-clean GW11 2024-11-09T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-11-09T10:30:00.000Z",
+   "gw": 11,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 167
+  },
+  "hist-2425-clean GW12 2024-11-23T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-11-23T08:00:00.000Z",
+   "gw": 12,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 169
+  },
+  "hist-2425-clean GW13 2024-11-29T15:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-11-29T15:30:00.000Z",
+   "gw": 13,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 172
+  },
+  "hist-2425-clean GW14 2024-12-03T15:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-03T15:00:00.000Z",
+   "gw": 14,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 174
+  },
+  "hist-2425-clean GW15 2024-12-07T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-07T10:30:00.000Z",
+   "gw": 15,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 179
+  },
+  "hist-2425-clean GW16 2024-12-14T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-14T10:30:00.000Z",
+   "gw": 16,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 185
+  },
+  "hist-2425-clean GW17 2024-12-21T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-21T08:00:00.000Z",
+   "gw": 17,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 188
+  },
+  "hist-2425-clean GW18 2024-12-26T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-26T08:00:00.000Z",
+   "gw": 18,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 193
+  },
+  "hist-2425-clean GW19 2024-12-29T10:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-12-29T10:00:00.000Z",
+   "gw": 19,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 196
+  },
+  "hist-2425-clean GW20 2025-01-04T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-01-04T08:00:00.000Z",
+   "gw": 20,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 198
+  },
+  "hist-2425-clean GW21 2025-01-14T15:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-01-14T15:00:00.000Z",
+   "gw": 21,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 201
+  },
+  "hist-2425-clean GW22 2025-01-18T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-01-18T08:00:00.000Z",
+   "gw": 22,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 202
+  },
+  "hist-2425-clean GW23 2025-01-25T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-01-25T10:30:00.000Z",
+   "gw": 23,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 206
+  },
+  "hist-2425-clean GW24 2025-02-01T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-02-01T08:00:00.000Z",
+   "gw": 24,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 206
+  },
+  "hist-2425-clean GW25 2025-02-14T15:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-02-14T15:30:00.000Z",
+   "gw": 25,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 209
+  },
+  "hist-2425-clean GW26 2025-02-21T15:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-02-21T15:30:00.000Z",
+   "gw": 26,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 212
+  },
+  "hist-2425-clean GW27 2025-02-25T15:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-02-25T15:00:00.000Z",
+   "gw": 27,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 213
+  },
+  "hist-2425-clean GW28 2025-03-08T08:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-03-08T08:00:00.000Z",
+   "gw": 28,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 215
+  },
+  "hist-2425-clean GW29 2025-03-15T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-03-15T10:30:00.000Z",
+   "gw": 29,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 218
+  },
+  "hist-2425-clean GW30 2025-04-01T14:15:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-04-01T14:15:00.000Z",
+   "gw": 30,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 220
+  },
+  "hist-2425-clean GW31 2025-04-05T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-04-05T07:00:00.000Z",
+   "gw": 31,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 220
+  },
+  "hist-2425-clean GW32 2025-04-12T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-04-12T07:00:00.000Z",
+   "gw": 32,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 223
+  },
+  "hist-2425-clean GW33 2025-04-19T09:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-04-19T09:30:00.000Z",
+   "gw": 33,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 224
+  },
+  "hist-2425-clean GW34 2025-04-26T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-04-26T07:00:00.000Z",
+   "gw": 34,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 227
+  },
+  "hist-2425-clean GW35 2025-05-02T14:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-05-02T14:30:00.000Z",
+   "gw": 35,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 229
+  },
+  "hist-2425-clean GW36 2025-05-10T09:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-05-10T09:30:00.000Z",
+   "gw": 36,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 231
+  },
+  "hist-2425-clean GW37 2025-05-16T14:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-05-16T14:00:00.000Z",
+   "gw": 37,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 233
+  },
+  "hist-2425-clean GW38 2025-05-25T10:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2025-05-25T10:30:00.000Z",
+   "gw": 38,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 233
+  },
+  "hist-2425-clean GW5 2024-09-21T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-09-21T07:00:00.000Z",
+   "gw": 5,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 146
+  },
+  "hist-2425-clean GW6 2024-09-28T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-09-28T07:00:00.000Z",
+   "gw": 6,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 147
+  },
+  "hist-2425-clean GW7 2024-10-05T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-10-05T07:00:00.000Z",
+   "gw": 7,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 145
+  },
+  "hist-2425-clean GW8 2024-10-19T07:00:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-10-19T07:00:00.000Z",
+   "gw": 8,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 156
+  },
+  "hist-2425-clean GW9 2024-10-25T14:30:00.000Z": {
+   "calib": false,
+   "captured_at": "2024-10-25T14:30:00.000Z",
+   "gw": 9,
+   "kind": "hist-2425-clean",
+   "missing_paths": 0,
+   "notes": 0,
+   "odds_age_h": null,
+   "odds_gw": null,
+   "recorded_paths": 159
+  },
   "live GW15 2026-12-05T22:12:09.205Z": {
    "calib": true,
    "captured_at": "2026-12-05T22:12:09.205Z",
@@ -745,6 +1497,7 @@
  },
  "ok": true,
  "warnings": [
+  "[immutable] 204 data file(s) not committed yet (immutability checked once committed)",
   "[leakage] 10 original backtest bundles (GW5-14) use price, ownership, penalty order and FDR from after their deadline: labelled 'historical data limitations' and never used as evidence for a model"
  ]
 }

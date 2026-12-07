@@ -1,6 +1,324 @@
 {
- "generated": "2026-12-07T18:06:46Z",
+ "generated": "2026-12-07T18:21:59Z",
  "seasons": {
+  "2023-24": {
+   "season": "2023-24",
+   "sources": {
+    "archive": "vaastav/Fantasy-Premier-League data/2023-24",
+    "odds": "football-data.co.uk mmz4281/2324/E0.csv"
+   },
+   "completeness": {
+    "rows": 29725,
+    "gameweeks": [
+     1,
+     38,
+     38
+    ],
+    "players": 865,
+    "fixtures": 380,
+    "fixtures_without_gw": 0,
+    "rows_per_gw_min_max": [
+     344,
+     1132
+    ],
+    "zero_minute_rows": 18341,
+    "double_gw_teams": {
+     "7": 2,
+     "25": 4,
+     "28": 2,
+     "34": 7,
+     "35": 2,
+     "37": 6
+    },
+    "blank_gw_teams": {
+     "2": 2,
+     "17": 2,
+     "18": 2,
+     "26": 4,
+     "29": 12,
+     "34": 1
+    },
+    "assistant_manager_rows": 0,
+    "columns": [
+     "name",
+     "position",
+     "team",
+     "xP",
+     "assists",
+     "bonus",
+     "bps",
+     "clean_sheets",
+     "creativity",
+     "element",
+     "expected_assists",
+     "expected_goal_involvements",
+     "expected_goals",
+     "expected_goals_conceded",
+     "fixture",
+     "goals_conceded",
+     "goals_scored",
+     "ict_index",
+     "influence",
+     "kickoff_time",
+     "minutes",
+     "opponent_team",
+     "own_goals",
+     "penalties_missed",
+     "penalties_saved",
+     "red_cards",
+     "round",
+     "saves",
+     "selected",
+     "starts",
+     "team_a_score",
+     "team_h_score",
+     "threat",
+     "total_points",
+     "transfers_balance",
+     "transfers_in",
+     "transfers_out",
+     "value",
+     "was_home",
+     "yellow_cards",
+     "GW"
+    ]
+   },
+   "club_at_match_time": {
+    "rows_where_team_column_differs": 0,
+    "players_affected": 0,
+    "note": "derive the club from fixture + was_home, never from the team column"
+   },
+   "point_in_time": {
+    "players_price_varies": 545,
+    "players_ownership_varies": 861,
+    "players": 865,
+    "fdr_in_fixtures_file": "end-of-season values: not usable (derive from earlier results)"
+   },
+   "scoring": {
+    "rules": {
+     "min1": 1,
+     "min60": 2,
+     "goal": {
+      "GK": 6,
+      "DEF": 6,
+      "MID": 5,
+      "FWD": 4
+     },
+     "assist": 3,
+     "cs": {
+      "GK": 4,
+      "DEF": 4,
+      "MID": 1,
+      "FWD": 0
+     },
+     "gc2": {
+      "GK": -1,
+      "DEF": -1
+     },
+     "save3": 1,
+     "pen_save": 5,
+     "pen_miss": -2,
+     "yc": -1,
+     "rc": -3,
+     "og": -2,
+     "defcon": null
+    },
+    "exact_share": {
+     "DEF": 0.9999,
+     "MID": 1.0,
+     "GK": 0.99912,
+     "FWD": 1.0
+    },
+    "rows": {
+     "DEF": 9611,
+     "MID": 12847,
+     "GK": 3413,
+     "FWD": 3854
+    },
+    "residuals": {
+     "GK": {
+      "-1.0": 3
+     },
+     "DEF": {
+      "-1.0": 1
+     }
+    },
+    "examples": [
+     {
+      "name": "Marek Rod\u00e1k",
+      "position": "GK",
+      "GW": "3",
+      "minutes": "0",
+      "goals_scored": "0",
+      "assists": "0",
+      "clean_sheets": "0",
+      "goals_conceded": "0",
+      "saves": "0",
+      "bonus": "0",
+      "total_points": "-1",
+      "diff": -1.0
+     },
+     {
+      "name": "Marcus Bettinelli",
+      "position": "GK",
+      "GW": "18",
+      "minutes": "0",
+      "goals_scored": "0",
+      "assists": "0",
+      "clean_sheets": "0",
+      "goals_conceded": "0",
+      "saves": "0",
+      "bonus": "0",
+      "total_points": "-1",
+      "diff": -1.0
+     },
+     {
+      "name": "Felipe Augusto de Almeida Monteiro",
+      "position": "DEF",
+      "GW": "27",
+      "minutes": "0",
+      "goals_scored": "0",
+      "assists": "0",
+      "clean_sheets": "0",
+      "goals_conceded": "0",
+      "saves": "0",
+      "bonus": "0",
+      "total_points": "-1",
+      "diff": -1.0
+     },
+     {
+      "name": "Matt Turner",
+      "position": "GK",
+      "GW": "31",
+      "minutes": "0",
+      "goals_scored": "0",
+      "assists": "0",
+      "clean_sheets": "0",
+      "goals_conceded": "0",
+      "saves": "0",
+      "bonus": "0",
+      "total_points": "-1",
+      "diff": -1.0
+     }
+    ]
+   },
+   "odds": {
+    "rows": 380,
+    "matched_to_fpl": 342,
+    "unmatched": [
+     [
+      "Sheffield United",
+      "Crystal Palace"
+     ],
+     [
+      "Nott'm Forest",
+      "Sheffield United"
+     ],
+     [
+      "Sheffield United",
+      "Man City"
+     ],
+     [
+      "Sheffield United",
+      "Everton"
+     ],
+     [
+      "Spurs",
+      "Sheffield United"
+     ],
+     [
+      "Sheffield United",
+      "Newcastle"
+     ],
+     [
+      "West Ham",
+      "Sheffield United"
+     ],
+     [
+      "Fulham",
+      "Sheffield United"
+     ],
+     [
+      "Sheffield United",
+      "Man Utd"
+     ],
+     [
+      "Arsenal",
+      "Sheffield United"
+     ]
+    ],
+    "coverage": {
+     "AvgH": 380,
+     "Avg>2.5": 380,
+     "AHh": 380,
+     "AvgCH": 380,
+     "PSH": 380,
+     "B365H": 380
+    },
+    "fixture_timing": {
+     "deadline_day_unverified": 102,
+     "before_deadline_day": 215,
+     "after_deadline": 25
+    },
+    "gameweeks": {
+     "diagnostic_only": 12,
+     "usable": 18,
+     "partly_usable": 8
+    },
+    "gw_class": {
+     "1": "diagnostic_only",
+     "2": "diagnostic_only",
+     "3": "diagnostic_only",
+     "4": "diagnostic_only",
+     "5": "usable",
+     "6": "usable",
+     "7": "partly_usable",
+     "8": "usable",
+     "9": "usable",
+     "10": "diagnostic_only",
+     "11": "usable",
+     "12": "usable",
+     "13": "usable",
+     "14": "usable",
+     "15": "diagnostic_only",
+     "16": "usable",
+     "17": "diagnostic_only",
+     "18": "partly_usable",
+     "19": "diagnostic_only",
+     "20": "partly_usable",
+     "21": "diagnostic_only",
+     "22": "diagnostic_only",
+     "23": "usable",
+     "24": "usable",
+     "25": "partly_usable",
+     "26": "usable",
+     "27": "usable",
+     "28": "partly_usable",
+     "29": "usable",
+     "30": "usable",
+     "31": "diagnostic_only",
+     "32": "usable",
+     "33": "usable",
+     "34": "partly_usable",
+     "35": "partly_usable",
+     "36": "diagnostic_only",
+     "37": "partly_usable",
+     "38": "usable"
+    },
+    "pre_to_closing_home_prob_move": {
+     "mean": 0.0193,
+     "p90": 0.0414
+    },
+    "rule": "pre-closing (Friday/Tuesday) odds only, and only where the collection date is before the deadline date; closing odds never as inputs"
+   },
+   "splits": [
+    [
+     1,
+     38,
+     "exp-p-prior"
+    ]
+   ]
+  },
   "2024-25": {
    "season": "2024-25",
    "sources": {
@@ -471,11 +789,11 @@
    "splits": [
     [
      1,
-     10,
-     "train"
+     4,
+     "warm-up"
     ],
     [
-     11,
+     5,
      19,
      "validation"
     ],
