@@ -61,6 +61,8 @@
    "follow_up": {
     "threshold": "Each GW15–19 screen shows at least +1.7 xPts and under £1.0m unused.",
     "frozen_gain": [2.49346,2.50421,2.75395,2.55155,2.02527],
+    "same_input_four_swap_gain": [1.63370,2.35183,2.35333,1.91918,1.76721],
+    "same_input_comparison": "All five candidate gains met or beat the four-swap result and all left under £1m.",
     "frozen_unspent_m": [0,0,0.1,0,0],
     "live_gain": [2.248,2.631,3.014,3.169,2.525],
     "live_unspent_m": [0.8,0,0.1,0,0],

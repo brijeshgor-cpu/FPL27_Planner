@@ -12,11 +12,12 @@ const input=g=>{
 const anchor = 'if (/[?&]debug\\b/.test(location.search)) window.FC27 = {';
 let html=fs.readFileSync('site/index.html','utf8');
 if (!html.includes(anchor)) throw Error('debug anchor missing');
-if (blank) {
+if (blank || screen) {
  const old = execFileSync('git', ['show', 'fb27df4:site/src/js/13-model-plus.js'], {encoding:'utf8'});
  const fn = old.slice(old.indexOf('  function freeHitSquad('), old.indexOf('  function freeHitSquadHTML('));
  if (!fn) throw Error('Missing original implementation');
  html = html.replace(anchor,fn.replace('function freeHitSquad(', 'function legacyFreeHitSquad(')+`
+if (new URLSearchParams(location.search).has("legacy-free-hit")) freeHitSquad = legacyFreeHitSquad;
 window.freeHitBlank = async () => {
  const engine=await gwEngine();
  if (!engine) throw Error('Frozen team could not load');
@@ -111,22 +112,35 @@ html=html.replace(anchor,`window.freeHitReplay = async () => {
  try {
   if (blank || screen) {
    bundle=JSON.parse(z.gunzipSync(fs.readFileSync(frozenBlankInput)));
-   const page=await browser.newPage();
-   await page.clock.setFixedTime(new Date(bundle.meta.captured_at));
-   await page.goto('http://localhost:'+srv.address().port+'/?debug'+(screen?'&free-hit-squad=1':'')+'#players-predict',{waitUntil:'domcontentloaded'});
-   await page.waitForFunction(()=>window.FC27&&window.FC27.D&&Object.keys(window.FC27.E).length>300);
-   const result = await page.evaluate(async (screen) => {
-    if (!screen) return window.freeHitBlank();
-    await window.FC27.engine();
-    const plan = window.FC27.chipPlan();
-    if (!plan?.weeks.length || plan.weeks.some(week => !week.fh)) throw Error('Frozen Free Hit screen unavailable');
-    return plan.weeks.map(week => ({
-     gw:week.g, gain:week.v.freehit, unspent:(week.fh.budget-week.fh.spend)/10,
-     passes:week.v.freehit>=1.7 && week.fh.budget-week.fh.spend<10,
-    }));
-   }, screen);
-   console.log(JSON.stringify(result,null,2));
-   if (screen && result.some(week => !week.passes)) throw Error('GW15 Free Hit screen did not meet both targets');
+   const readScreen = async (legacy = false) => {
+    const page = await browser.newPage();
+    try {
+     await page.clock.setFixedTime(new Date(bundle.meta.captured_at));
+     const query = screen ? '&free-hit-squad=1' + (legacy ? '&legacy-free-hit=1' : '') : '';
+     await page.goto('http://localhost:'+srv.address().port+'/?debug'+query+'#players-predict',{waitUntil:'domcontentloaded'});
+     await page.waitForFunction(()=>window.FC27&&window.FC27.D&&Object.keys(window.FC27.E).length>300);
+     return await page.evaluate(async (screen) => {
+      if (!screen) return window.freeHitBlank();
+      await window.FC27.engine();
+      const plan = window.FC27.chipPlan();
+      if (!plan?.weeks.length || plan.weeks.some(week => !week.fh)) throw Error('Frozen Free Hit screen unavailable');
+      return plan.weeks.map(week => ({gw:week.g, gain:week.v.freehit, unspent:(week.fh.budget-week.fh.spend)/10}));
+     }, screen);
+    } finally { await page.context().close(); }
+   };
+   if (!screen) console.log(JSON.stringify(await readScreen(), null, 2));
+   else {
+    const before = await readScreen(true);
+    const after = await readScreen();
+    const result = after.map((week, i) => {
+     const previous = before[i];
+     if (previous?.gw !== week.gw) throw Error('Free Hit gameweek mismatch');
+     return { ...week, previous:previous.gain, previousUnspent:previous.unspent,
+      passes:week.gain>=1.7 && week.gain+1e-9>=previous.gain && week.unspent<1 };
+    });
+    console.log(JSON.stringify(result, null, 2));
+    if (result.some(week => !week.passes)) throw Error('GW15 Free Hit screen did not meet the requested targets');
+   }
    return;
   }
   for(const g of [5,9,13,17,21,25,29,33,37]) {

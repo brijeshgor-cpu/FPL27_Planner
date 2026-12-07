@@ -820,3 +820,6 @@ with preference for the highest-scoring squad within £0.9m of the budget. On th
 +2.49, +2.50, +2.75, +2.55 and +2.03 xPts, with at most £0.1m unspent. The read-only current screen projected
 +2.25, +2.63, +3.01, +3.17 and +2.52, with at most £0.8m unspent. The synthetic blank still replaced all six
 affected players (+16.26 xPts after the spending pass). The preview remains off by default.
+
+The frozen screen now runs the original four-swap helper alongside the rebuild. Its GW15–19 gains were +1.63,
++2.35, +2.35, +1.92 and +1.77 xPts. The rebuild cleared those values in every week and left at most £0.1m.
