@@ -1,8 +1,19 @@
 """Compare paired Exp-O forecasts and decisions with gameweek-cluster intervals."""
+import gzip
 import json
+import sys
 import math
 import random
 from pathlib import Path
+
+if sys.argv[1:] == ['--current-coverage']:
+    files = sorted(Path('perf/inputs/backtest-clean').glob('gw*/*.json.gz'))
+    for path in files:
+        with gzip.open(path, 'rt') as stream:
+            bundle = json.load(stream)
+        odds = bundle['responses'].get('odds', {})
+        print(f"GW{bundle['meta']['gw']}: recorded odds HTTP {odds.get('status', 'missing')}")
+    sys.exit(0)
 
 rows = json.loads(Path('backtest/cache/exp-o/2425-results.json').read_text())
 
