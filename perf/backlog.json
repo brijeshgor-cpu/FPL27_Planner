@@ -38,7 +38,7 @@
    },
    "auto": {
     "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-07T19:47:00.466216Z",
+    "reviewed_at": "2026-12-08T05:17:39.224304Z",
     "value": 0.163,
     "source": "backtest-clean",
     "vs": {
@@ -51,7 +51,7 @@
     },
     "previous": {
      "reviewed_after_gw": 14,
-     "value": 0.1842
+     "value": 0.163
     },
     "trend": "evidence weakening"
    },
@@ -82,13 +82,13 @@
    },
    "auto": {
     "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-07T19:47:00.466216Z",
+    "reviewed_at": "2026-12-08T05:17:39.224304Z",
     "value": 0.1009,
     "source": "backtest-clean",
     "vs": null,
     "previous": {
      "reviewed_after_gw": 14,
-     "value": 0.197
+     "value": 0.1009
     },
     "trend": "evidence strengthening"
    }
@@ -114,7 +114,7 @@
    },
    "auto": {
     "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-07T19:47:00.466216Z",
+    "reviewed_at": "2026-12-08T05:17:39.224304Z",
     "value": 5.0,
     "source": "backtest-clean",
     "vs": {
@@ -165,13 +165,13 @@
   {
    "id": "BL-7",
    "title": "Christmas rotation: European and cup congestion in future fixtures",
-   "description": "Assess European and domestic cup workload for future fixtures in GW17–19.",
-   "evidence": "The league-only rest experiment was negative on start Brier (−0.00004 over 1,433 short-rest player-weeks).",
+   "description": "Assess European and domestic cup workload for future fixtures in GW17\u201319.",
+   "evidence": "The league-only rest experiment was negative on start Brier (\u22120.00004 over 1,433 short-rest player-weeks).",
    "frequency": 3,
    "impact": 3,
    "confidence": 3,
    "complexity": 2,
-   "proposed_solution": "Keep open pending a plan for European and cup fixtures and forward GW17–19 probabilities.",
+   "proposed_solution": "Keep open pending a plan for European and cup fixtures and forward GW17\u201319 probabilities.",
    "priority": "High",
    "status": "Open",
    "validation": "Start Brier and xP MAE on congested rounds (rest under 4 days), non-inferior elsewhere.",
@@ -182,11 +182,15 @@
    },
    "auto": {
     "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-07T19:47:00.466216Z",
+    "reviewed_at": "2026-12-08T05:17:39.224304Z",
     "value": 0.163,
     "source": "backtest-clean",
     "vs": null,
-    "previous": null
+    "previous": {
+     "reviewed_after_gw": 14,
+     "value": 0.163
+    },
+    "trend": "evidence weakening"
    }
   },
   {
@@ -248,11 +252,11 @@
  ],
  "recommendation": {
   "after_gw": 14,
-  "at": "2026-12-07T19:47:00.466216Z",
+  "at": "2026-12-08T05:17:39.224304Z",
   "next": "BL-7",
   "title": "Christmas rotation: European and cup congestion in future fixtures",
   "score": 13.5,
-  "why": "Highest impact x confidence x frequency / complexity among open items (BL-7 13.50, BL-6 8.00).",
+  "why": "Highest impact x confidence x frequency / complexity among open items (BL-7 13.50, BL-6 8.00, BL-11 8.00).",
   "note": "A recommendation only: nothing is implemented without the owner's approval."
  }
 }

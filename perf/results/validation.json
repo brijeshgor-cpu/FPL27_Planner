@@ -1,11 +1,11 @@
 {
  "by_type": {
   "inputs": 130,
-  "live-record": 13,
+  "live-record": 15,
   "outcome": 52,
   "snapshot": 392
  },
- "checked_at": "2026-12-07T23:25:34.633736Z",
+ "checked_at": "2026-12-08T05:21:40.812004Z",
  "checks": {
   "complete": {
    "fails": [],
@@ -41,8 +41,10 @@
    "fails": [],
    "name": "Snapshots unchanged since saved",
    "notes": [],
-   "status": "pass",
-   "warns": []
+   "status": "warn",
+   "warns": [
+    "2 data file(s) not committed yet (immutability checked once committed)"
+   ]
   },
   "leakage": {
    "fails": [],
@@ -51,7 +53,7 @@
     "128 rebuilt bundles checked: no gameweek stats, picks, transfers, fixtures results or player histories from the gameweek itself or later. Live bundles captured before the deadline.",
     "34 past-season raw rebuilds (hist-YYYY): end-of-season FDR and set-piece order, used only as sources for the clean variants",
     "34 past-season clean bundles (hist-YYYY-clean): genuine price and ownership at each deadline, no penalty order, FDR from earlier results",
-    "10 clean backtest bundles: genuine prices and ownership at each deadline, no penalty order, fixture difficulty from earlier results only (values re-checked against FPL's match histories)"
+    "10 clean backtest bundles: genuine prices and ownership at each deadline, no penalty order, fixture difficulty from earlier results only"
    ],
    "status": "warn",
    "warns": [
@@ -60,7 +62,7 @@
   }
  },
  "fails": [],
- "files": 587,
+ "files": 589,
  "freshness": {
   "backtest GW10 2026-11-06T15:30:00.000Z": {
    "calib": false,
@@ -1495,6 +1497,7 @@
  },
  "ok": true,
  "warnings": [
+  "[immutable] 2 data file(s) not committed yet (immutability checked once committed)",
   "[leakage] 10 original backtest bundles (GW5-14) use price, ownership, penalty order and FDR from after their deadline: labelled 'historical data limitations' and never used as evidence for a model"
  ]
 }
