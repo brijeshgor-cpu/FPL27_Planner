@@ -748,6 +748,12 @@ bench order, transfers or chip before the deadline?*
   Overview's accuracy tiles show the live model (`role: "live"` in `perf/versions.json`, Exp-M v0.1 from GW15): xP average miss and
   start-chance Brier (minutes MAE rewards guessing 0 or 90, so it isn't the headline). Charts are inline SVG (`drawChart`),
   colours `--m-base`/`--m-exp`/`--m-bench`, benchmark dashed. Locally `check_site.cjs` serves `/api/perf` from the working copy.
+- **xP part by part (R-7, GW15; `docs/xp-components.md`):** `backtest/xp_components.cjs` re-runs the frozen live build on the
+  clean bundles, patched in memory, to record every term of next-GW xP (`modelPts` parts, `proj`, blend, extras, multipliers);
+  `backtest/xp_components.py` scores it against actual parts (`perf/results/xp_components.json`). Found: `proj` runs high
+  (+0.34 alone in 2026/27), keeper saves +0.3 (saves/3 vs floor), cards never subtracted (~+0.12), forward assists −0.15,
+  defender goals high; the bps term offsets `proj` (double-count hypothesis open). Fixes go to Codex under the gates; any fix
+  that moves a position's level must reset or relearn `calFactor`.
 - **Historical data integrity (GW15, `docs/historical-integrity.md`):** the original backtests took price, ownership, penalty
   order and FDR from FPL's current data (static fields, which the gameweek-dated leakage check can't see). `snapshot.cjs derive`
   builds variants from them (`backtest/integrity_runs.sh`): `backtest-clean` (genuine price and ownership at G from

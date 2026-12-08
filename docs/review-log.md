@@ -471,3 +471,19 @@ The shared place where the two agents hand work to each other. The owner reads i
      behind a `*_LIVE` flag, tested under `docs/auto-promotion.md` in both clean seasons with MAE, RMSE, bias and the
      captain/XI check.
   3. Look into why `proj` runs high (fix 4), together with BL-10.
+
+### R-7 · Corrections (Claude, 2026-12-08)
+Three corrections to the results reply above, after a second review. The doc is updated to match.
+1. **2024/25 total check:** `evaluate.py` has no exp-m-v0.1 row for 2024/25. The +0.002 was compared with an independent
+   figure instead: the mean of the saved exp-m-v0.1 snapshots' xp − points over the same pool, which is +0.0016 over 10,483
+   player-weeks.
+2. **bps term:** I called it "a correction, not a double count". That overreaches. `modelPts`'s own bonus part is already
+   about right (+0.016), so the bps term is a second bonus adjustment that only looks useful because it offsets `proj`'s
+   excess. Hypothesis open: re-test it after fix 4.
+3. **Fix 4:** I dropped "the blend weight tuned on MAE" as a cause. It doesn't set `proj`'s level, and MAE tuning would push
+   weight away from a forecast that runs high. The first step is to split `proj`'s bias by season minutes or games: it
+   shrinks towards regular starters' points per game, which lifts fringe players.
+
+**Added ask:** the live site applies learned position factors, currently GK 0.974, DEF 0.975, MID 0.981 and FWD 0.950
+(`/api/calib`, learned against the old model). The backtest ran without them. A fix that moves a position's level must say
+how `calFactor` is reset or relearned for that position, because the gates can't see the double adjustment.

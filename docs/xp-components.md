@@ -45,7 +45,7 @@ xP − points = (1 − wP)(M − points) + wP(P − points) + extras, where:
 | Parts add up to `modelPts` | 2e-15 | 3e-15 |
 | Rebuilt actual points = FPL's total points (single-fixture players) | 3,087 of 3,087 | 10,065 of 10,065 |
 | The split adds up to the xP bias | 2e-6 | 2e-6 |
-| Total xP bias matches `evaluate.py` | +0.101 vs +0.1009 | +0.002 |
+| Total xP bias matches an independent figure | +0.101 vs `evaluate.py` +0.1009 | +0.002 vs +0.0016 (mean of the saved exp-m-v0.1 snapshots' xp − points over the same pool; `evaluate.py` has no exp-m row for 2024/25) |
 
 The backtest has no saved calibration, news or notes, so the multipliers are 1 here. The live site's position
 calibration (`calFactor`) may already offset part of what follows.
@@ -67,8 +67,10 @@ So most of 2026/27's +0.10 comes from the points-record half (`proj`), which run
 every outfield position (2026/27: DEF +0.34, MID +0.40, FWD +0.36).
 
 The bps term isn't a part with an actual counterpart: its row is simply its average effect. It **lowers** xP, mainly for
-keepers and defenders (−0.12 to −0.21), and in doing so offsets much of the over-projection above. So it acts as a
-correction rather than a double count of bonus. Removing it alone would make xP worse.
+keepers and defenders (−0.12 to −0.21), and currently offsets much of `proj`'s excess. But `modelPts`'s own bonus part is
+already about right (+0.016), so the bps term is a second, unexplained bonus adjustment. Its apparent usefulness may be a
+double count masked by `proj`'s inflation. **Hypothesis open:** re-test it after fix 4. Removing it alone now would make xP
+worse.
 
 ### Parts of `modelPts` that are off (both seasons, interval excludes 0, size ≥ 0.03)
 | Part | Position | 2026/27 | 2024/25 | Likely cause |
@@ -92,18 +94,33 @@ correction rather than a double count of bonus. Removing it alone would make xP 
 - **The `proj` half** lifts every outfield player by about 0.1–0.4 points. The levels between positions move, so the
   order changes too, not only the totals.
 
+## Live calibration interacts with these fixes
+The backtest ran with every multiplier at 1. The live site applies a learned position factor (`/api/calib`, read
+2026-12-08; learned from GW12–13 against the old model's errors). The raw factors are below, applied as
+1 + (f − 1) × k/(k + 4) with k = 2 gameweeks, so about a third of each:
+
+| | GK | DEF | MID | FWD |
+|---|---|---|---|---|
+| Learned f | 0.923 | 0.924 | 0.944 | 0.850 |
+| Applied now | 0.974 | 0.975 | 0.981 | 0.950 |
+
+A fix that moves a position's level then meets a factor learned for the old level:
+- a saves fix lowers keepers, and the keeper factor lowers them again;
+- an assist fix raises forwards, and the forward factor (−5%) pulls them back.
+
+So each fix must say how `calFactor` is reset or relearned for the positions it moves. The backtest gates can't see this.
+
 ## Proposed fixes (to test under `docs/auto-promotion.md`; none is live)
 1. **Saves:** use the expected value of floor(S/3), with S ~ Poisson(saves per match), instead of S/3. Mechanical, with
    no tuning.
 2. **Cards:** subtract expected card points: the player's yellow and red rate per 90, shrunk to his position, × minutes
    share. Own goals and penalty misses at their position rates.
 3. **Assists:** scale xA by FPL assists ÷ xA per position, learned only from earlier gameweeks (walk-forward).
-4. **`proj` level:** find why form and points per game run high. Candidates:
-   - points per game counts only appearances;
-   - the minutes scale;
-   - the tuned blend weight chosen on MAE, which rewards low forecasts (BL-10).
-
-   Then recalibrate its level, or let `modelTune` choose the blend on bias as well as MAE.
+4. **`proj` level:** find why form and points per game run high. The first step is to split `proj`'s bias by season
+   minutes or games played. `proj` shrinks towards the position average of *regular starters*, so fringe players are pulled up
+   towards starters' points per game. The pull to the average is 16 games late in both seasons, so it doesn't explain why
+   2026/27 runs higher than 2024/25. Other candidates: points per game counts only appearances, and the minutes scale. Then
+   fix the shrink target, or recalibrate the level.
 5. **bps term:** re-test after fixes 1–4. With the inflation removed, it may then over-correct.
 
 Each fix must pass the gates in both clean seasons: MAE better with the interval excluding 0, RMSE not worse, |bias| no more
