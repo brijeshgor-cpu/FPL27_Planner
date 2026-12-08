@@ -1349,6 +1349,38 @@
           "reason": "Honest labelling (reviewer); the total-xP view is needed for Codex's A3 candidate, which failed on bias in R-7."
         }
       ]
+    },
+    {
+      "id": "r13-price-term",
+      "family": "xP bug fix",
+      "status": "Live (2026-12-08; rollback PRICE_FIX_LIVE = false)",
+      "review_log": "R-13",
+      "kind": "bug fix on fundamentals (both agreed; no backtest applies: clean bundles have no price projections)",
+      "hypothesis": "A projected price move is team value, not points; it shouldn't change xP.",
+      "change": "scoreCore no longer adds +/-0.2 for a projected price rise/fall.",
+      "checks": {
+        "model_check": "845 vs 902 a gameweek (94%), was 834",
+        "boot_s": 3.8,
+        "fc27_gw15": "XI: Van Hecke starts over Hill; captain, vice, model transfer, bench order and chips unchanged; high-risk plan loses its -4 (O.Dango)."
+      },
+      "promotion": {
+        "date": "2026-12-08",
+        "by": "Claude (Codex agreed in R-13)",
+        "rollback": "PRICE_FIX_LIVE = false + deploy; one device ?price-xp=1 (never saves advice)"
+      }
+    },
+    {
+      "id": "r13-ctx-calibration",
+      "family": "xP calibration",
+      "status": "Planned: method to be registered and frozen by 2026-12-10, before scoring",
+      "review_log": "R-13",
+      "hypothesis": "Context factors learned on residuals after calFactor, with one fixture signal, centred and capped at +/-8%, improve next-GW xP over the price-fix baseline.",
+      "data": [
+        "GW12-14 recorded advice: diagnosis only",
+        "GW15-16 (deadline-safe, after registration): scoring"
+      ],
+      "gates": "paired 90% gameweek-block interval favouring lower MAE; RMSE not worse; no material |bias| increase; captain and XI within 0.1 pts/GW; off if data insufficient",
+      "results": []
     }
   ],
   "odds_classes": {

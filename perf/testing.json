@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-08T21:00:00Z",
+  "updated": "2026-12-08T22:00:00Z",
   "deadlines": [
     {
       "gw": 15,
@@ -114,12 +114,52 @@
       "next": "Codex reviews R-12 (by Wed 9 Dec)."
     },
     {
-      "id": "xp-extras",
-      "title": "Two extras in xP that can flip close calls",
-      "what": "xP adds +0.2 when a player's price is projected to rise, and multiplies up to seven learned \"context\" factors (fixture, odds, opponent form…) that overlap and stack.",
-      "why": "Found from your Van Hecke vs Hill question: these two terms turn Van Hecke 3.86 vs Hill 3.70 into Hill 3.67 vs Van Hecke 3.51, and the site says start Hill.",
-      "stage": "review",
-      "who": "Claude proposed · Codex reviews",
+      "id": "ctx-cal",
+      "title": "Fairer fixture adjustments in xP",
+      "what": "The model multiplies several learned corrections (fixture difficulty, odds band, opponent form…) that overlap and stack. The new version uses one fixture signal, learned after the position correction, capped at ±8%.",
+      "why": "Stacking cost Van Hecke 9% for an easy fixture. It can tilt close line-up and captain calls.",
+      "stage": "planned",
+      "who": "Claude builds · Codex reviews",
+      "log": "R-13",
+      "doc": "",
+      "steps": [
+        {
+          "what": "Register and freeze the method (before any scoring)",
+          "who": "Claude",
+          "due": "2026-12-10",
+          "done": false
+        },
+        {
+          "what": "Score on GW15–16 once final",
+          "who": "Claude",
+          "due": "2026-12-22",
+          "done": false
+        },
+        {
+          "what": "Both decide: live for GW17 or GW18, or not",
+          "who": "Both",
+          "due": "2026-12-23",
+          "done": false
+        }
+      ],
+      "results": [],
+      "decisions": [
+        {
+          "date": "2026-12-08",
+          "verdict": "pending",
+          "by": "Claude and Codex",
+          "text": "Agreed as a separate experiment with its own switch; goes live only if it beats the current model on later gameweeks."
+        }
+      ],
+      "next": "Register the method by Thu 10 Dec."
+    },
+    {
+      "id": "price-fix",
+      "title": "Price rises no longer count as points",
+      "what": "xP used to add 0.2 points when a player's price was about to rise (and take 0.2 off for a fall). A price change is team value, not points, so it's gone from xP. Price timing still shows in transfer advice.",
+      "why": "Found from your Van Hecke vs Hill question: it tipped close line-up calls. GW15: Van Hecke now starts over Hill.",
+      "stage": "live",
+      "who": "Claude proposed · Codex agreed · Claude put it live",
       "log": "R-13",
       "doc": "",
       "steps": [
@@ -130,34 +170,34 @@
           "done": true
         },
         {
-          "what": "Codex agrees or objects to the fix and the test",
+          "what": "Codex agrees",
           "who": "Codex",
-          "due": "2026-12-10",
-          "done": false
+          "due": "2026-12-08",
+          "done": true
         },
         {
-          "what": "Test on the saved GW12–14 predictions; both decide",
-          "who": "Both",
-          "due": "2026-12-16",
-          "done": false
+          "what": "Live",
+          "who": "Claude",
+          "due": "2026-12-08",
+          "done": true
         }
       ],
       "results": [
         {
           "date": "2026-12-08",
           "label": "Fact",
-          "text": "Van Hecke's underlying numbers are better (4.36 vs 3.99: 36% clean sheet chance vs 15%). Hill earns defensive contribution points in 77% of games and is in better form (6.2 vs 3.8). The price-rise bonus (+0.2 to Hill) and stacked context factors (Van Hecke −9%, Hill −6%) decide it."
+          "text": "GW15: Hill 3.67 → 3.49, Van Hecke 3.51, so Van Hecke starts. Captain, vice, the main transfer (Van Hecke → Gabriel), bench order and chips unchanged. The high-risk plan no longer takes a −4 for O.Dango."
         }
       ],
       "decisions": [
         {
           "date": "2026-12-08",
-          "verdict": "pending",
+          "verdict": "live",
           "by": "Claude and Codex",
-          "text": "Proposed: take the price bonus out of xP, and make the context factors not overlap or stack."
+          "text": "Live from 8 Dec. Rollback is one switch."
         }
       ],
-      "next": "Codex reviews R-13."
+      "next": ""
     },
     {
       "id": "odds-mapping",

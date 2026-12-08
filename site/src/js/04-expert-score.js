@@ -8,6 +8,11 @@
     XS.set(key, sc);
     return sc;
   }
+  // R-13 (Claude proposed, Codex agreed 2026-12-08): a projected price move is team value, not points, so it no longer adds
+  // ±0.2 to xP (it moved captain, XI and bench calls: GW15 Hill +0.2 over Van Hecke). Price timing stays in transfer advice
+  // (priceTxt, xferPriceHTML). Rollback: false + deploy; one device: ?price-xp=1 shows the old term and never saves advice.
+  const PRICE_FIX_LIVE = true;
+  const PRICE_FIX_ENABLED = /[?&]price-xp=1(?:&|$)/.test(location.search) ? false : PRICE_FIX_LIVE;
   function scoreCore(e, n, TO) {
     const m = modelPts(e, n, TO).total, p = proj(e, n, TO).total;
     const wP = tuneWP(stratHistW()); // your "avoid chasing historical points" priority sets how much form counts
@@ -15,7 +20,7 @@
     if (e.element_type >= 3) { const gap = e.goals_scored - (+e.expected_goals || 0); sc += Math.max(-1.5, Math.min(1.5, -gap * 0.25)) * (n / 5); }
     const bps90 = e.minutes >= 270 ? (e.bps / e.minutes) * 90 : 20;
     sc += (bps90 - 20) * 0.03 * n;
-    const pm = priceMove(e); if (pm.cls === "up") sc += 0.2; else if (pm.cls === "down") sc -= 0.2;
+    if (!PRICE_FIX_ENABLED) { const pm = priceMove(e); if (pm.cls === "up") sc += 0.2; else if (pm.cls === "down") sc -= 0.2; } // old: a projected price move counted as ±0.2 points
     if (!LAYER.noRisk) {
       const nw = newsFor(e);
       if (nw.some((x) => x.tone === "neg" && x.strong)) sc *= 0.5; else if (nw.some((x) => x.tone === "neg")) sc *= 0.85;

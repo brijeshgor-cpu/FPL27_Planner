@@ -765,6 +765,10 @@ bench order, transfers or chip before the deadline?*
   The excess is in fringe players: the pull to *regular starters'* points per game lifts them (under 40% of minutes +0.78 /
   +0.47). Lead fix for Codex's A3: pull towards position points per minute × own minutes per appearance (`target_ppm`): xP
   MAE −0.053 / −0.015, RMSE better, but 2024/25 bias −0.022. A combined candidate must test the bps term with it.
+- **Price term out of xP (R-13, live 2026-12-08):** `scoreCore` no longer adds ±0.2 for a projected price move
+  (`PRICE_FIX_LIVE`; one device `?price-xp=1` shows the old term and never saves advice). Price timing stays in transfer
+  advice. Next (R-13 b, `r13-ctx-calibration`): `ctxFactor` on residuals after `calFactor`, one fixture signal, centred,
+  ±8% cap, registered before scoring GW15–16.
 - **Historical data integrity (GW15, `docs/historical-integrity.md`):** the original backtests took price, ownership, penalty
   order and FDR from FPL's current data (static fields, which the gameweek-dated leakage check can't see). `snapshot.cjs derive`
   builds variants from them (`backtest/integrity_runs.sh`): `backtest-clean` (genuine price and ownership at G from
