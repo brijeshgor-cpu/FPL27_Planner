@@ -414,7 +414,7 @@
         score = `<p class="note"><b>Average miss</b> (lower is better): ${sc.map((x) => `${x.l} ${x.mae.toFixed(2)}${x === best ? " ✓" : ""}`).join(" · ")}. <b>Bias</b> (+ projects too high): ${sc.map((x) => `${x.l} ${(x.bias > 0 ? "+" : "") + x.bias.toFixed(2)}`).join(" · ")}. One gameweek of ${sc[0].n} players is mostly luck: the verdict comes after about 4 gameweeks.</p>`;
       }
       return `<div class="ts-h">GW${gw}${hasA ? " · scored" : " · waiting for results"}</div>
-        <div class="tbl-wrap"><table class="cards-sm ts-xpc"><thead><tr><th>Player</th>${S.map(([, l]) => `<th class="n">${l}</th>`).join("")}${hasA ? `<th class="n">Blend</th><th class="n">Actual</th>` : ""}</tr></thead><tbody>${rows}${tot}</tbody></table></div>
+        <div class="tbl-wrap"><table class="ts-xpc"><thead><tr><th>Player</th>${S.map(([, l]) => `<th class="n">${l}</th>`).join("")}${hasA ? `<th class="n">Blend</th><th class="n">Actual</th>` : ""}</tr></thead><tbody>${rows}${tot}</tbody></table></div>
         <p class="note">Expected points for that gameweek (captain not doubled). <b>Bold</b> FC27: Solio and FFH both differ from it by 0.6+ the same way.${G[gw].source_note ? " " + esc(G[gw].source_note) : ""}</p>${score}`;
     }).join("");
   }

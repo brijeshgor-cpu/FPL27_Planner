@@ -1524,3 +1524,8 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
 /* Model → Testing: FC27 vs Solio vs FFH table */
 .ts-xpc td:first-child { white-space: nowrap; }
 .ts-xpc .ts-tot td { font-weight: 700; border-top: 1px solid var(--line); }
+.ts-xpc { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.ts-xpc th, .ts-xpc td { padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.ts-xpc th { font-size: .75rem; color: var(--muted); font-weight: 600; text-align: left; }
+.ts-xpc .n { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .ts-xpc th, .ts-xpc td { padding: 5px 4px; } }

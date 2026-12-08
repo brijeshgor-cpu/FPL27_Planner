@@ -566,7 +566,7 @@
       "title": "FC27 against Solio and Fantasy Football Hub",
       "what": "Each gameweek the owner pastes Solio's and Fantasy Football Hub's expected points for his squad. Once the gameweek is final, FC27, both sites and a 50/50 blend are scored against real points.",
       "why": "To find out which model to trust, and where FC27 is off, from real results rather than reputation.",
-      "stage": "watching",
+      "stage": "testing",
       "who": "Owner pastes · Claude scores",
       "log": "",
       "doc": "perf/external/xp_compare.json",
