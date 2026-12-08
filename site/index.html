@@ -1548,6 +1548,32 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
 .ed-team .gwk-sum b { font-size: 1.35rem; }
 .ed-team .gwk-sum small { color: var(--muted); font-size: .75rem; }
 @media (max-width: 700px) { .ed-team .gwk-bar .seg button { padding: 5px 6px; font-size: .76rem; } }
+
+/* League history (Season → League history; owner, GW15) */
+.lh-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 4px 0 10px; }
+.lh-kpis > div { background: var(--surface-2, var(--bg)); border-radius: 12px; padding: 10px 12px; }
+.lh-kpis .v { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.lh-kpis .l { font-size: .78rem; color: var(--muted); }
+.lh-chart { width: 100%; height: auto; display: block; margin: 6px 0 2px; }
+.lh-chart .lh-grid { stroke: var(--line); stroke-width: 1; }
+.lh-chart .lh-ax { fill: var(--muted); font-size: 11px; }
+.lh-chart .lh-size { fill: var(--surface-2, var(--line)); }
+.lh-chart .lh-dot { fill: var(--muted); stroke: var(--surface); stroke-width: 2; }
+.lh-chart .lh-dot.paid { fill: var(--accent); }
+.lh-chart .lh-dot.win { fill: var(--warn); }
+.lh-chart .lh-dot.cur { fill-opacity: .45; }
+.lh-chart .lh-paid { stroke: var(--accent); stroke-dasharray: 4 4; stroke-width: 1; opacity: .7; }
+.lh-key { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.lh-k { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); margin-right: 4px; vertical-align: -1px; }
+.lh-k.win { background: var(--warn); } .lh-k.paid { background: var(--accent); } .lh-k.sz { border-radius: 3px; width: 6px; height: 12px; background: var(--surface-2, var(--line)); }
+.lh-h2h { margin: 4px 0 6px; }
+.lh-tbl tr.lh-me td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.lh-tbl tr.lh-win td { font-weight: 600; }
+.lh-tbl tr.lh-row { cursor: pointer; }
+.lh-tbl tr.lh-sel td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.lh-tbl a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--muted); }
+#lhSel { max-width: 220px; }
+@media (max-width: 700px) { .lh-tbl .hide-sm { display: none; } .lh-kpis { gap: 6px; } .lh-kpis > div { padding: 8px 6px; text-align: center; } .lh-kpis .v { font-size: 1.15rem; } .lh-kpis .l { font-size: .68rem; } .lh-tbl td, .lh-tbl th { padding-left: 6px; padding-right: 6px; } #lhSel { max-width: 170px; } }
 </style>
 
 <header class="bar">
@@ -1681,6 +1707,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
         managers[eid] = {
           history: h.current.map((c) => [c.event, c.points, c.total_points, c.event_transfers, c.event_transfers_cost, c.points_on_bench, c.overall_rank, c.value, c.bank]),
           chips: h.chips.map((c) => [c.name, c.event]),
+          past: (h.past || []).map((x) => [x.season_name, x.total_points, x.rank]),
           orank: en ? en.summary_overall_rank : null, st: en ? en.started_event || 1 : 1,
           picks: p ? { chip: p.active_chip, picks: p.picks.map((x) => [x.element, x.position, x.multiplier, +x.is_captain, +x.is_vice_captain]), bank: p.entry_history.bank, value: p.entry_history.value } : null,
         };
@@ -1871,6 +1898,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
         inject: [{ id: "top10", after: "top", html: () => `<div class="panel" id="top10"><p class="empty">Loading the top 10's squads…</p></div>`, run: () => renderTop10(baseSquad().map((p) => p[0])) }] }] },
     { id: "season", name: "Season", q: "How are my decisions and the model doing?", subs: [
       { id: "review", name: "Review", src: "insights", show: ["#insSummary", "#adviceScore", "#trMade", "#capCost", "#luck", ".tbl-wrap"], title: "Season review", fold: ["#trMade", "#capCost", "#luck"] },
+      { id: "history", name: "League history", src: "history" },
       { id: "train", name: "Train the model", src: "train", show: ["#stratPanel", "#notesPanel"] },
       { id: "learning", name: "Learning", src: "train", show: [".tr-top", "#learning"], title: "What the model has learned",
         inject: [{ id: "modelCheck", after: ".tr-top", html: () => `<div class="panel" id="modelCheck"><p class="empty">Adding up every player's projection…</p></div>`, run: () => renderModelCheck() },
@@ -1889,7 +1917,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
     // Model tab, six sub-tabs merged into four (owner, GW15)
     "model-diagnostics": "model-predictions", "model-versions": "model-backlog", "model-learning": "model-backlog" };
   const RENDER = () => ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, league: renderLeague, planner: renderPlanner,
-    predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds, model: renderModel });
+    predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds, model: renderModel, history: renderHistory });
   let CUR = null, CUR_TAB = null, navObs = null;
   let OPEN_PID = null;
   const FOLD = new Set(store.get("fold", []));
@@ -5183,6 +5211,93 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
     $("#rivalSel").addEventListener("change", (ev) => { store.set("rival", Number(ev.target.value)); renderLeague(); });
   }
 
+
+  // ---------- League history (Season → League history; owner, GW15) ----------
+  // FPL keeps each manager's final points for every past season (entry history "past"), but not past league tables, so
+  // each season is ranked among the league's current members who played it. Managers who have left aren't counted.
+  function lhData() {
+    const S = {}, man = {};
+    D.standings.forEach((s) => {
+      const m = D.managers[s.entry]; man[s.entry] = s;
+      ((m && m.past) || []).forEach(([name, pts, rk]) => (S[name] = S[name] || []).push({ entry: s.entry, pts, rk }));
+    });
+    const y0 = new Date((D.events[0] || {}).deadline || Date.now()).getUTCFullYear(), curName = `${y0}/${String((y0 + 1) % 100).padStart(2, "0")}`;
+    const seasons = Object.keys(S).filter((k) => k !== curName).sort().map((name) => {
+      const rows = S[name].sort((a, b) => b.pts - a.pts);
+      rows.forEach((r, i) => { r.place = i && rows[i - 1].pts === r.pts ? rows[i - 1].place : i + 1; r.n = rows.length; r.gap = rows[0].pts - r.pts; });
+      return { name, rows, n: rows.length };
+    });
+    const cur = { name: curName, cur: true, n: D.standings.length, rows: [...D.standings].sort((a, b) => a.rank - b.rank).map((s) => ({ entry: s.entry, pts: s.total, place: s.rank, n: D.standings.length, rk: (D.managers[s.entry] || {}).orank || null })) };
+    cur.rows.forEach((r) => { r.gap = cur.rows[0].pts - r.pts; });
+    const by = {};
+    [...seasons, cur].forEach((se) => se.rows.forEach((r) => (by[r.entry] = by[r.entry] || []).push({ ...r, season: se.name, cur: !!se.cur })));
+    return { seasons, cur, by, man };
+  }
+  const lhName = (H, id) => esc((H.man[id] || {}).entry_name || "?");
+  const lhWho = (H, id) => esc((H.man[id] || {}).player_name || "");
+  function lhStats(rs) {
+    const done = rs.filter((r) => !r.cur);
+    const pct = done.length ? done.reduce((a, r) => a + (r.n > 1 ? (r.place - 1) / (r.n - 1) : 0), 0) / done.length : null;
+    return { n: done.length, titles: done.filter((r) => r.place === 1), top3: done.filter((r) => r.place <= 3).length, top6: done.filter((r) => r.place <= PAID).length,
+      best: done.length ? Math.min(...done.map((r) => r.place)) : null, pct, first: done.length ? done[0].season : null };
+  }
+  function lhChart(rs) {
+    const sm = window.innerWidth < 700, W = sm ? 360 : 640, H = sm ? 190 : 200, L = 30, R = 8, T = 10, B = 26, N = Math.max(...rs.map((r) => r.n)), bw = (W - L - R) / rs.length;
+    const y = (p) => T + ((p - 1) / Math.max(1, N - 1)) * (H - T - B);
+    const ticks = [1, ...[5, 10, 15, 20, 25, 30].filter((t) => t <= N)];
+    return `<svg class="lh-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Finishing place by season">
+      ${ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" class="lh-grid"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end" class="lh-ax">${ordinal(t)}</text>`).join("")}
+      ${rs.map((r, i) => { const x = L + bw * (i + 0.5); return `<g><title>${r.season}${r.cur ? " (in progress)" : ""}: ${ordinal(r.place)} of ${r.n}, ${fmt(r.pts)} pts</title>
+        <rect x="${x - 3}" y="${y(1)}" width="6" height="${y(r.n) - y(1)}" rx="3" class="lh-size"/>
+        <circle cx="${x}" cy="${y(r.place)}" r="${r.place === 1 ? 6 : 4.5}" class="lh-dot${r.place === 1 ? " win" : r.place <= PAID ? " paid" : ""}${r.cur ? " cur" : ""}"/>
+        ${(i % Math.ceil(rs.length / 10) === 0 && rs.length - 1 - i >= Math.ceil(rs.length / 10) / 2 + 0.5) || i === rs.length - 1 ? `<text x="${x}" y="${H - 8}" text-anchor="middle" class="lh-ax">${r.season.slice(2, 4)}/${r.season.slice(-2)}</text>` : ""}</g>`; }).join("")}
+      ${N > PAID ? `<line x1="${L}" x2="${W - R}" y1="${(y(PAID) + y(PAID + 1)) / 2}" y2="${(y(PAID) + y(PAID + 1)) / 2}" class="lh-paid"/>` : ""}
+    </svg>`;
+  }
+  function renderHistory() {
+    const app = $("#app"), H = lhData();
+    if (!H.seasons.length) { app.innerHTML = `<section class="view"><div class="panel-head"><h2>League history</h2></div><p class="empty">No past seasons in the loaded data yet. Reload to fetch them from FPL.</p></section>`; return; }
+    const sel = H.by[store.get("lhSel", me)] ? store.get("lhSel", me) : me, mine = lhStats(H.by[me] || []);
+    const all = Object.keys(H.by).map(Number).map((id) => ({ id, s: lhStats(H.by[id]) })).filter((x) => x.s.n)
+      .sort((a, b) => b.s.titles.length - a.s.titles.length || b.s.top3 - a.s.top3 || a.s.pct - b.s.pct);
+    const champs = {}; H.seasons.forEach((se) => se.rows.filter((r) => r.place === 1).forEach((r) => (champs[r.entry] = (champs[r.entry] || 0) + 1)));
+    const most = Object.entries(champs).sort((a, b) => b[1] - a[1])[0];
+    const wRow = (se) => { const w = se.rows.filter((r) => r.place === 1), ru = se.rows.find((r) => r.place > 1), my = se.rows.find((r) => r.entry === me);
+      return `<tr${w.some((r) => r.entry === me) ? ' class="lh-me"' : ""}><td><b>${se.name}</b>${se.cur ? ' <span class="lab lab-asm">Leading now</span>' : ""}</td>
+        <td>${w.map((r) => `<a href="#" data-lhm="${r.entry}"><b>${lhName(H, r.entry)}</b></a> <small class="note">${lhWho(H, r.entry)}</small>`).join("<br>")}</td>
+        <td class="n">${fmt(w[0].pts)}</td><td class="n hide-sm">${ru ? "+" + (w[0].pts - ru.pts) : "–"}</td><td class="hide-sm">${ru ? `<a href="#" data-lhm="${ru.entry}">${lhName(H, ru.entry)}</a>` : "–"}</td>
+        <td class="n hide-sm">${se.n}</td><td class="n">${my ? `${ordinal(my.place)}` : "–"}</td></tr>`; };
+    const rs = H.by[sel] || [], st = lhStats(rs), mineSet = new Map((H.by[me] || []).map((r) => [r.season, r]));
+    const both = rs.filter((r) => !r.cur && mineSet.has(r.season)), above = both.filter((r) => r.place < mineSet.get(r.season).place).length;
+    const opts = [...D.standings].sort((a, b) => a.entry_name.localeCompare(b.entry_name)).map((s) => `<option value="${s.entry}"${s.entry === sel ? " selected" : ""}>${esc(s.entry_name)} (${esc(s.player_name)})</option>`).join("");
+    const ttl = (s) => s.titles.length ? s.titles.map((r) => r.season).join(", ") : "none yet";
+    app.innerHTML = `<section class="view lh"><div class="panel-head"><h2>League history</h2><span class="note">${esc(D.league.name)} · ${H.seasons[0].name} to now</span></div>
+      <ul class="insights">
+        <li class="good"><div><div class="t">You: ${mine.titles.length} title${mine.titles.length === 1 ? "" : "s"} (${ttl(mine)}), top ${PAID} in ${mine.top6} of ${mine.n} seasons</div>
+          <div class="d">Best ${ordinal(mine.best)}; on average you finish in the top ${Math.round(mine.pct * 100)}% of the league. Last season ${(() => { const l = (H.by[me] || []).filter((r) => !r.cur).slice(-1)[0]; return l ? `${ordinal(l.place)} of ${l.n}` : "–"; })()}; this season ${ordinal((H.by[me] || []).slice(-1)[0].place)} so far.${most ? ` Most titles: <b>${lhName(H, +most[0])}</b> with ${most[1]}.` : ""}</div>
+          <div class="unc">Places are rebuilt from FPL's season totals for the ${D.standings.length} managers in the league today. Managers who have left aren't counted, so early places can be higher than they really were. <span class="lab lab-fact">Fact</span> for points, <span class="lab lab-asm">Rebuilt</span> for places.</div></div></li></ul>
+      <div class="panel" id="lhMan"><div class="panel-head"><h3>Season by season</h3><label class="controls"><span class="note">Manager</span><select id="lhSel">${opts}</select></label></div>
+        <div class="lh-kpis"><div><div class="v">${st.titles.length}</div><div class="l">Titles</div></div><div><div class="v">${st.top3}</div><div class="l">Top 3</div></div>
+          <div><div class="v">${st.top6}</div><div class="l">Top ${PAID}</div></div><div><div class="v">${st.best ? ordinal(st.best) : "–"}</div><div class="l">Best finish</div></div>
+          <div><div class="v">${st.n}</div><div class="l">Seasons${st.first ? ` since ${st.first.slice(0, 4)}` : ""}</div></div></div>
+        ${sel !== me && both.length ? `<p class="lh-h2h"><b>${lhName(H, sel)}</b> finished above you in <b>${above} of ${both.length}</b> seasons you both played${above * 2 > both.length ? "" : above * 2 === both.length ? " (level)" : `; you've finished above them in ${both.length - above}`}.</p>` : ""}
+        ${lhChart(rs)}
+        <p class="note lh-key"><i class="lh-k win"></i>Title <i class="lh-k paid"></i>Top ${PAID} <i class="lh-k"></i>Other <i class="lh-k sz"></i>League size that season · dashed line: the paid places</p>
+        <div class="tbl-wrap"><table class="lh-tbl"><thead><tr><th>Season</th><th class="n">Place</th><th class="n">Points</th><th class="n hide-sm">Behind winner</th><th class="n hide-sm">Overall rank</th>${sel !== me ? '<th class="n">You</th>' : ""}</tr></thead><tbody>
+          ${[...rs].reverse().map((r) => `<tr class="${r.place === 1 ? "lh-win" : ""}"><td>${r.season}${r.cur ? ' <small class="note">so far</small>' : ""}</td><td class="n"><b>${ordinal(r.place)}</b> <small class="note">of ${r.n}</small></td><td class="n">${fmt(r.pts)}</td><td class="n hide-sm">${r.gap ? "−" + r.gap : "–"}</td><td class="n hide-sm">${r.rk ? fmt(r.rk) : "–"}</td>${sel !== me ? `<td class="n">${mineSet.has(r.season) ? ordinal(mineSet.get(r.season).place) : "–"}</td>` : ""}</tr>`).join("")}</tbody></table></div></div>
+      <div class="panel"><div class="panel-head"><h3>Past winners</h3><span class="note">Tap a name for their history</span></div>
+        <div class="tbl-wrap"><table class="lh-tbl"><thead><tr><th>Season</th><th>Winner</th><th class="n">Points</th><th class="n hide-sm">Margin</th><th class="hide-sm">Runner-up</th><th class="n hide-sm">Managers</th><th class="n">You</th></tr></thead><tbody>
+          ${[H.cur, ...[...H.seasons].reverse()].map(wRow).join("")}</tbody></table></div></div>
+      <div class="panel"><div class="panel-head"><h3>All-time table</h3><span class="note">Tap a manager for their history</span></div>
+        <div class="tbl-wrap"><table class="lh-tbl"><thead><tr><th>Manager</th><th class="n">Seasons</th><th class="n">Titles</th><th class="n">Top 3</th><th class="n">Top ${PAID}</th><th class="n">Best</th><th class="n">Avg finish</th></tr></thead><tbody>
+          ${all.map((x) => `<tr data-lhm="${x.id}" class="lh-row${x.id === me ? " lh-me" : ""}${x.id === sel ? " lh-sel" : ""}"><td><b>${lhName(H, x.id)}</b> <small class="note">${lhWho(H, x.id)}</small></td><td class="n">${x.s.n}</td><td class="n">${x.s.titles.length ? `<b>${x.s.titles.length}</b>` : "–"}</td><td class="n">${x.s.top3 || "–"}</td><td class="n">${x.s.top6 || "–"}</td><td class="n">${ordinal(x.s.best)}</td><td class="n">top ${Math.round(x.s.pct * 100)}%</td></tr>`).join("")}
+          ${D.standings.filter((s) => !all.some((x) => x.id === s.entry)).map((s) => `<tr data-lhm="${s.entry}" class="lh-row"><td><b>${esc(s.entry_name)}</b> <small class="note">${esc(s.player_name)}</small></td><td class="n" colspan="6"><small class="note">First season</small></td></tr>`).join("")}</tbody></table></div>
+        <p class="note">Ordered by titles, then top-3 finishes, then average finish. Average finish is where a manager's place sits in that season's league (top 0% = always 1st), so seasons with 8 and 29 managers count the same. Completed seasons only.</p></div>
+      ${freshness()}</section>`;
+    const pick = (id) => { store.set("lhSel", id); renderHistory(); const b = $("#lhMan"); if (b) b.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    $("#lhSel").addEventListener("change", (ev) => { store.set("lhSel", Number(ev.target.value)); renderHistory(); });
+    app.querySelectorAll("[data-lhm]").forEach((el) => el.addEventListener("click", (ev) => { ev.preventDefault(); pick(Number(el.dataset.lhm)); }));
+  }
   // ---------- planner ----------
   let selOut = null;
   // ---- Your official team for the coming gameweek, from FPL's Pick Team (needs the FPL login) ----

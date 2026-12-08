@@ -38,6 +38,7 @@
         inject: [{ id: "top10", after: "top", html: () => `<div class="panel" id="top10"><p class="empty">Loading the top 10's squads…</p></div>`, run: () => renderTop10(baseSquad().map((p) => p[0])) }] }] },
     { id: "season", name: "Season", q: "How are my decisions and the model doing?", subs: [
       { id: "review", name: "Review", src: "insights", show: ["#insSummary", "#adviceScore", "#trMade", "#capCost", "#luck", ".tbl-wrap"], title: "Season review", fold: ["#trMade", "#capCost", "#luck"] },
+      { id: "history", name: "League history", src: "history" },
       { id: "train", name: "Train the model", src: "train", show: ["#stratPanel", "#notesPanel"] },
       { id: "learning", name: "Learning", src: "train", show: [".tr-top", "#learning"], title: "What the model has learned",
         inject: [{ id: "modelCheck", after: ".tr-top", html: () => `<div class="panel" id="modelCheck"><p class="empty">Adding up every player's projection…</p></div>`, run: () => renderModelCheck() },
@@ -56,7 +57,7 @@
     // Model tab, six sub-tabs merged into four (owner, GW15)
     "model-diagnostics": "model-predictions", "model-versions": "model-backlog", "model-learning": "model-backlog" };
   const RENDER = () => ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, league: renderLeague, planner: renderPlanner,
-    predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds, model: renderModel });
+    predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds, model: renderModel, history: renderHistory });
   let CUR = null, CUR_TAB = null, navObs = null;
   let OPEN_PID = null;
   const FOLD = new Set(store.get("fold", []));

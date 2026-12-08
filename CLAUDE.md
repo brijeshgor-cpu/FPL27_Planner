@@ -148,7 +148,7 @@ bench order, transfers or chip before the deadline?*
   `#tab-sub`, e.g. `#gameweek-transfers`, and each tab remembers its last sub-tab (`store "sub:{tab}"`).
   - Home (This week) · Gameweek (Decision & team, Transfers, Planner, Team news) · Players (Predictions, Opta stats,
     Stat leaders, Value & prices) · Fixtures (Fixtures, Compare teams, Form & clean sheets, Odds, Matches) · League
-    (Standings, Rivals, Top managers) · Season (Review, Train the model, Learning).
+    (Standings, Rivals, Top managers) · Season (Review, League history, Train the model, Learning).
   - Each sub-tab draws one original view (`src`: overview, gw, planner, news, predict, opta, insights, fixtures, odds,
     matches, league, train) and `applyNav()` shows or hides its sections (`show`/`hide`: selectors or a heading RegExp;
     `hideIn` for nested panels; `hideSel`), renames the page title and `inject`s sections from other views
@@ -254,6 +254,12 @@ bench order, transfers or chip before the deadline?*
   - **Players your rivals rely on** (`renderRivalRely()`): for the leader and 2 above and 2 below, each player's
     effective ownership in that group (captain double) minus yours, × his GW xP = swing. Threats with the buy check,
     players you own but bench, and your edges.
+- **League history (owner, GW15; Season → League history, `renderHistory()` at the end of `06-league.js`, view `history`):** managers
+  now keep `past` ([season, points, overall rank]) from the entry history the site already loads, so it costs no extra calls.
+  `lhData()` ranks each past season among the league's current members (ties share a place; FPL keeps no past league tables, so
+  former members are missing: labelled Rebuilt) plus this season from the standings. Shows your summary card, a manager picker
+  with tiles, a finish chart (dot = place, bar = league size, dashed line = paid places) and season table, Past winners and an
+  all-time table (titles, top 3, top 6, best, average finish as a share of the league); tapping a name opens their history.
 - **Home "Your squad" (from GW15, owner's request):** `pitchHTML(myM, null, gwCur)` shows the current gameweek's team with
   that gameweek's fixture on each card (the `gw` argument; without it, the next fixture), and `squadTotalHTML(m)` puts the
   GW total in the panel head. Each whole player card (`.pc`) carries `data-pid`, so tapping it opens his page. The total is event points × multiplier (captain doubled, bench 0) less the hit, before automatic subs.

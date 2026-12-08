@@ -78,6 +78,7 @@
         managers[eid] = {
           history: h.current.map((c) => [c.event, c.points, c.total_points, c.event_transfers, c.event_transfers_cost, c.points_on_bench, c.overall_rank, c.value, c.bank]),
           chips: h.chips.map((c) => [c.name, c.event]),
+          past: (h.past || []).map((x) => [x.season_name, x.total_points, x.rank]),
           orank: en ? en.summary_overall_rank : null, st: en ? en.started_event || 1 : 1,
           picks: p ? { chip: p.active_chip, picks: p.picks.map((x) => [x.element, x.position, x.multiplier, +x.is_captain, +x.is_vice_captain]), bank: p.entry_history.bank, value: p.entry_history.value } : null,
         };

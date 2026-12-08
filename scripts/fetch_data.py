@@ -96,7 +96,7 @@ def main():
                          c["event_transfers_cost"], c["points_on_bench"], c["overall_rank"], c["value"], c["bank"]]
                         for c in h["current"]],
             "chips": [[c["name"], c["event"]] for c in h["chips"]],
-            "past": [[p["season_name"], p["total_points"], p["rank"]] for p in h.get("past", [])][-5:],
+            "past": [[p["season_name"], p["total_points"], p["rank"]] for p in h.get("past", [])],
             "picks": picks_for(eid, cur_gw) if cur_gw else None,
             "orank": get(f"entry/{eid}/").get("summary_overall_rank"),
         }
