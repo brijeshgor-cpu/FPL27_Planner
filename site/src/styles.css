@@ -1516,3 +1516,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
   .ts-steps li .ts-who { grid-column: 2; grid-row: 2; }
   .ts-tl li { grid-template-columns: 84px 1fr; }
 }
+/* Optimise line-up button in the GW team panel (owner, GW15) */
+.ed-team > .panel-head { flex-wrap: wrap; }
+.ed-team .opt-acts { display: inline-flex; gap: 6px; margin-left: auto; order: 2; }
+.ed-team > .panel-head > .note { order: 3; flex-basis: 100%; }

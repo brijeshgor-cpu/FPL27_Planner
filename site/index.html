@@ -1524,6 +1524,10 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
   .ts-steps li .ts-who { grid-column: 2; grid-row: 2; }
   .ts-tl li { grid-template-columns: 84px 1fr; }
 }
+/* Optimise line-up button in the GW team panel (owner, GW15) */
+.ed-team > .panel-head { flex-wrap: wrap; }
+.ed-team .opt-acts { display: inline-flex; gap: 6px; margin-left: auto; order: 2; }
+.ed-team > .panel-head > .note { order: 3; flex-basis: 100%; }
 </style>
 
 <header class="bar">
@@ -3942,7 +3946,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
     }
     if (outB.join() !== ideal.join() && benchV(ideal[0]) - benchV(outB[0]) >= 0.5) {
       out.push({ sec: "bench", k: "warn", lab: "Projection", jw: { y: "bench", cur: [...outB], ideal: [...ideal] }, t: `Reorder your bench: ${ideal.map(nm).join(", ")}`, d: `${nm(ideal[0])} is the most valuable substitute (${P(ideal[0]).toFixed(1)} xP, ${pct(MP(ideal[0]).pPlay)} to play) but is ${["first", "second", "third"][outB.indexOf(ideal[0])]} in line. FPL brings substitutes on in bench order.`, unc: "Only matters if a starter misses out.", why: whyHTML(ideal.map((id) => E[id])), act: { a: "bench", ids: ideal, l: "Apply bench order" } });
-    } else out.push({ sec: "bench", k: "good", lab: "Projection", t: "Bench order is right", d: `If a starter misses out, ${(() => { const s = benchIds.slice(1).find((id) => MP(id).pPlay >= 0.5); return s ? `${nm(s)} (${P(s).toFixed(1)} xP) is first in line` : "your bench covers the formation"; })()}.` });
+    } else out.push({ sec: "bench", k: "good", lab: "Projection", ideal: [...ideal], t: "Bench order is right", d: `If a starter misses out, ${(() => { const s = benchIds.slice(1).find((id) => MP(id).pPlay >= 0.5); return s ? `${nm(s)} (${P(s).toFixed(1)} xP) is first in line` : "your bench covers the formation"; })()}.` });
     if (upItem) out.push(upItem);
     if (!out.some((x) => x.sec === "risk")) out.push({ sec: "risk", k: "good", lab: "Projection", t: "No minutes or availability risks in your XI", d: "Every starter is fit, has a fixture and has been starting regularly.", unc: `Team news from the press conferences before the GW${gwNext} deadline.` });
 
@@ -4270,6 +4274,41 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
     GWE.sel = null; gwSave();
   }
 
+  // Optimise line-up (owner, GW15): the model's best legal XI for this gameweek, its bench order (expected points if called
+  // on, with the ceiling on close calls) and its captain and vice, from the same engine as the recommendations below.
+  // Line-up only: transfers are never made. Pure: returns a new state, so the button can say what would change.
+  function gwOptimal(st0) {
+    const s = { ...st0, ids: [...st0.ids] };
+    const bx = bestXI(s.ids), byT = (ids) => [...ids].sort((a, b) => E[a].element_type - E[b].element_type);
+    s.ids = [...byT(bx.ids), bx.gkBench, ...bx.bench.sort((a, b) => gp1(E[b]) * minutesProfile(E[b]).pPlay - gp1(E[a]) * minutesProfile(E[a]).pPlay)];
+    const xi = s.ids.slice(0, 11), byP = [...xi].sort((a, b) => gp1(E[b]) - gp1(E[a]));
+    if (!xi.includes(s.cap)) s.cap = byP.find((id) => id !== s.vc) || byP[0];
+    if (!xi.includes(s.vc) || s.vc === s.cap) s.vc = byP.find((id) => id !== s.cap);
+    // Bench: the same call as the recommendations. A bench of the same players keeps your order unless the advice says to
+    // reorder it (0.5+ expected points at stake); a bench that changed takes the model's order.
+    const sameBench = [...s.ids.slice(12)].sort().join() === [...st0.ids.slice(12)].sort().join();
+    if (sameBench) s.ids = [...s.ids.slice(0, 12), ...st0.ids.slice(12)];
+    const adv = gwAdvice(s), b = adv.find((x) => x.jw && x.jw.y === "bench" && x.act), ok = adv.find((x) => x.sec === "bench" && x.ideal), c = adv.find((x) => x.sec === "cap" && x.capId);
+    if (b) s.ids = [...s.ids.slice(0, 12), ...b.act.ids];
+    else if (!sameBench && ok) s.ids = [...s.ids.slice(0, 12), ...ok.ideal];
+    if (c) { s.cap = c.capId; s.vc = c.vcId; }
+    return s;
+  }
+  function gwOptimise() {
+    const st = GWE.st, s = gwOptimal(st), nm = (id) => esc(E[id].web_name);
+    const xi0 = new Set(st.ids.slice(0, 11)), xi1 = new Set(s.ids.slice(0, 11));
+    const ins = [...xi1].filter((id) => !xi0.has(id)), outs = [...xi0].filter((id) => !xi1.has(id));
+    const capCh = s.cap !== st.cap || s.vc !== st.vc, benchCh = s.ids.slice(11).join() !== st.ids.slice(11).join();
+    if (!ins.length && !capCh && !benchCh) { GWE.msg = "Your line-up is already the model's best for GW" + gwNext + ": XI, bench order, captain and vice."; GWE.optPrev = null; return; }
+    const p0 = gwCalc(st).pts;
+    GWE.optPrev = { ids: [...st.ids], cap: st.cap, vc: st.vc };
+    st.ids = s.ids; st.cap = s.cap; st.vc = s.vc; GWE.sel = null; gwSave();
+    const d = gwCalc(st).pts - p0, parts = [];
+    if (ins.length) parts.push(`started ${ins.map(nm).join(", ")} for ${outs.map(nm).join(", ")}`);
+    if (capCh) parts.push(`captain ${nm(s.cap)}, vice ${nm(s.vc)}`);
+    if (benchCh) parts.push(`bench order ${s.ids.slice(12).map(nm).join(", ")}`);
+    GWE.msg = `Line-up optimised: ${parts.join("; ")}. ${Math.abs(d) >= 0.05 ? `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} projected points.` : d >= 0.005 ? `+${d.toFixed(2)} projected points (a close call).` : "Same projected points for the XI."} Change anything you like, or Undo.`;
+  }
   // ---- drawing ----
   function drawGw() {
     const app = $("#app"), B = GWE.base, st = GWE.st; if (!B || view !== "gw") return;
@@ -4338,7 +4377,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
       ${GWE.msg ? `<p class="ed-msg" role="alert">${esc(GWE.msg)}</p>` : ""}
       ${xfList}
       <div class="ed-grid">
-        <div class="panel ed-team"><div class="panel-head"><h3>Your GW${gwNext} team</h3><span class="note">Each shirt: GW${gwNext} projected points (captain's doubled), next 3 fixtures by FDR, and his chance of starting the GW${gwNext} match</span></div>${capSel}${selBar}${pitch}</div>
+        <div class="panel ed-team"><div class="panel-head"><h3>Your GW${gwNext} team</h3><span class="opt-acts"><button type="button" class="btn sm pri" id="gwOpt" title="Pick the model's best XI, bench order, captain and vice for GW${gwNext}. Transfers aren't changed.">Optimise line-up</button>${GWE.optPrev ? `<button type="button" class="btn sm" id="gwOptUndo">Undo</button>` : ""}</span><span class="note">Each shirt: GW${gwNext} projected points (captain's doubled), next 3 fixtures by FDR, and his chance of starting the GW${gwNext} match</span></div>${capSel}${selBar}${pitch}</div>
         <div class="panel ed-pick" id="gwPick"></div>
       </div>
       <div class="panel adv"><div class="panel-head"><h3>Recommendations for GW${gwNext}</h3><span class="note">For the team as edited. Only what could change your XI, captain, bench, transfers or chips before the deadline.</span></div>${decHTML}<div class="adv-grid">${advHTML}</div>
@@ -4367,7 +4406,12 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
     app.querySelector('[data-act="pick"]')?.addEventListener("click", () => $("#gwPick")?.scrollIntoView({ behavior: "smooth", block: "start" }));
     app.querySelector('[data-act="clear"]')?.addEventListener("click", () => { GWE.sel = null; GWE.msg = ""; drawGw(); });
     app.querySelectorAll("[data-undo-x]").forEach((b) => b.addEventListener("click", () => { gwUndo(Number(b.dataset.undoX)); drawGw(); }));
-    $("#gwReset")?.addEventListener("click", () => { GWE.st = { sig: B.sig, ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }; GWE.sel = null; GWE.msg = ""; gwSave(); drawGw(); });
+    $("#gwOpt")?.addEventListener("click", () => { gwOptimise(); drawGw(); });
+    $("#gwOptUndo")?.addEventListener("click", () => { const p = GWE.optPrev; GWE.optPrev = null; GWE.msg = "";
+      if (p && [...p.ids].sort().join() === [...st.ids].sort().join()) { st.ids = p.ids; st.cap = p.cap; st.vc = p.vc; GWE.msg = "Line-up restored to how it was before optimising."; gwSave(); }
+      else GWE.msg = "Can't undo: the squad has changed since (a transfer). Use Reset to official team instead.";
+      drawGw(); });
+    $("#gwReset")?.addEventListener("click", () => { GWE.optPrev = null; GWE.st = { sig: B.sig, ids: [...B.ids], cap: B.cap, vc: B.vc, xf: [] }; GWE.sel = null; GWE.msg = ""; gwSave(); drawGw(); });
   }
 
   function drawPicker() {

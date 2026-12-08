@@ -621,6 +621,10 @@ bench order, transfers or chip before the deadline?*
   final gameweek `capLearn()` (run with `loadNotes()`) replays the choice with haul weights 0–6 and keeps the
   weight whose picks scored most; `capHaulW()` uses it from 4 gameweeks, phased in fully by 8. `capLearnHTML()`
   shows it in "How the advice did".
+- **Optimise line-up (owner, GW15):** the "Optimise line-up" button in Gameweek → Decision's "Your GW{n} team" panel head
+  (`#gwOpt`, `gwOptimal()`/`gwOptimise()` in `05-gameweek.js`) sets the model's best XI (`bestXI`), the advice's bench order (keeps
+  yours unless `gwAdvice()` suggests a reorder) and its captain and vice. Line-up only: no transfers. The team stays editable;
+  Undo (`GWE.optPrev`) restores the previous line-up if the squad hasn't changed; Reset to official team clears it.
 - **Current gameweek tab:** `gwAdvice()` for the recommendations, `gwBuys()` for transfers,
   `gwChips()` for chips, `bestXI()`, `autoSub()` and `squadHealth()`.
 - **News tab:** `renderNews()` / `drawNews()` (`#news`, after Current gameweek), state in `NW`. It fetches the Worker's
