@@ -42,6 +42,7 @@
     }
   },
   "experiments": [
+  {"id": "r7-point-components", "status": "Registered before scoring", "review_log": "R-7", "data": ["backtest-clean GW5\u201314", "hist-2425-clean GW5\u201338"], "hypothesis": "Expected save-band scoring, shrunk card deductions, and walk-forward assist calibration improve xPts.", "method": "Apply E[floor(Poisson(saves per 90 \u00d7 share)/3)]; expected yellow and red costs with 10 matches of positional shrinkage; scale xA by (previous assists + 10)/(previous xA + 10) by position. Replay each part and all parts combined.", "gates": "R-6 in both clean seasons; MAE interval below zero, RMSE not worse, absolute bias within +0.02, captain and XI within \u22120.1 points/GW. No promotion without independent reproduction."},
     {
       "id": "rolling-transfer-policy",
       "family": "Tool / transfer policy",
