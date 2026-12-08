@@ -722,6 +722,13 @@
             "spearman": "n.s."
           }
         }
+      ],
+      "owner_decisions": [
+        {
+          "date": "2026-12-08",
+          "decision": "Not live yet",
+          "reason": "Exp-A: verdict REFINE (gain matched by a simpler spread re-fit, unstable parameters, noise-level labels). Exp-S: re-test after the R-12 / Points v2 change, since it would hold settings tuned for the old proj."
+        }
       ]
     },
     {
@@ -749,7 +756,14 @@
         "decisions": "INCONCLUSIVE",
         "strategy": "INCONCLUSIVE"
       },
-      "validation_versions_used": 0
+      "validation_versions_used": 0,
+      "owner_decisions": [
+        {
+          "date": "2026-12-08",
+          "decision": "Not live yet",
+          "reason": "Exp-A: verdict REFINE (gain matched by a simpler spread re-fit, unstable parameters, noise-level labels). Exp-S: re-test after the R-12 / Points v2 change, since it would hold settings tuned for the old proj."
+        }
+      ]
     },
     {
       "id": "tool-rolling-sim",

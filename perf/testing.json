@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-08T18:00:00Z",
+  "updated": "2026-12-08T20:00:00Z",
   "deadlines": [
     {
       "gw": 15,
@@ -297,10 +297,11 @@
           "done": true
         },
         {
-          "what": "Refine, then ask the owner",
+          "what": "Refine and re-test, then bring back to the owner",
           "who": "Claude",
           "due": "",
-          "done": false
+          "done": false,
+          "note": "After the points fix (after GW16)"
         }
       ],
       "results": [
@@ -316,9 +317,15 @@
           "verdict": "pending",
           "by": "Owner",
           "text": "Not live. League chances are the owner's call, so it needs his approval."
+        },
+        {
+          "date": "2026-12-08",
+          "verdict": "pending",
+          "by": "Owner",
+          "text": "Not live yet (owner, 8 Dec). Refine first: test the simpler spread fix on its own, fix the chase rule, and only label \"Best for the league\" when the difference is more than noise."
         }
       ],
-      "next": "Lower priority than Points v2."
+      "next": "Owner said not yet (8 Dec). Refine after the points fix goes live, then bring back."
     },
     {
       "id": "exp-s",
@@ -337,10 +344,11 @@
           "done": true
         },
         {
-          "what": "Owner decides",
-          "who": "Owner",
+          "what": "Re-test on top of the points fix, then bring back to the owner",
+          "who": "Claude",
           "due": "",
-          "done": false
+          "done": false,
+          "note": "After GW16"
         }
       ],
       "results": [
@@ -356,9 +364,15 @@
           "verdict": "pending",
           "by": "Owner",
           "text": "Not live: needs the owner's approval."
+        },
+        {
+          "date": "2026-12-08",
+          "verdict": "pending",
+          "by": "Owner",
+          "text": "Not live yet (owner, 8 Dec). Re-test on top of the points fix, which changes the settings it would hold steady."
         }
       ],
-      "next": ""
+      "next": "Owner said not yet (8 Dec). Re-test after the points fix goes live."
     },
     {
       "id": "exp-p",
