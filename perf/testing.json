@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-08T17:46:36Z",
+  "updated": "2026-12-08T17:47:28Z",
   "deadlines": [
     {
       "gw": 15,
@@ -572,10 +572,10 @@
       "doc": "perf/external/xp_compare.json",
       "steps": [
         {
-          "what": "GW15 numbers recorded (Solio; FFH to come)",
+          "what": "GW15 numbers recorded (Solio and FFH)",
           "who": "Owner + Claude",
           "due": "2026-12-12",
-          "done": false
+          "done": true
         },
         {
           "what": "First score once GW15 is final",

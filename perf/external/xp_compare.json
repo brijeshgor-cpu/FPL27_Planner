@@ -4,82 +4,82 @@
   "gameweeks": {
     "15": {
       "captured": "2026-12-08T17:46:36Z",
-      "source_note": "Solio from the owner's screenshot (single points, captain not doubled). FFH not yet pasted.",
+      "source_note": "Solio and FFH from the owner's screenshots (single points, captain not doubled).",
       "players": {
         "Verbruggen": {
           "fc27": 4.81,
           "solio": 3.7,
-          "ffh": null
+          "ffh": 4.1
         },
         "De Cuyper": {
           "fc27": 4.26,
           "solio": 5.2,
-          "ffh": null
+          "ffh": 4.2
         },
         "Van Hecke": {
           "fc27": 3.52,
           "solio": 4.7,
-          "ffh": null
+          "ffh": 4.1
         },
         "Virgil": {
           "fc27": 3.67,
           "solio": 4.5,
-          "ffh": null
+          "ffh": 4.4
         },
         "Barnes": {
           "fc27": 5.48,
           "solio": 5.5,
-          "ffh": null
+          "ffh": 4.5
         },
         "Gibbs-White": {
           "fc27": 4.0,
           "solio": 4.9,
-          "ffh": null
+          "ffh": 4.4
         },
         "Wirtz": {
           "fc27": 4.5,
           "solio": 4.7,
-          "ffh": null
+          "ffh": 4.7
         },
         "Groß": {
           "fc27": 4.64,
           "solio": 4.8,
-          "ffh": null
+          "ffh": 4.5
         },
         "Haaland": {
           "fc27": 5.69,
           "solio": 6.7,
-          "ffh": null
+          "ffh": 6.7
         },
         "N.Jackson": {
           "fc27": 3.91,
           "solio": 4.8,
-          "ffh": null
+          "ffh": 3.7
         },
         "Calvert-Lewin": {
           "fc27": 3.75,
           "solio": 4.0,
-          "ffh": null
+          "ffh": 3.6
         },
         "Muharemović": {
           "fc27": 3.3,
           "solio": 3.7,
-          "ffh": null
+          "ffh": 3.6
         },
         "Hill": {
           "fc27": 3.52,
           "solio": 3.7,
-          "ffh": null
+          "ffh": 3.5
         },
         "Tavernier": {
           "fc27": 3.2,
           "solio": 3.4,
-          "ffh": null
+          "ffh": 2.8
         },
         "Palmer": {
           "fc27": 0.1,
           "solio": 0.0,
-          "ffh": null
+          "ffh": 0.0
         }
       }
     }
