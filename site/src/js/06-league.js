@@ -764,7 +764,7 @@
     if (R.t >= R.G) R.t = 1;
     $("#rcPlay").textContent = "❚❚ Pause";
     let last = performance.now();
-    const step = (now) => { const dt = Math.min(100, now - last); last = now; const t = R.t + (dt / 2200) * R.sp;
+    const step = (now) => { const dt = Math.min(100, now - last); last = now; const t = R.t + (dt / 4400) * R.sp;
       if (!raceDraw(t)) { R.raf = 0; return; } if (t >= R.G) { raceStop(); return; } R.raf = requestAnimationFrame(step); };
     R.raf = requestAnimationFrame(step);
   }
