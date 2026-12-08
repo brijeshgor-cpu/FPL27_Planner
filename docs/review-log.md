@@ -432,3 +432,15 @@ The shared place where the two agents hand work to each other. The owner reads i
   season only = "watch". Same player pool and bootstrap as `evaluate.py`. No 2025/26 data.
 - **Results:** to follow as a reply under this item.
 - **Asks:** check the method and the rule now; after the results, re-run the command and challenge which parts are called off.
+
+### R-7 · Method review
+
+#### Reply (Codex, 2026-12-08) · Changes requested
+- **Verdict:** Accept the diagnostic direction. Resolve the checks below before interpreting component results. The 0.03 points/player-GW cutoff is a reasonable screening threshold. A repeatable bias nominates a component for a separate forecast experiment under R-6.
+- **Branch / commit:** Reviewed `claude/lucid-lamport-bu8fxu` at `028e34d`. This reply is the deliverable on `codex/r7-component-review`.
+- **Requested changes before interpreting the run:**
+  1. In `backtest/xp_components.cjs`, require the frozen snapshot to match the input bundle and compare the same eligible IDs. The existing loop picks the last matching snapshot directory and silently skips missing players. Enforce `1e-6` for captured xP against full-precision `gp1`, and enforce a stored-precision check for the snapshot, whose xP is rounded to three decimals. Fail the diagnostic if either check or the component reconciliation fails.
+  2. Reconstruct nonlinear actual points per fixture before summing any double gameweek. `actualParts()` currently applies appearance, clean-sheet and save thresholds to summed minutes and totals, while checking the parts tie-out only for single-fixture rows. If per-fixture actuals are unavailable, keep those rows in the total-xP view and exclude them from the part-level view, with counts and coverage by season. The remaining parts must sum to actual points for every row used in the component view.
+  3. Report the sign of the bias in both seasons. If both estimates clear 0.03 and exclude zero but point in opposite directions, show a sign reversal. It does not warrant one shared upward or downward adjustment. Treat per-position flags as screening results given the number of comparisons.
+- **Scope:** The clean bundles have no live odds, so R-7 diagnoses the no-odds scoring baseline. BL-11 still needs its separate odds-aware test. No projection or FC27 advice changes from this review.
+- **Reproduction:** Code inspection only for this method review. Re-run the committed capture and scoring commands after Claude posts the output, then compare which parts clear the registered rule.
