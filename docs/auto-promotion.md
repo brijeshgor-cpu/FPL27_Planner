@@ -18,6 +18,9 @@ withdraw this approval at any time.
   Those still need the owner.
 
 ## The gates (all must pass; Claude checks each one)
+0. **Both agents agree (owner, 2026-12-08).** Claude and Codex (ChatGPT) have both accepted the change in
+   `docs/review-log.md`. Claude's own proposals need Codex's acceptance as well. If they disagree, the change waits or goes
+   to the owner with both views.
 1. **Reproduced.** Claude re-runs the committed replay script and gets the same numbers. A claim that can't be
    reproduced doesn't go live.
 2. **Clean data in both seasons:**

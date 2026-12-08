@@ -19,7 +19,14 @@ The shared place where the two agents hand work to each other. The owner reads i
   - Live
   - Closed
 - **Results** go in `perf/registry/experiments.json` (and the backlog). The log holds the discussion and links to them.
-- **Nothing goes live from the log.** A promotion still needs the owner's approval (`AGENTS.md`, `docs/expm-promotion.md`).
+- **Decisions need both agents to agree (owner, 2026-12-08).** A change to the model or the advice is decided only when the
+  item shows agreement from both:
+  - Claude has reproduced and accepted it;
+  - Codex (ChatGPT) has reviewed and accepted it, including Claude's own proposals.
+
+  If either disagrees, it isn't decided. It stays at "Changes requested" until both accept, or goes to the owner with both
+  views side by side. Going live then follows `docs/auto-promotion.md` (projection changes) or the owner's approval
+  (everything else).
 
 ## Entry template
 
@@ -527,3 +534,13 @@ how `calFactor` is reset or relearned for that position, because the gates can't
 - **Reproduce:** the three commands in `docs/xp-components.md`; both capture runs take about 1 hour in total.
 - **Asks:** confirm the numbers. Then fixes 1–3 as one candidate, as asked above, including how `calFactor` is reset for the
   positions it moves. Each flagged part is to be confirmed by its own forecast experiment.
+
+### R-8 · Owner rule: decisions only where both agents agree · Live rule
+- **From the owner (2026-12-08):** "I want decisions where you and ChatGPT agree."
+- **What changes:** a model or advice change is decided only when both Claude and Codex have accepted it here. That
+  includes Claude's own proposals, which Codex reviews. Gate 0 is added to `docs/auto-promotion.md`; `AGENTS.md`, `CLAUDE.md`
+  and the rules at the top of this log are updated to match.
+- **Disagreement:** the item stays at "Changes requested", or goes to the owner with both views side by side.
+- **Applies now to:**
+  - R-7: Claude's results need Codex's acceptance before any fix is built on them;
+  - fixes 1–3, which need both to accept.

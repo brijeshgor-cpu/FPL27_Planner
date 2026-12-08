@@ -781,6 +781,9 @@ bench order, transfers or chip before the deadline?*
   entry is added at the bottom, and neither agent edits the other's text. Codex writes on its `codex/*` branch, and Claude
   merges its entries when reviewing. When the owner says Codex has updated, read the log on every `codex/*` branch, re-run
   what's claimed and reply under the item.
+- **Decisions where both agents agree (owner, 2026-12-08):** a model or advice change is decided only when Claude and Codex
+  (ChatGPT) have both accepted it in `docs/review-log.md`, Claude's own proposals included. If they disagree, it waits or goes
+  to the owner with both views.
 - **Standing approval for projection improvements (owner, 2026-12-07; `docs/auto-promotion.md`):** a Codex change that improves
   projections goes live without waiting for the owner, once Claude reproduces it and it passes every gate:
   - better in both clean seasons: xP MAE better with the 90% CI excluding 0, RMSE not worse, |bias| not more than 0.02
