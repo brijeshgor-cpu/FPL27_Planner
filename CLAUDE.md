@@ -786,8 +786,9 @@ bench order, transfers or chip before the deadline?*
   owner what changed for FC27. Codex (ChatGPT) is the second developer: it builds, tests and reviews, and never deploys. Still
   the owner's: his strategy and risk settings, writes to shared records or his FPL account, and these rules.
 - **Decisions where both agents agree (owner, 2026-12-08):** a model or advice change is decided only when Claude and Codex
-  (ChatGPT) have both accepted it in `docs/review-log.md`, Claude's own proposals included. If they disagree, it waits or goes
-  to the owner with both views.
+  (ChatGPT) have both accepted it in `docs/review-log.md`, Claude's own proposals included. If Codex disagrees, Claude has the final
+  decision (owner, R-11): record Codex's objection in its own words, the evidence on both sides and the reason in a
+  "Decision (Claude)" reply. Projection changes still pass every R-6 gate, and tell the owner whenever you overrule Codex.
 - **Standing approval for projection improvements (owner, 2026-12-07; `docs/auto-promotion.md`):** a Codex change that improves
   projections goes live without waiting for the owner, once Claude reproduces it and it passes every gate:
   - better in both clean seasons: xP MAE better with the 90% CI excluding 0, RMSE not worse, |bias| not more than 0.02

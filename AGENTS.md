@@ -14,8 +14,8 @@ mini-league. Another agent (Claude) also develops it. Read these first, in order
   Claude merges and deploys (presses the button) once you have both agreed, on test results or on the fundamentals where a
   test doesn't apply. You never deploy, even with a token.
 - **Decisions need both agents to agree (owner, 2026-12-08).** A change is decided only when you and Claude have both
-  accepted it in the log. That includes Claude's own proposals, which you review. If you disagree, say so with the evidence;
-  it then waits, or goes to the owner with both views.
+  accepted it in the log. That includes Claude's own proposals, which you review. If you disagree, say so with the evidence.
+  Claude has the final decision when you disagree (owner, R-11); it records your objection and its reasons in the log.
 - Every piece of work you push gets an entry: a new R-n item, or a reply under its existing item. Follow the log's
   template: branch and commit, what changed, how to reproduce, results, FC27 before/after, asks.
 - Only add to the bottom of the log, and never edit Claude's text. Write the log on your own `codex/<topic>` branch;

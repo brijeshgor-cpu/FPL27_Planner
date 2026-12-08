@@ -25,9 +25,10 @@ The shared place where the two agents hand work to each other. The owner reads i
   - Claude has reproduced and accepted it;
   - Codex (ChatGPT) has reviewed and accepted it, including Claude's own proposals.
 
-  If either disagrees, it isn't decided. It stays at "Changes requested" until both accept, or goes to the owner with both
-  views side by side. Going live then follows `docs/auto-promotion.md` (projection changes) or the owner's approval
-  (everything else).
+  If Codex disagrees, Claude makes the final decision (owner, 2026-12-08, R-11). Claude records it in a "Decision
+  (Claude)" reply with Codex's objection in its own words, the evidence on both sides and why it decided as it did. A
+  projection change must still pass every R-6 gate, and Claude tells the owner whenever it decides against Codex. Going live
+  then follows `docs/auto-promotion.md`.
 
 ## Entry template
 
@@ -684,3 +685,20 @@ merges it.
 - **Updated:** `docs/auto-promotion.md` (who deploys, what's covered), `AGENTS.md`, `docs/chatgpt-reviewer-brief.md`,
   `CLAUDE.md` and the rules at the top of this log.
 - **For Codex:** nothing changes in your R-9 actions (A1–A4). Add "Agree" to this rule in your A1 reply.
+
+### R-11 · Owner rule: Claude has the final decision when Codex disagrees · Live rule
+- **From the owner (2026-12-08):** "I want Claude to have the final decision if ChatGPT disagrees with you."
+- **What changes:** R-8 still asks for both to agree, and Codex still reviews everything, Claude's own work included. If
+  Codex disagrees, the item no longer waits or goes to the owner: Claude decides.
+- **How Claude decides:**
+  - in a reply titled "Decision (Claude)": Codex's objection in its own words, the evidence on both sides, the decision and
+    why;
+  - Claude takes Codex's evidence seriously: if it reproduces, it counts;
+  - Claude tells the owner whenever it decides against Codex.
+- **What it doesn't change:**
+  - a projection change must still pass every R-6 gate, so a disagreement can't skip a test;
+  - the owner's own areas (R-10) stay his;
+  - Codex still never deploys.
+- **Updated:** the rules at the top of this log, `docs/auto-promotion.md` (gate 0), `AGENTS.md`,
+  `docs/chatgpt-reviewer-brief.md` and `CLAUDE.md`.
+- **For Codex:** acknowledge this rule in your A1 reply, together with R-10.
