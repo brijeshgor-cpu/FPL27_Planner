@@ -610,6 +610,12 @@ bench order, transfers or chip before the deadline?*
   Bench (`store "stCol"`; Total is the total in bold with the gap to you under it). A dashed line under `PAID` gives the
   gap to 7th (or to 6th). Tapping a row (`ST_OPEN`) opens captain, chips left, hits, bench, free transfers (`ftOf`,
   Estimate) and top-6 chance (`TSIM`, computed on demand) with Compare in Rivals.
+- **Play the season (owner, GW15; League → Standings, `#race`, `raceHTML()`/`wireRace()` at the end of `06-league.js`):** an
+  in-page bar-chart race of every manager's season total (FPL history, hits included) from GW1 to now: values interpolated
+  between gameweeks and re-sorted each frame, rows slide (CSS transform). Play/pause, gameweek slider, speed ½/1/2×
+  (`store "raceSp"`), full screen (a fixed overlay: iPhone Safari has no element fullscreen), dashed line at `PAID`, chip
+  badges and ★ top score in their week, a caption with the top score, biggest climb and your place. Bars start just below
+  last place so gaps show. Classes are `sr-*` (`rc-*` is taken by the rival comparison). Current season only.
 - **Standings: You vs rival, free transfers:** `renderRivalCompare()` shows free transfers for the next deadline.
   Yours are live from `OFF` (left, made and limit, or unlimited with a chip). The rival's are `freeTransfers(r.m,
   r.m.st)` from their public history: managers now store `st` (`started_event`). It's labelled an Estimate, because FPL

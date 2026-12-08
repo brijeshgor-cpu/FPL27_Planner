@@ -436,9 +436,11 @@
         <div class="tbl-wrap st-desk"><table class="cards-sm">
           <thead><tr><th class="n">#</th><th>Team</th><th class="n">GW${gwCur}</th><th class="n">Total</th><th class="n">vs you</th><th>Captain</th><th>Chips (this half)</th><th class="n">Hits</th><th class="n">Bench pts</th></tr></thead>
           <tbody>${rows}</tbody></table></div>
+        <div class="panel" id="race">${raceHTML()}</div>
         ${gwWinnersHTML()}
         ${freshness()}
       </section>`;
+      wireRace();
       document.querySelectorAll("tbody tr.click").forEach((tr) => tr.addEventListener("click", () => {
         const e = Number(tr.dataset.e); if (e === me) return; store.set("rival", e); location.hash = "#league-rivals";
       }));
@@ -702,4 +704,79 @@
     const pick = (id) => { store.set("lhSel", id); renderHistory(); const b = $("#lhMan"); if (b) b.scrollIntoView({ behavior: "smooth", block: "start" }); };
     $("#lhSel").addEventListener("change", (ev) => { store.set("lhSel", Number(ev.target.value)); renderHistory(); });
     app.querySelectorAll("[data-lhm]").forEach((el) => el.addEventListener("click", (ev) => { ev.preventDefault(); pick(Number(el.dataset.lhm)); }));
+  }
+
+  // ---------- Season replay: the league table moving gameweek by gameweek (owner, GW15; League → Standings) ----------
+  // Totals from each manager's FPL history (total_points after each gameweek, hits included). Bars are interpolated between
+  // gameweeks and re-sorted every frame; rows slide to their new place with a CSS transition.
+  let RACE = null;
+  function raceData() {
+    const ms = members.map((x) => { const h = {}; (x.m.history || []).forEach((r) => { h[r[0]] = r; }); return { x, h, chips: Object.fromEntries((x.m.chips || []).map(([n, ev]) => [ev, n])) }; });
+    const G = Math.max(1, ...ms.flatMap((m) => Object.keys(m.h).map(Number)));
+    ms.forEach((m) => { m.tot = [0]; m.pts = [0]; for (let g = 1; g <= G; g++) { const r = m.h[g]; m.tot[g] = r ? r[2] : m.tot[g - 1]; m.pts[g] = r ? r[1] - r[4] : 0; } });
+    const rankAt = (g) => { const o = [...ms].sort((a, b) => b.tot[g] - a.tot[g] || a.x.rank - b.x.rank); const r = new Map(); o.forEach((m, i) => r.set(m, i + 1)); return r; };
+    const caps = []; for (let g = 1; g <= G; g++) {
+      const top = Math.max(...ms.map((m) => m.pts[g])), tops = ms.filter((m) => m.pts[g] === top);
+      let mv = null; if (g > 1) { const a = rankAt(g - 1), b = rankAt(g); ms.forEach((m) => { const d = a.get(m) - b.get(m); if (!mv || d > mv.d) mv = { m, d }; }); }
+      caps[g] = { top, tops, mv };
+    }
+    return { ms, G, caps, live: !(D.events.find((e) => e.id === G) || {}).finished };
+  }
+  function raceHTML() {
+    const R = (RACE = { ...raceData(), t: null, sp: store.get("raceSp", 1), raf: 0 });
+    const rows = R.ms.map((m, i) => `<div class="sr-row${m.x.entry === me ? " me" : ""}" data-i="${i}"><span class="sr-pos"></span><span class="sr-nm">${esc(m.x.entry_name)}</span><span class="sr-track"><span class="sr-bar"></span><span class="sr-val"></span><span class="sr-chip"></span></span></div>`).join("");
+    return `<div class="panel-head"><h3>Play the season</h3><span class="note">The league table, gameweek by gameweek</span></div>
+      <div class="sr-box" id="rcBox"><div class="sr-top"><span class="sr-gw" id="rcGw"></span><button class="btn sm sr-x" id="rcClose" aria-label="Close full screen">✕</button></div>
+        <div class="sr-rows" id="rcRows" style="height:${R.ms.length * 22}px">${rows}<div class="sr-paid" style="top:${PAID * 22}px"></div></div>
+        <p class="sr-cap" id="rcCap"></p>
+        <div class="sr-ctl"><button class="btn pri" id="rcPlay">▶ Play</button><input type="range" id="rcSl" min="1" max="${R.G}" step="0.01" value="${R.G}" aria-label="Gameweek">
+          <span class="seg" role="group" aria-label="Speed">${[[0.5, "½×"], [1, "1×"], [2, "2×"]].map(([v, l]) => `<button type="button" data-rcsp="${v}" aria-pressed="${v === R.sp}">${l}</button>`).join("")}</span>
+          <button class="btn sm" id="rcFull">Full screen</button></div></div>
+      <p class="note">Each manager's season total after every gameweek, hits included (FPL's history). Bars start just below last place, so the gaps show. Your bar is green; the dashed line is the paid places. Chip badges show the week a chip was played and ★ the week's top score.${R.live ? ` GW${R.G} is still being played, so its totals are live.` : ""} <span class="lab lab-fact">Fact</span></p>`;
+  }
+  function raceDraw(t) {
+    const R = RACE, box = $("#rcRows"); if (!R || !box) return false;
+    t = Math.max(1, Math.min(R.G, t)); R.t = t;
+    const g0 = Math.floor(t), g1 = Math.min(R.G, g0 + 1), f0 = t - g0, f = f0 * f0 * (3 - 2 * f0), gw = Math.round(t);
+    const v = R.ms.map((m) => m.tot[g0] + (m.tot[g1] - m.tot[g0]) * f), mx = Math.max(1, ...v), lo = Math.max(0, Math.min(...v) - (mx - Math.min(...v)) * 0.15), H = box.clientHeight / R.ms.length;
+    const ord = R.ms.map((m, i) => i).sort((a, b) => v[b] - v[a] || R.ms[a].x.rank - R.ms[b].x.rank);
+    const C = R.caps[gw] || {};
+    const pl = box.querySelector(".sr-paid"); if (pl) pl.style.top = `${PAID * H - 1}px`;
+    box.querySelectorAll(".sr-row").forEach((el) => {
+      const i = +el.dataset.i, m = R.ms[i], p = ord.indexOf(i);
+      el.style.transform = `translateY(${p * H}px)`; el.classList.toggle("paid", p < PAID);
+      el.querySelector(".sr-pos").textContent = p + 1;
+      el.querySelector(".sr-bar").style.width = `${mx > lo ? 4 + ((v[i] - lo) / (mx - lo)) * 96 : 100}%`;
+      el.querySelector(".sr-val").textContent = fmt(Math.round(v[i]));
+      const ch = m.chips[gw], star = C.tops && C.tops.includes(m) && C.top > 0;
+      el.querySelector(".sr-chip").innerHTML = `${ch ? `<b class="sr-c">${CHIP_LABEL[ch] || esc(ch)}</b>` : ""}${star ? `<b class="sr-s" title="Top score: ${C.top}">★</b>` : ""}`;
+    });
+    $("#rcGw").textContent = `GW${gw}${gw === R.G && R.live ? " (live)" : ""}`;
+    const meM = R.ms.find((m) => m.x.entry === me), mp = meM ? ord.indexOf(R.ms.indexOf(meM)) + 1 : 0;
+    $("#rcCap").innerHTML = [C.tops && C.top > 0 ? `★ Top score: <b>${C.tops.map((m) => esc(m.x.entry_name)).join(", ")}</b> ${C.top}` : "", C.mv && C.mv.d > 0 ? `Biggest climb: <b>${esc(C.mv.m.x.entry_name)}</b> +${C.mv.d} place${C.mv.d > 1 ? "s" : ""}` : "", mp ? `You: <b>${ordinal(mp)}</b>${meM ? ` (${meM.pts[gw]} pts)` : ""}` : ""].filter(Boolean).join(" · ");
+    const sl = $("#rcSl"); if (sl && document.activeElement !== sl) sl.value = t;
+    return true;
+  }
+  function raceStop() { if (RACE) { cancelAnimationFrame(RACE.raf); RACE.raf = 0; } const b = $("#rcPlay"); if (b) b.textContent = "▶ Play"; }
+  function racePlay() {
+    const R = RACE; if (!R) return;
+    if (R.raf) { raceStop(); return; }
+    if (R.t >= R.G) R.t = 1;
+    $("#rcPlay").textContent = "❚❚ Pause";
+    let last = performance.now();
+    const step = (now) => { const dt = Math.min(100, now - last); last = now; const t = R.t + (dt / 1100) * R.sp;
+      if (!raceDraw(t)) { R.raf = 0; return; } if (t >= R.G) { raceStop(); return; } R.raf = requestAnimationFrame(step); };
+    R.raf = requestAnimationFrame(step);
+  }
+  function wireRace() {
+    if (!$("#rcRows")) return;
+    raceDraw(RACE.G);
+    $("#rcPlay").addEventListener("click", racePlay);
+    $("#rcSl").addEventListener("input", (ev) => { raceStop(); raceDraw(+ev.target.value); });
+    $("#rcSl").addEventListener("change", (ev) => { const v = Math.round(+ev.target.value); ev.target.value = v; raceDraw(v); });
+    document.querySelectorAll("[data-rcsp]").forEach((b) => b.addEventListener("click", () => { RACE.sp = +b.dataset.rcsp; store.set("raceSp", RACE.sp); document.querySelectorAll("[data-rcsp]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
+    const full = (on) => { $("#rcBox").classList.toggle("full", on); document.body.classList.toggle("rc-lock", on); requestAnimationFrame(() => raceDraw(RACE.t)); };
+    $("#rcFull").addEventListener("click", () => full(true));
+    $("#rcClose").addEventListener("click", () => full(false));
+    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && $("#rcBox")?.classList.contains("full")) full(false); });
   }

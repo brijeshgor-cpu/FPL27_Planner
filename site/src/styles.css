@@ -1566,3 +1566,32 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
 .lh-tbl a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--muted); }
 #lhSel { max-width: 220px; }
 @media (max-width: 700px) { .lh-tbl .hide-sm { display: none; } .lh-kpis { gap: 6px; } .lh-kpis > div { padding: 8px 6px; text-align: center; } .lh-kpis .v { font-size: 1.15rem; } .lh-kpis .l { font-size: .68rem; } .lh-tbl td, .lh-tbl th { padding-left: 6px; padding-right: 6px; } #lhSel { max-width: 170px; } }
+
+/* Play the season (League → Standings; owner, GW15) */
+.sr-box { position: relative; }
+.sr-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.sr-gw { font-family: var(--font-head, inherit); font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+.sr-x { display: none; }
+.sr-rows { position: relative; overflow: hidden; }
+.sr-row { position: absolute; left: 0; right: 0; top: 0; height: 20px; display: flex; align-items: center; gap: 6px; font-size: .8rem; transition: transform .45s ease; will-change: transform; }
+.sr-pos { width: 22px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.sr-row.paid .sr-pos { color: var(--accent); font-weight: 700; }
+.sr-nm { width: 28%; max-width: 220px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr-track { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sr-bar { display: block; height: 14px; border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--muted) 45%, transparent); flex: none; max-width: calc(100% - 78px); }
+.sr-row.me .sr-bar { background: var(--accent); }
+.sr-row.me .sr-nm { font-weight: 700; }
+.sr-val { font-variant-numeric: tabular-nums; font-weight: 600; flex: none; }
+.sr-chip { display: inline-flex; gap: 3px; flex: none; }
+.sr-c { font-size: .62rem; padding: 1px 5px; border-radius: 8px; background: var(--warn); color: #fff; }
+.sr-s { color: var(--warn); }
+.sr-paid { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--accent); opacity: .7; }
+.sr-cap { min-height: 2.6em; margin: 8px 0 4px; font-size: .85rem; }
+.sr-ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sr-ctl input[type=range] { flex: 1; min-width: 140px; accent-color: var(--accent); }
+.sr-box.full { position: fixed; inset: 0; z-index: 200; background: var(--surface); padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); overflow: auto; display: flex; flex-direction: column; }
+.sr-box.full .sr-x { display: inline-flex; }
+.sr-box.full .sr-rows { flex: 1; min-height: 0; height: auto !important; }
+.sr-box.full #rcFull { display: none; }
+body.rc-lock { overflow: hidden; }
+@media (max-width: 700px) { .sr-row { font-size: .72rem; gap: 4px; } .sr-nm { width: 34%; } .sr-bar { height: 12px; max-width: calc(100% - 64px); } .sr-gw { font-size: 1.25rem; } }
