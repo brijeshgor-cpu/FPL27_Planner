@@ -48,7 +48,9 @@ def metrics(r):
          "mult_effect": r["xp"] - r["xp"] / mult if mult else 0.0}
     for j, k in enumerate(PARTS):
         d["p_" + k] = mult * r["parts"][j] - r["act"][j]
-    d["p_other_not_projected"] = -r["act"][8]
+    # actual "other" = FPL points not covered by the eight parts (cards, own goals, penalties; in a double gameweek also the
+    # per-match rounding of saves/3 and conceded/2 that totals can't rebuild), so the split adds up to FPL's points exactly
+    d["p_other_not_projected"] = -(pts - sum(r["act"][:8]))
     d["_recon"] = d["xp"] - (d["w_modelPts"] + d["w_proj"] + sum(d["x_" + k] for k in ext))
     d["_recon_parts"] = d["modelPts_alone"] - sum(d["p_" + k] for k in PARTS) - d["p_other_not_projected"]
     return d

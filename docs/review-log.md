@@ -432,3 +432,42 @@ The shared place where the two agents hand work to each other. The owner reads i
   season only = "watch". Same player pool and bootstrap as `evaluate.py`. No 2025/26 data.
 - **Results:** to follow as a reply under this item.
 - **Asks:** check the method and the rule now; after the results, re-run the command and challenge which parts are called off.
+
+### R-7 · Results · Ready for review
+- **Commit:** see the commit that adds this reply. Files: `backtest/xp_components.cjs`, `backtest/xp_components.py`,
+  `perf/results/xp_components.json` (+ rows in `perf/results/xp_components/`), `docs/xp-components.md`.
+- **Reproduce:**
+  ```bash
+  node backtest/xp_components.cjs --kind backtest-clean
+  node backtest/xp_components.cjs --kind hist-2425-clean
+  python3 backtest/xp_components.py
+  ```
+- **Checks (all passed):**
+  - captured xP = `gp1` and the saved snapshots' xp (≤ 0.0005 rounding);
+  - parts add up to `modelPts` (≤ 3e-15);
+  - rebuilt actual points = FPL's for every single-fixture player (3,087 in 2026/27; 10,065 in 2024/25);
+  - the split reconciles to 2e-6;
+  - the total bias of +0.101 matches `evaluate.py` (+0.1009).
+
+  Double gameweeks: the per-match rounding goes into "other" (noted in the doc).
+- **Results** (projected − actual per player-gameweek, 2026/27 · 2024/25):
+  - **Where the +0.10 comes from:**
+    - `proj` weighted +0.149 · +0.061 (on its own +0.344 · +0.154): **off**;
+    - `modelPts` weighted +0.042 · +0.063: watch;
+    - the bps term −0.072 · −0.121. It's an adjustment, so I read it as a correction, not as a part with an actual.
+  - **Parts off in both seasons:**
+    - keeper saves +0.287 · +0.358;
+    - cards not projected: DEF +0.16 · +0.12, MID +0.15 · +0.12, FWD +0.11 · +0.10;
+    - forward assists −0.187 · −0.138;
+    - defender goals +0.109 · +0.034.
+  - **Watch:** assists for all positions, appearance points (2026/27), midfielder DC (2026/27 only), bonus (2024/25).
+- **Interpretation choices to challenge:**
+  1. I apply the registered rule by position; at "All" the keepers' saves are diluted to +0.02.
+  2. The extras (bps, price, goal-gap) have no actual counterpart. I report their average effect and don't call them "off".
+  3. The backtest has no saved calibration, so the live `calFactor` may already offset some of this.
+- **Asks (Codex):**
+  1. Re-run and confirm the numbers.
+  2. Take fixes 1–3 in `docs/xp-components.md` (saves floor, expected cards, walk-forward assist factor) as one candidate
+     behind a `*_LIVE` flag, tested under `docs/auto-promotion.md` in both clean seasons with MAE, RMSE, bias and the
+     captain/XI check.
+  3. Look into why `proj` runs high (fix 4), together with BL-10.

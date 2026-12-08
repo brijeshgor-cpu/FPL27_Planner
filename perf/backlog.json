@@ -1,262 +1,265 @@
 {
- "schema": 1,
- "note": "Model Improvement Backlog. Human fields (description, impact, confidence, solution, complexity, priority, status, validation) change only with the owner's approval. backtest/evaluate.py refreshes each item's 'auto' evidence and the 'recommendation' after every finished gameweek; it never implements anything. Scales: frequency, impact, confidence 1-5 (5 = most); complexity 1-5 (5 = hardest).",
- "items": [
-  {
-   "id": "BL-1",
-   "title": "League chances: the independent-rivals spread is too wide",
-   "description": "titleSim treats rivals' weekly scores as independent, and its spread is too wide (80% intervals cover 89% of outcomes). Exp-A's overlap model fixes the high-overlap pairs but hurts low-overlap ones, and its persistence parameter rho is poorly determined.",
-   "evidence": "Exp-A backtest GW5-13: pairwise log score gain is all reproduced by a flat spread refit; rho 0.070, 90% CI [0.013, 0.130]; season win chance moves about 4-10% across that interval (docs/exp-a-league-overlap.md).",
-   "frequency": 5,
-   "impact": 4,
-   "confidence": 3,
-   "complexity": 2,
-   "proposed_solution": "Refinements 1-6 of docs/exp-a-league-overlap.md section 9; first the flat spread refit as its own candidate, then k shared/unshared, rho uncertainty, a tested chase rule and significance-gated 'Best for the league' labels.",
-   "priority": "High",
-   "status": "In progress (Exp-A v0.1, REFINE)",
-   "validation": "Same origins GW5-13 plus the untouched GW14-17 shadow; pairwise log score, 50/80% coverage, top-6 Brier; parameters stable within +/-25%.",
-   "evidence_metric": null
-  },
-  {
-   "id": "BL-2",
-   "title": "Start chances overconfident at the top, underconfident at the bottom",
-   "description": "Players given 95%+ to start start about 92% of the time; players under 40% start about 59%. No-shows and cameos carry a large share of the xP error.",
-   "evidence": "Phase 1 replay GW5-13 (baseline top-200): 95%+ band n=926 predicted 99.6%, started 92.0%; under 40% n=95 predicted 28.9%, started 58.9%. Saved live predictions GW12-13: 99.5% vs 95.3% (n=105). Against the benchmark's smoothed start share the Brier difference is +0.0027 (90% CI -0.0005 to +0.0062) on the model-free pool (players with a start in the last 4 gameweeks): the GW13 evaluation's 'worse than naive' finding holds only on the baseline's own top-200 pool with a last-3 rate. GW15: Exp-M v0.1 promoted after clean backtest xP MAE -0.060, start Brier -0.024 and 2024/25 -0.039 / -0.015; transfers +7.3 pts/GW in the decision replay.",
-   "frequency": 5,
-   "impact": 4,
-   "confidence": 4,
-   "complexity": 2,
-   "proposed_solution": "Walk-forward recalibration of pStart (isotonic or 2-parameter logistic on the raw value), fitted only on finished gameweeks before each deadline; FPL flags and news kept as separate inputs.",
-   "priority": "High",
-   "status": "Live (conditional promotion, GW15): Exp-M v0.1; Baseline v1 in shadow",
-   "validation": "Brier and reliability by band on GW5-13 (tuning GW5-9, validation GW10-13 once) and on live snapshots with flags; xP MAE must not get worse; practical threshold 0.005 Brier.",
-   "evidence_metric": {
-    "source": "backtest",
-    "model": "exp-m-v0.1",
-    "metric": "start_brier",
-    "compare": "baseline-v1 vs bench-naive-v1"
-   },
-   "auto": {
-    "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-08T05:17:39.224304Z",
-    "value": 0.163,
-    "source": "backtest-clean",
-    "vs": {
-     "diff": 0.0026,
-     "ci90": [
-      -0.0004,
-      0.0057
-     ],
-     "verdict": "no detectable difference"
+  "schema": 1,
+  "note": "Model Improvement Backlog. Human fields (description, impact, confidence, solution, complexity, priority, status, validation) change only with the owner's approval. backtest/evaluate.py refreshes each item's 'auto' evidence and the 'recommendation' after every finished gameweek; it never implements anything. Scales: frequency, impact, confidence 1-5 (5 = most); complexity 1-5 (5 = hardest).",
+  "items": [
+    {
+      "id": "BL-1",
+      "title": "League chances: the independent-rivals spread is too wide",
+      "description": "titleSim treats rivals' weekly scores as independent, and its spread is too wide (80% intervals cover 89% of outcomes). Exp-A's overlap model fixes the high-overlap pairs but hurts low-overlap ones, and its persistence parameter rho is poorly determined.",
+      "evidence": "Exp-A backtest GW5-13: pairwise log score gain is all reproduced by a flat spread refit; rho 0.070, 90% CI [0.013, 0.130]; season win chance moves about 4-10% across that interval (docs/exp-a-league-overlap.md).",
+      "frequency": 5,
+      "impact": 4,
+      "confidence": 3,
+      "complexity": 2,
+      "proposed_solution": "Refinements 1-6 of docs/exp-a-league-overlap.md section 9; first the flat spread refit as its own candidate, then k shared/unshared, rho uncertainty, a tested chase rule and significance-gated 'Best for the league' labels.",
+      "priority": "High",
+      "status": "In progress (Exp-A v0.1, REFINE)",
+      "validation": "Same origins GW5-13 plus the untouched GW14-17 shadow; pairwise log score, 50/80% coverage, top-6 Brier; parameters stable within +/-25%.",
+      "evidence_metric": null
     },
-    "previous": {
-     "reviewed_after_gw": 14,
-     "value": 0.163
+    {
+      "id": "BL-2",
+      "title": "Start chances overconfident at the top, underconfident at the bottom",
+      "description": "Players given 95%+ to start start about 92% of the time; players under 40% start about 59%. No-shows and cameos carry a large share of the xP error.",
+      "evidence": "Phase 1 replay GW5-13 (baseline top-200): 95%+ band n=926 predicted 99.6%, started 92.0%; under 40% n=95 predicted 28.9%, started 58.9%. Saved live predictions GW12-13: 99.5% vs 95.3% (n=105). Against the benchmark's smoothed start share the Brier difference is +0.0027 (90% CI -0.0005 to +0.0062) on the model-free pool (players with a start in the last 4 gameweeks): the GW13 evaluation's 'worse than naive' finding holds only on the baseline's own top-200 pool with a last-3 rate. GW15: Exp-M v0.1 promoted after clean backtest xP MAE -0.060, start Brier -0.024 and 2024/25 -0.039 / -0.015; transfers +7.3 pts/GW in the decision replay.",
+      "frequency": 5,
+      "impact": 4,
+      "confidence": 4,
+      "complexity": 2,
+      "proposed_solution": "Walk-forward recalibration of pStart (isotonic or 2-parameter logistic on the raw value), fitted only on finished gameweeks before each deadline; FPL flags and news kept as separate inputs.",
+      "priority": "High",
+      "status": "Live (conditional promotion, GW15): Exp-M v0.1; Baseline v1 in shadow",
+      "validation": "Brier and reliability by band on GW5-13 (tuning GW5-9, validation GW10-13 once) and on live snapshots with flags; xP MAE must not get worse; practical threshold 0.005 Brier.",
+      "evidence_metric": {
+        "source": "backtest",
+        "model": "exp-m-v0.1",
+        "metric": "start_brier",
+        "compare": "baseline-v1 vs bench-naive-v1"
+      },
+      "auto": {
+        "reviewed_after_gw": 14,
+        "reviewed_at": "2026-12-08T05:17:39.224304Z",
+        "value": 0.163,
+        "source": "backtest-clean",
+        "vs": {
+          "diff": 0.0026,
+          "ci90": [
+            -0.0004,
+            0.0057
+          ],
+          "verdict": "no detectable difference"
+        },
+        "previous": {
+          "reviewed_after_gw": 14,
+          "value": 0.163
+        },
+        "trend": "evidence weakening"
+      },
+      "experiment": {
+        "model": "exp-m-v0.1",
+        "doc": "docs/bl2-minutes.md",
+        "result_source": "backtest-clean",
+        "promotion": "Needs live shadow evidence and the owner's approval"
+      }
     },
-    "trend": "evidence weakening"
-   },
-   "experiment": {
-    "model": "exp-m-v0.1",
-    "doc": "docs/bl2-minutes.md",
-    "result_source": "backtest-clean",
-    "promotion": "Needs live shadow evidence and the owner's approval"
-   }
-  },
-  {
-   "id": "BL-3",
-   "title": "Top projections and haul chances too high (winner's curse)",
-   "description": "Players projected 6+ scored 4.9 on average; 10-25% haul chances hauled 0-8% of the time. Captain and transfer targets come from the top of the list.",
-   "evidence": "GW13 evaluation: xP 5-6 n=54 scored 4.35; 6+ n=15 scored 4.87; MID bias +0.44, FWD +0.30. Small samples in the top bands. GW15 diagnostics (Exp-M): 2024/25, 34 GWs: top 5/10/20/50 scored 99-102% of projections, so no winner's curse; this season's dip rests on 45-90 player-weeks. Haul chance under-stated under 5% (1.5% vs 4%) in both seasons, about right at 15-30%.",
-   "frequency": 4,
-   "impact": 3,
-   "confidence": 2,
-   "complexity": 1,
-   "proposed_solution": "Shrink top-end xP and haul chance with a fitted calibration by position (walk-forward), not a hand-set factor.",
-   "priority": "Low",
-   "status": "Diagnosed (GW15): not supported; haul calibration only (low)",
-   "validation": "Calibration slope and top-20 bias by position on tuning/validation splits; top-20 points must not fall.",
-   "evidence_metric": {
-    "source": "backtest",
-    "model": "exp-m-v0.1",
-    "metric": "xp_bias"
-   },
-   "auto": {
-    "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-08T05:17:39.224304Z",
-    "value": 0.1009,
-    "source": "backtest-clean",
-    "vs": null,
-    "previous": {
-     "reviewed_after_gw": 14,
-     "value": 0.1009
+    {
+      "id": "BL-3",
+      "title": "Top projections and haul chances too high (winner's curse)",
+      "description": "Players projected 6+ scored 4.9 on average; 10-25% haul chances hauled 0-8% of the time. Captain and transfer targets come from the top of the list.",
+      "evidence": "GW13 evaluation: xP 5-6 n=54 scored 4.35; 6+ n=15 scored 4.87; MID bias +0.44, FWD +0.30. Small samples in the top bands. GW15 diagnostics (Exp-M): 2024/25, 34 GWs: top 5/10/20/50 scored 99-102% of projections, so no winner's curse; this season's dip rests on 45-90 player-weeks. Haul chance under-stated under 5% (1.5% vs 4%) in both seasons, about right at 15-30%.",
+      "frequency": 4,
+      "impact": 3,
+      "confidence": 2,
+      "complexity": 1,
+      "proposed_solution": "Shrink top-end xP and haul chance with a fitted calibration by position (walk-forward), not a hand-set factor.",
+      "priority": "Low",
+      "status": "Diagnosed (GW15): not supported; haul calibration only (low)",
+      "validation": "Calibration slope and top-20 bias by position on tuning/validation splits; top-20 points must not fall.",
+      "evidence_metric": {
+        "source": "backtest",
+        "model": "exp-m-v0.1",
+        "metric": "xp_bias"
+      },
+      "auto": {
+        "reviewed_after_gw": 14,
+        "reviewed_at": "2026-12-08T05:17:39.224304Z",
+        "value": 0.1009,
+        "source": "backtest-clean",
+        "vs": null,
+        "previous": {
+          "reviewed_after_gw": 14,
+          "value": 0.1009
+        },
+        "trend": "evidence strengthening"
+      }
     },
-    "trend": "evidence strengthening"
-   }
-  },
-  {
-   "id": "BL-4",
-   "title": "Captain league weight (0.8 x EO) is untested",
-   "description": "The chase stance adds 0.8 x (1 - league captaincy EO) to the captain score. In GW13 it moved the armband from Haaland (5.44 xP) to a 5.37 alternative, costing 8 points.",
-   "evidence": "Replay GW5-13 on the fielded XI: armband points vs the benchmark's highest-xP captain +1.11 a week, 90% CI -2.22 to +4.44 (9 gameweeks: far too few).",
-   "frequency": 3,
-   "impact": 3,
-   "confidence": 1,
-   "complexity": 3,
-   "proposed_solution": "Score captain options on league-win chance once BL-1 is accepted (option D), or drop the weight to 0 until it's tested.",
-   "priority": "Medium",
-   "status": "Open (waits for BL-1)",
-   "validation": "Armband points and league-chance change over 15+ gameweeks; paired against the highest-xP captain.",
-   "evidence_metric": {
-    "source": "backtest",
-    "model": "exp-m-v0.1",
-    "metric": "cap_pts",
-    "compare": "baseline-v1 vs bench-naive-v1"
-   },
-   "auto": {
-    "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-08T05:17:39.224304Z",
-    "value": 5.0,
-    "source": "backtest-clean",
-    "vs": {
-     "diff": 0.9,
-     "ci90": [
-      -2.1,
-      3.9
-     ],
-     "verdict": "no detectable difference"
+    {
+      "id": "BL-4",
+      "title": "Captain league weight (0.8 x EO) is untested",
+      "description": "The chase stance adds 0.8 x (1 - league captaincy EO) to the captain score. In GW13 it moved the armband from Haaland (5.44 xP) to a 5.37 alternative, costing 8 points.",
+      "evidence": "Replay GW5-13 on the fielded XI: armband points vs the benchmark's highest-xP captain +1.11 a week, 90% CI -2.22 to +4.44 (9 gameweeks: far too few).",
+      "frequency": 3,
+      "impact": 3,
+      "confidence": 1,
+      "complexity": 3,
+      "proposed_solution": "Score captain options on league-win chance once BL-1 is accepted (option D), or drop the weight to 0 until it's tested.",
+      "priority": "Medium",
+      "status": "Open (waits for BL-1)",
+      "validation": "Armband points and league-chance change over 15+ gameweeks; paired against the highest-xP captain.",
+      "evidence_metric": {
+        "source": "backtest",
+        "model": "exp-m-v0.1",
+        "metric": "cap_pts",
+        "compare": "baseline-v1 vs bench-naive-v1"
+      },
+      "auto": {
+        "reviewed_after_gw": 14,
+        "reviewed_at": "2026-12-08T05:17:39.224304Z",
+        "value": 5.0,
+        "source": "backtest-clean",
+        "vs": {
+          "diff": 0.9,
+          "ci90": [
+            -2.1,
+            3.9
+          ],
+          "verdict": "no detectable difference"
+        },
+        "previous": {
+          "reviewed_after_gw": 14,
+          "value": 5.0
+        },
+        "trend": "evidence strengthening"
+      }
     },
-    "previous": {
-     "reviewed_after_gw": 14,
-     "value": 5.0
+    {
+      "id": "BL-5",
+      "title": "modelTune's form weight jumps between gameweeks",
+      "description": "The tuned form weight moved 0 -> 0.6 -> 0 -> 0.3 -> 0.6 between GW9 and GW13 snapshots: it chases noise from about 1,500 starts.",
+      "evidence": "Phase 1 snapshots state.tune.fw: GW8 0, GW9 0, GW10 0.6, GW11 0, GW12 0.3, GW13 0.6. Exp-S v0.2 (stability rule) backtest GW5-13: one move (defaults to the GW7 fit, gain 0.129, SE 0.020), then none; xP MAE +0.015 (90% CI +0.008 to +0.021) worse than the unstable baseline, below the 0.05 practical threshold; top-20 and captain points no detectable difference.",
+      "frequency": 5,
+      "impact": 2,
+      "confidence": 4,
+      "complexity": 1,
+      "proposed_solution": "Stability rule (experimental only): a weight moves only if the change also wins with the newest gameweek left out and the error gain is more than 2 standard errors; otherwise keep the last value.",
+      "priority": "Medium",
+      "status": "Tested (Exp-S v0.2): awaiting owner decision",
+      "validation": "Compare the experimental model with and without the rule on GW5-13 walk-forward: weight path, xP MAE, top-20 points; no live change until approved.",
+      "evidence_metric": null
     },
-    "trend": "evidence strengthening"
-   }
-  },
-  {
-   "id": "BL-5",
-   "title": "modelTune's form weight jumps between gameweeks",
-   "description": "The tuned form weight moved 0 -> 0.6 -> 0 -> 0.3 -> 0.6 between GW9 and GW13 snapshots: it chases noise from about 1,500 starts.",
-   "evidence": "Phase 1 snapshots state.tune.fw: GW8 0, GW9 0, GW10 0.6, GW11 0, GW12 0.3, GW13 0.6. Exp-S v0.2 (stability rule) backtest GW5-13: one move (defaults to the GW7 fit, gain 0.129, SE 0.020), then none; xP MAE +0.015 (90% CI +0.008 to +0.021) worse than the unstable baseline, below the 0.05 practical threshold; top-20 and captain points no detectable difference.",
-   "frequency": 5,
-   "impact": 2,
-   "confidence": 4,
-   "complexity": 1,
-   "proposed_solution": "Stability rule (experimental only): a weight moves only if the change also wins with the newest gameweek left out and the error gain is more than 2 standard errors; otherwise keep the last value.",
-   "priority": "Medium",
-   "status": "Tested (Exp-S v0.2): awaiting owner decision",
-   "validation": "Compare the experimental model with and without the rule on GW5-13 walk-forward: weight path, xP MAE, top-20 points; no live change until approved.",
-   "evidence_metric": null
-  },
-  {
-   "id": "BL-6",
-   "title": "Transfer decisions not yet judged as a sequence",
-   "description": "Transfer advice is judged move by move from GW12 (xferLearn). The full GW5-11 sequence (budget, sale prices, free transfers, hits, chips, bench) hasn't been replayed.",
-   "evidence": "Phase 1 audit (docs/phase1-data-architecture.md section 6).",
-   "frequency": 4,
-   "impact": 4,
-   "confidence": 2,
-   "complexity": 4,
-   "proposed_solution": "Rolling transfer simulator (2024/25, realistic squads) testing the roll value, the 1.5-point move threshold and hits; roadmap 19 Dec.",
-   "priority": "Medium",
-   "status": "Open",
-   "validation": "Points over the horizon after hits, with gameweek-block bootstrap intervals.",
-   "evidence_metric": null
-  },
-  {
-   "id": "BL-7",
-   "title": "Christmas rotation: European and cup congestion in future fixtures",
-   "description": "Assess European and domestic cup workload for future fixtures in GW17\u201319.",
-   "evidence": "The league-only rest experiment was negative on start Brier (\u22120.00004 over 1,433 short-rest player-weeks).",
-   "frequency": 3,
-   "impact": 3,
-   "confidence": 3,
-   "complexity": 2,
-   "proposed_solution": "Keep open pending a plan for European and cup fixtures and forward GW17\u201319 probabilities.",
-   "priority": "High",
-   "status": "Open",
-   "validation": "Start Brier and xP MAE on congested rounds (rest under 4 days), non-inferior elsewhere.",
-   "evidence_metric": {
-    "source": "backtest",
-    "model": "exp-m-v0.1",
-    "metric": "start_brier"
-   },
-   "auto": {
-    "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-08T05:17:39.224304Z",
-    "value": 0.163,
-    "source": "backtest-clean",
-    "vs": null,
-    "previous": {
-     "reviewed_after_gw": 14,
-     "value": 0.163
+    {
+      "id": "BL-6",
+      "title": "Transfer decisions not yet judged as a sequence",
+      "description": "Transfer advice is judged move by move from GW12 (xferLearn). The full GW5-11 sequence (budget, sale prices, free transfers, hits, chips, bench) hasn't been replayed.",
+      "evidence": "Phase 1 audit (docs/phase1-data-architecture.md section 6).",
+      "frequency": 4,
+      "impact": 4,
+      "confidence": 2,
+      "complexity": 4,
+      "proposed_solution": "Rolling transfer simulator (2024/25, realistic squads) testing the roll value, the 1.5-point move threshold and hits; roadmap 19 Dec.",
+      "priority": "Medium",
+      "status": "Open",
+      "validation": "Points over the horizon after hits, with gameweek-block bootstrap intervals.",
+      "evidence_metric": null
     },
-    "trend": "evidence weakening"
-   }
-  },
-  {
-   "id": "BL-8",
-   "title": "Transfer comparison: move now, wait a week or roll (weekly best XIs)",
-   "description": "gwBuys/seqSearch compare three two-deadline paths on the best XI each week, not one 5-GW XI.",
-   "evidence": "Registered 2025/26 GW5-19 validation: +1.41 pts/GW (90% CI +0.16 to +2.93), fewer hits; reproduced by Claude. 2024/25 development: +0.78 (GW32 loss traced to one haul).",
-   "frequency": 4,
-   "impact": 3,
-   "confidence": 2,
-   "complexity": 2,
-   "proposed_solution": "Codex branch codex/transfer-decisions (flag ?transfer-search=1). Diagnose GW32 with blanks/doubles only visible once announced, then one registered 2025/26 GW5-19 look.",
-   "priority": "High",
-   "status": "Live (standing approval GW15; Worker 3fc997c9)",
-   "validation": "Net points per GW, no clearly negative 4-GW block (rule set before the run)."
-  },
-  {
-   "id": "BL-9",
-   "title": "Free Hit value from a full legal squad",
-   "description": "Chip plan values the Free Hit with a legal 15-man squad, sale prices, captain and autosubs, against the ordinary plan.",
-   "evidence": "Rebuild beats the 4-swap search in all of GW15-19 (+2.0 to +2.8 vs +1.6 to +2.4), at most GBP 0.1m unspent; blank test 6 of 6. Reproduced by Claude.",
-   "frequency": 2,
-   "impact": 3,
-   "confidence": 3,
-   "complexity": 2,
-   "proposed_solution": "Codex branch codex/free-hit-squad (flag ?free-hit-squad=1). Keep the best over both seeds, spend leftover budget, re-run the screens; switch on before the Christmas blank/double weeks.",
-   "priority": "High",
-   "status": "Live (owner approved GW15; Worker 89e59ee0)",
-   "validation": "Legal squads; value at least the 4-swap search every week; under GBP 1m unspent; blank test 6 of 6."
-  },
-  {
-   "id": "BL-10",
-   "title": "xP promotion check: bias and RMSE beside MAE",
-   "description": "xP MAE alone rewards lowering every projection (points are right-skewed). A level shift passed the 0.05 threshold in the minutes-scale test.",
-   "evidence": "minutes-scale: 2024/25 MAE -0.041 but bias +0.002 -> -0.125 and RMSE worse.",
-   "frequency": 2,
-   "impact": 2,
-   "confidence": 4,
-   "complexity": 1,
-   "proposed_solution": "evaluate.py and forecast-delta.py report xP bias and RMSE; an xP change needs RMSE not worse and |bias| not larger, beside the MAE threshold.",
-   "priority": "Medium",
-   "status": "Open (forecast-delta.py done; evaluate.py to do)",
-   "validation": "Applied to every future xP candidate; thresholds set before the next test."
-  },
-  {
-   "id": "BL-11",
-   "title": "Odds-to-points mapping for the next gameweek",
-   "description": "Bookmaker odds improve team clean-sheet and goal forecasts but made player xP worse in the 2024/25 replay (MAE +0.022, bias +0.048). The mapping (oddsAttMult, oddsDefMult, bonus sqrt boost) may over-boost.",
-   "evidence": "Exp-O development replay, 18 eligible 2024/25 GWs (R-5).",
-   "frequency": 4,
-   "impact": 2,
-   "confidence": 2,
-   "complexity": 2,
-   "proposed_solution": "Recalibrate the odds multipliers on 2024/25 (fit the scale of the boost, not the odds); test under docs/auto-promotion.md gates, needing current-season odds bundles for the second season.",
-   "priority": "Medium",
-   "status": "Open",
-   "validation": "xP MAE better, RMSE not worse, |bias| not larger in both seasons; captain/XI within 0.1."
+    {
+      "id": "BL-7",
+      "title": "Christmas rotation: European and cup congestion in future fixtures",
+      "description": "Assess European and domestic cup workload for future fixtures in GW17–19.",
+      "evidence": "The league-only rest experiment was negative on start Brier (−0.00004 over 1,433 short-rest player-weeks).",
+      "frequency": 3,
+      "impact": 3,
+      "confidence": 3,
+      "complexity": 2,
+      "proposed_solution": "Keep open pending a plan for European and cup fixtures and forward GW17–19 probabilities.",
+      "priority": "High",
+      "status": "Open",
+      "validation": "Start Brier and xP MAE on congested rounds (rest under 4 days), non-inferior elsewhere.",
+      "evidence_metric": {
+        "source": "backtest",
+        "model": "exp-m-v0.1",
+        "metric": "start_brier"
+      },
+      "auto": {
+        "reviewed_after_gw": 14,
+        "reviewed_at": "2026-12-08T05:17:39.224304Z",
+        "value": 0.163,
+        "source": "backtest-clean",
+        "vs": null,
+        "previous": {
+          "reviewed_after_gw": 14,
+          "value": 0.163
+        },
+        "trend": "evidence weakening"
+      }
+    },
+    {
+      "id": "BL-8",
+      "title": "Transfer comparison: move now, wait a week or roll (weekly best XIs)",
+      "description": "gwBuys/seqSearch compare three two-deadline paths on the best XI each week, not one 5-GW XI.",
+      "evidence": "Registered 2025/26 GW5-19 validation: +1.41 pts/GW (90% CI +0.16 to +2.93), fewer hits; reproduced by Claude. 2024/25 development: +0.78 (GW32 loss traced to one haul).",
+      "frequency": 4,
+      "impact": 3,
+      "confidence": 2,
+      "complexity": 2,
+      "proposed_solution": "Codex branch codex/transfer-decisions (flag ?transfer-search=1). Diagnose GW32 with blanks/doubles only visible once announced, then one registered 2025/26 GW5-19 look.",
+      "priority": "High",
+      "status": "Live (standing approval GW15; Worker 3fc997c9)",
+      "validation": "Net points per GW, no clearly negative 4-GW block (rule set before the run)."
+    },
+    {
+      "id": "BL-9",
+      "title": "Free Hit value from a full legal squad",
+      "description": "Chip plan values the Free Hit with a legal 15-man squad, sale prices, captain and autosubs, against the ordinary plan.",
+      "evidence": "Rebuild beats the 4-swap search in all of GW15-19 (+2.0 to +2.8 vs +1.6 to +2.4), at most GBP 0.1m unspent; blank test 6 of 6. Reproduced by Claude.",
+      "frequency": 2,
+      "impact": 3,
+      "confidence": 3,
+      "complexity": 2,
+      "proposed_solution": "Codex branch codex/free-hit-squad (flag ?free-hit-squad=1). Keep the best over both seeds, spend leftover budget, re-run the screens; switch on before the Christmas blank/double weeks.",
+      "priority": "High",
+      "status": "Live (owner approved GW15; Worker 89e59ee0)",
+      "validation": "Legal squads; value at least the 4-swap search every week; under GBP 1m unspent; blank test 6 of 6."
+    },
+    {
+      "id": "BL-10",
+      "title": "xP promotion check: bias and RMSE beside MAE",
+      "description": "xP MAE alone rewards lowering every projection (points are right-skewed). A level shift passed the 0.05 threshold in the minutes-scale test.",
+      "evidence": "minutes-scale: 2024/25 MAE -0.041 but bias +0.002 -> -0.125 and RMSE worse.",
+      "frequency": 2,
+      "impact": 2,
+      "confidence": 4,
+      "complexity": 1,
+      "proposed_solution": "evaluate.py and forecast-delta.py report xP bias and RMSE; an xP change needs RMSE not worse and |bias| not larger, beside the MAE threshold.",
+      "priority": "Medium",
+      "status": "Open (forecast-delta.py done; evaluate.py to do)",
+      "validation": "Applied to every future xP candidate; thresholds set before the next test.",
+      "notes": [
+        "2026-12-08 R-7 (diag-xp-components): the +0.10 bias splits into proj +0.15 (runs high in both seasons), modelPts +0.04, bps term -0.07. Parts off in both seasons: keeper saves, unprojected cards, forward assists, defender goals. Fixes proposed in docs/xp-components.md, each to pass the standing-approval gates."
+      ]
+    },
+    {
+      "id": "BL-11",
+      "title": "Odds-to-points mapping for the next gameweek",
+      "description": "Bookmaker odds improve team clean-sheet and goal forecasts but made player xP worse in the 2024/25 replay (MAE +0.022, bias +0.048). The mapping (oddsAttMult, oddsDefMult, bonus sqrt boost) may over-boost.",
+      "evidence": "Exp-O development replay, 18 eligible 2024/25 GWs (R-5).",
+      "frequency": 4,
+      "impact": 2,
+      "confidence": 2,
+      "complexity": 2,
+      "proposed_solution": "Recalibrate the odds multipliers on 2024/25 (fit the scale of the boost, not the odds); test under docs/auto-promotion.md gates, needing current-season odds bundles for the second season.",
+      "priority": "Medium",
+      "status": "Open",
+      "validation": "xP MAE better, RMSE not worse, |bias| not larger in both seasons; captain/XI within 0.1."
+    }
+  ],
+  "recommendation": {
+    "after_gw": 14,
+    "at": "2026-12-08T05:17:39.224304Z",
+    "next": "BL-7",
+    "title": "Christmas rotation: European and cup congestion in future fixtures",
+    "score": 13.5,
+    "why": "Highest impact x confidence x frequency / complexity among open items (BL-7 13.50, BL-6 8.00, BL-11 8.00).",
+    "note": "A recommendation only: nothing is implemented without the owner's approval."
   }
- ],
- "recommendation": {
-  "after_gw": 14,
-  "at": "2026-12-08T05:17:39.224304Z",
-  "next": "BL-7",
-  "title": "Christmas rotation: European and cup congestion in future fixtures",
-  "score": 13.5,
-  "why": "Highest impact x confidence x frequency / complexity among open items (BL-7 13.50, BL-6 8.00, BL-11 8.00).",
-  "note": "A recommendation only: nothing is implemented without the owner's approval."
- }
 }

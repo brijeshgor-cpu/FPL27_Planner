@@ -790,7 +790,7 @@
     {
       "id": "diag-xp-components",
       "family": "Diagnostic",
-      "status": "Registered (GW15, 2026-12-08), before any result was computed",
+      "status": "Done (2026-12-08): results ready for review (R-7)",
       "registered": "GW15",
       "kind": "diagnostic (no model change, no deploy)",
       "backlog": [
@@ -817,7 +817,22 @@
         "docs/xp-components.md"
       ],
       "review_log": "R-7",
-      "results": []
+      "results": [
+        {
+          "at": "2026-12-08T06:34:04.806236+00:00",
+          "file": "perf/results/xp_components.json",
+          "doc": "docs/xp-components.md",
+          "checks": "all passed: captured xP = gp1 and saved snapshots; parts add to modelPts; rebuilt points = FPL for 3,087 + 10,065 single-fixture players; split reconciles to 2e-6; total bias +0.101 matches evaluate.py",
+          "finding": "Most of the 2026/27 +0.10 comes from proj (form and points per game): weighted +0.149, alone +0.344 (2024/25 +0.154), OFF. Within modelPts, OFF in both seasons: keeper saves +0.29/+0.36 (saves/3 instead of floor per match), cards not subtracted (DEF/MID/FWD +0.10 to +0.16), forward assists -0.19/-0.14 (FPL assists exceed xA), defender goals +0.11/+0.03. The bps term lowers xP by 0.07-0.12 and offsets part of the inflation (a correction, not a double count).",
+          "next": [
+            "saves: E[floor(S/3)]",
+            "cards: expected card points",
+            "assists: walk-forward FPL-assists/xA factor by position",
+            "proj level / modelTune choosing on bias as well as MAE (BL-10)",
+            "re-test the bps term after the others"
+          ]
+        }
+      ]
     }
   ],
   "odds_classes": {

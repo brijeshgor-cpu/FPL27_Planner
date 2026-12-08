@@ -1,0 +1,119 @@
+# xP broken into its parts (diagnostic `diag-xp-components`, review log R-7)
+
+Registered 2026-12-08, before any result was computed (`perf/registry/experiments.json`). Diagnosis only: nothing on the
+site changed. Any fix below goes through `docs/auto-promotion.md` like any other projection change.
+
+## Question
+The live model's next-gameweek xP ran **+0.10 points per player-gameweek** too high on the 2026/27 clean backtest. Which
+parts of xP carry that, and are they wrong in 2024/25 too?
+
+## Method
+- **Model:** the frozen build `models/exp-m-v0.1/index.html`. Its `scoreCore`, `modelPts` and `proj` are byte-identical to
+  the live site's, so the result describes the live model.
+- **Capture:** `backtest/xp_components.cjs` re-runs that build on every saved clean input bundle. The page is patched in
+  memory only (the model file and `perf/snapshots` are never written). It records every term of each player's
+  next-gameweek xP.
+- **Actuals:** rebuilt from FPL's final per-gameweek stats under each season's rules (2024/25 had no defensive
+  contribution points, and a keeper's goal scored 6). Sources:
+  - stats recorded in a later saved bundle;
+  - 2026/27 GW14: fetched once, final, and saved to `perf/results/xp_components/actuals/` (sha256 in the rows file);
+  - 2024/25 GW38: the deterministic import cache.
+- **Pool and intervals:** the same player pool as `evaluate.py` (`pool_for`), and its gameweek-cluster bootstrap settings
+  (seed, 5,000 draws, 90%).
+- **Data:**
+  - 2026/27 clean backtest GW5–14: 3,027 player-weeks;
+  - 2024/25 development GW5–38: 10,483 player-weeks.
+  - No 2025/26 data was read.
+
+### The split (exact)
+xP − points = (1 − wP)(M − points) + wP(P − points) + extras, where:
+- M = `modelPts`, the scoring rules applied to xG, xA, clean sheets and so on;
+- P = `proj`, form and points per game;
+- wP = the blend weight given to the points record (tuned each gameweek: 0.37–0.52 in 2026/27, 0.28–0.45 in 2024/25);
+- extras = `scoreCore`'s goal-gap, bps and price terms.
+
+`modelPts` is split further into:
+- appearance, goals, assists, clean sheet, defensive contribution, saves, bonus and goals conceded;
+- the actual "other": cards, own goals and penalties, which `modelPts` doesn't project, plus the per-match rounding of a
+  double gameweek.
+
+## Checks (all passed)
+| Check | 2026/27 | 2024/25 |
+|---|---|---|
+| Captured xP = the model's own `gp1` | exact | exact |
+| Captured xP = the saved snapshot's xp | ≤ 0.0005 (snapshot rounding) | ≤ 0.0005 |
+| Parts add up to `modelPts` | 2e-15 | 3e-15 |
+| Rebuilt actual points = FPL's total points (single-fixture players) | 3,087 of 3,087 | 10,065 of 10,065 |
+| The split adds up to the xP bias | 2e-6 | 2e-6 |
+| Total xP bias matches `evaluate.py` | +0.101 vs +0.1009 | +0.002 |
+
+The backtest has no saved calibration, news or notes, so the multipliers are 1 here. The live site's position
+calibration (`calFactor`) may already offset part of what follows.
+
+## Results (projected − actual, points per player-gameweek, 90% interval)
+
+### Where the total comes from (all positions)
+| Term | 2026/27 | 2024/25 | Verdict |
+|---|---|---|---|
+| **xP total** | +0.101 [−0.037, +0.227] | +0.002 [−0.036, +0.038] | ok |
+| from `modelPts` (weighted) | +0.042 | +0.063 [+0.040, +0.086] | watch |
+| from `proj` (weighted) | **+0.149** [+0.079, +0.221] | **+0.061** [+0.043, +0.079] | **off** |
+| bps term (an adjustment, no actual) | −0.072 | −0.121 | see below |
+| price term | −0.021 | 0.000 | – |
+| `proj` on its own | **+0.344** [+0.189, +0.504] | **+0.154** [+0.110, +0.199] | **off** |
+| `modelPts` on its own | +0.071 [−0.076, +0.180] | +0.102 [+0.064, +0.139] | watch |
+
+So most of 2026/27's +0.10 comes from the points-record half (`proj`), which runs high in both seasons. It is high for
+every outfield position (2026/27: DEF +0.34, MID +0.40, FWD +0.36).
+
+The bps term isn't a part with an actual counterpart: its row is simply its average effect. It **lowers** xP, mainly for
+keepers and defenders (−0.12 to −0.21), and in doing so offsets much of the over-projection above. So it acts as a
+correction rather than a double count of bonus. Removing it alone would make xP worse.
+
+### Parts of `modelPts` that are off (both seasons, interval excludes 0, size ≥ 0.03)
+| Part | Position | 2026/27 | 2024/25 | Likely cause |
+|---|---|---|---|---|
+| Saves | GK | +0.287 [+0.206, +0.368] | +0.358 [+0.320, +0.397] | `modelPts` uses saves/3, but FPL pays floor(saves/3) per match: a keeper making 4 saves projects 1.33 and scores 1 |
+| Cards, own goals, penalties (not projected) | DEF, MID, FWD | +0.16, +0.15, +0.11 | +0.12, +0.12, +0.10 | yellow cards are never subtracted |
+| Assists | FWD | −0.187 [−0.279, −0.106] | −0.138 [−0.189, −0.087] | FPL awards more assists than xA (rebounds, fouls won, deflections) |
+| Goals | DEF | +0.109 [+0.040, +0.173] | +0.034 [+0.003, +0.064] | defenders' goals projected too high |
+
+**Watch** (off in one season only, or under the size):
+- assists for all positions (−0.05 to −0.07 overall), MID assists;
+- appearance points under-projected in 2026/27 (−0.08);
+- defensive contribution over-projected for midfielders in 2026/27 (+0.07; there is no 2024/25 equivalent);
+- bonus slightly high in 2024/25.
+
+## What this means for FC27
+- **Keepers:** projected about 0.3 points a week too high from saves alone. That inflates keepers in transfers, the bench
+  order and the Free Hit squad.
+- **Forwards:** short of about 0.15 assist points a week, partly offset by the cards term. Their ranking against
+  midfielders is affected.
+- **The `proj` half** lifts every outfield player by about 0.1–0.4 points. The levels between positions move, so the
+  order changes too, not only the totals.
+
+## Proposed fixes (to test under `docs/auto-promotion.md`; none is live)
+1. **Saves:** use the expected value of floor(S/3), with S ~ Poisson(saves per match), instead of S/3. Mechanical, with
+   no tuning.
+2. **Cards:** subtract expected card points: the player's yellow and red rate per 90, shrunk to his position, × minutes
+   share. Own goals and penalty misses at their position rates.
+3. **Assists:** scale xA by FPL assists ÷ xA per position, learned only from earlier gameweeks (walk-forward).
+4. **`proj` level:** find why form and points per game run high. Candidates:
+   - points per game counts only appearances;
+   - the minutes scale;
+   - the tuned blend weight chosen on MAE, which rewards low forecasts (BL-10).
+
+   Then recalibrate its level, or let `modelTune` choose the blend on bias as well as MAE.
+5. **bps term:** re-test after fixes 1–4. With the inflation removed, it may then over-correct.
+
+Each fix must pass the gates in both clean seasons: MAE better with the interval excluding 0, RMSE not worse, |bias| no more
+than 0.02 larger, and captain and XI points no worse than 0.1 a gameweek.
+
+## Reproduce
+```bash
+node backtest/xp_components.cjs --kind backtest-clean
+node backtest/xp_components.cjs --kind hist-2425-clean
+python3 backtest/xp_components.py            # -> perf/results/xp_components.json
+```
+Rows: `perf/results/xp_components/{kind}.json.gz`. The hist run needs the 2024/25 import cache only for GW38's results
+(`backtest/hist_import.py`).
