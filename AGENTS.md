@@ -21,6 +21,8 @@ mini-league. Another agent (Claude) also develops it. Read these first, in order
 - Only add to the bottom of the log, and never edit Claude's text. Write the log on your own `codex/<topic>` branch;
   Claude merges it.
 - When you finish, set the status to "Ready for review". Tell the owner the item numbers.
+- The owner follows tests on the site (Model → Testing, from `perf/testing.json`). Claude keeps it current; when your work
+  changes a step, date, result or decision, say so in your log entry so Claude can update the board.
 
 ## Setup
 - Python 3 with `numpy`. Node 18+ with Playwright and Chromium:

@@ -735,7 +735,7 @@ bench order, transfers or chip before the deadline?*
   recommendation (never implements anything); `validate.py` checks integrity; `transfer_audit.py` checks the GW5–14 replay
   state; `backtest/weekly.sh` is the scheduled run (twice a day; commits `perf/` only). Never edit or delete a file listed
   in the manifest. A new model version gets a new `models/` folder and registry entry, then `snapshot.cjs add` on the saved bundles.
-- **Model tab (`14-model-dash.js`, view `model`):** a seventh top tab with five sub-tabs (owner, GW15): Overview, How it works
+- **Model tab (`14-model-dash.js`, view `model`):** a seventh top tab with six sub-tabs (owner, GW15): Overview, How it works
   (`mdHow()`, owner GW15: the live engine in plain words, inputs → xP → minutes → decisions → learning; its numbers and Live/Off
   labels are read from the running code (`MIN_LIVE`, `TRANSFER_SEARCH_ENABLED`, `FREE_HIT_SQUAD_ENABLED`, `capHaulW()`, `stratDiff()`,
   `tuneWP`, `tuneFormW`, `tuneK`, `csCal`, `stratNailed`, `minMins`) and it needs no perf data; update its text when the model changes),
@@ -748,6 +748,12 @@ bench order, transfers or chip before the deadline?*
   Overview's accuracy tiles show the live model (`role: "live"` in `perf/versions.json`, Exp-M v0.1 from GW15): xP average miss and
   start-chance Brier (minutes MAE rewards guessing 0 or 90, so it isn't the headline). Charts are inline SVG (`drawChart`),
   colours `--m-base`/`--m-exp`/`--m-bench`, benchmark dashed. Locally `check_site.cjs` serves `/api/perf` from the working copy.
+- **Model → Testing (owner, GW15: "see at a high level what is being tested, timeframes, results and decisions"):**
+  `mdTesting()` draws `perf/testing.json` (through `dashboard.py` → `dash.json` → `/api/perf`): tiles, a "Coming up"
+  timetable (open steps and FPL deadlines; past-due steps show as Late), then cards by stage (being tested, live, on hold,
+  not used) with steps, results (labelled), decisions and the next step. **Keep it current:** whenever a test moves (a step
+  done, a result, a decision, a new date or a new test), edit `perf/testing.json` in plain words (update `updated`), run
+  `python3 backtest/dashboard.py` and commit and push; the site shows it within 5 minutes, no deploy needed.
 - **xP part by part (R-7, GW15; `docs/xp-components.md`):** `backtest/xp_components.cjs` re-runs the frozen live build on the
   clean bundles, patched in memory, to record every term of next-GW xP (`modelPts` parts, `proj`, blend, extras, multipliers);
   `backtest/xp_components.py` scores it against actual parts (`perf/results/xp_components.json`). Found: `proj` runs high

@@ -168,12 +168,16 @@
 
   // ---------- the view ----------
   async function renderModel() {
-    const app = $("#app"), sub = CUR ? CUR.id : "overview", title = { overview: "Model performance", how: "How the model works", predictions: "Prediction accuracy", decisions: "Decision quality", backlog: "Backlog & versions" }[sub] || "Model";
+    const app = $("#app"), sub = CUR ? CUR.id : "overview", title = { overview: "Model performance", how: "How the model works", testing: "What we're testing", predictions: "Prediction accuracy", decisions: "Decision quality", backlog: "Backlog & versions" }[sub] || "Model";
     app.innerHTML = `<section class="view md"><div class="panel-head"><h2>${title}</h2></div><p class="empty">Loading the performance data…</p></section>`;
     await loadPerf(); if (view !== "model") return;
     if (sub === "how") { // the tuned weights arrive with loadNotes(); draw now, redraw once they're in
       const draw = () => { if (view === "model" && CUR && CUR.id === "how") app.innerHTML = `<section class="view md"><div class="panel-head"><h2>${title}</h2></div>${mdHow()}</section>`; };
       draw(); loadNotes().then(draw).catch(() => {}); return;
+    }
+    if (sub === "testing") { // the testing board (perf/testing.json via dash.json); owner GW15
+      app.innerHTML = `<section class="view md"><div class="panel-head"><h2>${title}</h2>${MD && MD.testing ? `<span class="note">Board updated ${mdAgo(MD.testing.updated)} · ${mdWhen(MD.testing.updated)}</span>` : ""}</div>${mdTesting()}</section>`;
+      return;
     }
     if (!MD) { app.innerHTML = `<section class="view md"><div class="panel-head"><h2>${title}</h2></div><div class="panel"><p class="err">The performance data couldn't be loaded (${esc(MD_ERR || "unknown error")}). Nothing is shown rather than old or made-up figures. Reload to try again.</p></div></section>`; return; }
     // four sub-tabs (owner, GW15): the minutes breakdown sits under Predictions; Learning and Versions are one page
@@ -381,6 +385,48 @@
       ${card("Every plan is saved and scored", "The plan is saved before each deadline. Afterwards the site checks the captain, transfers, warnings, bench order and team-news calls against what happened, and feeds the lessons back into the weights above.")}
       ${card("Changes are tested before going live", "A new version must beat the live model on clean past data in two seasons (error, spread and bias), with captain and XI decisions no worse. It goes live behind a switch, so it can be rolled back at once. Accuracy and decision results are on the other Model tabs.")}
     </ul></div>${MD ? "" : `<p class="note">Live version details couldn't be loaded; the description above comes from the running site.</p>`}`;
+  }
+  // Model → Testing (owner, GW15): what Claude and Codex are testing, the timetable, results as they arrive and the
+  // decision on each (go live or not). Reads perf/testing.json (through dash.json), which Claude keeps current; the page
+  // never works anything out itself, except which steps are late (due date passed, not done).
+  const TS_STAGE = { planned: ["Planned", "q"], testing: ["Being tested", "t"], review: ["Under review", "t"], agreed: ["Agreed, going live", "g"],
+    live: ["Live", "g"], watching: ["Live · being watched", "g"], paused: ["On hold", "q"], rejected: ["Not used", "x"], closed: ["Closed", "x"] };
+  const TS_VERD = { live: ["Live", "g"], pending: ["Decision pending", "t"], rejected: ["Not used", "x"], closed: ["Closed", "x"], agreed: ["Agreed", "g"] };
+  const tsDay = (d) => (d ? new Date(d + (d.length === 10 ? "T12:00:00Z" : "")).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" }) : "No date");
+  const tsLate = (st) => !st.done && st.due && Date.parse(st.due + "T23:59:00Z") < Date.now();
+  const tsPill = (m, k) => (m[k] ? `<span class="ts-pill ts-${m[k][1]}">${esc(m[k][0])}</span>` : "");
+  function tsCard(it, open) {
+    const steps = it.steps || [], res = it.results || [], dec = it.decisions || [];
+    const stepH = steps.length ? `<ol class="ts-steps">${steps.map((st) => `<li class="${st.done ? "done" : tsLate(st) ? "late" : ""}"><span class="ts-tick" aria-hidden="true">${st.done ? "✓" : ""}</span><span class="ts-sw">${esc(st.what)}${st.note ? `<span class="ts-note">${esc(st.note)}</span>` : ""}</span><span class="ts-who">${esc(st.who || "")}</span><span class="ts-due">${st.done ? "Done" : tsLate(st) ? "Late · " + tsDay(st.due) : tsDay(st.due)}</span></li>`).join("")}</ol>` : "";
+    const resH = res.length ? `<div class="ts-h">Results</div><ul class="ts-list">${res.slice().reverse().map((r) => `<li><span class="ts-d">${tsDay(r.date)}</span> ${esc(r.text)} ${r.label ? mdLab({ Backtest: "bt", Fact: "fact", Live: "live", Simulated: "sim" }[r.label] || "bt") : ""}</li>`).join("")}</ul>` : `<div class="ts-h">Results</div><p class="note">None yet.</p>`;
+    const decH = dec.length ? `<div class="ts-h">Decisions</div><ul class="ts-list">${dec.slice().reverse().map((x) => `<li>${tsPill(TS_VERD, x.verdict)} <span class="ts-d">${tsDay(x.date)} · ${esc(x.by || "")}</span> ${esc(x.text)}</li>`).join("")}</ul>` : "";
+    const links = [it.log ? `Review log ${esc(it.log)}` : "", it.doc ? `<code>${esc(it.doc)}</code>` : ""].filter(Boolean).join(" · ");
+    return `<details class="panel ts-card"${open ? " open" : ""}><summary><span class="ts-ttl">${esc(it.title)}</span>${tsPill(TS_STAGE, it.stage)}</summary>
+      <p>${esc(it.what)}</p>${it.why ? `<p class="note"><b>Why it matters:</b> ${esc(it.why)}</p>` : ""}
+      ${it.who ? `<p class="note"><b>Who:</b> ${esc(it.who)}</p>` : ""}${stepH}${resH}${decH}
+      ${it.next ? `<p class="ts-next"><b>Next:</b> ${esc(it.next)}</p>` : ""}${links ? `<p class="note">${links}</p>` : ""}</details>`;
+  }
+  function mdTesting() {
+    const T = MD && MD.testing;
+    if (!T || !T.items) return `<div class="panel"><p class="err">The testing board couldn't be loaded${MD_ERR ? ` (${esc(MD_ERR)})` : ""}. Reload to try again.</p></div>`;
+    const I = T.items, by = (ks) => I.filter((it) => ks.includes(it.stage));
+    const active = by(["testing", "review", "agreed", "planned"]), live = by(["live", "watching"]), hold = by(["paused"]), done = by(["rejected", "closed"]);
+    const pendingDec = I.filter((it) => (it.decisions || []).some((d) => d.verdict === "pending") && !["rejected", "closed"].includes(it.stage)).length;
+    const lateN = I.reduce((a, it) => a + (it.steps || []).filter(tsLate).length, 0);
+    const tile = (v, l) => `<div class="ts-tile"><b>${v}</b><span>${l}</span></div>`;
+    // the timetable: every step not done, plus the FPL deadlines, in date order (late steps first)
+    const now = Date.now(), rows = [];
+    I.forEach((it) => (it.steps || []).forEach((st) => { if (!st.done && st.due) rows.push({ t: Date.parse(st.due + "T12:00:00Z"), late: tsLate(st), h: `<b>${esc(st.what)}</b><span class="ts-note">${esc(it.title)} · ${esc(st.who || "")}</span>` }); }));
+    (T.deadlines || []).forEach((d) => { const t = Date.parse(d.at); if (t > now) rows.push({ t, dl: true, h: `<b>GW${d.gw} deadline</b><span class="ts-note">${new Date(t).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" })} UK time</span>` }); });
+    rows.sort((a, b) => a.t - b.t);
+    const undated = I.flatMap((it) => (it.steps || []).filter((st) => !st.done && !st.due).map((st) => `${esc(st.what)} (${esc(it.title)})`));
+    const tl = `<ol class="ts-tl">${rows.map((r) => `<li class="${r.dl ? "dl" : r.late ? "late" : ""}"><span class="ts-due">${r.late ? "Late · " : ""}${tsDay(new Date(r.t).toISOString())}</span><span class="ts-sw">${r.h}</span></li>`).join("")}</ol>${undated.length ? `<p class="note">No date yet: ${undated.join("; ")}.</p>` : ""}`;
+    const sec = (h, L, open) => (L.length ? `<h3 class="ts-sec">${h}</h3>${L.map((it) => tsCard(it, open)).join("")}` : "");
+    return `<div class="panel md-sum"><div class="panel-head"><h3>At a glance</h3></div>
+      <div class="ts-tiles">${tile(active.length, "being tested or planned")}${tile(pendingDec, "waiting on a decision")}${tile(live.length, "live")}${tile(done.length, "tested, not used")}</div>
+      <p>Every change to the model is tested on past seasons before it goes live. Codex (ChatGPT) and Claude both have to agree; Claude then puts it live and tells you what changes for FC27. Your strategy and risk settings and the league chances stay your call.${lateN ? ` <b class="ts-latet">${lateN} step${lateN > 1 ? "s are" : " is"} late.</b>` : ""}</p></div>
+    <div class="panel"><div class="panel-head"><h3>Coming up</h3><span class="note">Test steps and FPL deadlines</span></div>${tl}</div>
+    ${sec("Being tested", active, true)}${sec("Live", live, false)}${sec("On hold", hold, false)}${sec("Tested and not used", done, false)}`;
   }
   // Summary at the top of Model → Decisions (owner, GW15): what the section means and what the live engine does now.
   function mdDecSummary() {

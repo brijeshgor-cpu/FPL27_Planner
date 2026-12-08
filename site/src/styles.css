@@ -1476,3 +1476,43 @@ details.md-more.panel > summary { color: var(--ink); }
 .rc-list li.rc-info::before { background: var(--muted, #8a948f); }
 .rc-list a { text-decoration: none; font-weight: 600; }
 .md-sum p { margin: 0 0 8px; } .md-sum .insights { margin: 8px 0; }
+/* Model → Testing (owner, GW15) */
+.ts-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 10px; }
+.ts-tile { background: var(--bg); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.ts-tile b { font-size: 1.5rem; line-height: 1.1; } .ts-tile span { font-size: .75rem; color: var(--muted); }
+.ts-pill { font-size: .7rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.ts-t { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--ink); }
+.ts-g { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--ink); }
+.ts-x { background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--muted); }
+.ts-q { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.ts-sec { margin: 18px 4px 8px; font-size: .95rem; }
+.ts-card summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; font-weight: 600; }
+.ts-card summary::-webkit-details-marker { display: none; }
+.ts-card summary::after { content: "›"; color: var(--muted); transform: rotate(90deg); transition: transform .15s; margin-left: 4px; }
+.ts-card:not([open]) summary::after { transform: none; }
+.ts-card summary .ts-ttl { flex: 1; font-size: 1rem; }
+.ts-card[open] summary { margin-bottom: 8px; }
+.ts-card p { margin: 6px 0; }
+.ts-steps, .ts-tl { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 2px; }
+.ts-steps li, .ts-tl li { display: grid; grid-template-columns: 22px 1fr auto auto; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.ts-tl li { grid-template-columns: 104px 1fr; }
+.ts-steps li:last-child, .ts-tl li:last-child { border-bottom: 0; }
+.ts-tick { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); display: inline-grid; place-items: center; font-size: .7rem; align-self: center; }
+.ts-steps li.done .ts-tick { background: var(--good); color: #fff; box-shadow: none; }
+.ts-steps li.done .ts-sw { color: var(--muted); }
+.ts-sw { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ts-note { font-size: .76rem; color: var(--muted); }
+.ts-who { font-size: .76rem; color: var(--muted); white-space: nowrap; }
+.ts-due { font-size: .8rem; font-weight: 600; white-space: nowrap; }
+li.late .ts-due, .ts-latet { color: var(--bad); }
+.ts-tl li.dl .ts-sw b, .ts-tl li.dl .ts-due { color: var(--accent); }
+.ts-h { font-size: .78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 12px 0 4px; }
+.ts-list { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 8px; font-size: .88rem; }
+.ts-d { font-size: .76rem; color: var(--muted); white-space: nowrap; }
+.ts-next { background: var(--bg); border-radius: 10px; padding: 8px 10px; font-size: .88rem; }
+@media (max-width: 700px) {
+  .ts-tiles { grid-template-columns: repeat(2, 1fr); }
+  .ts-steps li { grid-template-columns: 22px 1fr auto; }
+  .ts-steps li .ts-who { grid-column: 2; grid-row: 2; }
+  .ts-tl li { grid-template-columns: 84px 1fr; }
+}

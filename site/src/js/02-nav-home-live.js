@@ -47,7 +47,7 @@
     // Model performance dashboard (Phase 2, GW15). On phones it shares the Season icon (bn), so the bottom bar keeps six items;
     // a Season | Model switch at the start of the sub-tabs moves between them.
     { id: "model", name: "Model", bn: "season", q: "How well is the model predicting, and is the experiment better?", subs: [
-      { id: "overview", name: "Overview", src: "model" }, { id: "how", name: "How it works", src: "model" }, { id: "predictions", name: "Predictions", src: "model" },
+      { id: "overview", name: "Overview", src: "model" }, { id: "how", name: "How it works", src: "model" }, { id: "testing", name: "Testing", src: "model" }, { id: "predictions", name: "Predictions", src: "model" },
       { id: "decisions", name: "Decisions", src: "model" }, { id: "backlog", name: "Backlog & versions", src: "model" }] },
   ];
   // old addresses (bookmarks and links inside the site) go to the new home of each section

@@ -1,0 +1,459 @@
+{
+  "schema": 1,
+  "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
+  "updated": "2026-12-08T18:00:00Z",
+  "deadlines": [
+    {
+      "gw": 15,
+      "at": "2026-12-12T13:30:00Z"
+    },
+    {
+      "gw": 16,
+      "at": "2026-12-19T11:00:00Z"
+    },
+    {
+      "gw": 17,
+      "at": "2026-12-26T11:00:00Z"
+    },
+    {
+      "gw": 18,
+      "at": "2026-12-29T18:00:00Z"
+    },
+    {
+      "gw": 19,
+      "at": "2027-01-01T18:30:00Z"
+    }
+  ],
+  "items": [
+    {
+      "id": "points-v2",
+      "title": "Better points projections (Points v2)",
+      "what": "Fix the parts of expected points (xP) that are wrong in both seasons tested: keepers' save points (too high), yellow cards (never taken off), forwards' assists (too low), and the form half of xP, which over-rates squad and rotation players.",
+      "why": "xP drives every captain, line-up, transfer and chip call. Keepers are about 0.3 points a week too high and fringe players up to 0.8, which can tilt transfers and the bench order.",
+      "stage": "testing",
+      "who": "Claude (diagnosis) · Codex (builds the fix) · both agree · Claude puts it live",
+      "log": "R-7, R-9, R-12",
+      "doc": "docs/proj-diagnostic.md",
+      "steps": [
+        {
+          "what": "Find which parts of xP are wrong (R-7)",
+          "who": "Claude",
+          "due": "2026-12-08",
+          "done": true
+        },
+        {
+          "what": "First fix attempt: saves, cards and assists together",
+          "who": "Codex",
+          "due": "2026-12-08",
+          "done": true,
+          "note": "Rejected by both: projections too low in 2024/25"
+        },
+        {
+          "what": "Find why the form half runs high (R-12)",
+          "who": "Claude",
+          "due": "2026-12-08",
+          "done": true
+        },
+        {
+          "what": "Codex checks R-12 and agrees the fix",
+          "who": "Codex",
+          "due": "2026-12-09",
+          "done": false
+        },
+        {
+          "what": "Build and test the combined fix (off by default)",
+          "who": "Codex",
+          "due": "2026-12-14",
+          "done": false
+        },
+        {
+          "what": "Claude re-runs it; both decide",
+          "who": "Both",
+          "due": "2026-12-16",
+          "done": false
+        },
+        {
+          "what": "Go live, before the GW16 deadline",
+          "who": "Claude",
+          "due": "2026-12-17",
+          "done": false,
+          "note": "Fallback: GW17 (by 23 Dec). If it fails the tests, nothing goes live."
+        }
+      ],
+      "results": [
+        {
+          "date": "2026-12-08",
+          "label": "Backtest",
+          "text": "Found: keepers' save points +0.29 to +0.36 too high; cards never subtracted (+0.11 to +0.16 for outfield players); forwards' assists 0.13 to 0.19 too low; the form half of xP runs +0.34 (this season) and +0.15 (2024/25) too high."
+        },
+        {
+          "date": "2026-12-08",
+          "label": "Backtest",
+          "text": "First fix (saves + cards + assists): rejected. It lowered projections too far in 2024/25 (bias −0.08) and made large misses slightly worse."
+        },
+        {
+          "date": "2026-12-08",
+          "label": "Backtest",
+          "text": "Why the form half runs high: it pulls every player towards regular starters' points per game, which lifts squad players (+0.78 / +0.47 for players under 40% of minutes). Pulling towards their own minutes instead cuts the typical xP miss by 0.053 and 0.015 points, with fewer large misses. On its own it lands just outside the bias limit in 2024/25, so it must be tested together with the other fixes."
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-08",
+          "verdict": "rejected",
+          "by": "Claude and Codex",
+          "text": "First fix attempt not used: it failed the promotion tests."
+        },
+        {
+          "date": "2026-12-08",
+          "verdict": "pending",
+          "by": "Claude and Codex",
+          "text": "Go live only if the combined fix passes every test in both seasons and captain and line-up points don't fall."
+        }
+      ],
+      "next": "Codex reviews R-12 (by Wed 9 Dec)."
+    },
+    {
+      "id": "odds-mapping",
+      "title": "Using bookmaker odds in player points (BL-11)",
+      "what": "How match odds (win, goals) should change each player's expected points.",
+      "why": "The site already uses odds for the next gameweek. Tests show odds improve team forecasts but made player xP slightly worse, so the way odds turn into player points may be wrong.",
+      "stage": "testing",
+      "who": "Codex",
+      "log": "R-5",
+      "doc": "",
+      "steps": [
+        {
+          "what": "Test odds against no odds on past seasons (Exp-O)",
+          "who": "Codex",
+          "due": "2026-12-07",
+          "done": true
+        },
+        {
+          "what": "Status update: what's next and when",
+          "who": "Codex",
+          "due": "2026-12-14",
+          "done": false
+        }
+      ],
+      "results": [
+        {
+          "date": "2026-12-07",
+          "label": "Backtest",
+          "text": "Odds help predict team goals and clean sheets, but made player xP slightly worse: the step from team odds to player points needs work."
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-07",
+          "verdict": "pending",
+          "by": "Claude and Codex",
+          "text": "No change to the site's odds use until a fix passes the tests."
+        }
+      ],
+      "next": "Codex status by Mon 14 Dec."
+    },
+    {
+      "id": "exp-m",
+      "title": "New minutes model (Exp-M v0.1)",
+      "what": "Predicts each player's chance to start, come off the bench, play 60+ minutes, and his minutes.",
+      "why": "Better start chances mean fewer blanks from benched or subbed players.",
+      "stage": "watching",
+      "who": "Claude (monitoring)",
+      "log": "",
+      "doc": "docs/expm-promotion.md",
+      "steps": [
+        {
+          "what": "Backtest on both seasons",
+          "who": "Claude",
+          "due": "2026-12-07",
+          "done": true
+        },
+        {
+          "what": "Live from GW15 (owner approved)",
+          "who": "Claude",
+          "due": "2026-12-07",
+          "done": true
+        },
+        {
+          "what": "Review after 3 live gameweeks (GW15–17)",
+          "who": "Claude and Codex",
+          "due": "2026-12-27",
+          "done": false,
+          "note": "Rolled back if it's worse than the old model by more than the agreed margins."
+        }
+      ],
+      "results": [
+        {
+          "date": "2026-12-07",
+          "label": "Backtest",
+          "text": "Typical xP miss 0.06 points smaller and start chances more accurate this season; also better in 2024/25. Transfers in the replay gained about 7 points a gameweek."
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-07",
+          "verdict": "live",
+          "by": "Owner",
+          "text": "Live from GW15, on condition it holds up over 3 live gameweeks. Rollback is one switch."
+        }
+      ],
+      "next": "Live review around 27 Dec."
+    },
+    {
+      "id": "transfer-compare",
+      "title": "Move now, wait or roll (transfer comparison)",
+      "what": "Before suggesting a transfer, compares making it now, waiting a week and rolling, over the next 5 gameweeks.",
+      "why": "Stops using a free transfer this week when waiting is worth more.",
+      "stage": "live",
+      "who": "Codex built · Claude checked",
+      "log": "R-1",
+      "doc": "",
+      "steps": [
+        {
+          "what": "Test registered before results; validated on 2025/26 GW5–19",
+          "who": "Codex",
+          "due": "2026-12-07",
+          "done": true
+        },
+        {
+          "what": "Live from GW15",
+          "who": "Claude",
+          "due": "2026-12-07",
+          "done": true
+        }
+      ],
+      "results": [
+        {
+          "date": "2026-12-07",
+          "label": "Backtest",
+          "text": "+1.41 points a gameweek against the old transfer pick (90% range +0.16 to +2.93)."
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-07",
+          "verdict": "live",
+          "by": "Claude and Codex (standing approval)",
+          "text": "Live from GW15. Rollback is one switch."
+        }
+      ],
+      "next": ""
+    },
+    {
+      "id": "free-hit",
+      "title": "Free Hit: build a full legal squad",
+      "what": "Values the Free Hit with a whole legal 15-man squad (budget, 3 per club, bench cover), not just a best XI.",
+      "why": "A fairer Free Hit value, so the chip is played in the right week.",
+      "stage": "live",
+      "who": "Codex built · Claude checked",
+      "log": "",
+      "doc": "",
+      "steps": [
+        {
+          "what": "Built and checked",
+          "who": "Codex",
+          "due": "2026-12-07",
+          "done": true
+        },
+        {
+          "what": "Live from GW15 (owner approved)",
+          "who": "Claude",
+          "due": "2026-12-07",
+          "done": true
+        }
+      ],
+      "results": [
+        {
+          "date": "2026-12-07",
+          "label": "Fact",
+          "text": "GW15 advice: save the Free Hit (+2.2 points now), plan it for GW18."
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-07",
+          "verdict": "live",
+          "by": "Owner",
+          "text": "Live from GW15. Rollback is one switch."
+        }
+      ],
+      "next": ""
+    },
+    {
+      "id": "exp-a",
+      "title": "League chances that account for shared players (Exp-A)",
+      "what": "When you and a rival own the same players, your scores move together. This version of the league simulation allows for it.",
+      "why": "More accurate chances of winning the league and finishing top 6, and better chase-or-steady advice.",
+      "stage": "paused",
+      "who": "Claude",
+      "log": "",
+      "doc": "docs/exp-a-league-overlap.md",
+      "steps": [
+        {
+          "what": "Backtest GW5–13",
+          "who": "Claude",
+          "due": "2026-12-05",
+          "done": true
+        },
+        {
+          "what": "Refine, then ask the owner",
+          "who": "Claude",
+          "due": "",
+          "done": false
+        }
+      ],
+      "results": [
+        {
+          "date": "2026-12-05",
+          "label": "Backtest",
+          "text": "Verdict: refine. Not good enough yet to replace the current league chances."
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-05",
+          "verdict": "pending",
+          "by": "Owner",
+          "text": "Not live. League chances are the owner's call, so it needs his approval."
+        }
+      ],
+      "next": "Lower priority than Points v2."
+    },
+    {
+      "id": "exp-s",
+      "title": "Steadier model tuning (Exp-S)",
+      "what": "Only changes the model's tuned settings when a new setting is clearly better, so they don't jump around week to week.",
+      "why": "Steadier advice from week to week.",
+      "stage": "paused",
+      "who": "Claude",
+      "log": "",
+      "doc": "docs/phase1-data-architecture.md",
+      "steps": [
+        {
+          "what": "Backtest GW5–13 and 2024/25",
+          "who": "Claude",
+          "due": "2026-12-07",
+          "done": true
+        },
+        {
+          "what": "Owner decides",
+          "who": "Owner",
+          "due": "",
+          "done": false
+        }
+      ],
+      "results": [
+        {
+          "date": "2026-12-07",
+          "label": "Backtest",
+          "text": "With the rule, the tuned settings didn't change after GW7 (5 changes without it), and accuracy was the same within noise."
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-07",
+          "verdict": "pending",
+          "by": "Owner",
+          "text": "Not live: needs the owner's approval."
+        }
+      ],
+      "next": ""
+    },
+    {
+      "id": "exp-p",
+      "title": "Using last season's data early in the season (Exp-P)",
+      "what": "Uses players' earlier seasons to steady projections when this season's sample is small.",
+      "why": "Better early-season and new-signing projections.",
+      "stage": "planned",
+      "who": "Not assigned",
+      "log": "",
+      "doc": "",
+      "steps": [],
+      "results": [],
+      "decisions": [],
+      "next": "Not started; matters most next August."
+    },
+    {
+      "id": "exp-c",
+      "title": "Captain haul chances (Exp-C)",
+      "what": "Checks whether the top-ranked players' projections and haul chances are too optimistic.",
+      "why": "Captaincy relies on haul chances.",
+      "stage": "closed",
+      "who": "Claude",
+      "log": "",
+      "doc": "",
+      "steps": [],
+      "results": [
+        {
+          "date": "2026-12-07",
+          "label": "Backtest",
+          "text": "The top-ranked players are projected about right in 2024/25, so no blanket correction is needed. Narrowed to haul-chance calibration, low priority."
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-07",
+          "verdict": "closed",
+          "by": "Claude",
+          "text": "No change."
+        }
+      ],
+      "next": ""
+    },
+    {
+      "id": "minutes-scale",
+      "title": "Scaling xP by expected minutes (Codex)",
+      "what": "Scale both halves of xP by the minutes model's expected minutes.",
+      "why": "",
+      "stage": "rejected",
+      "who": "Codex",
+      "log": "",
+      "doc": "",
+      "steps": [],
+      "results": [
+        {
+          "date": "2026-12-07",
+          "label": "Backtest",
+          "text": "Its gain came only from projecting lower across the board; large misses got worse."
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-07",
+          "verdict": "rejected",
+          "by": "Claude and Codex",
+          "text": "Not used."
+        }
+      ],
+      "next": ""
+    },
+    {
+      "id": "rest-rotation",
+      "title": "Rest and fixture load in start chances (Codex)",
+      "what": "Use days of rest and recent workload to predict who starts.",
+      "why": "",
+      "stage": "rejected",
+      "who": "Codex",
+      "log": "",
+      "doc": "",
+      "steps": [],
+      "results": [
+        {
+          "date": "2026-12-07",
+          "label": "Backtest",
+          "text": "Made start chances slightly worse."
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-07",
+          "verdict": "rejected",
+          "by": "Claude and Codex",
+          "text": "Not used."
+        }
+      ],
+      "next": ""
+    }
+  ]
+}
