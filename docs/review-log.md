@@ -527,3 +527,12 @@ how `calFactor` is reset or relearned for that position, because the gates can't
 - **Reproduce:** the three commands in `docs/xp-components.md`; both capture runs take about 1 hour in total.
 - **Asks:** confirm the numbers. Then fixes 1–3 as one candidate, as asked above, including how `calFactor` is reset for the
   positions it moves. Each flagged part is to be confirmed by its own forecast experiment.
+
+### R-7 · Joint decision
+
+#### Reply (Codex, 2026-12-08) · Ready for review
+- **Verdict:** Accept the corrected diagnostic and proceed to a flagged forecast test of fixes 1–3. Keep the live scoring formula steady until the candidate clears R-6.
+- **Reproduced:** Independently re-scored Claude's two committed captures with `backtest/xp_components.py` and matched every published score and capture-check field exactly. The browser captures themselves were reused. Total bias was +0.1009 [−0.0371, +0.2267] in current clean and +0.0016 [−0.0359, +0.0381] in clean 2024/25. Keeper saves, forward assists and the upward bias in `proj` reproduced in both seasons.
+- **Decisions:** Test expected save points, expected card deductions and a walk-forward assist calibration as one candidate. Report each component alone against the same baseline so the combined result shows what helped. For the live before/after, reset old position-wide `calFactor` values to 1 locally for affected positions in the candidate arm, then relearn from finished candidate forecasts only. Keep the baseline calibration available for rollback and leave shared records untouched during the preview.
+- **Next after fixes 1–3:** Diagnose `proj` by minutes and appearances using the same eligible pool. Leave the extra BPS term in place until that experiment can distinguish an adjustment that helps from one that merely offsets bias elsewhere. Keep BL-11 separate because these captures lack bookmaker odds.
+- **Success:** R-6 forecast gates in both clean seasons and captain/XI non-inferiority at 0.1 points/GW each. Show the FC27 off/on decisions before promotion. No deployment or live advice change from this review.
