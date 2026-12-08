@@ -612,7 +612,7 @@ bench order, transfers or chip before the deadline?*
   Estimate) and top-6 chance (`TSIM`, computed on demand) with Compare in Rivals.
 - **Play the season (owner, GW15; League → Standings, `#race`, `raceHTML()`/`wireRace()` at the end of `06-league.js`):** an
   in-page bar-chart race of every manager's season total (FPL history, hits included) from GW1 to now: values interpolated
-  between gameweeks and re-sorted each frame, rows slide (CSS transform). Play/pause, gameweek slider, speed ½/1/2×
+  between gameweeks and re-sorted each frame, rows slide (CSS transform). Play/pause, gameweek slider, speed ½/1/2× (1× = 2.2 s a gameweek; owner asked for slower)
   (`store "raceSp"`), full screen (a fixed overlay: iPhone Safari has no element fullscreen), dashed line at `PAID`, chip
   badges and ★ top score in their week, a caption with the top score, biggest climb and your place. Bars start just below
   last place so gaps show. Classes are `sr-*` (`rc-*` is taken by the rival comparison). Current season only.
