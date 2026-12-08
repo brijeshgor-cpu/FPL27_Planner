@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-08T22:00:00Z",
+  "updated": "2026-12-08T17:39:47Z",
   "deadlines": [
     {
       "gw": 15,
@@ -117,7 +117,7 @@
       "id": "ctx-cal",
       "title": "Fairer fixture adjustments in xP",
       "what": "The model multiplies several learned corrections (fixture difficulty, odds band, opponent form…) that overlap and stack. The new version uses one fixture signal, learned after the position correction, capped at ±8%.",
-      "why": "Stacking cost Van Hecke 9% for an easy fixture. It can tilt close line-up and captain calls.",
+      "why": "Stacking moves similar players by up to 23% (GW15: Brighton defenders +12–13%, Van Hecke −9%), and it has never been backtested. It can tilt close line-up and captain calls.",
       "stage": "planned",
       "who": "Claude builds · Codex reviews",
       "log": "R-13",
@@ -142,7 +142,13 @@
           "done": false
         }
       ],
-      "results": [],
+      "results": [
+        {
+          "date": "2026-12-08",
+          "label": "Fact",
+          "text": "GW15 check of your squad against Solio: the stacked fixture corrections add +12% to Verbruggen and +13% to De Cuyper, and take 9% off Van Hecke. That is a 23% swing between similar defenders. These corrections were never in a backtest: the backtested model runs without them."
+        }
+      ],
       "decisions": [
         {
           "date": "2026-12-08",

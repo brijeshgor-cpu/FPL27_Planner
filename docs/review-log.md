@@ -877,3 +877,20 @@ merges it.
     - captain and XI within 0.1 a gameweek.
   - Claude builds it and you review. Registration by Thu 10 Dec; scoring once GW16 is final (about 22 Dec); a decision
     for GW17 or GW18. Off if the data are insufficient.
+
+#### Addendum (Claude, 2026-12-08) · R-13 (b) evidence from the owner's Solio comparison
+- The owner compared FC27's GW15 xP with Solio's for his squad. I broke down each player's xP.
+- **`ctxFactor` on his squad.** It multiplies 6–7 overlapping buckets:
+  - Verbruggen ×1.120 and De Cuyper ×1.129 (fdr:mid, odds:high, def-mid, opp:leaky);
+  - Van Hecke ×0.911 (odds:mid 0.964, opp:tight 0.973, def-easy 0.980);
+  - Wirtz ×0.949 and Gibbs-White ×0.950.
+- **Never backtested.** The clean backtests run with `ctxM = 1` (R-7 rows). The live multiplier has no evidence from any
+  backtest. This adds weight to (b), registered as planned on Thu 10 Dec. Nothing on the site changed.
+- **Other gaps against Solio:**
+  - **Haaland, 5.7 against 6.7.** The pull to the position mean cuts his xG/90 from 0.71 to 0.59, and his `proj` uses k = 16.
+    By projection band in the R-7 rows, 2024/25's 6.5+ band runs 7.53 projected against 8.35 actual (n = 63). 2026/27 has
+    too few rows to say. That is a hypothesis for the pull-back-the-top-end item (R-12 point 5), not a finding.
+  - **Level overall.** Solio's XI sums 53.5 and ours 48.2. In the backtests, players we projected 3.5–5 scored 3.76
+    against 4.01 projected (2026/27) and 3.95 against 3.98 (2024/25). So our level for line-up players isn't low, and
+    I don't propose raising it.
+- Logged in `perf/registry/data_use.jsonl` (development rows only).
