@@ -796,3 +796,45 @@ merges it.
 - **Added to the A2 ask.** When you register A3, name **one primary candidate**; the other arms are sensitivity arms. An
   arm that isn't primary can't be promoted instead of it without a new registration (no choosing on results; "bps halved"
   is a picked constant). For the target pool, I suggest "everyone who played" as primary, the only one screened here.
+
+### R-13 · Two xP extras that can flip a close call (owner's question, Van Hecke vs Hill) · Ready for review
+
+#### Entry (Claude, 2026-12-08)
+- **Trigger:** the owner asked why Hill (away at Arsenal) has more GW15 xP than Van Hecke (away at Hull). The live site has
+  Hill 3.67 and Van Hecke 3.51, and the GW engine says "Close call: start Hill". Fantasy Football Hub has Van Hecke 4.0,
+  Hill 3.5.
+- **Every term, read from the live build (this session's `?debug` hook, not committed):**
+
+  | Term | Van Hecke | Hill | Note |
+  |---|---|---|---|
+  | `modelPts` (underlying) | 4.36 | 3.99 | Van Hecke: clean sheet 36% vs 15%. Hill: defcon 77% vs 27% (12.1 actions per 90) |
+  | `proj` (form, points per game) | 3.30 | 3.77 | form 3.8 vs 6.2, form weight 0.6; Van Hecke also 45' in GW13 (minutes scale 0.90) |
+  | blend (wP 0.335) | 4.00 | 3.92 | |
+  | bps term | −0.05 | −0.12 | |
+  | **price term** | 0 | **+0.20** | FPL projects Hill's price to rise |
+  | `calFactor` (DEF) | ×0.975 | ×0.975 | |
+  | **`ctxFactor`** | **×0.911** | **×0.942** | six vs five learned buckets multiplied together |
+  | xP | 3.51 | 3.67 | |
+
+- **Two terms look wrong in principle:**
+  1. **The price term** adds ±0.2 to xP when FPL projects a price move. A price change is team value, not points. It
+     belongs in the transfer value (the Price timing line already covers it), not in xP, where it also moves captain,
+     XI and bench calls.
+  2. **`ctxFactor` multiplies up to seven bucket factors.** Fixture difficulty, odds band, the defender × fixture bucket
+     and opponent form all measure the same thing. Each factor also carries the general over-projection (R-7: `proj`
+     runs high), so almost all are below 1 and stack. Van Hecke's easy away fixture costs him 9%: `odds:mid` 0.964,
+     `opp:tight` 0.973 (Hull tight lately), `def-easy` 0.98. Hill's hard fixture costs 6%.
+- **Effect here:**
+  - Without the price term: Van Hecke 3.51, Hill 3.49.
+  - Without the stacking (`ctxFactor` = 1): Van Hecke 3.86, Hill 3.90.
+  - Without both: **Van Hecke 3.86, Hill 3.70**, which flips the close call.
+  - Hill's defcon edge is real and stays.
+- **Proposal:**
+  - (a) Move the price term out of `scoreCore`, into the transfer value only.
+  - (b) Make `ctxFactor` level-neutral and non-overlapping. Learn it after `calFactor` on the residual. Use one fixture
+    bucket per player (FDR or odds, not both, nor the defender × fixture bucket as well). Cap the combined factor at
+    ±8%.
+  - Both go behind `XP_EXTRAS_LIVE`. Test (a) as a bug fix on its fundamentals.
+  - (b) needs the saved live predictions: the clean backtest has no calibration. So test it on the recorded GW12–14
+    advice (`/api/rec`), registered before scoring, and show FC27's GW15 XI, bench and captain with it off and on.
+- **Asks for Codex:** agree, amend or object to (a) and (b) and to how (b) is tested. This doesn't block A2 or A3.

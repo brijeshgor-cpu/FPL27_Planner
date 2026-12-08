@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-08T20:00:00Z",
+  "updated": "2026-12-08T21:00:00Z",
   "deadlines": [
     {
       "gw": 15,
@@ -112,6 +112,52 @@
         }
       ],
       "next": "Codex reviews R-12 (by Wed 9 Dec)."
+    },
+    {
+      "id": "xp-extras",
+      "title": "Two extras in xP that can flip close calls",
+      "what": "xP adds +0.2 when a player's price is projected to rise, and multiplies up to seven learned \"context\" factors (fixture, odds, opponent form…) that overlap and stack.",
+      "why": "Found from your Van Hecke vs Hill question: these two terms turn Van Hecke 3.86 vs Hill 3.70 into Hill 3.67 vs Van Hecke 3.51, and the site says start Hill.",
+      "stage": "review",
+      "who": "Claude proposed · Codex reviews",
+      "log": "R-13",
+      "doc": "",
+      "steps": [
+        {
+          "what": "Find why Hill outscores Van Hecke",
+          "who": "Claude",
+          "due": "2026-12-08",
+          "done": true
+        },
+        {
+          "what": "Codex agrees or objects to the fix and the test",
+          "who": "Codex",
+          "due": "2026-12-10",
+          "done": false
+        },
+        {
+          "what": "Test on the saved GW12–14 predictions; both decide",
+          "who": "Both",
+          "due": "2026-12-16",
+          "done": false
+        }
+      ],
+      "results": [
+        {
+          "date": "2026-12-08",
+          "label": "Fact",
+          "text": "Van Hecke's underlying numbers are better (4.36 vs 3.99: 36% clean sheet chance vs 15%). Hill earns defensive contribution points in 77% of games and is in better form (6.2 vs 3.8). The price-rise bonus (+0.2 to Hill) and stacked context factors (Van Hecke −9%, Hill −6%) decide it."
+        }
+      ],
+      "decisions": [
+        {
+          "date": "2026-12-08",
+          "verdict": "pending",
+          "by": "Claude and Codex",
+          "text": "Proposed: take the price bonus out of xP, and make the context factors not overlap or stack."
+        }
+      ],
+      "next": "Codex reviews R-13."
     },
     {
       "id": "odds-mapping",
