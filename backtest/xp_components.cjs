@@ -168,16 +168,20 @@ async function main() {
     const cap = await capture(bf);
     if (cap.gw !== G) throw new Error(`GW${G}: page projected GW${cap.gw}`);
     // the saved snapshot of the same model on the same bundle
-    const sdir = path.join(PERF, "snapshots", KIND, "gw" + G); let snap = null;
-    for (const st of fs.existsSync(sdir) ? fs.readdirSync(sdir).sort() : []) for (const f of [MODEL + ".json.gz", MODEL + ".json"]) { const pth = path.join(sdir, st, f); if (fs.existsSync(pth)) snap = f.endsWith(".gz") ? gz(pth) : JSON.parse(fs.readFileSync(pth, "utf8")); }
+    // the snapshot must be the one made from this very bundle (same stamp), with the same eligible players (R-7 review, item 1)
+    const stamp = path.basename(bf).replace(/\.json\.gz$/, ""), sdir = path.join(PERF, "snapshots", KIND, "gw" + G, stamp); let snap = null;
+    for (const f of [MODEL + ".json.gz", MODEL + ".json"]) { const pth = path.join(sdir, f); if (fs.existsSync(pth)) snap = f.endsWith(".gz") ? gz(pth) : JSON.parse(fs.readFileSync(pth, "utf8")); }
+    if (!snap) throw new Error(`GW${G}: no ${MODEL} snapshot for bundle ${stamp}`);
+    const idsA = Object.keys(cap.rows).sort().join(","), idsB = Object.keys(snap.players).sort().join(",");
+    if (idsA !== idsB) throw new Error(`GW${G}: eligible players differ from the snapshot (${Object.keys(cap.rows).length} vs ${Object.keys(snap.players).length})`);
     const rows = {};
     for (const [id, r] of Object.entries(cap.rows)) {
       if (!r.sc || !r.mp) throw new Error(`GW${G} player ${id}: no capture`);
       maxXpDiff = Math.max(maxXpDiff, Math.abs(r.sc.sc - r.xp));
       const ps = r.mp.parts.reduce((a, b) => a + b, 0); maxPartDiff = Math.max(maxPartDiff, Math.abs(ps - r.mp.m));
-      if (snap && snap.players[id]) maxSnapDiff = Math.max(maxSnapDiff, Math.abs(snap.players[id].xp - r.xp));
+      maxSnapDiff = Math.max(maxSnapDiff, Math.abs(snap.players[id].xp - +r.xp.toFixed(3))); // stored precision: 3 decimals
       const a = act.j.els[id], A = a ? actualParts(a, r.t) : { parts: [0, 0, 0, 0, 0, 0, 0, 0, 0], pts: 0, fx: 0 };
-      if (a && A.fx === 1) { tieN++; const s = A.parts.reduce((x, y) => x + y, 0); if (s !== A.pts) { tieBad++; if (tieBadEx.length < 10) tieBadEx.push({ gw: G, id, rebuilt: s, fpl: A.pts }); } }
+      if (a && A.fx === 1 || !a) { tieN++; const s = A.parts.reduce((x, y) => x + y, 0); if (s !== A.pts) { tieBad++; if (tieBadEx.length < 10) tieBadEx.push({ gw: G, id, rebuilt: s, fpl: A.pts }); } }
       const R = r.sc;
       rows[id] = { t: r.t, team: r.team, xp: +r.xp.toFixed(6), m: +R.m.toFixed(6), p: +R.p.toFixed(6), wP: +R.wP.toFixed(6), gapT: +R.gapT.toFixed(6), bpsT: +R.bpsT.toFixed(6), priceT: R.priceT,
         mult: +(R.newsM * R.mgrM * R.noteM * R.calM * R.ctxM).toFixed(6), calM: +R.calM.toFixed(6), ctxM: +R.ctxM.toFixed(6), newsM: R.newsM * R.mgrM, noteM: +R.noteM.toFixed(6),
@@ -187,9 +191,14 @@ async function main() {
     out.gameweeks[G] = { bundle: path.relative(ROOT, bf), actual_from: act.from, actual_sha256: actSha, players: Object.keys(rows).length, page_errors: cap.errs, missing_requests: cap.missing, snapshot_compared: !!snap, rows };
     console.log(`GW${G}: ${Object.keys(rows).length} players · actuals ${act.from} · errors ${cap.errs.length} · missing ${cap.missing.length}`);
   }
-  out.checks = { max_abs_captured_vs_gp1: maxXpDiff, max_abs_vs_saved_snapshot_xp: maxSnapDiff, snapshot_xp_rounding: 0.0005, max_abs_parts_vs_modelPts: maxPartDiff,
-    tieout_single_fixture_players: tieN, tieout_mismatches: tieBad, tieout_examples: tieBadEx };
+  out.checks = { max_abs_captured_vs_gp1: maxXpDiff, max_abs_snapshot_vs_captured_at_3dp: maxSnapDiff, max_abs_parts_vs_modelPts: maxPartDiff,
+    tieout_rows_0_or_1_fixture: tieN, tieout_mismatches: tieBad, tieout_examples: tieBadEx };
   console.log(JSON.stringify(out.checks));
+  // hard checks (R-7 review, item 1): any failure stops the diagnostic, nothing is written
+  if (maxXpDiff > 1e-6) throw new Error("captured xP differs from gp1 by " + maxXpDiff);
+  if (maxSnapDiff > 1e-9) throw new Error("saved snapshot xp differs from captured xP at 3 decimals by " + maxSnapDiff);
+  if (maxPartDiff > 1e-9) throw new Error("parts don't add up to modelPts: " + maxPartDiff);
+  if (tieBad) throw new Error(tieBad + " rows whose rebuilt points differ from FPL's");
   const dir = path.join(PERF, "results", "xp_components"); fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, KIND + ".json.gz"), zlib.gzipSync(JSON.stringify(out), { mtime: 0 }));
 }
