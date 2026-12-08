@@ -148,7 +148,7 @@ bench order, transfers or chip before the deadline?*
   `#tab-sub`, e.g. `#gameweek-transfers`, and each tab remembers its last sub-tab (`store "sub:{tab}"`).
   - Home (This week) · Gameweek (Decision & team, Transfers, Planner, Team news) · Players (Predictions, Opta stats,
     Stat leaders, Value & prices) · Fixtures (Fixtures, Compare teams, Form & clean sheets, Odds, Matches) · League
-    (Standings, Rivals, Top managers) · Season (Review, League history, Train the model, Learning).
+    (Standings, Rivals, Top managers) · Season (Review, League history) · Model (… Learning …).
   - Each sub-tab draws one original view (`src`: overview, gw, planner, news, predict, opta, insights, fixtures, odds,
     matches, league, train) and `applyNav()` shows or hides its sections (`show`/`hide`: selectors or a heading RegExp;
     `hideIn` for nested panels; `hideSel`), renames the page title and `inject`s sections from other views
@@ -542,6 +542,10 @@ bench order, transfers or chip before the deadline?*
   combines all three, capped at +20% and −55%, and also sets the start rate and the cap or floor on
   the chance of playing. Notes can be edited (`NOTE_EDIT`). Old single-`tag` notes still work, via
   `nTags`.
+- **Train the model split up (owner, GW15):** the Train the model sub-tab is gone. Notes live on each player's page
+  (`#plNote`, `notesPanelHTML(pid)`: his note, active or ended, with Edit/Remove; the form opens on Add a note / Edit);
+  Your strategy is in Gameweek → Planner (`#stratPanel`, injected after `#chipPlan`, folded); Learning is Model → Learning
+  (`src: "train"`, same panels). `#train`/`#season-train` redirect to the Planner, `#season-learning` to `#model-learning`.
 - **Your notes (human touch):** `NOTES`, loaded by `loadNotes()` from `/api/notes` (KV). Writes need
   the `OWNER_KEY` Worker secret, which a device stores after opening `?owner=KEY` once.
   The tags change the model everywhere:

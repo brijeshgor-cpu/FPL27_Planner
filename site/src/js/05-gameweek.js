@@ -699,7 +699,7 @@
     const live = B.mt && (B.mt.ok ? B.mt : B.mt.last);
     let avail = live && live.chips && live.chips.length ? live.chips.filter((c) => c.status_for_entry === "available").map((c) => c.name) : chipsLeft(myM).filter((c) => !c.used).map((c) => c.name);
     avail = avail.filter((n) => ["bboost", "3xc", "freehit", "wildcard"].includes(n));
-    if (STR("chips") === 0) { const o = [{ sec: "chip", k: "good", lab: "Assumption", t: "Chip suggestions are off", d: "Your strategy has Optimise chip deployment set to Off. Change it in Train the model." }]; GWE.chipsAdv = { key, out: o }; return o; }
+    if (STR("chips") === 0) { const o = [{ sec: "chip", k: "good", lab: "Assumption", t: "Chip suggestions are off", d: "Your strategy has Optimise chip deployment set to Off. Change it in Your strategy (Gameweek → Planner)." }]; GWE.chipsAdv = { key, out: o }; return o; }
     const eager = STR("chips") >= 3;
     const out = [];
     const def = (D.chips_def || []).find(([n, s, e]) => gwNext >= s && gwNext <= e);
@@ -1048,7 +1048,7 @@
       </div>
       <div class="panel adv"><div class="panel-head"><h3>Recommendations for GW${gwNext}</h3><span class="note">For the team as edited. Only what could change your XI, captain, bench, transfers or chips before the deadline.</span></div>${decHTML}<div class="adv-grid">${advHTML}</div>
         <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? "Your notes are applied to these recommendations. " : ""}xP is minutes-adjusted expected points (appearance, goals, assists, clean sheets, penalties, bonus and defensive contributions under this season's rules). Minutes come from each player's last 5 matches (a start counts at 50+ minutes), blended with his season rate and FPL's chance of playing. Penalty-box touches, shots, chances created and manager comments aren't in FPL's free data, so they aren't used. Tap Why? for the stats and odds behind a call.</p></div>
-      <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? `${Object.keys(NOTES).filter((id) => noteOf(+id)).length} of your notes are applied to this plan. ` : ""}Add your own judgement on players in <a href="#train">Train the model</a>.</p>
+      <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? `${Object.keys(NOTES).filter((id) => noteOf(+id)).length} of your notes are applied to this plan. ` : ""}Add your own judgement on any player from his page (tap his name).</p>
       <div class="panel xs-panel" id="gwXfers">${(() => { try { return gwXfersHTML(st); } catch (e) { return `<div class="panel-head"><h3>Transfers to make</h3></div><div class="err">Couldn't build the strategies (${esc(e.message)}).</div>`; } })()}</div>
       <p class="note">Changes here are a sandbox saved in this browser only: make them on the FPL site to make them real. Projected points use the site's expert score (xG, xA, clean sheet odds, defensive contributions, bonus, fixtures and bookmaker odds, minutes, injuries and news). Sale prices follow FPL's rule that you keep half of any rise.</p>
       ${freshness()}

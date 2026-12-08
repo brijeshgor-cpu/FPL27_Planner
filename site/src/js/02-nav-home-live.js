@@ -14,9 +14,11 @@
         inject: [{ id: "capShort", after: ".adv", html: () => `<div class="panel" id="capShort"><div class="panel-head"><h3>GW${gwNext} captaincy shortlist</h3></div><p class="empty">Working out each player's chance of scoring…</p></div>`, run: () => renderCaptaincy() }] },
       { id: "transfers", name: "Transfers", src: "gw", show: [".ed-sum", "#gwXfers"], title: () => `GW${gwNext} transfers to make`,
         inject: [{ id: "xferPrice", after: "#gwXfers", html: () => `<div class="panel" id="xferPrice">${xferPriceHTML()}</div>` }] },
-      { id: "planner", name: "Planner", src: "planner", hide: [/^Captain shortlist/, "#top10"], fold: ["#cmpPanel"],
+      { id: "planner", name: "Planner", src: "planner", hide: [/^Captain shortlist/, "#top10"], fold: ["#cmpPanel", "#stratPanel"],
         // Your GW priorities: moved here from Home, under the planner's tiles (owner, GW15)
-        inject: [{ id: "homePri", after: ".plan-sum", html: () => `<div class="panel" id="homePri"><p class="empty">Working out your GW${gwNext} priorities…</p></div>`, run: () => fillHomePri() }] },
+        inject: [{ id: "homePri", after: ".plan-sum", html: () => `<div class="panel" id="homePri"><p class="empty">Working out your GW${gwNext} priorities…</p></div>`, run: () => fillHomePri() },
+          // Your strategy: moved here from Train the model (owner, GW15)
+          { id: "stratPanel", after: "#chipPlan", html: () => `<div class="panel" id="stratPanel">${strategyPanelHTML()}</div>`, run: () => { const r = () => { const sp = $("#stratPanel"); if (sp) { sp.innerHTML = strategyPanelHTML(); wireStrategy(sp, r); } }; const sp = $("#stratPanel"); if (sp) wireStrategy(sp, r); } }] },
       { id: "news", name: "Team news", src: "news", hide: ["#nwLearn"] }] },
     { id: "players", name: "Players", q: "Who's worth having?", subs: [
       { id: "predictions", name: "Predictions", src: "predict" },
@@ -38,24 +40,23 @@
         inject: [{ id: "top10", after: "top", html: () => `<div class="panel" id="top10"><p class="empty">Loading the top 10's squads…</p></div>`, run: () => renderTop10(baseSquad().map((p) => p[0])) }] }] },
     { id: "season", name: "Season", q: "How are my decisions and the model doing?", subs: [
       { id: "review", name: "Review", src: "insights", show: ["#insSummary", "#adviceScore", "#trMade", "#capCost", "#luck", ".tbl-wrap"], title: "Season review", fold: ["#trMade", "#capCost", "#luck"] },
-      { id: "history", name: "League history", src: "history" },
-      { id: "train", name: "Train the model", src: "train", show: ["#stratPanel", "#notesPanel"] },
-      { id: "learning", name: "Learning", src: "train", show: [".tr-top", "#learning"], title: "What the model has learned",
-        inject: [{ id: "modelCheck", after: ".tr-top", html: () => `<div class="panel" id="modelCheck"><p class="empty">Adding up every player's projection…</p></div>`, run: () => renderModelCheck() },
-          { id: "modelTune", after: "#modelCheck", html: () => `<div class="panel" id="modelTune">${modelTuneHTML()}</div>`, run: () => loadNotes().then(() => { const b = $("#modelTune"); if (b) b.innerHTML = modelTuneHTML(); }).catch(() => {}) },
-          { id: "ovShadow", after: "#modelTune", html: () => (OVX() ? `<div class="panel" id="ovShadow">${ovShadowHTML()}</div>` : ""), run: () => { if (!OVX()) return; const p = OVP_P || (ovEnsure(), OVP_P); if (p) p.then(() => { const b = $("#ovShadow"); if (b) b.innerHTML = ovShadowHTML(); }); } },
-          { id: "nwLearn", after: "#learning", html: () => `<div class="panel" id="nwLearn">${newsLearnHTML()}</div>`, run: () => (NCAL ? Promise.resolve() : loadNewsCal()).then(() => { const b = $("#nwLearn"); if (b) b.innerHTML = newsLearnHTML(); }).catch(() => {}) }] }] },
+      { id: "history", name: "League history", src: "history" }] },
     // Model performance dashboard (Phase 2, GW15). On phones it shares the Season icon (bn), so the bottom bar keeps six items;
     // a Season | Model switch at the start of the sub-tabs moves between them.
     { id: "model", name: "Model", bn: "season", q: "How well is the model predicting, and is the experiment better?", subs: [
       { id: "overview", name: "Overview", src: "model" }, { id: "how", name: "How it works", src: "model" }, { id: "testing", name: "Testing", src: "model" }, { id: "predictions", name: "Predictions", src: "model" },
-      { id: "decisions", name: "Decisions", src: "model" }, { id: "backlog", name: "Backlog & versions", src: "model" }] },
+      { id: "decisions", name: "Decisions", src: "model" },
+      { id: "learning", name: "Learning", src: "train", show: [".tr-top", "#learning"], title: "What the model has learned",
+        inject: [{ id: "modelCheck", after: ".tr-top", html: () => `<div class="panel" id="modelCheck"><p class="empty">Adding up every player's projection…</p></div>`, run: () => renderModelCheck() },
+          { id: "modelTune", after: "#modelCheck", html: () => `<div class="panel" id="modelTune">${modelTuneHTML()}</div>`, run: () => loadNotes().then(() => { const b = $("#modelTune"); if (b) b.innerHTML = modelTuneHTML(); }).catch(() => {}) },
+          { id: "ovShadow", after: "#modelTune", html: () => (OVX() ? `<div class="panel" id="ovShadow">${ovShadowHTML()}</div>` : ""), run: () => { if (!OVX()) return; const p = OVP_P || (ovEnsure(), OVP_P); if (p) p.then(() => { const b = $("#ovShadow"); if (b) b.innerHTML = ovShadowHTML(); }); } },
+          { id: "nwLearn", after: "#learning", html: () => `<div class="panel" id="nwLearn">${newsLearnHTML()}</div>`, run: () => (NCAL ? Promise.resolve() : loadNewsCal()).then(() => { const b = $("#nwLearn"); if (b) b.innerHTML = newsLearnHTML(); }).catch(() => {}) }] }, { id: "backlog", name: "Backlog & versions", src: "model" }] },
   ];
   // old addresses (bookmarks and links inside the site) go to the new home of each section
   const NAV_ALIAS = { overview: "home", gw: "gameweek-decision", news: "gameweek-news", planner: "gameweek-planner", analysis: "league-rivals",
-    predict: "players-predictions", opta: "players-stats", insights: "season-review", matches: "fixtures-matches", train: "season-train", odds: "fixtures-odds",
+    predict: "players-predictions", opta: "players-stats", insights: "season-review", matches: "fixtures-matches", train: "gameweek-planner", "season-train": "gameweek-planner", "season-learning": "model-learning", odds: "fixtures-odds",
     // Model tab, six sub-tabs merged into four (owner, GW15)
-    "model-diagnostics": "model-predictions", "model-versions": "model-backlog", "model-learning": "model-backlog" };
+    "model-diagnostics": "model-predictions", "model-versions": "model-backlog" };
   const RENDER = () => ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, league: renderLeague, planner: renderPlanner,
     predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds, model: renderModel, history: renderHistory });
   let CUR = null, CUR_TAB = null, navObs = null;

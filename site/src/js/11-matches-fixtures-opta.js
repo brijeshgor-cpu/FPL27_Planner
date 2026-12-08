@@ -627,6 +627,7 @@
         <div class="op-dcw"><div class="op-dcs"><span class="k">Hit rate</span>${seg("opdc", [["starts", "Starts"], ["apps", "Appearances"]], OP.dcBase)}<strong class="op-big">${Math.round(dcRate * 100)}%</strong><span class="note">${dcHits} of ${dcRecs.length} ${OP.dcBase === "starts" ? "starts" : "appearances"} cleared the threshold</span><span class="k">Per 90</span><strong>${dc90.toFixed(2)} <small class="note">/ ${A.thr} needed</small></strong><div class="op-meter"><i style="width:${Math.min(100, (dc90 / A.thr) * 100)}%"></i></div></div>
         <div class="op-dcchart"><div class="op-thr" style="bottom:${(A.thr / dcMax) * 100}%"><span>${A.thr} threshold</span></div>${dcBars}</div></div></div>` : ""}
       ${panelM(posOrder[1])}` : `<div class="panel"><p class="note">No appearances in this window${OP.venue !== "all" ? ` at ${OP.venue}` : ""}.</p></div>`}
+      <div class="panel" id="plNote">${notesPanelHTML(id)}</div>
       <div class="panel"><div class="panel-head"><h3>Next six gameweeks</h3><a href="#fixtures">Fixtures →</a></div><p class="note">Predicted points and expected minutes from the site's model (bookmaker odds for GW${gwNext}, FDR after).</p><div class="op-sixes">${six.join("")}</div></div>
       <div class="panel"><div class="panel-head"><h3>Gameweek log</h3></div><p class="note">Every appearance this season with minutes, returns and defensive actions.</p>
         <div class="tbl-wrap"><table class="op-log"><thead><tr><th>GW</th><th>Opponent</th><th class="n">Mins</th><th class="n">G</th><th class="n">A</th><th class="n">xG</th><th class="n">xA</th><th class="n">${t === 1 ? "Saves" : "DC"}</th><th class="n">BPS</th><th class="n">xPts</th><th class="n">Points</th></tr></thead>
@@ -642,6 +643,7 @@
     app.querySelectorAll("[data-opbars]").forEach((b) => b.addEventListener("click", () => set("bars", b.dataset.opbars === "all" ? "all" : +b.dataset.opbars)));
     app.querySelectorAll("[data-opdc]").forEach((b) => b.addEventListener("click", () => set("dcBase", b.dataset.opdc)));
     app.querySelectorAll("[data-opback]").forEach((b) => b.addEventListener("click", () => { OP.id = null; if (b.dataset.opback === "1") OS.q = e.web_name; renderOpta(); }));
+    const nRe = () => { const b = $("#plNote"); if (b) { b.innerHTML = notesPanelHTML(id); wireNotes(b, nRe); } }; wireNotes($("#plNote"), nRe);
     $("#opCmp").addEventListener("click", () => {
       const alt = Object.values(E).filter((x) => x.element_type === t && x.id !== id && buySecure(x).ok).sort((a, b) => expertScore(b, 5, TO) - expertScore(a, 5, TO))[0];
       PCX.mode = "compare"; PCX.a = id; PCX.clubA = e.team; if (alt) { PCX.b = alt.id; PCX.clubB = alt.team; }

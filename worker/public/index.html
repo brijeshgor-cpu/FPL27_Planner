@@ -1874,9 +1874,11 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
         inject: [{ id: "capShort", after: ".adv", html: () => `<div class="panel" id="capShort"><div class="panel-head"><h3>GW${gwNext} captaincy shortlist</h3></div><p class="empty">Working out each player's chance of scoring…</p></div>`, run: () => renderCaptaincy() }] },
       { id: "transfers", name: "Transfers", src: "gw", show: [".ed-sum", "#gwXfers"], title: () => `GW${gwNext} transfers to make`,
         inject: [{ id: "xferPrice", after: "#gwXfers", html: () => `<div class="panel" id="xferPrice">${xferPriceHTML()}</div>` }] },
-      { id: "planner", name: "Planner", src: "planner", hide: [/^Captain shortlist/, "#top10"], fold: ["#cmpPanel"],
+      { id: "planner", name: "Planner", src: "planner", hide: [/^Captain shortlist/, "#top10"], fold: ["#cmpPanel", "#stratPanel"],
         // Your GW priorities: moved here from Home, under the planner's tiles (owner, GW15)
-        inject: [{ id: "homePri", after: ".plan-sum", html: () => `<div class="panel" id="homePri"><p class="empty">Working out your GW${gwNext} priorities…</p></div>`, run: () => fillHomePri() }] },
+        inject: [{ id: "homePri", after: ".plan-sum", html: () => `<div class="panel" id="homePri"><p class="empty">Working out your GW${gwNext} priorities…</p></div>`, run: () => fillHomePri() },
+          // Your strategy: moved here from Train the model (owner, GW15)
+          { id: "stratPanel", after: "#chipPlan", html: () => `<div class="panel" id="stratPanel">${strategyPanelHTML()}</div>`, run: () => { const r = () => { const sp = $("#stratPanel"); if (sp) { sp.innerHTML = strategyPanelHTML(); wireStrategy(sp, r); } }; const sp = $("#stratPanel"); if (sp) wireStrategy(sp, r); } }] },
       { id: "news", name: "Team news", src: "news", hide: ["#nwLearn"] }] },
     { id: "players", name: "Players", q: "Who's worth having?", subs: [
       { id: "predictions", name: "Predictions", src: "predict" },
@@ -1898,24 +1900,23 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
         inject: [{ id: "top10", after: "top", html: () => `<div class="panel" id="top10"><p class="empty">Loading the top 10's squads…</p></div>`, run: () => renderTop10(baseSquad().map((p) => p[0])) }] }] },
     { id: "season", name: "Season", q: "How are my decisions and the model doing?", subs: [
       { id: "review", name: "Review", src: "insights", show: ["#insSummary", "#adviceScore", "#trMade", "#capCost", "#luck", ".tbl-wrap"], title: "Season review", fold: ["#trMade", "#capCost", "#luck"] },
-      { id: "history", name: "League history", src: "history" },
-      { id: "train", name: "Train the model", src: "train", show: ["#stratPanel", "#notesPanel"] },
-      { id: "learning", name: "Learning", src: "train", show: [".tr-top", "#learning"], title: "What the model has learned",
-        inject: [{ id: "modelCheck", after: ".tr-top", html: () => `<div class="panel" id="modelCheck"><p class="empty">Adding up every player's projection…</p></div>`, run: () => renderModelCheck() },
-          { id: "modelTune", after: "#modelCheck", html: () => `<div class="panel" id="modelTune">${modelTuneHTML()}</div>`, run: () => loadNotes().then(() => { const b = $("#modelTune"); if (b) b.innerHTML = modelTuneHTML(); }).catch(() => {}) },
-          { id: "ovShadow", after: "#modelTune", html: () => (OVX() ? `<div class="panel" id="ovShadow">${ovShadowHTML()}</div>` : ""), run: () => { if (!OVX()) return; const p = OVP_P || (ovEnsure(), OVP_P); if (p) p.then(() => { const b = $("#ovShadow"); if (b) b.innerHTML = ovShadowHTML(); }); } },
-          { id: "nwLearn", after: "#learning", html: () => `<div class="panel" id="nwLearn">${newsLearnHTML()}</div>`, run: () => (NCAL ? Promise.resolve() : loadNewsCal()).then(() => { const b = $("#nwLearn"); if (b) b.innerHTML = newsLearnHTML(); }).catch(() => {}) }] }] },
+      { id: "history", name: "League history", src: "history" }] },
     // Model performance dashboard (Phase 2, GW15). On phones it shares the Season icon (bn), so the bottom bar keeps six items;
     // a Season | Model switch at the start of the sub-tabs moves between them.
     { id: "model", name: "Model", bn: "season", q: "How well is the model predicting, and is the experiment better?", subs: [
       { id: "overview", name: "Overview", src: "model" }, { id: "how", name: "How it works", src: "model" }, { id: "testing", name: "Testing", src: "model" }, { id: "predictions", name: "Predictions", src: "model" },
-      { id: "decisions", name: "Decisions", src: "model" }, { id: "backlog", name: "Backlog & versions", src: "model" }] },
+      { id: "decisions", name: "Decisions", src: "model" },
+      { id: "learning", name: "Learning", src: "train", show: [".tr-top", "#learning"], title: "What the model has learned",
+        inject: [{ id: "modelCheck", after: ".tr-top", html: () => `<div class="panel" id="modelCheck"><p class="empty">Adding up every player's projection…</p></div>`, run: () => renderModelCheck() },
+          { id: "modelTune", after: "#modelCheck", html: () => `<div class="panel" id="modelTune">${modelTuneHTML()}</div>`, run: () => loadNotes().then(() => { const b = $("#modelTune"); if (b) b.innerHTML = modelTuneHTML(); }).catch(() => {}) },
+          { id: "ovShadow", after: "#modelTune", html: () => (OVX() ? `<div class="panel" id="ovShadow">${ovShadowHTML()}</div>` : ""), run: () => { if (!OVX()) return; const p = OVP_P || (ovEnsure(), OVP_P); if (p) p.then(() => { const b = $("#ovShadow"); if (b) b.innerHTML = ovShadowHTML(); }); } },
+          { id: "nwLearn", after: "#learning", html: () => `<div class="panel" id="nwLearn">${newsLearnHTML()}</div>`, run: () => (NCAL ? Promise.resolve() : loadNewsCal()).then(() => { const b = $("#nwLearn"); if (b) b.innerHTML = newsLearnHTML(); }).catch(() => {}) }] }, { id: "backlog", name: "Backlog & versions", src: "model" }] },
   ];
   // old addresses (bookmarks and links inside the site) go to the new home of each section
   const NAV_ALIAS = { overview: "home", gw: "gameweek-decision", news: "gameweek-news", planner: "gameweek-planner", analysis: "league-rivals",
-    predict: "players-predictions", opta: "players-stats", insights: "season-review", matches: "fixtures-matches", train: "season-train", odds: "fixtures-odds",
+    predict: "players-predictions", opta: "players-stats", insights: "season-review", matches: "fixtures-matches", train: "gameweek-planner", "season-train": "gameweek-planner", "season-learning": "model-learning", odds: "fixtures-odds",
     // Model tab, six sub-tabs merged into four (owner, GW15)
-    "model-diagnostics": "model-predictions", "model-versions": "model-backlog", "model-learning": "model-backlog" };
+    "model-diagnostics": "model-predictions", "model-versions": "model-backlog" };
   const RENDER = () => ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, league: renderLeague, planner: renderPlanner,
     predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds, model: renderModel, history: renderHistory });
   let CUR = null, CUR_TAB = null, navObs = null;
@@ -4110,7 +4111,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
     const live = B.mt && (B.mt.ok ? B.mt : B.mt.last);
     let avail = live && live.chips && live.chips.length ? live.chips.filter((c) => c.status_for_entry === "available").map((c) => c.name) : chipsLeft(myM).filter((c) => !c.used).map((c) => c.name);
     avail = avail.filter((n) => ["bboost", "3xc", "freehit", "wildcard"].includes(n));
-    if (STR("chips") === 0) { const o = [{ sec: "chip", k: "good", lab: "Assumption", t: "Chip suggestions are off", d: "Your strategy has Optimise chip deployment set to Off. Change it in Train the model." }]; GWE.chipsAdv = { key, out: o }; return o; }
+    if (STR("chips") === 0) { const o = [{ sec: "chip", k: "good", lab: "Assumption", t: "Chip suggestions are off", d: "Your strategy has Optimise chip deployment set to Off. Change it in Your strategy (Gameweek → Planner)." }]; GWE.chipsAdv = { key, out: o }; return o; }
     const eager = STR("chips") >= 3;
     const out = [];
     const def = (D.chips_def || []).find(([n, s, e]) => gwNext >= s && gwNext <= e);
@@ -4459,7 +4460,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
       </div>
       <div class="panel adv"><div class="panel-head"><h3>Recommendations for GW${gwNext}</h3><span class="note">For the team as edited. Only what could change your XI, captain, bench, transfers or chips before the deadline.</span></div>${decHTML}<div class="adv-grid">${advHTML}</div>
         <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? "Your notes are applied to these recommendations. " : ""}xP is minutes-adjusted expected points (appearance, goals, assists, clean sheets, penalties, bonus and defensive contributions under this season's rules). Minutes come from each player's last 5 matches (a start counts at 50+ minutes), blended with his season rate and FPL's chance of playing. Penalty-box touches, shots, chances created and manager comments aren't in FPL's free data, so they aren't used. Tap Why? for the stats and odds behind a call.</p></div>
-      <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? `${Object.keys(NOTES).filter((id) => noteOf(+id)).length} of your notes are applied to this plan. ` : ""}Add your own judgement on players in <a href="#train">Train the model</a>.</p>
+      <p class="note">${Object.keys(NOTES).some((id) => noteOf(+id)) ? `${Object.keys(NOTES).filter((id) => noteOf(+id)).length} of your notes are applied to this plan. ` : ""}Add your own judgement on any player from his page (tap his name).</p>
       <div class="panel xs-panel" id="gwXfers">${(() => { try { return gwXfersHTML(st); } catch (e) { return `<div class="panel-head"><h3>Transfers to make</h3></div><div class="err">Couldn't build the strategies (${esc(e.message)}).</div>`; } })()}</div>
       <p class="note">Changes here are a sandbox saved in this browser only: make them on the FPL site to make them real. Projected points use the site's expert score (xG, xA, clean sheet odds, defensive contributions, bonus, fixtures and bookmaker odds, minutes, injuries and news). Sale prices follow FPL's rule that you keep half of any rise.</p>
       ${freshness()}
@@ -7125,27 +7126,29 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
   const calFactor = (e) => { const f = CAL && CAL.f && CAL.f[e.element_type]; if (!f) return 1; const k = (CAL.gws || []).length; return 1 + (f - 1) * (k / (k + 4)); };
   const noteTxt = (id) => { const n = noteOf(id); return n ? `Your note: ${noteLabel(n)}${n.text ? ` ("${esc(n.text)}")` : ""}${n.until ? ` until GW${n.until}` : ""}` : ""; };
   let NOTE_EDIT = null; // id of the note being edited
-  function notesPanelHTML() {
-    const list = Object.entries(NOTES).filter(([id]) => E[id] && noteOf(+id)).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  // pid: one player's note, for his player page (owner, GW15: notes live on the player page). The form opens on Add/Edit.
+  function notesPanelHTML(pid) {
+    const list = Object.entries(NOTES).filter(([id]) => E[id] && (pid ? +id === pid : noteOf(+id))).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
     const can = !!ownerKey() && D.source === "live" && ownerOk !== false;
-    const ed = NOTE_EDIT && NOTES[NOTE_EDIT] ? NOTES[NOTE_EDIT] : null, edE = ed ? E[NOTE_EDIT] : null;
+    const ed = NOTE_EDIT && NOTES[NOTE_EDIT] && (!pid || NOTE_EDIT === pid) ? NOTES[NOTE_EDIT] : null, edE = ed ? E[NOTE_EDIT] : pid ? E[pid] : null;
+    const showForm = can && (!pid || NOTE_EDIT === pid);
     const tags = nTags(ed).filter((k) => !NOTE_TAGS[k].legacy), cats = Object.fromEntries(nCats(ed));
     if (nTags(ed).includes("rotation") && !cats.rotation) cats.rotation = "-";
     if (nTags(ed).includes("injury") && !cats.fitness) cats.fitness = "-";
     const untilOpts = [[gwNext, "This gameweek"], [Math.min(38, gwNext + 2), "Next 3 gameweeks"], ["", "Until I remove it"]];
     const curU = ed ? (ed.until == null ? "" : ed.until) : gwNext;
-    return `<div class="panel-head"><h3>Your notes <span class="lab lab-asm">Assumption</span></h3><span class="note">Your judgement, which the model takes into account</span></div>
-      <p class="note">Add what the numbers can't see. Tick any overall calls, mark what you saw as positive or a concern, and add your own words: all three change that player's projection everywhere on the site, and the site shows what it took from them. A single note can lift a projection by at most 20%.</p>
-      ${list.length ? `<ul class="notes-list">${list.map(([id, n]) => `<li class="${+id === NOTE_EDIT ? "editing" : ""}"><span class="nl-who"><strong>${esc(E[id].web_name)}</strong> <span class="note">${tShort(E[id].team)}${n.until ? ` · until GW${n.until}` : " · until removed"}</span></span><span class="nl-pills">${notePills(n)}</span>${n.text ? `<div class="d">${esc(n.text)}</div>` : ""}${(() => { const sg = noteSignals(n), im = noteImpact(E[id]); return sg.read.length || im ? `<div class="d nread">${sg.read.length ? `Read from your words: ${sg.read.join(", ")}. ` : ""}${im ? `GW${gwNext} xP ${im.wo.toFixed(1)} → ${im.w.toFixed(1)}.` : ""}${nTags(n).includes("captain") ? " Favoured as captain when it's close." : ""}${nTags(n).includes("target") ? " Considered for every transfer in his position." : ""}${nTags(n).includes("hold") ? " Never suggested as a sale." : ""}${nTags(n).includes("avoid") ? " Never suggested as a buy." : ""}</div>` : ""; })()}${can ? `<span class="nl-acts"><button class="btn sm" data-editnote="${id}">Edit</button><button class="btn sm" data-delnote="${id}">Remove</button></span>` : ""}</li>`).join("")}</ul>` : `<p class="empty">No notes yet.</p>`}
-      ${can ? `<div class="note-form ${ed ? "is-edit" : ""}" id="noteForm">
-        ${ed ? `<p class="nf-edit">Editing your note on <strong>${esc(edE.web_name)}</strong> (${tShort(edE.team)})</p><input type="hidden" id="noteP" value="${NOTE_EDIT}">` : `<select id="noteC" aria-label="Club"><option value="mine">Your squad</option>${[...D.teams].sort((x, y) => x.name.localeCompare(y.name)).map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select>
+    return `<div class="panel-head"><h3>${pid ? `Your note on ${esc(E[pid].web_name)}` : "Your notes"} <span class="lab lab-asm">Assumption</span></h3>${pid && can && !showForm && !NOTES[pid] ? `<button class="btn sm" data-editnote="${pid}">Add a note</button>` : `<span class="note">Your judgement, which the model takes into account</span>`}</div>
+      ${pid ? `<p class="note">What the numbers can't see: a role change, a manager's hint, a knock. A note changes his projection everywhere on the site (by at most +20%), and every recommendation it affects says so.</p>` : `<p class="note">Add what the numbers can't see. Tick any overall calls, mark what you saw as positive or a concern, and add your own words: all three change that player's projection everywhere on the site, and the site shows what it took from them. A single note can lift a projection by at most 20%.</p>`}
+      ${list.length ? `<ul class="notes-list">${list.map(([id, n]) => `<li class="${+id === NOTE_EDIT ? "editing" : ""}"><span class="nl-who"><strong>${esc(E[id].web_name)}</strong> <span class="note">${tShort(E[id].team)}${n.until ? ` · ${noteOf(+id) ? "until" : "ended after"} GW${n.until}` : " · until removed"}</span></span><span class="nl-pills">${notePills(n)}</span>${n.text ? `<div class="d">${esc(n.text)}</div>` : ""}${(() => { const sg = noteSignals(n), im = noteImpact(E[id]); return sg.read.length || im ? `<div class="d nread">${sg.read.length ? `Read from your words: ${sg.read.join(", ")}. ` : ""}${im ? `GW${gwNext} xP ${im.wo.toFixed(1)} → ${im.w.toFixed(1)}.` : ""}${nTags(n).includes("captain") ? " Favoured as captain when it's close." : ""}${nTags(n).includes("target") ? " Considered for every transfer in his position." : ""}${nTags(n).includes("hold") ? " Never suggested as a sale." : ""}${nTags(n).includes("avoid") ? " Never suggested as a buy." : ""}</div>` : ""; })()}${can ? `<span class="nl-acts"><button class="btn sm" data-editnote="${id}">Edit</button><button class="btn sm" data-delnote="${id}">Remove</button></span>` : ""}</li>`).join("")}</ul>` : `<p class="empty">${pid ? "No note on him." : "No notes yet."}</p>`}
+      ${showForm ? `<div class="note-form ${ed ? "is-edit" : ""}" id="noteForm">
+        ${edE ? `<p class="nf-edit">${ed ? "Editing your note on" : "New note on"} <strong>${esc(edE.web_name)}</strong> (${tShort(edE.team)})</p><input type="hidden" id="noteP" value="${edE.id}">` : `<select id="noteC" aria-label="Club"><option value="mine">Your squad</option>${[...D.teams].sort((x, y) => x.name.localeCompare(y.name)).map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select>
         <select id="noteP" aria-label="Player">${noteOpts("mine")}</select>`}
         <div class="nf-block"><span class="k">Overall call (tick any)</span><div class="nf-tags">${Object.entries(NOTE_TAGS).filter(([, v]) => !v.legacy).map(([k, v]) => `<label class="nf-tag"><input type="checkbox" value="${k}" ${tags.includes(k) ? "checked" : ""}><span>${v.l}</span></label>`).join("")}</div></div>
         <div class="nf-block"><span class="k">What you saw (optional)</span><div class="nf-cats">${["Player", "Selection & fitness", "Team & match"].map((grp) => `<div class="nf-grp">${grp}</div>` + Object.entries(NOTE_CATS).filter(([, c]) => c.g === grp).map(([k, c]) => `<div class="nf-cat"><span><strong>${c.l}</strong><small>${c.d}</small></span><span class="seg" role="group" aria-label="${c.l}">${[["-", "Concern"], ["", "–"], ["+", "Positive"]].map(([v, l]) => `<button type="button" data-cat="${k}" data-v="${v}" aria-pressed="${(cats[k] || "") === v}">${l}</button>`).join("")}</span></div>`).join("")).join("")}</div></div>
         <select id="noteU" aria-label="How long">${untilOpts.map(([v, l]) => `<option value="${v}" ${String(v) === String(curU) ? "selected" : ""}>${l}</option>`).join("")}</select>
         <textarea id="noteX" rows="3" placeholder="Your reasoning (optional): team news, a manager's comments, what you saw in the match…" maxlength="1500">${ed ? esc(ed.text || "") : ""}</textarea>
-        <div class="note-actions"><span class="note" id="noteCount">${ed ? (ed.text || "").length : 0} / 1500</span><span>${ed ? `<button class="btn" id="noteCancel">Cancel</button> ` : ""}<button class="btn pri" id="noteAdd">${ed ? "Save changes" : "Add note"}</button></span></div></div><p class="note" id="noteMsg"></p>`
-        : D.source === "live" ? `<div class="note-unlock"><p class="note">${ownerKey() && ownerOk === false ? "<strong>This device's owner password doesn't match the one in Cloudflare.</strong> " : ""}Enter your owner password (the <code>OWNER_KEY</code> you set in Cloudflare) to add notes on this device. It's checked with the server and remembered on this device only.</p>
+        <div class="note-actions"><span class="note" id="noteCount">${ed ? (ed.text || "").length : 0} / 1500</span><span>${ed || pid ? `<button class="btn" id="noteCancel">Cancel</button> ` : ""}<button class="btn pri" id="noteAdd">${ed ? "Save changes" : "Add note"}</button></span></div></div><p class="note" id="noteMsg"></p>`
+        : can ? "" : D.source === "live" ? `<div class="note-unlock"><p class="note">${ownerKey() && ownerOk === false ? "<strong>This device's owner password doesn't match the one in Cloudflare.</strong> " : ""}Enter your owner password (the <code>OWNER_KEY</code> you set in Cloudflare) to add notes on this device. It's checked with the server and remembered on this device only.</p>
           <div class="note-form"><input type="password" id="ownerPw" placeholder="Owner password" autocomplete="current-password"><button class="btn pri" id="ownerGo">Unlock</button></div><p class="note" id="ownerMsg"></p></div>`
         : `<p class="note">Notes load on the live site.</p>`}`;
   }
@@ -7191,8 +7194,8 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
     try { await loadOfficial(); await ensureFA(baseSquad().map((p) => p[0])); GWE.eng = await gwEngine(); if (GWE.eng) recordAdvice(GWE.eng).then(newsCallsInBackground).catch(() => {}); } catch (e) { /* season data used */ }
     if (view !== "train") return;
     app.innerHTML = `<section class="view">
-      <div class="panel-head"><h2>Train the model</h2><span class="note">Your judgement and the results teach the model</span></div>
-      <p class="lede">The numbers miss things you can see: a change of role, a manager's hint, a player who's sharper than his stats. Notes here change that player's projection everywhere on the site, and every recommendation they affect says so. Results train it too: the site scores its advice after each gameweek and corrects its own bias.</p>
+      <div class="panel-head"><h2>Train the model</h2><span class="note">Results and your notes teach the model</span></div>
+      <p class="lede">After each gameweek the site scores its own predictions against what happened and corrects its bias: by position, by fixture and form, for start chances from team news, and for the captain's haul weight. Your notes (added on any player's page) change that player's projection everywhere too.</p>
       <div class="grid-2 tr-top"><div class="panel"><div class="panel-head"><h3>The five-layer model</h3></div>${layersHTML()}</div>
         <div class="panel"><div class="panel-head"><h3>The weekly feedback loop</h3></div><div id="loopBox">${loopHTML(null)}</div></div></div>
       <div class="panel" id="stratPanel">${strategyPanelHTML()}</div>
@@ -8482,6 +8485,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
         <div class="op-dcw"><div class="op-dcs"><span class="k">Hit rate</span>${seg("opdc", [["starts", "Starts"], ["apps", "Appearances"]], OP.dcBase)}<strong class="op-big">${Math.round(dcRate * 100)}%</strong><span class="note">${dcHits} of ${dcRecs.length} ${OP.dcBase === "starts" ? "starts" : "appearances"} cleared the threshold</span><span class="k">Per 90</span><strong>${dc90.toFixed(2)} <small class="note">/ ${A.thr} needed</small></strong><div class="op-meter"><i style="width:${Math.min(100, (dc90 / A.thr) * 100)}%"></i></div></div>
         <div class="op-dcchart"><div class="op-thr" style="bottom:${(A.thr / dcMax) * 100}%"><span>${A.thr} threshold</span></div>${dcBars}</div></div></div>` : ""}
       ${panelM(posOrder[1])}` : `<div class="panel"><p class="note">No appearances in this window${OP.venue !== "all" ? ` at ${OP.venue}` : ""}.</p></div>`}
+      <div class="panel" id="plNote">${notesPanelHTML(id)}</div>
       <div class="panel"><div class="panel-head"><h3>Next six gameweeks</h3><a href="#fixtures">Fixtures →</a></div><p class="note">Predicted points and expected minutes from the site's model (bookmaker odds for GW${gwNext}, FDR after).</p><div class="op-sixes">${six.join("")}</div></div>
       <div class="panel"><div class="panel-head"><h3>Gameweek log</h3></div><p class="note">Every appearance this season with minutes, returns and defensive actions.</p>
         <div class="tbl-wrap"><table class="op-log"><thead><tr><th>GW</th><th>Opponent</th><th class="n">Mins</th><th class="n">G</th><th class="n">A</th><th class="n">xG</th><th class="n">xA</th><th class="n">${t === 1 ? "Saves" : "DC"}</th><th class="n">BPS</th><th class="n">xPts</th><th class="n">Points</th></tr></thead>
@@ -8497,6 +8501,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
     app.querySelectorAll("[data-opbars]").forEach((b) => b.addEventListener("click", () => set("bars", b.dataset.opbars === "all" ? "all" : +b.dataset.opbars)));
     app.querySelectorAll("[data-opdc]").forEach((b) => b.addEventListener("click", () => set("dcBase", b.dataset.opdc)));
     app.querySelectorAll("[data-opback]").forEach((b) => b.addEventListener("click", () => { OP.id = null; if (b.dataset.opback === "1") OS.q = e.web_name; renderOpta(); }));
+    const nRe = () => { const b = $("#plNote"); if (b) { b.innerHTML = notesPanelHTML(id); wireNotes(b, nRe); } }; wireNotes($("#plNote"), nRe);
     $("#opCmp").addEventListener("click", () => {
       const alt = Object.values(E).filter((x) => x.element_type === t && x.id !== id && buySecure(x).ok).sort((a, b) => expertScore(b, 5, TO) - expertScore(a, 5, TO))[0];
       PCX.mode = "compare"; PCX.a = id; PCX.clubA = e.team; if (alt) { PCX.b = alt.id; PCX.clubB = alt.team; }
@@ -10507,7 +10512,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
     <div class="panel"><div class="panel-head"><h3>1. What goes in</h3></div><ul class="insights">
       ${card("FPL data, refreshed on every load", "Players, prices, flags, fixtures, your squad, bank and free transfers (from Pick Team), and every player's match-by-match stats (minutes, goals, assists, xG, xA, clean sheets, defensive contributions, bonus) for the season.")}
       ${card("Bookmaker odds", "Match results and goal totals, with the bookmaker's margin removed, give each team's expected goals and clean sheet chance for the next gameweek. Anytime-scorer odds are shown alongside. They refresh daily at about 11am UK time and 3 days and 1 day before each deadline.")}
-      ${card("Team news, midweek matches and your notes", "BBC and Guardian news feeds, Champions League, Europa League and cup line-ups (a full midweek game lowers the chance of starting at the weekend), and your own notes from Train the model.")}
+      ${card("Team news, midweek matches and your notes", "BBC and Guardian news feeds, Champions League, Europa League and cup line-ups (a full midweek game lowers the chance of starting at the weekend), and your own notes, added on each player's page.")}
       ${card("Not available for free", "Shots, big chances, key passes and box touches aren't in FPL's data, so the model doesn't guess them.", mdLab("fact"))}
     </ul></div>
     <div class="panel"><div class="panel-head"><h3>2. Expected points if he plays</h3></div><ul class="insights">
@@ -10701,7 +10706,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
     return `${rec ? `<ul class="insights"><li class="info"><div><div class="t">Next: ${esc(rec.next)} ${esc(rec.title)} <span class="lab lab-asm">Recommendation</span></div><div class="d">${esc(rec.why)}</div><div class="unc"><b>Main uncertainty:</b> evidence from 9 backtest gameweeks; the live shadow will confirm or weaken it. ${esc(rec.note)}</div></div></li></ul>` : ""}
       <div class="panel"><div class="panel-head"><h3>Model improvement backlog</h3><span class="note">Reviewed after every finished gameweek</span></div><div class="tbl-wrap"><table class="md-tbl"><thead><tr><th>Item</th><th>Priority</th><th>Status</th><th class="n" title="Impact · confidence · frequency · complexity, each 1–5">I · C · F · X</th><th>Latest evidence</th></tr></thead><tbody>
       ${(L.items || []).map((i) => `<tr><td><b>${esc(i.id)}</b> ${esc(i.title)}</td><td>${esc(i.priority)}</td><td><small>${esc(i.status)}</small></td><td class="n">${i.impact} · ${i.confidence} · ${i.frequency} · ${i.complexity}</td><td><small>${i.auto && i.auto.vs ? `${(i.auto.vs.diff > 0 ? "+" : "") + i.auto.vs.diff} vs benchmark (${i.auto.vs.ci90.join(" to ")}): ${esc(i.auto.vs.verdict)}` : i.auto && i.auto.value != null ? `value ${i.auto.value}` : "–"}</small></td></tr>`).join("")}</tbody></table></div>
-      <p class="note">I · C · F · X: impact, confidence, frequency and complexity, each 1–5. The ranking (impact × confidence × frequency ÷ complexity) only recommends; nothing is implemented without your approval. The site's own learning panels (calibration, captain and news learning) are in Season → Learning.</p></div>`;
+      <p class="note">I · C · F · X: impact, confidence, frequency and complexity, each 1–5. The ranking (impact × confidence × frequency ÷ complexity) only recommends; nothing is implemented without your approval. The site's own learning panels (calibration, captain and news learning) are in Model → Learning.</p></div>`;
   }
 })();
 </script>
