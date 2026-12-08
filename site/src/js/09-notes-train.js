@@ -112,7 +112,7 @@
   }
   // The learned position factor, trusted in proportion to how many finished gameweeks it rests on (k/(k+4)): two gameweeks
   // had pulled every forward's projection down 15% (GW15 recalibration).
-  const calFactor = (e) => { const f = CAL && CAL.f && CAL.f[e.element_type]; if (!f) return 1; const k = (CAL.gws || []).length; return 1 + (f - 1) * (k / (k + 4)); };
+  const calFactor = (e) => { if (POINT_COMPONENTS_ENABLED) return 1; const f = CAL && CAL.f && CAL.f[e.element_type]; if (!f) return 1; const k = (CAL.gws || []).length; return 1 + (f - 1) * (k / (k + 4)); };
   const noteTxt = (id) => { const n = noteOf(id); return n ? `Your note: ${noteLabel(n)}${n.text ? ` ("${esc(n.text)}")` : ""}${n.until ? ` until GW${n.until}` : ""}` : ""; };
   let NOTE_EDIT = null; // id of the note being edited
   function notesPanelHTML() {
@@ -200,7 +200,7 @@
 
   // ---- Advice tracking: record the plan before the deadline, score it afterwards ----
   async function recordAdvice(eng) {
-    if (!eng || !ownerKey() || D.source !== "live") return;
+    if (!eng || !ownerKey() || D.source !== "live" || POINT_COMPONENTS_ENABLED !== POINT_COMPONENTS_LIVE) return;
     if (FREE_HIT_SQUAD_LIVE !== FREE_HIT_SQUAD_ENABLED) return; // a device viewing the other Free Hit planner never saves advice
     if (TRANSFER_SEARCH_LIVE !== TRANSFER_SEARCH_ENABLED) return; // likewise for the other transfer logic
     if (MIN_LIVE && !MINX()) return; // a device viewing the previous minutes model (?min=base) never overwrites the live advice

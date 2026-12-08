@@ -606,6 +606,36 @@
     return (PMEAN[t] = { xg: m("expected_goals"), xa: m("expected_assists"), bonus: m("bonus"), ppg: reg.length ? reg.reduce((a, e) => a + (+e.points_per_game || 0), 0) / reg.length : 3 });
   }
   const shrink = (own, mean, w) => w * own + (1 - w) * mean;
+  const POINT_COMPONENTS_LIVE = false;
+  const pointComponentsOverride = new URLSearchParams(location.search).get("point-components");
+  const POINT_COMPONENTS_ENABLED = pointComponentsOverride === "1" || (pointComponentsOverride !== "0" && POINT_COMPONENTS_LIVE);
+  const POINT_COMPONENT_PARTS = { saves: POINT_COMPONENTS_ENABLED, cards: POINT_COMPONENTS_ENABLED, assists: POINT_COMPONENTS_ENABLED };
+  let pointRatesCache = null;
+  function pointComponentRates() {
+    if (pointRatesCache?.gw === gwNext && pointRatesCache.data === MXD) return pointRatesCache.rates;
+    const rates = [null, ...Array.from({ length: 4 }, () => ({ xa: 0, assists: 0, minutes: 0, cards: 0 }))];
+    for (const event of D.events) {
+      if (!event.finished || event.id >= gwNext) continue;
+      for (const [id, row] of Object.entries(OS.gw[event.id]?.els || {})) {
+        const p = rates[E[id]?.element_type];
+        if (!p) continue;
+        p.xa += row[OI.XA] || 0;
+        p.assists += row[OI.A] || 0;
+        p.minutes += row[OI.M] || 0;
+        p.cards += (row[OI.YC] || 0) + 3 * (row[OI.RC] || 0);
+      }
+    }
+    pointRatesCache = { gw: gwNext, data: MXD, rates };
+    return rates;
+  }
+  function expectedSavePoints(rate) {
+    let mass = Math.exp(-rate), total = 0;
+    for (let s = 1; s <= 60; s++) {
+      mass *= rate / s;
+      total += Math.floor(s / 3) * mass;
+    }
+    return total;
+  }
   function modelPts(e, n, TO) {
     const t = e.element_type, S = SCORE[t];
     const PM = posMean(t), wM = e.minutes / (e.minutes + 900);
@@ -619,6 +649,12 @@
     const mp = LAYER.noRisk ? null : minutesProfile(e), rPlay = mp ? mp.rPlay : 1, r60 = mp ? mp.r60 : 1;
     const bonus90 = shrink(e.minutes > 0 ? (e.bonus / e.minutes) * 90 : 0, PM.bonus, wM);
     const dcP = t === 1 ? 0 : poisAtLeast(dc, t === 2 ? 10 : 12);
+    const rates = POINT_COMPONENT_PARTS.cards || POINT_COMPONENT_PARTS.assists ? pointComponentRates()[t] : null;
+    const assistFactor = POINT_COMPONENT_PARTS.assists ? (rates.assists + 10) / (rates.xa + 10) : 1;
+    const priorCards = rates?.minutes ? rates.cards * 90 / rates.minutes : 0;
+    const cardPoints = POINT_COMPONENT_PARTS.cards && rates?.minutes
+      ? ((+e.yellow_cards || 0) + 3 * (+e.red_cards || 0) + 10 * priorCards) / (e.minutes / 90 + 10) * share : 0;
+    const saves = t === 1 ? (POINT_COMPONENT_PARTS.saves ? expectedSavePoints(sv * share) : sv / 3 * share) : 0;
     let tot = 0;
     for (let g = gwNext, i = 0; i < n && g <= 38; g++, i++) {
       let pts = 0;
@@ -626,7 +662,7 @@
         const o = i === 0 && k === 0 ? TO[e.team] : null;
         const am = o ? oddsAttMult(e.team, o) : fxAttMult(f);
         const conceded = o ? -Math.log(Math.max(0.01, o.cs)) : xgc * fxDefMult(f);
-        pts += rPlay + r60 + (xg * S.g + xa * 3) * am * share + r60 * S.cs * Math.exp(-conceded) * (o ? 1 : csCal()) + 2 * dcP * share + (t === 1 ? (sv / 3) * share : 0) + bonus90 * Math.sqrt(am) * share - (t <= 2 ? (conceded / 2) * 0.6 * share : 0);
+        pts += rPlay + r60 + (xg * S.g + xa * 3 * assistFactor) * am * share + r60 * S.cs * Math.exp(-conceded) * (o ? 1 : csCal()) + 2 * dcP * share + saves - cardPoints + bonus90 * Math.sqrt(am) * share - (t <= 2 ? (conceded / 2) * 0.6 * share : 0);
       });
       tot += pts * availFor(e, g, i) * (1 - banMiss(e, i)) * compFactor(e, i);
     }

@@ -831,3 +831,24 @@ bench order, transfers or chip before the deadline?*
   (https://claude.ai/artifact/VtRnD4EKUNtXr9d6Xc35si) with `files: {"data.json": "site/data.json"}`.
 - Everything refreshes on every reload except the bookmaker odds, which refresh daily at about 11am UK time and 3 days and 1 day
   before each deadline.
+
+### Experimental scoring components (R-7)
+
+`?point-components=1` previews expected three-save-band points, position-shrunk yellow and red
+card deductions, and a walk-forward positional FPL assists/xA factor in `modelPts()`.
+`POINT_COMPONENTS_LIVE` defaults to false. The preview neutralizes existing position calibration
+and skips shared advice recording. Candidate-specific production relearning was deferred after the failed gates.
+
+Reproduce with Playwright and Chromium installed:
+
+```bash
+python3 scripts/build_site.py
+export NODE_PATH="$(npm root -g)"
+for kind in backtest-clean hist-2425-clean; do
+  node backtest/r7-components-replay.cjs "$kind"
+  python3 backtest/r7-components-report.py "/tmp/fc27-r7-$kind.json"
+done
+```
+
+The combined arm improved MAE in both replays, but in 2024/25 RMSE rose from 2.7468 to 2.7483
+and bias moved from +0.0016 to −0.0765. No individual arm met the both-season forecast gates.
