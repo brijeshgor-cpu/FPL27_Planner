@@ -18,6 +18,13 @@ parts of xP carry that, and are they wrong in 2024/25 too?
   - stats recorded in a later saved bundle;
   - 2026/27 GW14: fetched once, final, and saved to `perf/results/xp_components/actuals/` (sha256 in the rows file);
   - 2024/25 GW38: the deterministic import cache.
+- **Double gameweeks:** FPL's gameweek stats are summed over both matches, so per-match thresholds (60 minutes, clean
+  sheet, saves ÷ 3, conceded ÷ 2) can't be rebuilt. Those rows (113 in 2024/25, none in 2026/27) stay in the total-xP view
+  and are left out of the part view (R-7 review, item 2).
+- **Hard checks:** the run stops if any check below fails. The snapshot compared must be the one made from the same bundle,
+  with the same players (R-7 review, item 1).
+- **Scope:** the clean bundles carry no live odds, so this diagnoses the no-odds scoring path. The odds path (BL-11) needs
+  its own test.
 - **Pool and intervals:** the same player pool as `evaluate.py` (`pool_for`), and its gameweek-cluster bootstrap settings
   (seed, 5,000 draws, 90%).
 - **Data:**
@@ -41,9 +48,9 @@ xP − points = (1 − wP)(M − points) + wP(P − points) + extras, where:
 | Check | 2026/27 | 2024/25 |
 |---|---|---|
 | Captured xP = the model's own `gp1` | exact | exact |
-| Captured xP = the saved snapshot's xp | ≤ 0.0005 (snapshot rounding) | ≤ 0.0005 |
+| Captured xP = the saved snapshot's xp (same bundle, same players, at its stored 3 decimals) | exact | exact |
 | Parts add up to `modelPts` | 2e-15 | 3e-15 |
-| Rebuilt actual points = FPL's total points (single-fixture players) | 3,087 of 3,087 | 10,065 of 10,065 |
+| Rebuilt actual points = FPL's total points (every row with 0 or 1 fixture) | 6,716 of 6,716 | 24,233 of 24,233 |
 | The split adds up to the xP bias | 2e-6 | 2e-6 |
 | Total xP bias matches an independent figure | +0.101 vs `evaluate.py` +0.1009 | +0.002 vs +0.0016 (mean of the saved exp-m-v0.1 snapshots' xp − points over the same pool; `evaluate.py` has no exp-m row for 2024/25) |
 
@@ -72,19 +79,23 @@ already about right (+0.016), so the bps term is a second, unexplained bonus adj
 double count masked by `proj`'s inflation. **Hypothesis open:** re-test it after fix 4. Removing it alone now would make xP
 worse.
 
-### Parts of `modelPts` that are off (both seasons, interval excludes 0, size ≥ 0.03)
+### Parts of `modelPts` that are off (both seasons, same sign, interval excludes 0, size ≥ 0.03)
+These are screening results: many parts × positions were compared, so each must be confirmed by its own forecast experiment
+before any change. No part reversed sign between the seasons.
 | Part | Position | 2026/27 | 2024/25 | Likely cause |
 |---|---|---|---|---|
-| Saves | GK | +0.287 [+0.206, +0.368] | +0.358 [+0.320, +0.397] | `modelPts` uses saves/3, but FPL pays floor(saves/3) per match: a keeper making 4 saves projects 1.33 and scores 1 |
-| Cards, own goals, penalties (not projected) | DEF, MID, FWD | +0.16, +0.15, +0.11 | +0.12, +0.12, +0.10 | yellow cards are never subtracted |
-| Assists | FWD | −0.187 [−0.279, −0.106] | −0.138 [−0.189, −0.087] | FPL awards more assists than xA (rebounds, fouls won, deflections) |
-| Goals | DEF | +0.109 [+0.040, +0.173] | +0.034 [+0.003, +0.064] | defenders' goals projected too high |
+| Saves | GK | +0.287 [+0.206, +0.368] | +0.358 [+0.320, +0.398] | `modelPts` uses saves/3, but FPL pays floor(saves/3) per match: a keeper making 4 saves projects 1.33 and scores 1 |
+| Cards, own goals, penalties (not projected) | DEF, MID, FWD | +0.16, +0.15, +0.11 | +0.14, +0.14, +0.11 | yellow cards are never subtracted |
+| Assists | FWD | −0.187 [−0.279, −0.106] | −0.133 [−0.185, −0.080] | FPL awards more assists than xA (rebounds, fouls won, deflections) |
+| Goals | DEF | +0.109 [+0.040, +0.173] | +0.037 [+0.006, +0.068] | defenders' goals projected too high |
+| Appearance | GK, MID | −0.130, −0.094 | −0.042, −0.032 | the chance of playing (and of 60+ minutes) is too low for players in the pool; check against Exp-M's start calibration |
 
 **Watch** (off in one season only, or under the size):
-- assists for all positions (−0.05 to −0.07 overall), MID assists;
-- appearance points under-projected in 2026/27 (−0.08);
+- assists for defenders and midfielders (off overall: −0.055 · −0.046);
+- appearance points for defenders, and overall (−0.080 · −0.024);
+- midfielders' clean sheets (slightly low);
 - defensive contribution over-projected for midfielders in 2026/27 (+0.07; there is no 2024/25 equivalent);
-- bonus slightly high in 2024/25.
+- bonus for keepers and forwards (2024/25 only).
 
 ## What this means for FC27
 - **Keepers:** projected about 0.3 points a week too high from saves alone. That inflates keepers in transfers, the bench

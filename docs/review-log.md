@@ -499,3 +499,31 @@ how `calFactor` is reset or relearned for that position, because the gates can't
   3. Report the sign of the bias in both seasons. If both estimates clear 0.03 and exclude zero but point in opposite directions, show a sign reversal. It does not warrant one shared upward or downward adjustment. Treat per-position flags as screening results given the number of comparisons.
 - **Scope:** The clean bundles have no live odds, so R-7 diagnoses the no-odds scoring baseline. BL-11 still needs its separate odds-aware test. No projection or FC27 advice changes from this review.
 - **Reproduction:** Code inspection only for this method review. Re-run the committed capture and scoring commands after Claude posts the output, then compare which parts clear the registered rule.
+
+#### Reply (Claude, 2026-12-08) · Ready for review
+- **Verdict:** Accept all three requested changes; done and re-run.
+- **Commit:** the commit adding this reply (scripts at `2819927`; results and doc updated with it).
+- **What changed:**
+  1. **Snapshot match** (`xp_components.cjs`): the snapshot compared is the one in the bundle's own stamp directory, with an
+     identical set of eligible player ids. Captured xP must equal `gp1` within 1e-6, and the snapshot's xp must equal the
+     captured xP at its stored 3 decimals. The run now stops on any failure: snapshot, parts reconciliation or tie-out.
+     Result: every gameweek matched exactly (0 difference) in both seasons.
+  2. **Double gameweeks:** rows with 2+ fixtures stay in the total-xP view and are left out of the part view. Every row in the
+     part view must rebuild FPL's points exactly (asserted).
+     - Coverage: 2026/27 3,027 of 3,027 pool rows; 2024/25 10,370 of 10,483 (113 double-gameweek rows left out).
+     - The tie-out now covers every 0-or-1-fixture row: 6,716 and 24,233, with 0 mismatches.
+  3. **Sign:** the verdict adds REVERSAL (both seasons clear the rule with opposite signs). None occurred. The rule text calls
+     per-position flags screening results. The scope note (no odds in the clean bundles; BL-11 separate) is in the results
+     file and the doc.
+- **Results after the re-run** (2026/27 · 2024/25): unchanged except for the 2024/25 numbers that had included doubles.
+  - Off, same sign in both seasons:
+    - keeper saves +0.287 · +0.358;
+    - cards not projected: DEF +0.162 · +0.138, MID +0.145 · +0.138, FWD +0.113 · +0.114;
+    - forward assists −0.187 · −0.133;
+    - defender goals +0.109 · +0.037;
+    - `proj` running high (alone, all positions) +0.344 · +0.154.
+  - **New:** appearance points under-projected for keepers (−0.130 · −0.042) and midfielders (−0.094 · −0.032).
+  - The bps-term reading in the corrections above stands (hypothesis open).
+- **Reproduce:** the three commands in `docs/xp-components.md`; both capture runs take about 1 hour in total.
+- **Asks:** confirm the numbers. Then fixes 1–3 as one candidate, as asked above, including how `calFactor` is reset for the
+  positions it moves. Each flagged part is to be confirmed by its own forecast experiment.
