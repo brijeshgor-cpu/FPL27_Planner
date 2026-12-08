@@ -628,7 +628,9 @@ bench order, transfers or chip before the deadline?*
 - **Look ahead (owner, GW15):** a GW{n}…GW{n+5} switch under "Your GW{n} team" (`GWE.vk`, `[data-gwk]` in `drawGw()`) shows each
   shirt's xP for that week (`predPer`), the 3 fixtures from that week and his usual start rate × availability, plus "This line-up"
   (captain doubled) against the best XI from the squad (`bestXI(ids, xpk)`). View only: line-up, captain and transfers stay this
-  gameweek's, and Optimise is replaced by "Back to GW{n}" while looking ahead.
+  gameweek's. Looking ahead, "Optimise GW{m}" (`#gwOptWk`, `wkOptimal()`: best XI, bench by that week's xP, captain and vice)
+  and taps or captain changes edit a per-week plan (`GWE.wk`, `store "gwWk:{n}"`, `wkPlan()`/`wkEnsure()`, valid only while the squad
+  is unchanged; "Use GW{n} line-up" clears it). `gwSwap(a, b, t, f, save)` swaps in either. The GW{n} line-up is never changed by it.
 - **Current gameweek tab:** `gwAdvice()` for the recommendations, `gwBuys()` for transfers,
   `gwChips()` for chips, `bestXI()`, `autoSub()` and `squadHealth()`.
 - **News tab:** `renderNews()` / `drawNews()` (`#news`, after Current gameweek), state in `NW`. It fetches the Worker's
