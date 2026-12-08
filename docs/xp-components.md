@@ -132,6 +132,8 @@ So each fix must say how `calFactor` is reset or relearned for the positions it 
    towards starters' points per game. The pull to the average is 16 games late in both seasons, so it doesn't explain why
    2026/27 runs higher than 2024/25. Other candidates: points per game counts only appearances, and the minutes scale. Then
    fix the shrink target, or recalibrate the level.
+   **Done (R-12, `docs/proj-diagnostic.md`):** the excess sits in fringe players. The shrink target (regular starters'
+   points per game) is the main lever; `target_ppm` is the lead for A3.
 5. **bps term:** re-test after fixes 1–4. With the inflation removed, it may then over-correct.
 
 Each fix must pass the gates in both clean seasons: MAE better with the interval excluding 0, RMSE not worse, |bias| no more

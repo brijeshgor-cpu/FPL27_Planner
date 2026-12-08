@@ -1298,7 +1298,7 @@
     {
       "id": "diag-proj-level",
       "family": "Diagnostic",
-      "status": "Registered (2026-12-08), before any result was computed",
+      "status": "Done (2026-12-08): no single cause supported under the registered rule; lead for A3: target_ppm. Awaiting Codex review (A2)",
       "review_log": "R-12 (plan R-9 step 2)",
       "kind": "diagnostic (no model change, no deploy)",
       "hypothesis": "proj (form and points per game) runs high (alone +0.34 in 2026/27, +0.15 in 2024/25) because its shrink pulls players towards the points per game of regular starters, which lifts fringe and low-minutes players; appearance-only points per game and the minutes scale are the other candidates.",
@@ -1311,7 +1311,30 @@
       "excluded": [
         "2025/26 (not used)"
       ],
-      "results": []
+      "results": [
+        {
+          "date": "2026-12-08",
+          "file": "perf/results/proj_diag.json",
+          "doc": "docs/proj-diagnostic.md",
+          "verdict": "No single cause supported. Off in both seasons: all, fringe minutes/starts (<70%), 1-9 appearances, ppg <3, DEF, MID. Regulars (70%+ minutes) are near 0 (+0.07/-0.05).",
+          "findings": [
+            "The shrink target (regular starters' ppg) lifts fringe players: under 40% minutes +0.78/+0.47; target_ppm brings them to -0.03/+0.13.",
+            "no_shrink over-corrects the fringe and inflates high scorers (+2.14/+1.38 at 6+ ppg); RMSE worse in both seasons.",
+            "Minutes scale (max of recent average and expected minutes) adds a little; form weight and per-club-game rate are not the cause.",
+            "High scorers (ppg 4.5-6) are not pulled back enough: +0.30/+0.22, off under target_ppm. Separate hypothesis.",
+            "Total xP, target_ppm: MAE -0.053 [-0.072,-0.034] / -0.015 [-0.020,-0.010]; RMSE 2.8932->2.8723 / 2.7468->2.7420; bias +0.101->-0.008 / +0.002->-0.022 (|bias| +0.0202, just over the 0.02 gate alone)."
+          ],
+          "next": "A2: Codex reviews. A3 arms proposed: baseline, target_ppm alone, saves, cards, combined, combined+assists, combined with the bps term off and halved; calFactor reset for moved positions."
+        }
+      ],
+      "amendments": [
+        {
+          "date": "2026-12-08",
+          "seen": "2026/27 result seen; 2024/25 result not yet seen",
+          "change": "Labels the variants. Registered (named in the method): no_shrink, mins_recent. Pre-specified in backtest/proj_diag.py before any result but not in this entry: target_ppm (shrink towards the position's points per minute x his minutes per appearance), club_game_rate (points per club gameweek, no minutes scale). Exploratory, added after the 2026/27 result: form0 (form weight 0), ppm_recent (target_ppm + mins_recent). Also reports each variant's effect on total xP (xP_v = xP + mult x wP x (proj_v - proj)), because the gates judge xP. The rule is unchanged.",
+          "reason": "Honest labelling (reviewer); the total-xP view is needed for Codex's A3 candidate, which failed on bias in R-7."
+        }
+      ]
     }
   ],
   "odds_classes": {

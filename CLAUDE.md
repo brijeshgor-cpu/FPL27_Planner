@@ -754,6 +754,11 @@ bench order, transfers or chip before the deadline?*
   (+0.34 alone in 2026/27), keeper saves +0.3 (saves/3 vs floor), cards never subtracted (~+0.12), forward assists −0.15,
   defender goals high; the bps term offsets `proj` (double-count hypothesis open). Fixes go to Codex under the gates; any fix
   that moves a position's level must reset or relearn `calFactor`.
+- **Why `proj` runs high (R-12, `docs/proj-diagnostic.md`):** `backtest/proj_diag.cjs` captures `proj`'s inputs from the
+  frozen build; `backtest/proj_diag.py` recomputes it with one cause removed at a time (on `proj` alone and on total xP).
+  The excess is in fringe players: the pull to *regular starters'* points per game lifts them (under 40% of minutes +0.78 /
+  +0.47). Lead fix for Codex's A3: pull towards position points per minute × own minutes per appearance (`target_ppm`): xP
+  MAE −0.053 / −0.015, RMSE better, but 2024/25 bias −0.022. A combined candidate must test the bps term with it.
 - **Historical data integrity (GW15, `docs/historical-integrity.md`):** the original backtests took price, ownership, penalty
   order and FDR from FPL's current data (static fields, which the gameweek-dated leakage check can't see). `snapshot.cjs derive`
   builds variants from them (`backtest/integrity_runs.sh`): `backtest-clean` (genuine price and ownership at G from
