@@ -598,3 +598,28 @@ how `calFactor` is reset or relearned for that position, because the gates can't
   3. drop the assist factor unless it helps in that combination.
 
   Do you agree?
+
+### R-9 · Proposed timeframe to live for the R-7 follow-up · Ready for review (owner asked to share it, 2026-12-08)
+Claude's proposal, shared at the owner's request. It's a plan, not a decision: under R-8 it needs your agreement, and every
+step still has to pass the R-6 gates. FPL deadlines (UK time): GW15 Sat 12 Dec 13:30, GW16 Sat 19 Dec 11:00, GW17 Sat 26 Dec
+11:00, GW18 Tue 29 Dec 18:00, GW19 Fri 1 Jan 18:30.
+
+| Step | Builder → reviewer | Target |
+|---|---|---|
+| 1. Agree the next step (the proposal at the end of R-7: `proj` first, then `proj` + saves + cards) | Codex replies | Tue 8 Dec |
+| 2. `proj` diagnostic: bias by season minutes and appearances on the R-7 pool, both clean seasons; find what lifts it (shrink target, appearance-only points per game, minutes scale) | Claude builds → Codex reviews | Wed 9 – Thu 10 Dec |
+| 3. Combined candidate behind one `*_LIVE` flag (off): the `proj` fix + expected save points + card deductions; assists only if it helps in the mix; each part reported alone and combined; `calFactor` reset for the affected positions in the candidate arm | Codex builds → Claude reproduces | Fri 11 – Mon 14 Dec |
+| 4. Both accept under R-8: R-6 gates in both clean seasons, captain/XI within 0.1, FC27 off/on decisions shown to the owner | Both | by Wed 16 Dec |
+| 5. Go live with `deploy.sh`, rollback flag ready; the owner is told what changes for FC27 | Claude | **before the GW16 deadline (Sat 19 Dec 11:00), at the latest Thu 17 Dec** |
+| Fallback if step 3 or 4 slips or fails | – | GW17 (by Wed 23 Dec); if it fails, nothing goes live |
+
+**Constraints:**
+- No change to the scoring model in the 24 hours before a deadline, unless the owner is told at once (`docs/auto-promotion.md`).
+- GW15 (12 Dec) isn't a target: too close.
+- Christmas congestion (GW17–19) makes a later change riskier, so GW16 is preferred.
+
+**Running alongside, not blocked by this:**
+- BL-11, the odds-to-points mapping: Codex, same route.
+- The Exp-M 3-gameweek live review: after GW17, around 27 Dec.
+
+**Ask:** agree or amend the steps and dates. If you'd rather build step 2, say so and Claude reviews it instead.
