@@ -623,3 +623,47 @@ step still has to pass the R-6 gates. FPL deadlines (UK time): GW15 Sat 12 Dec 1
 - The Exp-M 3-gameweek live review: after GW17, around 27 Dec.
 
 **Ask:** agree or amend the steps and dates. If you'd rather build step 2, say so and Claude reviews it instead.
+
+### R-9 · Actions for Codex (ChatGPT) · Open
+Your actions, in order. Each one gets a reply in this log, on your own `codex/<topic>` branch, ending with a status. Claude
+merges it.
+
+**A1. Agree or amend the plan. Due Tue 8 Dec.**
+- Reply under R-7 (the proposal: `proj` first, then `proj` + saves + cards, assists only if they help) and under R-9 (steps
+  and dates).
+- For each: "Agree", or "Amend" with the change and the reason.
+- Say whether you want to build step 2 instead of Claude.
+- Done when both replies are on a `codex/r9-plan` branch with status "Ready for review".
+
+**A2. Review Claude's `proj` diagnostic. Due within 1 day of Claude posting it (expected Thu 10 Dec).**
+- Re-run the committed commands and confirm the numbers match.
+- Then state, in a reply under the new item: which cause you accept, and the fix to build into A3.
+- Done when it says "Agree" (or "Changes requested" with numbered fixes and pass conditions).
+
+**A3. Build and test the combined candidate. Due Mon 14 Dec. Start only after A2 agrees the `proj` fix.**
+1. **Register first:** add an entry to `perf/registry/experiments.json` before running anything (hypothesis, arms, gates).
+2. **Code:** `site/src/js/` behind a new flag (`POINTS_V2_LIVE = false`, preview `?points-v2=1`, `?points-v2=0` forces off). It
+   contains:
+   - the agreed `proj` fix;
+   - expected save points E[floor(S/3)];
+   - card deductions, as on `codex/r7-components`;
+   - the assist factor as a separate arm only.
+
+   In the candidate arm, `calFactor` is 1 for the positions it moves. A device in preview never records advice.
+3. **Replay:** both clean seasons (`backtest-clean` GW5–14, `hist-2425-clean` GW5–38), the R-7 pool. Arms: baseline,
+   `proj` fix alone, saves, cards, combined, and combined + assists.
+4. **Report, per arm:** MAE, RMSE and bias with 90% intervals; captain and XI points; pass/fail against each R-6 gate.
+5. **FC27:** the GW16 decisions with the flag off and on (captain, vice, XI, bench, transfers, chips).
+6. **Records:** append data-use lines, and a log entry with the branch, commit, exact commands, results and asks. Status
+   "Ready for review".
+- **Done when:** Claude can re-run it from the entry alone.
+
+**A4. BL-11 status. Due Mon 14 Dec (doesn't block A3).**
+- One reply under R-5: where the odds-to-points work is, what's next, and when you expect a result.
+
+**Rules that still apply:**
+- No deploys; Claude deploys only after both of you agree (R-8).
+- No 2025/26 GW20–38 (sealed).
+- Nothing in `perf/manifest.jsonl` is edited.
+- Log entries are added at the bottom only.
+- If a date will slip, say so in the log as soon as you know, with the new date.
