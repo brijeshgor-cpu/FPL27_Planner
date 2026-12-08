@@ -958,17 +958,34 @@
     const nextHit = !B.unlimited && c.n >= B.ft;
     const fmt1 = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1);
 
+    // Week view (owner, GW15): look at the team's xP and fixtures for a later gameweek. The line-up and captain stay this
+    // gameweek's (what you can set now); the numbers and fixture tiles move to the chosen week.
+    const VK = Math.max(0, Math.min(GWE.vk || 0, 38 - gwNext, 5)), VG = gwNext + VK;
+    const xpk = (e) => (VK ? predPer(e, VK) : gp1(e));
+    const capM = B.pending.includes("3xc") && !VK ? 3 : 2;
+    const startK = (e) => { const mp = minutesProfile(e); if (!VK) return { p: mp.pStart, has: mp.hasFx, mp }; const has = (teamFx[e.team][VG] || []).length > 0; return { p: has ? mp.rStart * availFor(e, VG, VK) : 0, has, mp }; };
     const card = (id, slot) => {
       const e = E[id], f = nextFx(e.team, gwNext), fx = f && f.gw === gwNext ? f.list : [];
       const a = availability(e), isNew = !B.oldIds.has(id) || st.xf.some((t) => t.inn === id);
       const ch = isNew ? "ch" : "";
       const code = T[e.team]?.code;
-      return `<button type="button" class="pc ed ${GWE.sel === id ? "on" : ""} ${ch} ${GWE.sel && GWE.sel !== id && slot ? "tgt" : ""}" data-el="${id}" aria-pressed="${GWE.sel === id}" aria-label="${esc(e.web_name)}, ${POSN(e)}, ${gp1(e).toFixed(1)} projected points">
+      return `<button type="button" class="pc ed ${GWE.sel === id ? "on" : ""} ${ch} ${GWE.sel && GWE.sel !== id && slot ? "tgt" : ""}" data-el="${id}" aria-pressed="${GWE.sel === id}" aria-label="${esc(e.web_name)}, ${POSN(e)}, ${xpk(e).toFixed(1)} projected points in GW${VG}">
         <span class="kit">${st.cap === id ? '<span class="badge">C</span>' : st.vc === id ? '<span class="badge vc">V</span>' : ""}${a < 1 ? `<span class="flag ${a === 0 ? "out" : ""}">!</span>` : ""}${code != null ? `<img src="kit/${code}${e.element_type === 1 ? "_1" : ""}.png" alt="" width="56" height="56" decoding="async" onerror="this.parentNode.classList.add('nokit');this.remove()">` : ""}</span>
-        <span class="plate"><span class="nm">${esc(e.web_name)}</span><span class="pts">${(gp1(e) * (st.cap === id ? (B.pending.includes("3xc") ? 3 : 2) : 1)).toFixed(1)}</span><span class="fx3" title="Next 3 gameweeks, coloured by FDR">${[0, 1, 2].map((k) => { const l = teamFx[e.team][gwNext + k] || []; return l.length ? `<i class="fdr${l[0].fdr}" title="GW${gwNext + k}: ${fxLabel(l[0])}${l.length > 1 ? " and " + fxLabel(l[1]) : ""}">${l[0].home ? tShort(l[0].opp).toUpperCase() : tShort(l[0].opp).toLowerCase()}${l.length > 1 ? "+" : ""}</i>` : `<i class="fdr0" title="GW${gwNext + k}: no fixture">–</i>`; }).join("")}</span>${(() => { const mp = minutesProfile(e); return `<span class="meta st-${confCls(mp.pStart) || "mid"}" title="Chance he starts the GW${gwNext} match. ${esc(mp.label)}: ${esc(mp.pattern)}">${isNew ? '<b class="newtag">New · </b>' : ""}${mp.hasFx ? `${pct(mp.pStart)}<span class="w-start"> start</span>` : "No match"}</span>`; })()}</span>
+        <span class="plate"><span class="nm">${esc(e.web_name)}</span><span class="pts">${(xpk(e) * (st.cap === id ? capM : 1)).toFixed(1)}</span><span class="fx3" title="Next 3 gameweeks, coloured by FDR">${[0, 1, 2].map((k) => { const l = teamFx[e.team][VG + k] || []; return l.length ? `<i class="fdr${l[0].fdr}" title="GW${VG + k}: ${fxLabel(l[0])}${l.length > 1 ? " and " + fxLabel(l[1]) : ""}">${l[0].home ? tShort(l[0].opp).toUpperCase() : tShort(l[0].opp).toLowerCase()}${l.length > 1 ? "+" : ""}</i>` : `<i class="fdr0" title="GW${VG + k}: no fixture">–</i>`; }).join("")}</span>${(() => { const sk = startK(e), mp = sk.mp; return `<span class="meta st-${confCls(sk.p) || "mid"}" title="Chance he starts the GW${VG} match${VK ? " (his usual start rate × availability; team news comes nearer the time)" : ""}. ${esc(mp.label)}: ${esc(mp.pattern)}">${isNew ? '<b class="newtag">New · </b>' : ""}${sk.has ? `${pct(sk.p)}<span class="w-start"> start</span>` : "No match"}</span>`; })()}</span>
       </button>`;
     };
     const xiIds = st.ids.slice(0, 11), benchIds = st.ids.slice(11);
+    const nWk = Math.min(6, 39 - gwNext);
+    const wkBar = nWk > 1 ? `<div class="gwk-bar"><span class="note">Show</span><div class="seg" role="group" aria-label="Gameweek to show">${Array.from({ length: nWk }, (_, k) => `<button type="button" data-gwk="${k}" aria-pressed="${k === VK}">GW${gwNext + k}</button>`).join("")}</div></div>` : "";
+    let wkSum = "";
+    if (VK) {
+      const lineup = xiIds.reduce((a, id) => a + xpk(E[id]), 0) + xpk(E[st.cap]);
+      const bx = bestXI(st.ids, xpk), bCap = [...bx.ids].sort((a, b) => xpk(E[b]) - xpk(E[a]))[0], best = bx.sum + xpk(E[bCap]);
+      const blank = st.ids.filter((id) => !(teamFx[E[id].team][VG] || []).length), dbl = st.ids.filter((id) => (teamFx[E[id].team][VG] || []).length > 1);
+      const swaps = bx.ids.filter((id) => !xiIds.includes(id)), outs = xiIds.filter((id) => !bx.ids.includes(id));
+      wkSum = `<div class="gwk-sum"><div><span class="k">This line-up in GW${VG}</span><b>${lineup.toFixed(1)}</b><small>captain ${esc(E[st.cap].web_name)} doubled</small></div><div><span class="k">Best XI from this squad</span><b>${best.toFixed(1)}</b><small>${bx.formation}, captain ${esc(E[bCap].web_name)}${best - lineup >= 0.05 ? ` · +${(best - lineup).toFixed(1)}` : ""}</small></div></div>
+        <p class="note">${swaps.length ? `For GW${VG} the model would start ${swaps.map((id) => esc(E[id].web_name)).join(", ")} for ${outs.map((id) => esc(E[id].web_name)).join(", ")}. ` : `Your line-up is also the best XI for GW${VG}. `}${blank.length ? `No GW${VG} fixture: ${blank.map((id) => esc(E[id].web_name)).join(", ")}. ` : ""}${dbl.length ? `Two GW${VG} fixtures: ${dbl.map((id) => esc(E[id].web_name)).join(", ")}. ` : ""}A look ahead only: line-up, captain and transfers here are for GW${gwNext}. Later weeks use fixture difficulty and each player's usual minutes (bookmaker odds and team news only cover GW${gwNext}), so treat them as a guide. <span class="lab lab-proj">Projection</span></p>`;
+    }
     const pitch = `<div class="pitch">${[1, 2, 3, 4].map((t) => `<div class="row">${xiIds.filter((id) => E[id].element_type === t).map((id) => card(id, true)).join("")}</div>`).join("")}</div>
       <div class="bench"><div class="bench-lbl">Bench (in substitution order)</div><div class="row">${benchIds.map((id) => card(id, true)).join("")}</div></div>`;
 
@@ -994,7 +1011,7 @@
       ${L.text ? `<p class="note">${L.text}</p>` : ""}
       ${(() => { const act = Object.keys(NOTES).map(Number).filter((id) => E[id] && noteOf(id)); return act.length ? `<p class="note note-applied"><b>Your notes in this plan:</b> ${act.map((id) => `${esc(E[id].web_name)} (${noteLabel(noteOf(id))}${noteSignals(noteOf(id)).read.length ? ", " + noteSignals(noteOf(id)).read.join(", ") : ""})`).join(" · ")}. <span class="lab lab-asm">Assumption</span></p>` : ""; })()}
       <p class="note src">Sources: squad, bank and free transfers from your FPL Pick Team (${B.live ? "live" : "rebuilt from public data"}); player stats from FPL (Opta), loaded ${new Date(D.generated_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}; bookmaker odds ${odT ? `refreshed ${odT}` : "not loaded: fixture difficulty used instead"}; news ${nwT ? `checked ${nwT}` : "not loaded"}. <span class="lab lab-fact">Fact</span> confirmed data, <span class="lab lab-proj">Projection</span> model estimate, <span class="lab lab-asm">Assumption</span> a judgement call.</p></div>`;
-    const capSel = `<div class="capsel"><label>Captain <select id="gwCap">${xiIds.map((id) => `<option value="${id}" ${st.cap === id ? "selected" : ""}>${esc(E[id].web_name)} (${gp1(E[id]).toFixed(1)})</option>`).join("")}</select></label><label>Vice-captain <select id="gwVc">${xiIds.map((id) => `<option value="${id}" ${st.vc === id ? "selected" : ""}>${esc(E[id].web_name)} (${gp1(E[id]).toFixed(1)})</option>`).join("")}</select></label></div>`;
+    const capSel = `<div class="capsel"><label>Captain${VK ? ` (GW${gwNext})` : ""} <select id="gwCap">${xiIds.map((id) => `<option value="${id}" ${st.cap === id ? "selected" : ""}>${esc(E[id].web_name)} (${gp1(E[id]).toFixed(1)})</option>`).join("")}</select></label><label>Vice-captain${VK ? ` (GW${gwNext})` : ""} <select id="gwVc">${xiIds.map((id) => `<option value="${id}" ${st.vc === id ? "selected" : ""}>${esc(E[id].web_name)} (${gp1(E[id]).toFixed(1)})</option>`).join("")}</select></label></div>`;
 
     const xfList = st.xf.length ? `<ul class="moves">${st.xf.map((t, i) => `<li class="${!B.unlimited && i >= B.ft ? "hit" : ""}"><span><span class="down">${esc(E[t.out].web_name)}</span> <span class="note">£${price(B.sell[t.out] ?? E[t.out].now_cost)}m</span> → <span class="up">${esc(E[t.inn].web_name)}</span> <span class="note">£${price(E[t.inn].now_cost)}m</span> ${!B.unlimited && i >= B.ft ? '<span class="pill sev3">−4 pts</span>' : '<span class="pill ok">Free</span>'} <span class="note">${fmt1(gp1(E[t.inn]) - gp1(E[t.out]))} GW${gwNext}, ${fmt1(gp5(E[t.inn]) - gp5(E[t.out]))} over 5 GWs</span></span><button class="btn sm" data-undo-x="${i}">Undo</button></li>`).join("")}</ul>` : "";
 
@@ -1014,7 +1031,7 @@
       ${GWE.msg ? `<p class="ed-msg" role="alert">${esc(GWE.msg)}</p>` : ""}
       ${xfList}
       <div class="ed-grid">
-        <div class="panel ed-team"><div class="panel-head"><h3>Your GW${gwNext} team</h3><span class="opt-acts"><button type="button" class="btn sm pri" id="gwOpt" title="Pick the model's best XI, bench order, captain and vice for GW${gwNext}. Transfers aren't changed.">Optimise line-up</button>${GWE.optPrev ? `<button type="button" class="btn sm" id="gwOptUndo">Undo</button>` : ""}</span><span class="note">Each shirt: GW${gwNext} projected points (captain's doubled), next 3 fixtures by FDR, and his chance of starting the GW${gwNext} match</span></div>${capSel}${selBar}${pitch}</div>
+        <div class="panel ed-team"><div class="panel-head"><h3>Your GW${VG} team${VK ? ` <small class="gwk-ahead">look ahead</small>` : ""}</h3><span class="opt-acts">${VK ? `<button type="button" class="btn sm" data-gwk="0">Back to GW${gwNext}</button>` : `<button type="button" class="btn sm pri" id="gwOpt" title="Pick the model's best XI, bench order, captain and vice for GW${gwNext}. Transfers aren't changed.">Optimise line-up</button>${GWE.optPrev ? `<button type="button" class="btn sm" id="gwOptUndo">Undo</button>` : ""}`}</span><span class="note">Each shirt: GW${VG} projected points (captain's doubled), the 3 fixtures from GW${VG} by FDR, and his chance of starting the GW${VG} match</span></div>${wkBar}${wkSum}${capSel}${selBar}${pitch}</div>
         <div class="panel ed-pick" id="gwPick"></div>
       </div>
       <div class="panel adv"><div class="panel-head"><h3>Recommendations for GW${gwNext}</h3><span class="note">For the team as edited. Only what could change your XI, captain, bench, transfers or chips before the deadline.</span></div>${decHTML}<div class="adv-grid">${advHTML}</div>
@@ -1044,6 +1061,7 @@
     app.querySelector('[data-act="clear"]')?.addEventListener("click", () => { GWE.sel = null; GWE.msg = ""; drawGw(); });
     app.querySelectorAll("[data-undo-x]").forEach((b) => b.addEventListener("click", () => { gwUndo(Number(b.dataset.undoX)); drawGw(); }));
     $("#gwOpt")?.addEventListener("click", () => { gwOptimise(); drawGw(); });
+    app.querySelectorAll("[data-gwk]").forEach((b) => b.addEventListener("click", () => { GWE.vk = Number(b.dataset.gwk); drawGw(); }));
     $("#gwOptUndo")?.addEventListener("click", () => { const p = GWE.optPrev; GWE.optPrev = null; GWE.msg = "";
       if (p && [...p.ids].sort().join() === [...st.ids].sort().join()) { st.ids = p.ids; st.cap = p.cap; st.vc = p.vc; GWE.msg = "Line-up restored to how it was before optimising."; gwSave(); }
       else GWE.msg = "Can't undo: the squad has changed since (a transfer). Use Reset to official team instead.";

@@ -625,6 +625,10 @@ bench order, transfers or chip before the deadline?*
   (`#gwOpt`, `gwOptimal()`/`gwOptimise()` in `05-gameweek.js`) sets the model's best XI (`bestXI`), the advice's bench order (keeps
   yours unless `gwAdvice()` suggests a reorder) and its captain and vice. Line-up only: no transfers. The team stays editable;
   Undo (`GWE.optPrev`) restores the previous line-up if the squad hasn't changed; Reset to official team clears it.
+- **Look ahead (owner, GW15):** a GW{n}…GW{n+5} switch under "Your GW{n} team" (`GWE.vk`, `[data-gwk]` in `drawGw()`) shows each
+  shirt's xP for that week (`predPer`), the 3 fixtures from that week and his usual start rate × availability, plus "This line-up"
+  (captain doubled) against the best XI from the squad (`bestXI(ids, xpk)`). View only: line-up, captain and transfers stay this
+  gameweek's, and Optimise is replaced by "Back to GW{n}" while looking ahead.
 - **Current gameweek tab:** `gwAdvice()` for the recommendations, `gwBuys()` for transfers,
   `gwChips()` for chips, `bestXI()`, `autoSub()` and `squadHealth()`.
 - **News tab:** `renderNews()` / `drawNews()` (`#news`, after Current gameweek), state in `NW`. It fetches the Worker's
