@@ -395,6 +395,29 @@
   const tsDay = (d) => (d ? new Date(d + (d.length === 10 ? "T12:00:00Z" : "")).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" }) : "No date");
   const tsLate = (st) => !st.done && st.due && Date.parse(st.due + "T23:59:00Z") < Date.now();
   const tsPill = (m, k) => (m[k] ? `<span class="ts-pill ts-${m[k][1]}">${esc(m[k][0])}</span>` : "");
+  // FC27 against Solio and FFH (owner, GW15): the pasted numbers per gameweek, and once "actual" is filled in, each source's
+  // average miss and bias (and a 50/50 blend of the two sites with FC27). Bold: both sites differ from FC27 by 0.6+ the same way.
+  function xpCompareHTML() {
+    const X = MD && MD.xpcompare, G = X && X.gameweeks; if (!G) return "";
+    const S = [["fc27", "FC27"], ["solio", "Solio"], ["ffh", "FFH"]], f = (v) => (v == null ? "–" : (+v).toFixed(1));
+    return Object.keys(G).sort((a, b) => b - a).map((gw) => {
+      const P = G[gw].players || {}, names = Object.keys(P), hasA = names.some((n) => P[n].actual != null);
+      const blend = (x) => (x.fc27 != null && x.solio != null && x.ffh != null ? (x.fc27 + (x.solio + x.ffh) / 2) / 2 : null);
+      const flag = (x) => x.solio != null && x.ffh != null && ((x.solio - x.fc27 >= 0.6 && x.ffh - x.fc27 >= 0.6) || (x.fc27 - x.solio >= 0.6 && x.fc27 - x.ffh >= 0.6));
+      const rows = names.map((n) => { const x = P[n], fl = flag(x); return `<tr><td>${esc(n)}</td>${S.map(([k]) => `<td class="n">${k === "fc27" && fl ? `<b>${f(x[k])}</b>` : f(x[k])}</td>`).join("")}${hasA ? `<td class="n">${f(blend(x))}</td><td class="n"><b>${f(x.actual)}</b></td>` : ""}</tr>`; }).join("");
+      const xi = G[gw].xi || [], sum = (k) => xi.reduce((a, n) => a + (P[n] && P[n][k] != null ? +P[n][k] : 0), 0);
+      const tot = xi.length ? `<tr class="ts-tot"><td>Starting XI</td>${S.map(([k]) => `<td class="n">${sum(k).toFixed(1)}</td>`).join("")}${hasA ? `<td class="n">–</td><td class="n">${sum("actual").toFixed(0)}</td>` : ""}</tr>` : "";
+      let score = "";
+      if (hasA) {
+        const sc = [...S.map(([k, l]) => [l, (x) => x[k]]), ["Blend", blend]].map(([l, g]) => { const L = names.map((n) => P[n]).filter((x) => x.actual != null && g(x) != null && x.played !== false); const e = L.map((x) => g(x) - x.actual); return { l, n: L.length, mae: e.reduce((a, v) => a + Math.abs(v), 0) / (L.length || 1), bias: e.reduce((a, v) => a + v, 0) / (L.length || 1) }; });
+        const best = sc.reduce((a, b) => (b.mae < a.mae ? b : a));
+        score = `<p class="note"><b>Average miss</b> (lower is better): ${sc.map((x) => `${x.l} ${x.mae.toFixed(2)}${x === best ? " ✓" : ""}`).join(" · ")}. <b>Bias</b> (+ projects too high): ${sc.map((x) => `${x.l} ${(x.bias > 0 ? "+" : "") + x.bias.toFixed(2)}`).join(" · ")}. One gameweek of ${sc[0].n} players is mostly luck: the verdict comes after about 4 gameweeks.</p>`;
+      }
+      return `<div class="ts-h">GW${gw}${hasA ? " · scored" : " · waiting for results"}</div>
+        <div class="tbl-wrap"><table class="cards-sm ts-xpc"><thead><tr><th>Player</th>${S.map(([, l]) => `<th class="n">${l}</th>`).join("")}${hasA ? `<th class="n">Blend</th><th class="n">Actual</th>` : ""}</tr></thead><tbody>${rows}${tot}</tbody></table></div>
+        <p class="note">Expected points for that gameweek (captain not doubled). <b>Bold</b> FC27: Solio and FFH both differ from it by 0.6+ the same way.${G[gw].source_note ? " " + esc(G[gw].source_note) : ""}</p>${score}`;
+    }).join("");
+  }
   function tsCard(it, open) {
     const steps = it.steps || [], res = it.results || [], dec = it.decisions || [];
     const stepH = steps.length ? `<ol class="ts-steps">${steps.map((st) => `<li class="${st.done ? "done" : tsLate(st) ? "late" : ""}"><span class="ts-tick" aria-hidden="true">${st.done ? "✓" : ""}</span><span class="ts-sw">${esc(st.what)}${st.note ? `<span class="ts-note">${esc(st.note)}</span>` : ""}</span><span class="ts-who">${esc(st.who || "")}</span><span class="ts-due">${st.done ? "Done" : tsLate(st) ? "Late · " + tsDay(st.due) : tsDay(st.due)}</span></li>`).join("")}</ol>` : "";
@@ -403,7 +426,7 @@
     const links = [it.log ? `Review log ${esc(it.log)}` : "", it.doc ? `<code>${esc(it.doc)}</code>` : ""].filter(Boolean).join(" · ");
     return `<details class="panel ts-card"${open ? " open" : ""}><summary><span class="ts-ttl">${esc(it.title)}</span>${tsPill(TS_STAGE, it.stage)}</summary>
       <p>${esc(it.what)}</p>${it.why ? `<p class="note"><b>Why it matters:</b> ${esc(it.why)}</p>` : ""}
-      ${it.who ? `<p class="note"><b>Who:</b> ${esc(it.who)}</p>` : ""}${stepH}${resH}${decH}
+      ${it.who ? `<p class="note"><b>Who:</b> ${esc(it.who)}</p>` : ""}${stepH}${it.id === "ext-compare" ? xpCompareHTML() : ""}${resH}${decH}
       ${it.next ? `<p class="ts-next"><b>Next:</b> ${esc(it.next)}</p>` : ""}${links ? `<p class="note">${links}</p>` : ""}</details>`;
   }
   function mdTesting() {

@@ -1520,3 +1520,7 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
 .ed-team > .panel-head { flex-wrap: wrap; }
 .ed-team .opt-acts { display: inline-flex; gap: 6px; margin-left: auto; order: 2; }
 .ed-team > .panel-head > .note { order: 3; flex-basis: 100%; }
+
+/* Model → Testing: FC27 vs Solio vs FFH table */
+.ts-xpc td:first-child { white-space: nowrap; }
+.ts-xpc .ts-tot td { font-weight: 700; border-top: 1px solid var(--line); }

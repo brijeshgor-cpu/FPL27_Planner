@@ -98,6 +98,7 @@ def main():
         "minutes_diag": {k: mdg.get(k) for k in ("source", "players", "gameweeks", "overall", "groups", "decomposition", "error_share", "not_available")} if mdg else None,
         "integrity": {"per_gw": hist.get("per_gw"), "anchor": hist.get("anchor")} if hist else None,
         "testing": jl("testing.json"),  # the testing board (Model → Testing), kept by Claude
+        "xpcompare": jl("external/xp_compare.json"),  # FC27 vs Solio vs FFH, pasted by the owner each gameweek
     }
     out = os.path.join(PERF, "results", "dash.json")
     json.dump(dash, open(out, "w"), separators=(",", ":"))

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "The owner pastes Solio Analytics and Fantasy Football Hub xP before each deadline. Claude records them here with FC27's own gp1 at the time, then scores all three (and a 50/50 blend) against real points once the gameweek is final. Comparison only: nothing here changes the live model.",
+  "note": "The owner pastes Solio Analytics and Fantasy Football Hub xP before each deadline. Claude records them here with FC27's own gp1 at the time, then scores all three (and a 50/50 blend) against real points once the gameweek is final. Comparison only: nothing here changes the live model. Per gameweek: 'xi' is the official starting XI; after the gameweek Claude adds each player's 'actual' points (and 'played': false for 0 minutes, left out of the scores).",
   "gameweeks": {
     "15": {
       "captured": "2026-12-08T17:46:36Z",
@@ -81,7 +81,20 @@
           "solio": 0.0,
           "ffh": 0.0
         }
-      }
+      },
+      "xi": [
+        "Verbruggen",
+        "De Cuyper",
+        "Van Hecke",
+        "Virgil",
+        "Barnes",
+        "Gibbs-White",
+        "Wirtz",
+        "Groß",
+        "Haaland",
+        "N.Jackson",
+        "Calvert-Lewin"
+      ]
     }
   }
 }
