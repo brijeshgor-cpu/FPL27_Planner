@@ -1,797 +1,829 @@
 {
- "schema": 1,
- "note": "Experiment registry (validation framework, GW15; docs/validation-framework.md). Each experiment is registered before testing: hypothesis, method, metrics, periods, promotion criteria and limitations. Changing a registered entry after results are seen is recorded in `amendments` with the reason; it never silently replaces the original. Data use (every look at validation or test data) is logged in perf/registry/data_use.jsonl. Status changes need the owner's approval. Nothing here changes the live decision engine.",
- "periods": {
-  "development": "2024/25 GW1-38 (scored GW5-38). The 2026/27 clean backtest GW5-13 is also development (already used repeatedly).",
-  "warm_up": "2025/26 GW1-4 (not scored: the evaluation pool needs 4 earlier gameweeks)",
-  "validation": "2025/26 GW5-19 (15 gameweeks)",
-  "sealed_test": "2025/26 GW20-38: a pre-registered final assessment of a frozen candidate; replay and scoring tools refuse it without --unseal <candidate> and a logged sealed entry. Not reopened for separate experiment families: promising experiments are combined on development and validation data first, then one frozen combined candidate is tested.",
-  "exp_p": "Exp-P has its own historical training: 2023/24 as the prior season for 2024/25, then 2024/25 as the prior for 2025/26 validation",
-  "live_shadow": "2026/27 from GW15 (stage 3)",
-  "status": "Approved by the reviewer (GW15)."
- },
- "promotion": {
-  "stage1": "Forecasting: the experiment's primary measures (Holm-adjusted within the stage, 90% paired gameweek-bootstrap). Outcomes per measure: IMPROVED (interval excludes 0 on the good side), PRACTICAL (IMPROVED and estimate >= threshold), CONFIRMED PRACTICAL (lower bound >= threshold), NO DIFFERENCE, WORSE.",
-  "stage2": "Decisions, only if stage 1 passes: line-up points (isolated) and rolling-simulation net points, same outcome labels. No practical decision threshold has been set yet (owner to set before stage-2 results exist).",
-  "stage3": "Live shadow. Forecasting experiments: non-inferiority with the margins below: PASS (upper bound of the deterioration < margin), FAIL (deterioration significant and beyond the margin), INCONCLUSIVE otherwise. Forecasting non-inferiority never stands in for decision or strategy non-inferiority. Experiments designed to improve mini-league strategy need superiority. Earliest formal promotion review after 6 completed live gameweeks (a review, not eligibility); reviews at 3, 6, 10 and 15 live gameweeks.",
-  "non_inferiority_margins": {
-   "xp_mae": 0.025,
-   "spearman": 0.01,
-   "start_brier": 0.0025,
-   "minutes_mae": 1.0,
-   "top20_pts": 0.1,
-   "lineup_pts_per_gw": 0.25,
-   "captain_pts_per_gw": 0.25,
-   "transfer_net_pts_per_gw": 0.25
+  "schema": 1,
+  "note": "Experiment registry (validation framework, GW15; docs/validation-framework.md). Each experiment is registered before testing: hypothesis, method, metrics, periods, promotion criteria and limitations. Changing a registered entry after results are seen is recorded in `amendments` with the reason; it never silently replaces the original. Data use (every look at validation or test data) is logged in perf/registry/data_use.jsonl. Status changes need the owner's approval. Nothing here changes the live decision engine.",
+  "periods": {
+    "development": "2024/25 GW1-38 (scored GW5-38). The 2026/27 clean backtest GW5-13 is also development (already used repeatedly).",
+    "warm_up": "2025/26 GW1-4 (not scored: the evaluation pool needs 4 earlier gameweeks)",
+    "validation": "2025/26 GW5-19 (15 gameweeks)",
+    "sealed_test": "2025/26 GW20-38: a pre-registered final assessment of a frozen candidate; replay and scoring tools refuse it without --unseal <candidate> and a logged sealed entry. Not reopened for separate experiment families: promising experiments are combined on development and validation data first, then one frozen combined candidate is tested.",
+    "exp_p": "Exp-P has its own historical training: 2023/24 as the prior season for 2024/25, then 2024/25 as the prior for 2025/26 validation",
+    "live_shadow": "2026/27 from GW15 (stage 3)",
+    "status": "Approved by the reviewer (GW15)."
   },
-  "margins_note": "Approved provisionally by the reviewer (GW15): half of each practical threshold (line-up reduced to 0.25 to keep that principle; net transfers added at 0.25). Any change needs the owner's approval and a reason other than which model it favours.",
-  "never_automatic": true,
-  "statuses": "Three separate statuses per experiment, never substituted for one another: forecasting, decisions, mini-league strategy. Each is PASS, FAIL or INCONCLUSIVE (insufficient evidence is INCONCLUSIVE, never a pass).",
-  "version_limit": "Three validation-driven versions in one experiment family trigger an independent methodological review (ChatGPT): freeze the candidate, abandon the experiment, or justify further development. Not automatic access to the sealed test.",
-  "decision_thresholds": "Stage-2 practical thresholds for line-up, captain and transfer points are not set yet: the owner sets them before stage-2 results exist.",
-  "decision_margins_owner": {
-   "at": "2026-12-07",
-   "captain_points_per_gw": 0.1,
-   "xi_points_per_gw": 0.1,
-   "note": "Owner-approved non-inferiority margins for stage-2 decision checks, set before any Exp-O result."
+  "promotion": {
+    "stage1": "Forecasting: the experiment's primary measures (Holm-adjusted within the stage, 90% paired gameweek-bootstrap). Outcomes per measure: IMPROVED (interval excludes 0 on the good side), PRACTICAL (IMPROVED and estimate >= threshold), CONFIRMED PRACTICAL (lower bound >= threshold), NO DIFFERENCE, WORSE.",
+    "stage2": "Decisions, only if stage 1 passes: line-up points (isolated) and rolling-simulation net points, same outcome labels. No practical decision threshold has been set yet (owner to set before stage-2 results exist).",
+    "stage3": "Live shadow. Forecasting experiments: non-inferiority with the margins below: PASS (upper bound of the deterioration < margin), FAIL (deterioration significant and beyond the margin), INCONCLUSIVE otherwise. Forecasting non-inferiority never stands in for decision or strategy non-inferiority. Experiments designed to improve mini-league strategy need superiority. Earliest formal promotion review after 6 completed live gameweeks (a review, not eligibility); reviews at 3, 6, 10 and 15 live gameweeks.",
+    "non_inferiority_margins": {
+      "xp_mae": 0.025,
+      "spearman": 0.01,
+      "start_brier": 0.0025,
+      "minutes_mae": 1.0,
+      "top20_pts": 0.1,
+      "lineup_pts_per_gw": 0.25,
+      "captain_pts_per_gw": 0.25,
+      "transfer_net_pts_per_gw": 0.25
+    },
+    "margins_note": "Approved provisionally by the reviewer (GW15): half of each practical threshold (line-up reduced to 0.25 to keep that principle; net transfers added at 0.25). Any change needs the owner's approval and a reason other than which model it favours.",
+    "never_automatic": true,
+    "statuses": "Three separate statuses per experiment, never substituted for one another: forecasting, decisions, mini-league strategy. Each is PASS, FAIL or INCONCLUSIVE (insufficient evidence is INCONCLUSIVE, never a pass).",
+    "version_limit": "Three validation-driven versions in one experiment family trigger an independent methodological review (ChatGPT): freeze the candidate, abandon the experiment, or justify further development. Not automatic access to the sealed test.",
+    "decision_thresholds": "Stage-2 practical thresholds for line-up, captain and transfer points are not set yet: the owner sets them before stage-2 results exist.",
+    "decision_margins_owner": {
+      "at": "2026-12-07",
+      "captain_points_per_gw": 0.1,
+      "xi_points_per_gw": 0.1,
+      "note": "Owner-approved non-inferiority margins for stage-2 decision checks, set before any Exp-O result."
+    },
+    "standing_approval_owner": {
+      "at": "2026-12-07",
+      "rule": "docs/auto-promotion.md",
+      "summary": "Projection improvements from Codex go live without a separate owner approval once Claude reproduces them and every gate passes (both clean seasons: xP MAE better with the 90% CI excluding 0, RMSE not worse, |bias| not >0.02 larger, target metric better; captain/XI not worse than 0.1 pts/GW; deploy checks; *_LIVE rollback). Decision tools with a registered test (R-1) likewise. Not strategy, league chances or shared-record writes."
+    }
   },
-  "standing_approval_owner": {
-   "at": "2026-12-07",
-   "rule": "docs/auto-promotion.md",
-   "summary": "Projection improvements from Codex go live without a separate owner approval once Claude reproduces them and every gate passes (both clean seasons: xP MAE better with the 90% CI excluding 0, RMSE not worse, |bias| not >0.02 larger, target metric better; captain/XI not worse than 0.1 pts/GW; deploy checks; *_LIVE rollback). Decision tools with a registered test (R-1) likewise. Not strategy, league chances or shared-record writes."
-  }
- },
- "experiments": [
-  {
-   "id": "rolling-transfer-policy",
-   "family": "Tool / transfer policy",
-   "status": "Live (standing approval, 2026-12-07; rollback TRANSFER_SEARCH_LIVE = false)",
-   "validation_result": {
-    "window": "2025/26 GW5–19 only; 300 ownership-weighted squads, three seeds, no chips",
-    "mean_net_points_per_gw": 1.41089,
-    "ci90_four_gw_block": [
-     0.156,
-     2.93267
-    ],
-    "hit_points_per_squad_old_new": [
-     7.09333,
-     6.48
-    ],
-    "decision_deltas_per_gw": {
-     "xi": 0.88978,
-     "captain": 0.48022
-    },
-    "block_means": {
-     "5–8": 0.74583,
-     "9–12": 0.86083,
-     "13–16": 2.07,
-     "17–19": 2.15222
-    },
-    "decision": "All three registered gates passed. Ready for independent reproduction under standing approval. Claude checks the registered test before enabling the rollback flag."
-   },
-   "hypothesis": "A two-deadline search comparing move now, wait and roll improves realised net points under the same forecasts.",
-   "primary": [
-    "net_points_per_gw"
-   ],
-   "secondary": [
-    "four_gameweek_block_gain",
-    "hits",
-    "paired_squad_lower_tail"
-   ],
-   "threshold": "Original: at least +0.25 net points/GW with paired interval above zero and no material lower-tail loss. Follow-up rule before the expanded run: a positive mean and no clearly negative four-GW block supports proposing conditional promotion.",
-   "data": "2024/25 clean GW5–38; 3 seeds × 100 ownership-weighted squads, one initial free transfer, no chips.",
-   "result": {
-    "mean": 0.7815,
-    "ci90": [
-     -0.4197,
-     2.0356
-    ],
-    "per_seed": [
-     1.1121,
-     0.4906,
-     0.7418
-    ],
-    "block_gains_per_gw": {
-     "5–8": 0.4975,
-     "9–12": -1.2775,
-     "13–16": 1.205,
-     "17–20": 0.5342,
-     "21–24": 3.1883,
-     "25–28": 4.9442,
-     "29–32": -4.1433,
-     "33–36": 0.6675,
-     "37–38": 2.0533
-    },
-    "negative_block_29_32_ci90": [
-     -8.3917,
-     -1.5658
-    ]
-   },
-   "schedule_sensitivity": {
-    "rule": "Reveal paired blank and double changes four weeks before the earlier affected gameweek. Earlier forecasts use the nominal fixture round.",
-    "result": "All paired scores and final squads unchanged across the three 100-squad seeds.",
-    "gw32_mean": -10.81667,
-    "gw32_lineup_delta": -10.52667,
-    "gw32_armband_delta": -0.45,
-    "gw32_hit_delta": 0.16,
-    "interpretation": "Loss came from transfer-driven lineup exposure and realised hauls, especially Jacob Murphy. The visibility proxy does not explain the loss."
-   },
-   "decision": "Keep off for review. Average gain is positive, but GW29–32 is clearly negative and the pooled interval crosses zero.",
-   "author": "Codex (codex/transfer-decisions)",
-   "registered": "GW15",
-   "review": [
+  "experiments": [
     {
-     "by": "Claude, 2026-12-07",
-     "reproduced": "Seed 2912024, 100 squads: +1.1121 net points/GW, identical to the reported value.",
-     "findings": [
-      "Season totals per squad (seed 1): 1,881.5 vs 1,843.7 points; hits 10.1 vs 13.0 points.",
-      "GW29-32 loss is mostly GW32 (-9.1 per squad; 74% of squads lose), the 2024/25 blank/double stretch.",
-      "The archive's fixture list is the final one, so blanks and doubles are visible before they were announced; the weekly-XI search uses that more than the old 5-GW window. Likely relevant to both the GW24-28 gains and the GW32 loss."
-     ],
-     "next": "Diagnose GW32 with blanks/doubles visible only from announcement (or 4 weeks ahead). Then, if no flaw, one registered look at 2025/26 GW5-19 decides. No promotion before that.",
-     "fc27_gw15": "Same move (Van Hecke -> Gabriel); no decision change this week."
-    },
-    {
-     "by": "Claude, 2026-12-07 (R-1)",
-     "findings": [
-      "GW32 loss attributed to Newcastle's double: J.Murphy 19 pts, held more by the old policy; no systematic flaw found.",
-      "The four-week visibility run cannot change a 5-GW plan, so identical results are expected; it settles leakage for this horizon."
-     ],
-     "validation_registered": {
-      "data": "clean 2025/26 GW5-19, 3 seeds x 100 squads, no chips, one look",
-      "pass": [
-       "pooled mean net gain > 0 pts/GW",
-       "90% four-GW block interval lower bound > -0.5",
-       "hits not higher than the old policy"
+      "id": "rolling-transfer-policy",
+      "family": "Tool / transfer policy",
+      "status": "Live (standing approval, 2026-12-07; rollback TRANSFER_SEARCH_LIVE = false)",
+      "validation_result": {
+        "window": "2025/26 GW5–19 only; 300 ownership-weighted squads, three seeds, no chips",
+        "mean_net_points_per_gw": 1.41089,
+        "ci90_four_gw_block": [
+          0.156,
+          2.93267
+        ],
+        "hit_points_per_squad_old_new": [
+          7.09333,
+          6.48
+        ],
+        "decision_deltas_per_gw": {
+          "xi": 0.88978,
+          "captain": 0.48022
+        },
+        "block_means": {
+          "5–8": 0.74583,
+          "9–12": 0.86083,
+          "13–16": 2.07,
+          "17–19": 2.15222
+        },
+        "decision": "All three registered gates passed. Ready for independent reproduction under standing approval. Claude checks the registered test before enabling the rollback flag."
+      },
+      "hypothesis": "A two-deadline search comparing move now, wait and roll improves realised net points under the same forecasts.",
+      "primary": [
+        "net_points_per_gw"
       ],
-      "then": "pass: conditional promotion proposed to the owner; fail: closed"
-     }
+      "secondary": [
+        "four_gameweek_block_gain",
+        "hits",
+        "paired_squad_lower_tail"
+      ],
+      "threshold": "Original: at least +0.25 net points/GW with paired interval above zero and no material lower-tail loss. Follow-up rule before the expanded run: a positive mean and no clearly negative four-GW block supports proposing conditional promotion.",
+      "data": "2024/25 clean GW5–38; 3 seeds × 100 ownership-weighted squads, one initial free transfer, no chips.",
+      "result": {
+        "mean": 0.7815,
+        "ci90": [
+          -0.4197,
+          2.0356
+        ],
+        "per_seed": [
+          1.1121,
+          0.4906,
+          0.7418
+        ],
+        "block_gains_per_gw": {
+          "5–8": 0.4975,
+          "9–12": -1.2775,
+          "13–16": 1.205,
+          "17–20": 0.5342,
+          "21–24": 3.1883,
+          "25–28": 4.9442,
+          "29–32": -4.1433,
+          "33–36": 0.6675,
+          "37–38": 2.0533
+        },
+        "negative_block_29_32_ci90": [
+          -8.3917,
+          -1.5658
+        ]
+      },
+      "schedule_sensitivity": {
+        "rule": "Reveal paired blank and double changes four weeks before the earlier affected gameweek. Earlier forecasts use the nominal fixture round.",
+        "result": "All paired scores and final squads unchanged across the three 100-squad seeds.",
+        "gw32_mean": -10.81667,
+        "gw32_lineup_delta": -10.52667,
+        "gw32_armband_delta": -0.45,
+        "gw32_hit_delta": 0.16,
+        "interpretation": "Loss came from transfer-driven lineup exposure and realised hauls, especially Jacob Murphy. The visibility proxy does not explain the loss."
+      },
+      "decision": "Keep off for review. Average gain is positive, but GW29–32 is clearly negative and the pooled interval crosses zero.",
+      "author": "Codex (codex/transfer-decisions)",
+      "registered": "GW15",
+      "review": [
+        {
+          "by": "Claude, 2026-12-07",
+          "reproduced": "Seed 2912024, 100 squads: +1.1121 net points/GW, identical to the reported value.",
+          "findings": [
+            "Season totals per squad (seed 1): 1,881.5 vs 1,843.7 points; hits 10.1 vs 13.0 points.",
+            "GW29-32 loss is mostly GW32 (-9.1 per squad; 74% of squads lose), the 2024/25 blank/double stretch.",
+            "The archive's fixture list is the final one, so blanks and doubles are visible before they were announced; the weekly-XI search uses that more than the old 5-GW window. Likely relevant to both the GW24-28 gains and the GW32 loss."
+          ],
+          "next": "Diagnose GW32 with blanks/doubles visible only from announcement (or 4 weeks ahead). Then, if no flaw, one registered look at 2025/26 GW5-19 decides. No promotion before that.",
+          "fc27_gw15": "Same move (Van Hecke -> Gabriel); no decision change this week."
+        },
+        {
+          "by": "Claude, 2026-12-07 (R-1)",
+          "findings": [
+            "GW32 loss attributed to Newcastle's double: J.Murphy 19 pts, held more by the old policy; no systematic flaw found.",
+            "The four-week visibility run cannot change a 5-GW plan, so identical results are expected; it settles leakage for this horizon."
+          ],
+          "validation_registered": {
+            "data": "clean 2025/26 GW5-19, 3 seeds x 100 squads, no chips, one look",
+            "pass": [
+              "pooled mean net gain > 0 pts/GW",
+              "90% four-GW block interval lower bound > -0.5",
+              "hits not higher than the old policy"
+            ],
+            "then": "pass: conditional promotion proposed to the owner; fail: closed"
+          }
+        },
+        {
+          "by": "Claude, 2026-12-07 (R-1)",
+          "reproduced": "Registered 2025/26 GW5-19 validation, 3 seeds x 100 squads: mean +1.4109 pts/GW, 90% block CI [+0.156, +2.933], hit points 6.48 vs 7.09; all three registered gates pass; identical to Codex. Blocks +0.75 / +0.86 / +2.07 / +2.15 per GW.",
+          "gates_r6": "Projections unchanged (decision tool); XI +0.89 and armband +0.48 pts/GW, both above the 0.1 margin; deploy checks passed; boot 3.8-5.4 s; rollback flag."
+        }
+      ],
+      "promotion": {
+        "by": "standing approval (owner, 2026-12-07; docs/auto-promotion.md)",
+        "at": "2026-12-07",
+        "worker_version": "3fc997c9",
+        "fc27_effect": "None this week: Haaland/Barnes, Hill over Van Hecke, Van Hecke -> Gabriel (5-GW gain shown as +5.7 instead of +6.0), Free Hit GW18. Adds the 'Moving now leads the transfer comparison' card (move now +7.0 vs wait +5.9)."
+      }
     },
     {
-     "by": "Claude, 2026-12-07 (R-1)",
-     "reproduced": "Registered 2025/26 GW5-19 validation, 3 seeds x 100 squads: mean +1.4109 pts/GW, 90% block CI [+0.156, +2.933], hit points 6.48 vs 7.09; all three registered gates pass; identical to Codex. Blocks +0.75 / +0.86 / +2.07 / +2.15 per GW.",
-     "gates_r6": "Projections unchanged (decision tool); XI +0.89 and armband +0.48 pts/GW, both above the 0.1 margin; deploy checks passed; boot 3.8-5.4 s; rollback flag."
-    }
-   ],
-   "promotion": {
-    "by": "standing approval (owner, 2026-12-07; docs/auto-promotion.md)",
-    "at": "2026-12-07",
-    "worker_version": "3fc997c9",
-    "fc27_effect": "None this week: Haaland/Barnes, Hill over Van Hecke, Van Hecke -> Gabriel (5-GW gain shown as +5.7 instead of +6.0), Free Hit GW18. Adds the 'Moving now leads the transfer comparison' card (move now +7.0 vs wait +5.9)."
-   }
-  },
-  {
-   "id": "free-hit-squad-rebuild",
-   "family": "Chip decisions",
-   "status": "Live (owner approved 2026-12-07; rollback FREE_HIT_SQUAD_LIVE = false)",
-   "hypothesis": "A budget-legal scratch seed plus a local search improves Free Hit squad feasibility and timing.",
-   "primary": [
-    "legal_squad_rate",
-    "realised_net_points_per_free_hit"
-   ],
-   "threshold": "Zero illegal squads or schedules and ≥1 realised net point per chip for a timing change, set before the historical screen. Replace all six players in the synthetic blank regression.",
-   "data": [
-    "2024/25 clean development, nine origins GW5–37",
-    "Frozen FC27 pre-deadline GW15 squad, synthetic fixture removal only"
-   ],
-   "result": {
-    "legal_squads": 34,
-    "squads_tested": 34,
-    "matched_timing_windows": 5,
-    "matched_realised_mean": 11,
-    "synthetic_blank": {
-     "previous_value": 14.12693,
-     "candidate_value": 15.36582,
-     "previous_replacements": 4,
-     "candidate_replacements": 6,
-     "candidate_blank_players": 0
-    }
-   },
-   "follow_up": {
-    "threshold": "Each GW15–19 screen shows at least +1.7 xPts and under £1.0m unused.",
-    "frozen_gain": [
-     2.49346,
-     2.50421,
-     2.75395,
-     2.55155,
-     2.02527
-    ],
-    "same_input_four_swap_gain": [
-     1.6337,
-     2.35183,
-     2.35333,
-     1.91918,
-     1.76721
-    ],
-    "same_input_comparison": "All five candidate gains met or beat the four-swap result and all left under £1m.",
-    "frozen_unspent_m": [
-     0,
-     0,
-     0.1,
-     0,
-     0
-    ],
-    "live_gain": [
-     2.248,
-     2.631,
-     3.014,
-     3.169,
-     2.525
-    ],
-    "live_unspent_m": [
-     0.8,
-     0,
-     0.1,
-     0,
-     0
-    ],
-    "synthetic_blank_value": 16.26137
-   },
-   "decision": "Keep legal-squad preview; timing screen too small and archived schedule announcement dates uncertain.",
-   "author": "Codex (codex/free-hit-squad)",
-   "registered": "GW15",
-   "review": [
-    {
-     "by": "Claude, 2026-12-07",
-     "reproduced": "Synthetic blank (AVL, BOU, BHA removed): 6 of 6 players replaced, value 15.37 vs 14.13.",
-     "findings": [
-      "On FC27's real GW15 squad the rebuild returns worse squads than the first 4-swap version (GW15 +0.96 vs +1.70) and leaves GBP 4-8m unspent (GW16: 95.3 of 103.2).",
-      "A wider search should never do worse: keep the best result over both seeds and add a final pass that spends leftover budget.",
-      "Engine time with the flag: about 11.9 s vs 9 s without."
-     ],
-     "next": "Fix the search; re-run the GW15 screen (value at least the 4-swap result every week, under GBP 1m unspent) and the blank test. Then switch on before the Christmas blank/double weeks, with owner approval."
+      "id": "free-hit-squad-rebuild",
+      "family": "Chip decisions",
+      "status": "Live (owner approved 2026-12-07; rollback FREE_HIT_SQUAD_LIVE = false)",
+      "hypothesis": "A budget-legal scratch seed plus a local search improves Free Hit squad feasibility and timing.",
+      "primary": [
+        "legal_squad_rate",
+        "realised_net_points_per_free_hit"
+      ],
+      "threshold": "Zero illegal squads or schedules and ≥1 realised net point per chip for a timing change, set before the historical screen. Replace all six players in the synthetic blank regression.",
+      "data": [
+        "2024/25 clean development, nine origins GW5–37",
+        "Frozen FC27 pre-deadline GW15 squad, synthetic fixture removal only"
+      ],
+      "result": {
+        "legal_squads": 34,
+        "squads_tested": 34,
+        "matched_timing_windows": 5,
+        "matched_realised_mean": 11,
+        "synthetic_blank": {
+          "previous_value": 14.12693,
+          "candidate_value": 15.36582,
+          "previous_replacements": 4,
+          "candidate_replacements": 6,
+          "candidate_blank_players": 0
+        }
+      },
+      "follow_up": {
+        "threshold": "Each GW15–19 screen shows at least +1.7 xPts and under £1.0m unused.",
+        "frozen_gain": [
+          2.49346,
+          2.50421,
+          2.75395,
+          2.55155,
+          2.02527
+        ],
+        "same_input_four_swap_gain": [
+          1.6337,
+          2.35183,
+          2.35333,
+          1.91918,
+          1.76721
+        ],
+        "same_input_comparison": "All five candidate gains met or beat the four-swap result and all left under £1m.",
+        "frozen_unspent_m": [
+          0,
+          0,
+          0.1,
+          0,
+          0
+        ],
+        "live_gain": [
+          2.248,
+          2.631,
+          3.014,
+          3.169,
+          2.525
+        ],
+        "live_unspent_m": [
+          0.8,
+          0,
+          0.1,
+          0,
+          0
+        ],
+        "synthetic_blank_value": 16.26137
+      },
+      "decision": "Keep legal-squad preview; timing screen too small and archived schedule announcement dates uncertain.",
+      "author": "Codex (codex/free-hit-squad)",
+      "registered": "GW15",
+      "review": [
+        {
+          "by": "Claude, 2026-12-07",
+          "reproduced": "Synthetic blank (AVL, BOU, BHA removed): 6 of 6 players replaced, value 15.37 vs 14.13.",
+          "findings": [
+            "On FC27's real GW15 squad the rebuild returns worse squads than the first 4-swap version (GW15 +0.96 vs +1.70) and leaves GBP 4-8m unspent (GW16: 95.3 of 103.2).",
+            "A wider search should never do worse: keep the best result over both seeds and add a final pass that spends leftover budget.",
+            "Engine time with the flag: about 11.9 s vs 9 s without."
+          ],
+          "next": "Fix the search; re-run the GW15 screen (value at least the 4-swap result every week, under GBP 1m unspent) and the blank test. Then switch on before the Christmas blank/double weeks, with owner approval."
+        },
+        {
+          "by": "Claude, 2026-12-07 (R-2)",
+          "reproduced": "Frozen GW15-19 screen and blank regression match exactly; all five weeks pass, at most GBP 0.1m unspent; blank 6 of 6, 16.26 vs 14.13.",
+          "live_check": "No errors; engine 8.0 s vs 7.8 s. FC27: save it (+2.2); plan GW18 (3.17) over GW17 (3.01)."
+        }
+      ],
+      "promotion": {
+        "approved_by": "owner",
+        "at": "2026-12-07",
+        "worker_version": "89e59ee0",
+        "change": "FREE_HIT_SQUAD_LIVE = true; Claude kept the best-scoring squad when the spending pass scores lower; devices on the other planner (?free-hit-squad=0 or =1 when off) never save advice.",
+        "fc27_effect": "Free Hit: save it (+2.2 now); plan moves GW17 -> GW18 (3.17 vs 3.01). Captain, XI, transfers and bench unchanged."
+      }
     },
     {
-     "by": "Claude, 2026-12-07 (R-2)",
-     "reproduced": "Frozen GW15-19 screen and blank regression match exactly; all five weeks pass, at most GBP 0.1m unspent; blank 6 of 6, 16.26 vs 14.13.",
-     "live_check": "No errors; engine 8.0 s vs 7.8 s. FC27: save it (+2.2); plan GW18 (3.17) over GW17 (3.01)."
-    }
-   ],
-   "promotion": {
-    "approved_by": "owner",
-    "at": "2026-12-07",
-    "worker_version": "89e59ee0",
-    "change": "FREE_HIT_SQUAD_LIVE = true; Claude kept the best-scoring squad when the spending pass scores lower; devices on the other planner (?free-hit-squad=0 or =1 when off) never save advice.",
-    "fc27_effect": "Free Hit: save it (+2.2 now); plan moves GW17 -> GW18 (3.17 vs 3.01). Captain, XI, transfers and bench unchanged."
-   }
-  },
-  {
-   "id": "minutes-scale",
-   "family": "Exp-M",
-   "status": "Closed: level-matched 2024/25 RMSE worse",
-   "hypothesis": "Using Exp-M expected minutes per match to scale both components of xPts reduces MAE without refitting start probabilities.",
-   "primary": [
-    "xp_mae"
-   ],
-   "threshold": "Existing 0.05 xPts MAE practical improvement, with no material regression under registered margins. Set before testing.",
-   "data": [
-    "2026/27 backtest-clean GW5–14",
-    "2024/25 hist-2425-clean GW5–38"
-   ],
-   "result": {
-    "current_clean": {
-     "delta": -0.0711,
-     "ci90": [
-      -0.0865,
-      -0.05419
-     ],
-     "player_weeks": 3027
-    },
-    "2024_25": {
-     "delta": -0.04061,
-     "ci90": [
-      -0.04546,
-      -0.03574
-     ],
-     "player_weeks": 10483
-    }
-   },
-   "level_check": {
-    "current_clean": {
-     "baseline": [
-      0.1009,
-      2.12975,
-      2.89321
-     ],
-     "scaled": [
-      -0.08747,
-      2.05865,
-      2.88322
-     ],
-     "level_matched": [
-      0.02953,
-      2.0967,
-      2.88896
-     ]
-    },
-    "2024_25": {
-     "baseline": [
-      0.00158,
-      1.90621,
-      2.74676
-     ],
-     "scaled": [
-      -0.12539,
-      1.86559,
-      2.75603
-     ],
-     "level_matched": [
-      -0.04621,
-      1.89354,
-      2.75389
-     ]
-    },
-    "metric_order": [
-     "bias_forecast_minus_actual",
-     "MAE",
-     "RMSE"
-    ]
-   },
-   "decision": "Close. Pre-run follow-up gate required RMSE improvement in both seasons. Matching each GW forecast total to baseline without outcomes did not fix 2024/25 RMSE regression (+0.00713, 90% CI +0.00236 to +0.01208).",
-   "author": "Codex (codex/minutes-scale)",
-   "registered": "GW15",
-   "review": [
-    {
-     "by": "Claude, 2026-12-07",
-     "reproduced": "Re-ran both replays with raw projections saved.",
-     "findings": [
-      "2024/25 (10,483 player-weeks): bias +0.002 -> -0.125 (about 5% under), RMSE 2.747 -> 2.756 (worse, 90% CI of delta +0.005 to +0.014), 4+ xP players +0.01 -> -0.26.",
-      "Current clean (3,027): bias +0.10 -> -0.09, RMSE 2.893 -> 2.883 (delta 90% CI -0.020 to -0.001), 4+ xP players +0.50 -> +0.19.",
-      "Point outcomes are right-skewed, so MAE rewards forecasts below the mean; a level shift alone improves MAE. The 0.05 xP MAE threshold cannot tell the two apart."
-     ],
-     "next": "Report bias and RMSE beside MAE (forecast-delta.py); test with the overall projection level held fixed; close unless RMSE improves in both seasons."
+      "id": "minutes-scale",
+      "family": "Exp-M",
+      "status": "Closed: level-matched 2024/25 RMSE worse",
+      "hypothesis": "Using Exp-M expected minutes per match to scale both components of xPts reduces MAE without refitting start probabilities.",
+      "primary": [
+        "xp_mae"
+      ],
+      "threshold": "Existing 0.05 xPts MAE practical improvement, with no material regression under registered margins. Set before testing.",
+      "data": [
+        "2026/27 backtest-clean GW5–14",
+        "2024/25 hist-2425-clean GW5–38"
+      ],
+      "result": {
+        "current_clean": {
+          "delta": -0.0711,
+          "ci90": [
+            -0.0865,
+            -0.05419
+          ],
+          "player_weeks": 3027
+        },
+        "2024_25": {
+          "delta": -0.04061,
+          "ci90": [
+            -0.04546,
+            -0.03574
+          ],
+          "player_weeks": 10483
+        }
+      },
+      "level_check": {
+        "current_clean": {
+          "baseline": [
+            0.1009,
+            2.12975,
+            2.89321
+          ],
+          "scaled": [
+            -0.08747,
+            2.05865,
+            2.88322
+          ],
+          "level_matched": [
+            0.02953,
+            2.0967,
+            2.88896
+          ]
+        },
+        "2024_25": {
+          "baseline": [
+            0.00158,
+            1.90621,
+            2.74676
+          ],
+          "scaled": [
+            -0.12539,
+            1.86559,
+            2.75603
+          ],
+          "level_matched": [
+            -0.04621,
+            1.89354,
+            2.75389
+          ]
+        },
+        "metric_order": [
+          "bias_forecast_minus_actual",
+          "MAE",
+          "RMSE"
+        ]
+      },
+      "decision": "Close. Pre-run follow-up gate required RMSE improvement in both seasons. Matching each GW forecast total to baseline without outcomes did not fix 2024/25 RMSE regression (+0.00713, 90% CI +0.00236 to +0.01208).",
+      "author": "Codex (codex/minutes-scale)",
+      "registered": "GW15",
+      "review": [
+        {
+          "by": "Claude, 2026-12-07",
+          "reproduced": "Re-ran both replays with raw projections saved.",
+          "findings": [
+            "2024/25 (10,483 player-weeks): bias +0.002 -> -0.125 (about 5% under), RMSE 2.747 -> 2.756 (worse, 90% CI of delta +0.005 to +0.014), 4+ xP players +0.01 -> -0.26.",
+            "Current clean (3,027): bias +0.10 -> -0.09, RMSE 2.893 -> 2.883 (delta 90% CI -0.020 to -0.001), 4+ xP players +0.50 -> +0.19.",
+            "Point outcomes are right-skewed, so MAE rewards forecasts below the mean; a level shift alone improves MAE. The 0.05 xP MAE threshold cannot tell the two apart."
+          ],
+          "next": "Report bias and RMSE beside MAE (forecast-delta.py); test with the overall projection level held fixed; close unless RMSE improves in both seasons."
+        },
+        {
+          "by": "Claude, 2026-12-07 (R-3)",
+          "findings": [
+            "Agree with closure. Only the registry entry and forecast-delta.py's bias and RMSE reporting are merged."
+          ]
+        }
+      ]
     },
     {
-     "by": "Claude, 2026-12-07 (R-3)",
-     "findings": [
-      "Agree with closure. Only the registry entry and forecast-delta.py's bias and RMSE reporting are merged."
-     ]
-    }
-   ]
-  },
-  {
-   "id": "league-rest-rotation",
-   "family": "BL-7",
-   "status": "Closed — negative; do not merge",
-   "hypothesis": "League-only rest under four days and last-seven-day league workload improve Exp-M start probabilities.",
-   "primary": [
-    "start_brier_short_rest"
-   ],
-   "secondary": [
-    "xp_mae"
-   ],
-   "threshold": "Start Brier decrease ≥0.005 on short rest; registered non-inferiority margins elsewhere. Set before original replay.",
-   "data": "2024/25 clean development, GW5–38; 1,433 short-rest player-weeks.",
-   "result": {
-    "start_brier_delta": -4e-05,
-    "xp_mae_delta": -0.04106,
-    "player_weeks": 1433
-   },
-   "decision": "Reject league-only rest adjustment. Keep BL-7 open for European and cup congestion and forward GW17–19 forecasting; wait for a plan.",
-   "author": "Codex (codex/rotation-minutes)",
-   "registered": "GW15",
-   "review": {
-    "by": "Claude, 2026-12-07",
-    "findings": [
-     "Agreed: close. Only the registry and backlog changes are merged; the site code is not."
-    ]
-   }
-  },
-  {
-   "id": "exp-m-v0.1",
-   "family": "Exp-M",
-   "status": "Conditionally promoted (live from GW15); Baseline v1 in shadow",
-   "registered": "GW15 (retrospective: designed and tested before this registry existed)",
-   "hypothesis": "Separating P(start), P(sub), P(no appearance) and conditional minutes, with P(start) recalibrated walk-forward, improves minutes probabilities and xP accuracy.",
-   "method": "docs/bl2-minutes.md section 2",
-   "primary": [
-    "xp_mae",
-    "start_brier"
-   ],
-   "secondary": [
-    "spearman",
-    "p60_brier",
-    "minutes_mae",
-    "minutes_rmse",
-    "xmS_mae",
-    "dnp_brier",
-    "sub_brier",
-    "top20_pts",
-    "lineup_pts",
-    "transfer_net"
-   ],
-   "training": "none fitted across seasons; walk-forward recalibration on the last 6 finished gameweeks",
-   "validation": "2026/27 clean backtest GW5-13 (development, used); 2025/26 GW5-19 not yet scored",
-   "test": "2025/26 GW20-38 (not yet opened)",
-   "promotion": "stages 1-3 as above",
-   "limitations": [
-    "availability stage untestable historically (no injury flags)",
-    "conditional minutes MAE worse for regulars (+0.57 this season, +0.36 2024/25): a scoring-rule effect, not a forecast error (see exp-m-v0.2)",
-    "9 clean gameweeks so far"
-   ],
-   "amendments": [
-    {
-     "at": "2026-12-07",
-     "change": "Conditional promotion approved by the owner under the pragmatic promotion rule; monitoring and rollback criteria in docs/expm-promotion.md. Not full validation: 2025/26 validation and sealed test unused."
-    }
-   ],
-   "statuses": {
-    "forecasting": "INCONCLUSIVE",
-    "decisions": "INCONCLUSIVE",
-    "strategy": "n/a"
-   },
-   "validation_versions_used": 0,
-   "results": [
-    {
-     "period": "2024/25 development GW5-38 (34 gameweeks, hist-2425-clean)",
-     "file": "perf/results/hist/2024-25-development.json",
-     "vs_baseline": {
-      "xp_mae": "-0.039 [-0.044, -0.033] IMPROVED, below threshold",
-      "start_brier": "-0.015 [-0.018, -0.012] PRACTICAL",
-      "xp_spearman": "+0.013 [+0.008, +0.018] IMPROVED, below threshold",
-      "p60_brier": "-0.016 PRACTICAL",
-      "minutes_mae": "-0.31 [-0.60, -0.02]",
-      "minutes_rmse": "-1.58",
-      "minutes_if_start_mae": "+0.36 [+0.12, +0.58] WORSE",
-      "top20_pts": "+0.01 n.s."
-     },
-     "note": "Stage 1 primaries (Holm over xp_mae and start_brier): both IMPROVED; xp_mae not PRACTICAL on this period (2026/27 development: -0.060, PRACTICAL). Same pattern of gains and the same regular-starter loss in both seasons."
-    }
-   ]
-  },
-  {
-   "id": "exp-m-v0.2",
-   "family": "Exp-M",
-   "status": "Closed: not needed (decision GW15)",
-   "registered": "GW15",
-   "hypothesis": "Sample-dependent partial pooling of conditional minutes (weight k/(k + n starts), plus a consecutive-starts feature) removes v0.1's regular-starter loss without hurting P(start) calibration.",
-   "method": "Hierarchical: availability (live only), P(start), P(sub | not start), minutes | start, minutes | sub. k learned on development data only. Consistency checks on every prediction: P80 <= P60 <= P(start) + allowance; P(start) + P(sub) + P(no app) = 1.",
-   "primary": [
-    "xmS_mae",
-    "start_brier"
-   ],
-   "secondary": [
-    "xp_mae",
-    "minutes_mae",
-    "p60_brier",
-    "p80_brier",
-    "spearman",
-    "lineup_pts"
-   ],
-   "comparators": [
-    "exp-m-v0.1",
-    "baseline-v1",
-    "bench-naive-v1"
-   ],
-   "training": "2024/25",
-   "validation": "2025/26 GW5-19",
-   "test": "2025/26 GW20-38",
-   "promotion": "stage 1 needs xmS_mae IMPROVED vs v0.1 and start_brier non-inferior to v0.1 (margin 0.0025)",
-   "limitations": [
-    "availability stage only testable live"
-   ],
-   "amendments": [],
-   "statuses": {
-    "forecasting": "n/a (closed)",
-    "decisions": "n/a",
-    "strategy": "n/a"
-   },
-   "validation_versions_used": 0,
-   "results": [
-    {
-     "period": "2024/25 development GW5-38 and 2026/27 clean backtest (existing snapshots; no new model build)",
-     "finding": "v0.1's 'starter minutes' loss is a scoring-rule effect. MAE is minimised by the median (90 for a regular) and v0.1 predicts the mean, which is what expected points use. On the same players v0.1 is better on RMSE (15.16 vs 16.12 in 2024/25; 12.02 vs 12.72 this season) and less biased (-0.72 vs +0.90; +0.17 vs +1.27). Over all starters (not only the evaluation pool) v0.1 also has the lower MAE (9.27 vs 10.52).",
-     "emulation": "Less pooling (k 3 to 1, decay 0.75 to 0.9, 8 to 16 starts) moves pool MAE only 8.87 to 8.70, still above the baseline's 8.53, and makes RMSE worse; no setting fixes MAE without hurting the mean.",
-     "top_calibration": "start chance 0.95+: v0.1 predicted 0.970, actual 0.926 (2024/25), baseline 0.989 vs 0.912; backtests have no injury flags, so the live gap is smaller.",
-     "decision": "Close v0.2. Report minutes-if-starting with RMSE and bias next to MAE (added to evaluate.py), and judge mean forecasts on RMSE. If a 'typical minutes' display is wanted, show the median separately; it must not feed xP."
-    }
-   ]
-  },
-  {
-   "id": "exp-c-v0.1",
-   "family": "Exp-C",
-   "status": "Diagnostics done (GW15): top-rank shrinkage not supported; narrowed to haul calibration (low priority)",
-   "registered": "GW15",
-   "hypothesis": "Top-ranked projections and haul probabilities are over-estimated by selection on noise (winner's curse), while the aggregate under-projects because of points the pool barely models; per-player uncertainty-aware shrinkage corrects the first without a blanket adjustment.",
-   "method": "Diagnostics by projected band, rank (top 5/10/20/50), position, minutes sample and forecast uncertainty; then candidates: empirical-Bayes shrinkage by forecast variance, isotonic calibration by band, separate haul-probability calibration. Fitted on development data only.",
-   "primary": [
-    "top20_bias",
-    "haul_brier"
-   ],
-   "secondary": [
-    "xp_mae",
-    "spearman",
-    "top5_bias",
-    "top10_bias",
-    "top50_bias",
-    "captain_pts",
-    "transfer_net",
-    "hit_decisions"
-   ],
-   "training": "2024/25",
-   "validation": "2025/26 GW5-19",
-   "test": "2025/26 GW20-38",
-   "promotion": "stage 2 must show captain or transfer decisions not worse; a monotone calibration cannot change rankings, so line-up gains are not expected",
-   "limitations": [
-    "haul calibration needs many gameweeks",
-    "aggregate under-projection may have a separate cause"
-   ],
-   "amendments": [],
-   "statuses": {
-    "forecasting": "INCONCLUSIVE",
-    "decisions": "INCONCLUSIVE",
-    "strategy": "n/a"
-   },
-   "validation_versions_used": 0,
-   "results": [
-    {
-     "period": "2024/25 development GW5-38 (34 GWs) and 2026/27 clean backtest GW5-13 (9 GWs), Exp-M v0.1 snapshots",
-     "top_rank": "actual/xP by rank band, 2024/25: top 5 1.01, 6-10 1.02, 11-20 0.99, 21-50 1.01; this season: 0.92, 1.05, 0.84, 0.92 (45-90 player-weeks per band, about 2 SE at worst). No consistent winner's curse: a blanket shrinkage of top projections would cost accuracy in the larger sample.",
-     "haul": "10+ point chance, players with xP 2+: under-stated at the low end in both seasons (predicted 1.6% vs actual 3.8% in 2024/25; 1.4% vs 4.1% this season); 15-30% bands about right in 2024/25 (0.17 vs 0.175, 0.22 vs 0.28, 0.31 vs 0.30); this season's 10-20% bands over-stated on 73 player-weeks.",
-     "decision": "Do not shrink top projections. Captain candidates sit in the 10-30% haul bands, where calibration is about right, so the captaincy effect is small. Keep a haul-probability recalibration (isotonic, fitted on 2024/25) as a small follow-up; re-check the top-rank bands at 3 and 6 live gameweeks."
-    }
-   ]
-  },
-  {
-   "id": "exp-p-v0.1",
-   "family": "Exp-P",
-   "status": "Proposed (not started)",
-   "registered": "GW15",
-   "hypothesis": "Earlier-season priors (fixed, or learned time-decayed hierarchical) improve early- and mid-season projections over current-season-only estimates.",
-   "method": "Player identity across seasons by FPL `code`. Priors on xG/xA per 90, minutes share, defensive contributions (2025/26 on only), adjusted for club change, manager change and role; rule differences handled per season. Weight and decay learned on training data only.",
-   "primary": [
-    "xp_mae",
-    "spearman"
-   ],
-   "secondary": [
-    "start_brier",
-    "top20_pts",
-    "early_season_xp_mae (GW1-8)"
-   ],
-   "training": "2024/25 with 2023/24 as its prior season (needs the 2023/24 import)",
-   "validation": "2025/26 GW5-19 (its own prior chain: 2023/24 -> 2024/25 -> 2025/26)",
-   "test": "2025/26 GW20-38",
-   "limitations": [
-    "injury history not available",
-    "age only from FPL birth data if present",
-    "manager changes must be compiled by hand from public records (dated)"
-   ],
-   "amendments": [],
-   "statuses": {
-    "forecasting": "INCONCLUSIVE",
-    "decisions": "INCONCLUSIVE",
-    "strategy": "n/a"
-   },
-   "validation_versions_used": 0
-  },
-  {
-   "id": "exp-o-v0.1",
-   "family": "Exp-O",
-   "status": "Development result: fails the xP gates; kept as evaluation infrastructure",
-   "development_launch": {
-    "data": "2024/25 clean development. Every fixture in a scored GW must have pre-closing odds collected before the UK deadline date under the registered timing assumption.",
-    "primary": [
-     "clean_sheet_brier",
-     "team_goals_poisson_deviance"
-    ],
-    "pass": "Clean-sheet Brier improves with 90% GW-cluster interval excluding zero; next-GW xPts RMSE and absolute bias do not worsen; report MAE.",
-    "decision_non_inferiority": {
-     "captain_points_per_gw": 0.1,
-     "xi_points_per_gw": 0.1
-    }
-   },
-   "registered": "GW15",
-   "development_result": {
-    "eligible_gameweeks": [
-     5,
-     6,
-     7,
-     8,
-     10,
-     11,
-     12,
-     15,
-     16,
-     17,
-     20,
-     22,
-     23,
-     28,
-     29,
-     31,
-     36,
-     38
-    ],
-    "fixtures": 177,
-    "delta": {
-     "bias": 0.05238,
-     "MAE": 0.02158,
-     "RMSE": 0.00474,
-     "clean-sheet Brier": -0.00602,
-     "team-goals Poisson deviance": -0.0674,
-     "captain points": 0.55556,
-     "XI points": 0.0
+      "id": "league-rest-rotation",
+      "family": "BL-7",
+      "status": "Closed — negative; do not merge",
+      "hypothesis": "League-only rest under four days and last-seven-day league workload improve Exp-M start probabilities.",
+      "primary": [
+        "start_brier_short_rest"
+      ],
+      "secondary": [
+        "xp_mae"
+      ],
+      "threshold": "Start Brier decrease ≥0.005 on short rest; registered non-inferiority margins elsewhere. Set before original replay.",
+      "data": "2024/25 clean development, GW5–38; 1,433 short-rest player-weeks.",
+      "result": {
+        "start_brier_delta": -4e-05,
+        "xp_mae_delta": -0.04106,
+        "player_weeks": 1433
+      },
+      "decision": "Reject league-only rest adjustment. Keep BL-7 open for European and cup congestion and forward GW17–19 forecasting; wait for a plan.",
+      "author": "Codex (codex/rotation-minutes)",
+      "registered": "GW15",
+      "review": {
+        "by": "Claude, 2026-12-07",
+        "findings": [
+          "Agreed: close. Only the registry and backlog changes are merged; the site code is not."
+        ]
+      }
     },
-    "ci90": {
-     "bias": [
-      0.04394,
-      0.06058
-     ],
-     "MAE": [
-      0.01149,
-      0.03114
-     ],
-     "RMSE": [
-      -0.00776,
-      0.01582
-     ],
-     "clean-sheet Brier": [
-      -0.01148,
-      -0.00089
-     ],
-     "team-goals Poisson deviance": [
-      -0.10578,
-      -0.03085
-     ],
-     "captain points": [
-      -0.38889,
-      2.11111
-     ],
-     "XI points": [
-      0.0,
-      0.0
-     ]
+    {
+      "id": "exp-m-v0.1",
+      "family": "Exp-M",
+      "status": "Conditionally promoted (live from GW15); Baseline v1 in shadow",
+      "registered": "GW15 (retrospective: designed and tested before this registry existed)",
+      "hypothesis": "Separating P(start), P(sub), P(no appearance) and conditional minutes, with P(start) recalibrated walk-forward, improves minutes probabilities and xP accuracy.",
+      "method": "docs/bl2-minutes.md section 2",
+      "primary": [
+        "xp_mae",
+        "start_brier"
+      ],
+      "secondary": [
+        "spearman",
+        "p60_brier",
+        "minutes_mae",
+        "minutes_rmse",
+        "xmS_mae",
+        "dnp_brier",
+        "sub_brier",
+        "top20_pts",
+        "lineup_pts",
+        "transfer_net"
+      ],
+      "training": "none fitted across seasons; walk-forward recalibration on the last 6 finished gameweeks",
+      "validation": "2026/27 clean backtest GW5-13 (development, used); 2025/26 GW5-19 not yet scored",
+      "test": "2025/26 GW20-38 (not yet opened)",
+      "promotion": "stages 1-3 as above",
+      "limitations": [
+        "availability stage untestable historically (no injury flags)",
+        "conditional minutes MAE worse for regulars (+0.57 this season, +0.36 2024/25): a scoring-rule effect, not a forecast error (see exp-m-v0.2)",
+        "9 clean gameweeks so far"
+      ],
+      "amendments": [
+        {
+          "at": "2026-12-07",
+          "change": "Conditional promotion approved by the owner under the pragmatic promotion rule; monitoring and rollback criteria in docs/expm-promotion.md. Not full validation: 2025/26 validation and sealed test unused."
+        }
+      ],
+      "statuses": {
+        "forecasting": "INCONCLUSIVE",
+        "decisions": "INCONCLUSIVE",
+        "strategy": "n/a"
+      },
+      "validation_versions_used": 0,
+      "results": [
+        {
+          "period": "2024/25 development GW5-38 (34 gameweeks, hist-2425-clean)",
+          "file": "perf/results/hist/2024-25-development.json",
+          "vs_baseline": {
+            "xp_mae": "-0.039 [-0.044, -0.033] IMPROVED, below threshold",
+            "start_brier": "-0.015 [-0.018, -0.012] PRACTICAL",
+            "xp_spearman": "+0.013 [+0.008, +0.018] IMPROVED, below threshold",
+            "p60_brier": "-0.016 PRACTICAL",
+            "minutes_mae": "-0.31 [-0.60, -0.02]",
+            "minutes_rmse": "-1.58",
+            "minutes_if_start_mae": "+0.36 [+0.12, +0.58] WORSE",
+            "top20_pts": "+0.01 n.s."
+          },
+          "note": "Stage 1 primaries (Holm over xp_mae and start_brier): both IMPROVED; xp_mae not PRACTICAL on this period (2026/27 development: -0.060, PRACTICAL). Same pattern of gains and the same regular-starter loss in both seasons."
+        }
+      ]
     },
-    "gates": {
-     "clean_sheet_brier": true,
-     "rmse": false,
-     "absolute_bias": false,
-     "captain_noninferiority": false,
-     "xi_noninferiority": true
+    {
+      "id": "exp-m-v0.2",
+      "family": "Exp-M",
+      "status": "Closed: not needed (decision GW15)",
+      "registered": "GW15",
+      "hypothesis": "Sample-dependent partial pooling of conditional minutes (weight k/(k + n starts), plus a consecutive-starts feature) removes v0.1's regular-starter loss without hurting P(start) calibration.",
+      "method": "Hierarchical: availability (live only), P(start), P(sub | not start), minutes | start, minutes | sub. k learned on development data only. Consistency checks on every prediction: P80 <= P60 <= P(start) + allowance; P(start) + P(sub) + P(no app) = 1.",
+      "primary": [
+        "xmS_mae",
+        "start_brier"
+      ],
+      "secondary": [
+        "xp_mae",
+        "minutes_mae",
+        "p60_brier",
+        "p80_brier",
+        "spearman",
+        "lineup_pts"
+      ],
+      "comparators": [
+        "exp-m-v0.1",
+        "baseline-v1",
+        "bench-naive-v1"
+      ],
+      "training": "2024/25",
+      "validation": "2025/26 GW5-19",
+      "test": "2025/26 GW20-38",
+      "promotion": "stage 1 needs xmS_mae IMPROVED vs v0.1 and start_brier non-inferior to v0.1 (margin 0.0025)",
+      "limitations": [
+        "availability stage only testable live"
+      ],
+      "amendments": [],
+      "statuses": {
+        "forecasting": "n/a (closed)",
+        "decisions": "n/a",
+        "strategy": "n/a"
+      },
+      "validation_versions_used": 0,
+      "results": [
+        {
+          "period": "2024/25 development GW5-38 and 2026/27 clean backtest (existing snapshots; no new model build)",
+          "finding": "v0.1's 'starter minutes' loss is a scoring-rule effect. MAE is minimised by the median (90 for a regular) and v0.1 predicts the mean, which is what expected points use. On the same players v0.1 is better on RMSE (15.16 vs 16.12 in 2024/25; 12.02 vs 12.72 this season) and less biased (-0.72 vs +0.90; +0.17 vs +1.27). Over all starters (not only the evaluation pool) v0.1 also has the lower MAE (9.27 vs 10.52).",
+          "emulation": "Less pooling (k 3 to 1, decay 0.75 to 0.9, 8 to 16 starts) moves pool MAE only 8.87 to 8.70, still above the baseline's 8.53, and makes RMSE worse; no setting fixes MAE without hurting the mean.",
+          "top_calibration": "start chance 0.95+: v0.1 predicted 0.970, actual 0.926 (2024/25), baseline 0.989 vs 0.912; backtests have no injury flags, so the live gap is smaller.",
+          "decision": "Close v0.2. Report minutes-if-starting with RMSE and bias next to MAE (added to evaluate.py), and judge mean forecasts on RMSE. If a 'typical minutes' display is wanted, show the median separately; it must not feed xP."
+        }
+      ]
     },
-    "decision": "No promotion. Keep the clean historical odds arm as evaluation infrastructure. Captain and XI checks used the same synthetic squad and highest-xPts selection rule in both arms."
-   },
-   "hypothesis": "Pre-deadline match odds (1X2, over/under 2.5, Asian handicap) improve the next-gameweek projection in the historical replay, as the live model assumes.",
-   "method": "football-data.co.uk pre-closing average odds, margin removed, served through the model's existing odds route. Only fixtures whose documented collection date is before the deadline date; closing odds never as inputs (diagnostic only). Three arms: no odds, assumed historical odds, verified live odds (2026/27 from GW15). Also measures what the pre-closing-to-closing move (2.1 points of home-win probability on average) does to xP, clean sheet chances, rankings and decisions (closing odds as a diagnostic arm only).",
-   "primary": [
-    "xp_mae_gw1",
-    "cs_brier"
-   ],
-   "secondary": [
-    "spearman",
-    "captain_pts"
-   ],
-   "training": "2024/25 assumed-odds gameweeks (21)",
-   "validation": "2025/26 GW5-19 assumed-odds gameweeks (9 of 15)",
-   "test": "2025/26 GW20-38 usable (7)",
-   "limitations": [
-    "no per-row timestamps: date-level only, an Assumption from the provider's stated schedule",
-    "no anytime-goalscorer odds historically",
-    "few usable validation gameweeks"
-   ],
-   "amendments": [],
-   "statuses": {
-    "forecasting": "INCONCLUSIVE",
-    "decisions": "INCONCLUSIVE",
-    "strategy": "n/a"
-   },
-   "validation_versions_used": 0,
-   "review": [
     {
-     "by": "Claude, 2026-12-07 (R-5)",
-     "findings": [
-      "Agree: on 18 eligible 2024/25 GWs odds improve clean-sheet Brier (-0.006) and team-goals deviance (-0.067) but worsen xP MAE (+0.022) and bias (+0.048); RMSE inconclusive. Not promoted.",
-      "Lead: better team-level odds giving worse player xP points at the mapping from odds to points (oddsAttMult/oddsDefMult and the bonus sqrt boost), which the live model uses for every next-GW projection. Registered as BL-11."
-     ]
-    }
-   ]
-  },
-  {
-   "id": "exp-s-v0.2",
-   "family": "Exp-S",
-   "status": "Experimental (not live)",
-   "registered": "GW15 (retrospective)",
-   "hypothesis": "Stability rule for modelTune reduces setting churn without losing accuracy.",
-   "method": "docs/phase1-data-architecture.md section 7",
-   "primary": [
-    "xp_mae"
-   ],
-   "secondary": [
-    "setting_changes",
-    "lineup_pts"
-   ],
-   "training": "walk-forward",
-   "validation": "2026/27 clean backtest GW5-13 (used)",
-   "test": "not opened",
-   "limitations": [
-    "gain below the practical threshold"
-   ],
-   "amendments": [],
-   "statuses": {
-    "forecasting": "INCONCLUSIVE",
-    "decisions": "INCONCLUSIVE",
-    "strategy": "n/a"
-   },
-   "validation_versions_used": 0,
-   "results": [
+      "id": "exp-c-v0.1",
+      "family": "Exp-C",
+      "status": "Diagnostics done (GW15): top-rank shrinkage not supported; narrowed to haul calibration (low priority)",
+      "registered": "GW15",
+      "hypothesis": "Top-ranked projections and haul probabilities are over-estimated by selection on noise (winner's curse), while the aggregate under-projects because of points the pool barely models; per-player uncertainty-aware shrinkage corrects the first without a blanket adjustment.",
+      "method": "Diagnostics by projected band, rank (top 5/10/20/50), position, minutes sample and forecast uncertainty; then candidates: empirical-Bayes shrinkage by forecast variance, isotonic calibration by band, separate haul-probability calibration. Fitted on development data only.",
+      "primary": [
+        "top20_bias",
+        "haul_brier"
+      ],
+      "secondary": [
+        "xp_mae",
+        "spearman",
+        "top5_bias",
+        "top10_bias",
+        "top50_bias",
+        "captain_pts",
+        "transfer_net",
+        "hit_decisions"
+      ],
+      "training": "2024/25",
+      "validation": "2025/26 GW5-19",
+      "test": "2025/26 GW20-38",
+      "promotion": "stage 2 must show captain or transfer decisions not worse; a monotone calibration cannot change rankings, so line-up gains are not expected",
+      "limitations": [
+        "haul calibration needs many gameweeks",
+        "aggregate under-projection may have a separate cause"
+      ],
+      "amendments": [],
+      "statuses": {
+        "forecasting": "INCONCLUSIVE",
+        "decisions": "INCONCLUSIVE",
+        "strategy": "n/a"
+      },
+      "validation_versions_used": 0,
+      "results": [
+        {
+          "period": "2024/25 development GW5-38 (34 GWs) and 2026/27 clean backtest GW5-13 (9 GWs), Exp-M v0.1 snapshots",
+          "top_rank": "actual/xP by rank band, 2024/25: top 5 1.01, 6-10 1.02, 11-20 0.99, 21-50 1.01; this season: 0.92, 1.05, 0.84, 0.92 (45-90 player-weeks per band, about 2 SE at worst). No consistent winner's curse: a blanket shrinkage of top projections would cost accuracy in the larger sample.",
+          "haul": "10+ point chance, players with xP 2+: under-stated at the low end in both seasons (predicted 1.6% vs actual 3.8% in 2024/25; 1.4% vs 4.1% this season); 15-30% bands about right in 2024/25 (0.17 vs 0.175, 0.22 vs 0.28, 0.31 vs 0.30); this season's 10-20% bands over-stated on 73 player-weeks.",
+          "decision": "Do not shrink top projections. Captain candidates sit in the 10-30% haul bands, where calibration is about right, so the captaincy effect is small. Keep a haul-probability recalibration (isotonic, fitted on 2024/25) as a small follow-up; re-check the top-rank bands at 3 and 6 live gameweeks."
+        }
+      ]
+    },
     {
-     "period": "2024/25 development GW5-38",
-     "vs_baseline": {
-      "xp_mae": "-0.002 [-0.003, -0.000] IMPROVED, far below threshold",
-      "start_brier": "0",
-      "spearman": "n.s."
-     }
-    }
-   ]
-  },
-  {
-   "id": "exp-a-v0.1",
-   "family": "Exp-A",
-   "status": "Refining (not live)",
-   "registered": "GW15 (retrospective)",
-   "hypothesis": "Sharing player outcomes between managers gives better-calibrated league chances.",
-   "method": "docs/exp-a-league-overlap.md",
-   "primary": [
-    "gap_variance_calibration"
-   ],
-   "secondary": [
-    "title_brier (untestable on one league)"
-   ],
-   "training": "2026/27 GW1-13",
-   "validation": "live",
-   "test": "n/a",
-   "limitations": [
-    "one league, one season: title probabilities can't be validated directly"
-   ],
-   "amendments": [],
-   "statuses": {
-    "forecasting": "INCONCLUSIVE",
-    "decisions": "INCONCLUSIVE",
-    "strategy": "INCONCLUSIVE"
-   },
-   "validation_versions_used": 0
-  },
-  {
-   "id": "tool-rolling-sim",
-   "family": "Tool",
-   "status": "Started: v1 replay by Codex (rolling-transfer-policy)",
-   "registered": "GW15",
-   "hypothesis": "n/a (evaluation tool): sequential transfer replay with each model keeping its own squad, budget, sale prices, free transfers and history, running the site's own decision engine at every deadline.",
-   "method": "Squads drawn from genuine GW1 ownership (realism checks in docs/validation-framework.md section 7). Projections once per gameweek per model; only the squad-specific plan per squad. Convergence: double the squad count until overall net points, each squad category, hits, free-transfer use and the lower tail (10th percentile) move by under 10% of their gameweek-bootstrap half-width, two increases in a row. Reports the final count, compute cost, Monte Carlo SE and gameweek-outcome uncertainty separately.",
-   "primary": [
-    "net_points_per_gw"
-   ],
-   "secondary": [
-    "hits",
-    "ft_usage",
-    "p10_net_points",
-    "by_category"
-   ],
-   "training": "n/a",
-   "validation": "2025/26 GW5-19",
-   "test": "2025/26 GW20-38 with the frozen candidate",
-   "limitations": [
-    "no injury news historically",
-    "FC27 and real rivals only in prospective (2026/27) runs"
-   ],
-   "amendments": [
+      "id": "exp-p-v0.1",
+      "family": "Exp-P",
+      "status": "Proposed (not started)",
+      "registered": "GW15",
+      "hypothesis": "Earlier-season priors (fixed, or learned time-decayed hierarchical) improve early- and mid-season projections over current-season-only estimates.",
+      "method": "Player identity across seasons by FPL `code`. Priors on xG/xA per 90, minutes share, defensive contributions (2025/26 on only), adjusted for club change, manager change and role; rule differences handled per season. Weight and decay learned on training data only.",
+      "primary": [
+        "xp_mae",
+        "spearman"
+      ],
+      "secondary": [
+        "start_brier",
+        "top20_pts",
+        "early_season_xp_mae (GW1-8)"
+      ],
+      "training": "2024/25 with 2023/24 as its prior season (needs the 2023/24 import)",
+      "validation": "2025/26 GW5-19 (its own prior chain: 2023/24 -> 2024/25 -> 2025/26)",
+      "test": "2025/26 GW20-38",
+      "limitations": [
+        "injury history not available",
+        "age only from FPL birth data if present",
+        "manager changes must be compiled by hand from public records (dated)"
+      ],
+      "amendments": [],
+      "statuses": {
+        "forecasting": "INCONCLUSIVE",
+        "decisions": "INCONCLUSIVE",
+        "strategy": "n/a"
+      },
+      "validation_versions_used": 0
+    },
     {
-     "at": "2026-12-07",
-     "note": "First version built by Codex as backtest/rolling-transfer.cjs (branch codex/transfer-decisions): ownership-weighted GW5 squads, 3 seeds x 100, no chips, sale prices and banks kept per squad. The doubling convergence rule above was not applied; the archived fixture list leaks blank/double timing. Results under rolling-transfer-policy."
+      "id": "exp-o-v0.1",
+      "family": "Exp-O",
+      "status": "Development result: fails the xP gates; kept as evaluation infrastructure",
+      "development_launch": {
+        "data": "2024/25 clean development. Every fixture in a scored GW must have pre-closing odds collected before the UK deadline date under the registered timing assumption.",
+        "primary": [
+          "clean_sheet_brier",
+          "team_goals_poisson_deviance"
+        ],
+        "pass": "Clean-sheet Brier improves with 90% GW-cluster interval excluding zero; next-GW xPts RMSE and absolute bias do not worsen; report MAE.",
+        "decision_non_inferiority": {
+          "captain_points_per_gw": 0.1,
+          "xi_points_per_gw": 0.1
+        }
+      },
+      "registered": "GW15",
+      "development_result": {
+        "eligible_gameweeks": [
+          5,
+          6,
+          7,
+          8,
+          10,
+          11,
+          12,
+          15,
+          16,
+          17,
+          20,
+          22,
+          23,
+          28,
+          29,
+          31,
+          36,
+          38
+        ],
+        "fixtures": 177,
+        "delta": {
+          "bias": 0.05238,
+          "MAE": 0.02158,
+          "RMSE": 0.00474,
+          "clean-sheet Brier": -0.00602,
+          "team-goals Poisson deviance": -0.0674,
+          "captain points": 0.55556,
+          "XI points": 0.0
+        },
+        "ci90": {
+          "bias": [
+            0.04394,
+            0.06058
+          ],
+          "MAE": [
+            0.01149,
+            0.03114
+          ],
+          "RMSE": [
+            -0.00776,
+            0.01582
+          ],
+          "clean-sheet Brier": [
+            -0.01148,
+            -0.00089
+          ],
+          "team-goals Poisson deviance": [
+            -0.10578,
+            -0.03085
+          ],
+          "captain points": [
+            -0.38889,
+            2.11111
+          ],
+          "XI points": [
+            0.0,
+            0.0
+          ]
+        },
+        "gates": {
+          "clean_sheet_brier": true,
+          "rmse": false,
+          "absolute_bias": false,
+          "captain_noninferiority": false,
+          "xi_noninferiority": true
+        },
+        "decision": "No promotion. Keep the clean historical odds arm as evaluation infrastructure. Captain and XI checks used the same synthetic squad and highest-xPts selection rule in both arms."
+      },
+      "hypothesis": "Pre-deadline match odds (1X2, over/under 2.5, Asian handicap) improve the next-gameweek projection in the historical replay, as the live model assumes.",
+      "method": "football-data.co.uk pre-closing average odds, margin removed, served through the model's existing odds route. Only fixtures whose documented collection date is before the deadline date; closing odds never as inputs (diagnostic only). Three arms: no odds, assumed historical odds, verified live odds (2026/27 from GW15). Also measures what the pre-closing-to-closing move (2.1 points of home-win probability on average) does to xP, clean sheet chances, rankings and decisions (closing odds as a diagnostic arm only).",
+      "primary": [
+        "xp_mae_gw1",
+        "cs_brier"
+      ],
+      "secondary": [
+        "spearman",
+        "captain_pts"
+      ],
+      "training": "2024/25 assumed-odds gameweeks (21)",
+      "validation": "2025/26 GW5-19 assumed-odds gameweeks (9 of 15)",
+      "test": "2025/26 GW20-38 usable (7)",
+      "limitations": [
+        "no per-row timestamps: date-level only, an Assumption from the provider's stated schedule",
+        "no anytime-goalscorer odds historically",
+        "few usable validation gameweeks"
+      ],
+      "amendments": [],
+      "statuses": {
+        "forecasting": "INCONCLUSIVE",
+        "decisions": "INCONCLUSIVE",
+        "strategy": "n/a"
+      },
+      "validation_versions_used": 0,
+      "review": [
+        {
+          "by": "Claude, 2026-12-07 (R-5)",
+          "findings": [
+            "Agree: on 18 eligible 2024/25 GWs odds improve clean-sheet Brier (-0.006) and team-goals deviance (-0.067) but worsen xP MAE (+0.022) and bias (+0.048); RMSE inconclusive. Not promoted.",
+            "Lead: better team-level odds giving worse player xP points at the mapping from odds to points (oddsAttMult/oddsDefMult and the bonus sqrt boost), which the live model uses for every next-GW projection. Registered as BL-11."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exp-s-v0.2",
+      "family": "Exp-S",
+      "status": "Experimental (not live)",
+      "registered": "GW15 (retrospective)",
+      "hypothesis": "Stability rule for modelTune reduces setting churn without losing accuracy.",
+      "method": "docs/phase1-data-architecture.md section 7",
+      "primary": [
+        "xp_mae"
+      ],
+      "secondary": [
+        "setting_changes",
+        "lineup_pts"
+      ],
+      "training": "walk-forward",
+      "validation": "2026/27 clean backtest GW5-13 (used)",
+      "test": "not opened",
+      "limitations": [
+        "gain below the practical threshold"
+      ],
+      "amendments": [],
+      "statuses": {
+        "forecasting": "INCONCLUSIVE",
+        "decisions": "INCONCLUSIVE",
+        "strategy": "n/a"
+      },
+      "validation_versions_used": 0,
+      "results": [
+        {
+          "period": "2024/25 development GW5-38",
+          "vs_baseline": {
+            "xp_mae": "-0.002 [-0.003, -0.000] IMPROVED, far below threshold",
+            "start_brier": "0",
+            "spearman": "n.s."
+          }
+        }
+      ]
+    },
+    {
+      "id": "exp-a-v0.1",
+      "family": "Exp-A",
+      "status": "Refining (not live)",
+      "registered": "GW15 (retrospective)",
+      "hypothesis": "Sharing player outcomes between managers gives better-calibrated league chances.",
+      "method": "docs/exp-a-league-overlap.md",
+      "primary": [
+        "gap_variance_calibration"
+      ],
+      "secondary": [
+        "title_brier (untestable on one league)"
+      ],
+      "training": "2026/27 GW1-13",
+      "validation": "live",
+      "test": "n/a",
+      "limitations": [
+        "one league, one season: title probabilities can't be validated directly"
+      ],
+      "amendments": [],
+      "statuses": {
+        "forecasting": "INCONCLUSIVE",
+        "decisions": "INCONCLUSIVE",
+        "strategy": "INCONCLUSIVE"
+      },
+      "validation_versions_used": 0
+    },
+    {
+      "id": "tool-rolling-sim",
+      "family": "Tool",
+      "status": "Started: v1 replay by Codex (rolling-transfer-policy)",
+      "registered": "GW15",
+      "hypothesis": "n/a (evaluation tool): sequential transfer replay with each model keeping its own squad, budget, sale prices, free transfers and history, running the site's own decision engine at every deadline.",
+      "method": "Squads drawn from genuine GW1 ownership (realism checks in docs/validation-framework.md section 7). Projections once per gameweek per model; only the squad-specific plan per squad. Convergence: double the squad count until overall net points, each squad category, hits, free-transfer use and the lower tail (10th percentile) move by under 10% of their gameweek-bootstrap half-width, two increases in a row. Reports the final count, compute cost, Monte Carlo SE and gameweek-outcome uncertainty separately.",
+      "primary": [
+        "net_points_per_gw"
+      ],
+      "secondary": [
+        "hits",
+        "ft_usage",
+        "p10_net_points",
+        "by_category"
+      ],
+      "training": "n/a",
+      "validation": "2025/26 GW5-19",
+      "test": "2025/26 GW20-38 with the frozen candidate",
+      "limitations": [
+        "no injury news historically",
+        "FC27 and real rivals only in prospective (2026/27) runs"
+      ],
+      "amendments": [
+        {
+          "at": "2026-12-07",
+          "note": "First version built by Codex as backtest/rolling-transfer.cjs (branch codex/transfer-decisions): ownership-weighted GW5 squads, 3 seeds x 100, no chips, sale prices and banks kept per squad. The doubling convergence rule above was not applied; the archived fixture list leaks blank/double timing. Results under rolling-transfer-policy."
+        }
+      ],
+      "statuses": {
+        "forecasting": "n/a",
+        "decisions": "n/a",
+        "strategy": "n/a"
+      },
+      "validation_versions_used": 0
+    },
+    {
+      "id": "diag-xp-components",
+      "family": "Diagnostic",
+      "status": "Registered (GW15, 2026-12-08), before any result was computed",
+      "registered": "GW15",
+      "kind": "diagnostic (no model change, no deploy)",
+      "backlog": [
+        "BL-10",
+        "R-5 item 2"
+      ],
+      "hypothesis": "The live model's xP runs high (clean backtest bias +0.10 per player-gameweek). One or more scoring parts, or one of scoreCore's additive extras, carries most of it.",
+      "method": "Re-run the frozen build models/exp-m-v0.1/index.html on the saved backtest-clean and hist-2425-clean bundles, patched in memory only to record each term of the next-gameweek projection: modelPts parts (appearance, goals, assists, clean sheet, saves, bonus, defensive contribution, goals conceded), proj total, the blend weight, scoreCore extras (goal-gap term, bps term, price term) and the multipliers (news, notes, calFactor x ctxFactor, availability). Captured totals must equal the snapshot xp (|diff| < 1e-6). Actual parts are rebuilt from FPL's final per-gameweek stats under this season's rules and must sum to FPL total_points for every single-fixture player.",
+      "pool": "same as evaluate.py (its player pool and paired gameweek-cluster bootstrap are imported, not rewritten)",
+      "metric": "per part and position: mean(projected part) - mean(actual part) per player-gameweek, 90% gameweek-cluster bootstrap interval",
+      "rule_off": "A part is 'off' when its 90% interval excludes 0 in BOTH clean seasons and |bias| >= 0.03 points per player-gameweek (the size set now, before results). Off in one season only = 'watch'.",
+      "reconciliation": "Weighted part biases + extras + multiplier remainder must sum to the total xP bias; otherwise the capture is wrong and no conclusion is drawn.",
+      "data": [
+        "backtest-clean GW5-14 (2026/27)",
+        "hist-2425-clean GW5-38 (2024/25 development)"
+      ],
+      "excluded": [
+        "2025/26 validation GW5-19 (not used)",
+        "2025/26 sealed test GW20-38 (never)"
+      ],
+      "outputs": [
+        "backtest/xp_components.cjs",
+        "perf/results/xp_components.json",
+        "docs/xp-components.md"
+      ],
+      "review_log": "R-7",
+      "results": []
     }
-   ],
-   "statuses": {
-    "forecasting": "n/a",
-    "decisions": "n/a",
-    "strategy": "n/a"
-   },
-   "validation_versions_used": 0
+  ],
+  "odds_classes": {
+    "verified": "genuine pre-deadline timestamp (live bundles from GW15)",
+    "assumed": "documented collection date before the FPL deadline date (football-data.co.uk pre-closing odds)",
+    "diagnostic": "timing can't be established (collected on the deadline day or later; closing odds)",
+    "rule": "assumed-odds results are reported apart from verified live results; models are compared without odds, with assumed historical odds and with verified live odds"
   }
- ],
- "odds_classes": {
-  "verified": "genuine pre-deadline timestamp (live bundles from GW15)",
-  "assumed": "documented collection date before the FPL deadline date (football-data.co.uk pre-closing odds)",
-  "diagnostic": "timing can't be established (collected on the deadline day or later; closing odds)",
-  "rule": "assumed-odds results are reported apart from verified live results; models are compared without odds, with assumed historical odds and with verified live odds"
- }
 }

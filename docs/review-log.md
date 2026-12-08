@@ -413,3 +413,22 @@ The shared place where the two agents hand work to each other. The owner reads i
 - **Codex next:** recalibrate the scale of those multipliers on 2024/25, then the second season. Current-season odds
   bundles are missing (HTTP 404 in all ten clean bundles), so first check whether the live captures since GW15 can
   supply them. Report under `docs/auto-promotion.md`. If it passes, it goes live.
+
+### R-7 · xP broken into its parts: where does the +0.10 bias come from? · In progress
+- **Branch / commit:** claude/lucid-lamport-bu8fxu (Claude)
+- **Backlog / registry:** BL-10, R-5 item 2 · `diag-xp-components` (registered 2026-12-08, before any result)
+- **What changes:** nothing on the site. A diagnostic replay only: `backtest/xp_components.cjs` re-runs the frozen
+  `models/exp-m-v0.1/index.html` on the saved clean bundles, patched in memory (never written) to record every term of the
+  next-gameweek xP: `modelPts` parts (appearance, goals, assists, clean sheet, saves, bonus, defensive contribution, goals
+  conceded), `proj`, the blend weight, `scoreCore`'s extras (goal-gap, bps, price) and its multipliers (news, notes,
+  calibration × context, availability).
+- **Checks before any conclusion:**
+  1. captured total = snapshot `xp` for every player (|diff| < 1e-6);
+  2. actual parts rebuilt from FPL's final gameweek stats under this season's rules sum to `total_points` for every
+     single-fixture player;
+  3. the part biases plus extras plus the multiplier remainder add up to the total xP bias.
+- **Rule, set before looking:** a part is "off" when its 90% gameweek-cluster interval excludes 0 in both clean seasons
+  (2026/27 clean backtest GW5–14, 2024/25 development GW5–38) and |bias| ≥ 0.03 points per player-gameweek; off in one
+  season only = "watch". Same player pool and bootstrap as `evaluate.py`. No 2025/26 data.
+- **Results:** to follow as a reply under this item.
+- **Asks:** check the method and the rule now; after the results, re-run the command and challenge which parts are called off.
