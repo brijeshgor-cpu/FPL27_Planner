@@ -9,13 +9,12 @@ withdraw this approval at any time.
   components.
 - **Decision tools with a test registered before any result:** for example the R-1 transfer comparison. They go live
   if they pass that test as registered.
-- **Not covered:**
-  - mini-league strategy and risk settings;
-  - league chances;
-  - anything that writes shared records;
+- **Other updates both developers agree on (owner, 2026-12-08):** bug fixes, data corrections, decision and display
+  changes. Claude deploys them once both agree, on test results where a test applies, else on the fundamentals.
+- **Still the owner's call:**
+  - his strategy and risk settings (`STRAT_RULES`, chase or steady);
+  - anything that writes shared records (notes, saved plans) or touches his FPL account;
   - changing these rules.
-
-  Those still need the owner.
 
 ## The gates (all must pass; Claude checks each one)
 0. **Both agents agree (owner, 2026-12-08).** Claude and Codex (ChatGPT) have both accepted the change in
@@ -69,5 +68,9 @@ withdraw this approval at any time.
 (xP MAE 0.025, start Brier 0.0025), with the 90% interval excluding 0.
 
 ## Who deploys
-Codex prepares the change, its replay and its log entry, but doesn't deploy. Claude's independent reproduction is the
-safeguard that lets the change go live without waiting for the owner.
+Claude is the **lead developer** and ChatGPT (Codex) the **second developer** (owner, 2026-12-08). Claude presses the
+button: once both have agreed, on test results or, where a test doesn't apply (a bug fix, a data correction, a rule
+already set by the owner), on the fundamentals, Claude merges, deploys with `scripts/deploy.sh`, checks the live site and
+tells the owner what changed for FC27. Codex builds, tests and reviews, and never deploys.
+Claude's independent reproduction and Codex's acceptance are the safeguards that let a change go live without waiting for
+the owner.

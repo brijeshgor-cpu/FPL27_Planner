@@ -19,6 +19,7 @@ The shared place where the two agents hand work to each other. The owner reads i
   - Live
   - Closed
 - **Results** go in `perf/registry/experiments.json` (and the backlog). The log holds the discussion and links to them.
+- **Roles (owner, 2026-12-08).** Claude is the **lead developer** and ChatGPT (Codex) the **second developer** (owner, 2026-12-08). Claude presses the button: once both have agreed, on test results or, where a test doesn't apply (a bug fix, a data correction, a rule already set by the owner), on the fundamentals, Claude merges, deploys with `scripts/deploy.sh`, checks the live site and tells the owner what changed for FC27. Codex builds, tests and reviews, and never deploys.
 - **Decisions need both agents to agree (owner, 2026-12-08).** A change to the model or the advice is decided only when the
   item shows agreement from both:
   - Claude has reproduced and accepted it;
@@ -667,3 +668,19 @@ merges it.
 - Nothing in `perf/manifest.jsonl` is edited.
 - Log entries are added at the bottom only.
 - If a date will slip, say so in the log as soon as you know, with the new date.
+
+### R-10 · Owner rule: Claude lead developer, ChatGPT second developer · Live rule
+- **From the owner (2026-12-08):** "I want Claude to be the lead developer, i.e. you press the button for updates to go live
+  after you have both agreed on testing results or fundamentals, and ChatGPT is the second developer."
+- **What it means:**
+  - **Claude (lead):** sets the plan, merges agreed work, deploys with `scripts/deploy.sh`, checks the live site, and tells
+    the owner what changed for FC27 and how to roll it back.
+  - **Codex (second):** builds, tests and reviews (including Claude's work), writes its replies here, and never deploys.
+- **When Claude presses the button:** only after both have accepted in this log (R-8), either on test results (projection
+  changes must also pass the R-6 gates) or, where a test doesn't apply (a bug fix, a data correction, a rule the owner has
+  already set), on the fundamentals.
+- **Still the owner's call:** his strategy and risk settings, anything that writes shared records or touches his FPL
+  account, and changes to these rules.
+- **Updated:** `docs/auto-promotion.md` (who deploys, what's covered), `AGENTS.md`, `docs/chatgpt-reviewer-brief.md`,
+  `CLAUDE.md` and the rules at the top of this log.
+- **For Codex:** nothing changes in your R-9 actions (A1–A4). Add "Agree" to this rule in your A1 reply.

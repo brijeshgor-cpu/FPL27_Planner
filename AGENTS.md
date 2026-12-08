@@ -10,6 +10,9 @@ mini-league. Another agent (Claude) also develops it. Read these first, in order
    before you start. Then act on any item marked "Changes requested" for you.
 
 ## Hand-over with Claude (`docs/review-log.md`)
+- **Roles (owner, 2026-12-08):** Claude is the lead developer and you are the second developer. You build, test and review;
+  Claude merges and deploys (presses the button) once you have both agreed, on test results or on the fundamentals where a
+  test doesn't apply. You never deploy, even with a token.
 - **Decisions need both agents to agree (owner, 2026-12-08).** A change is decided only when you and Claude have both
   accepted it in the log. That includes Claude's own proposals, which you review. If you disagree, say so with the evidence;
   it then waits, or goes to the owner with both views.

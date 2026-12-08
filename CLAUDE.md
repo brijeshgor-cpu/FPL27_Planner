@@ -781,6 +781,10 @@ bench order, transfers or chip before the deadline?*
   entry is added at the bottom, and neither agent edits the other's text. Codex writes on its `codex/*` branch, and Claude
   merges its entries when reviewing. When the owner says Codex has updated, read the log on every `codex/*` branch, re-run
   what's claimed and reply under the item.
+- **Roles (owner, 2026-12-08):** Claude is the lead developer and presses the button: once Claude and Codex both agree (on
+  test results, or on the fundamentals where no test applies), Claude merges, deploys, checks the live site and tells the
+  owner what changed for FC27. Codex (ChatGPT) is the second developer: it builds, tests and reviews, and never deploys. Still
+  the owner's: his strategy and risk settings, writes to shared records or his FPL account, and these rules.
 - **Decisions where both agents agree (owner, 2026-12-08):** a model or advice change is decided only when Claude and Codex
   (ChatGPT) have both accepted it in `docs/review-log.md`, Claude's own proposals included. If they disagree, it waits or goes
   to the owner with both views.
