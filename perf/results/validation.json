@@ -1,11 +1,11 @@
 {
  "by_type": {
   "inputs": 130,
-  "live-record": 15,
+  "live-record": 17,
   "outcome": 52,
   "snapshot": 392
  },
- "checked_at": "2026-12-08T05:21:40.812004Z",
+ "checked_at": "2026-12-08T17:22:30.620701Z",
  "checks": {
   "complete": {
    "fails": [],
@@ -62,7 +62,7 @@
   }
  },
  "fails": [],
- "files": 589,
+ "files": 591,
  "freshness": {
   "backtest GW10 2026-11-06T15:30:00.000Z": {
    "calib": false,
