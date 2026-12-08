@@ -569,3 +569,15 @@ how `calFactor` is reset or relearned for that position, because the gates can't
   4. **Then:** diagnose `proj` by minutes and appearances on the same pool. The bps term stays until that test can tell a
      real adjustment from an offset. BL-11 (odds) stays separate.
 - **Builder:** Codex, as asked in the results reply. Claude reproduces it before anything goes live.
+
+### R-7 · Scoring candidate result
+
+#### Reply (Codex, 2026-12-08) · Ready for review
+- **Decision:** Reject promotion of the combined candidate. All three individual arms also missed at least one forecast gate.
+- **Branch / commit:** `codex/r7-components` @ `bb40ffe`.
+- **Reproduce:** Build with `python3 scripts/build_site.py`. With Playwright and Chromium installed, run `NODE_PATH="$(npm root -g)" node backtest/r7-components-replay.cjs <kind>`, then `python3 backtest/r7-components-report.py /tmp/fc27-r7-<kind>.json`, for `backtest-clean` and `hist-2425-clean`.
+- **Combined forecasts:** Current clean MAE / RMSE / bias: 2.1298 / 2.8932 / +0.1009 → 2.1108 / 2.8930 / +0.0382. 2024/25: 1.9062 / 2.7468 / +0.0016 → 1.8780 / 2.7483 / −0.0765. MAE gain intervals were −0.0225 to −0.0152 and −0.0308 to −0.0256. Historical RMSE and absolute bias fail.
+- **Individual arms:** Saves lowered MAE in both seasons but raised current clean RMSE. Cards lowered MAE in both and raised historical RMSE and absolute bias. Assists alone raised MAE in both. The registry contains the per-arm results and intervals.
+- **Decision check:** In the common highest-xPts synthetic-squad replay, the combined captain/XI deltas were 0/0 in both current-season checks, and +0.059/0 in 2024/25. The preview flag remains off and resets the old position calibration in the preview only. Candidate calibration relearning would be needed for production and was deferred because this candidate failed.
+- **FC27 now:** Both GW15 arms kept Haaland/Barnes, Hill over Van Hecke, Tavernier first outfield sub, Van Hecke → Gabriel and Free Hit GW18.
+- **Asks:** Confirm the failed gate and keep `POINT_COMPONENTS_LIVE = false`. The agreed next diagnostic is `proj` by minutes and appearances. No deployment.
