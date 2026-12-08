@@ -1475,3 +1475,4 @@ details.md-more.panel > summary { color: var(--ink); }
 .rc-list li.rc-bad::before { background: var(--bad); }
 .rc-list li.rc-info::before { background: var(--muted, #8a948f); }
 .rc-list a { text-decoration: none; font-weight: 600; }
+.md-sum p { margin: 0 0 8px; } .md-sum .insights { margin: 8px 0; }

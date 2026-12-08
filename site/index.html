@@ -1483,6 +1483,7 @@ details.md-more.panel > summary { color: var(--ink); }
 .rc-list li.rc-bad::before { background: var(--bad); }
 .rc-list li.rc-info::before { background: var(--muted, #8a948f); }
 .rc-list a { text-decoration: none; font-weight: 600; }
+.md-sum p { margin: 0 0 8px; } .md-sum .insights { margin: 8px 0; }
 </style>
 
 <header class="bar">
@@ -1815,7 +1816,7 @@ details.md-more.panel > summary { color: var(--ink); }
     // Model performance dashboard (Phase 2, GW15). On phones it shares the Season icon (bn), so the bottom bar keeps six items;
     // a Season | Model switch at the start of the sub-tabs moves between them.
     { id: "model", name: "Model", bn: "season", q: "How well is the model predicting, and is the experiment better?", subs: [
-      { id: "overview", name: "Overview", src: "model" }, { id: "predictions", name: "Predictions", src: "model" },
+      { id: "overview", name: "Overview", src: "model" }, { id: "how", name: "How it works", src: "model" }, { id: "predictions", name: "Predictions", src: "model" },
       { id: "decisions", name: "Decisions", src: "model" }, { id: "backlog", name: "Backlog & versions", src: "model" }] },
   ];
   // old addresses (bookmarks and links inside the site) go to the new home of each section
@@ -10047,9 +10048,13 @@ details.md-more.panel > summary { color: var(--ink); }
 
   // ---------- the view ----------
   async function renderModel() {
-    const app = $("#app"), sub = CUR ? CUR.id : "overview", title = { overview: "Model performance", predictions: "Prediction accuracy", decisions: "Decision quality", backlog: "Backlog & versions" }[sub] || "Model";
+    const app = $("#app"), sub = CUR ? CUR.id : "overview", title = { overview: "Model performance", how: "How the model works", predictions: "Prediction accuracy", decisions: "Decision quality", backlog: "Backlog & versions" }[sub] || "Model";
     app.innerHTML = `<section class="view md"><div class="panel-head"><h2>${title}</h2></div><p class="empty">Loading the performance data…</p></section>`;
     await loadPerf(); if (view !== "model") return;
+    if (sub === "how") { // the tuned weights arrive with loadNotes(); draw now, redraw once they're in
+      const draw = () => { if (view === "model" && CUR && CUR.id === "how") app.innerHTML = `<section class="view md"><div class="panel-head"><h2>${title}</h2></div>${mdHow()}</section>`; };
+      draw(); loadNotes().then(draw).catch(() => {}); return;
+    }
     if (!MD) { app.innerHTML = `<section class="view md"><div class="panel-head"><h2>${title}</h2></div><div class="panel"><p class="err">The performance data couldn't be loaded (${esc(MD_ERR || "unknown error")}). Nothing is shown rather than old or made-up figures. Reload to try again.</p></div></section>`; return; }
     // four sub-tabs (owner, GW15): the minutes breakdown sits under Predictions; Learning and Versions are one page
     const body = { overview: mdOverview, predictions: () => mdPredictions() + mdMinutes(), decisions: mdDecisions, backlog: () => mdLearning() + mdVersions() }[sub] || mdOverview;
@@ -10219,7 +10224,58 @@ details.md-more.panel > summary { color: var(--ink); }
   // ---------- Decisions (Phase 3) ----------
   const dName = (m) => (m === "you" ? "Your actual" : M_NAME[m] || m);
   const pn = (id) => (id && typeof E !== "undefined" && E[id] ? esc(E[id].web_name) : id ? "#" + id : "–");
-  function mdDecisions() {
+  // Model → How it works (owner, GW15): the live engine in plain words. Values are read from the running code, so the page
+  // can't drift from what the model does; it needs no performance data.
+  function mdHow() {
+    const on = (b) => `<span class="lab md-lab md-${b ? "live" : "sim"}">${b ? "Live" : "Off (rolled back)"}</span>`, f2 = (v) => (+v).toFixed(2);
+    const wP = tuneWP(stratHistW()), live = MD && (MD.versions.models || []).find((v) => v.role === "live");
+    const card = (t, d, lbl = "") => `<li class="info"><div><div class="t">${t}</div><div class="d">${d}</div>${lbl ? `<div class="unc">${lbl}</div>` : ""}</div></li>`;
+    const tuned = btOK() ? "tuned on past gameweeks" : "the default until the tuning on past gameweeks has run";
+    return `<div class="panel md-sum"><div class="panel-head"><h3>The model in one line</h3>${live ? `<span class="note">Live version: ${esc(live.name || live.id)}</span>` : ""}</div>
+      <p>For every player the model works out <b>expected points (xP)</b> for each of the next gameweeks: what he should score if he plays, times the chance he plays. Every decision on the site (captain, starting XI, bench, transfers, chips) is then a search for the option with the most expected points over the planning horizon, with your mini-league position deciding how much risk to take when options are close.</p></div>
+    <div class="panel"><div class="panel-head"><h3>1. What goes in</h3></div><ul class="insights">
+      ${card("FPL data, refreshed on every load", "Players, prices, flags, fixtures, your squad, bank and free transfers (from Pick Team), and every player's match-by-match stats (minutes, goals, assists, xG, xA, clean sheets, defensive contributions, bonus) for the season.")}
+      ${card("Bookmaker odds", "Match results and goal totals, with the bookmaker's margin removed, give each team's expected goals and clean sheet chance for the next gameweek. Anytime-scorer odds are shown alongside. They refresh daily at about 11am UK time and 3 days and 1 day before each deadline.")}
+      ${card("Team news, midweek matches and your notes", "BBC and Guardian news feeds, Champions League, Europa League and cup line-ups (a full midweek game lowers the chance of starting at the weekend), and your own notes from Train the model.")}
+      ${card("Not available for free", "Shots, big chances, key passes and box touches aren't in FPL's data, so the model doesn't guess them.", mdLab("fact"))}
+    </ul></div>
+    <div class="panel"><div class="panel-head"><h3>2. Expected points if he plays</h3></div><ul class="insights">
+      ${card("Two estimates, blended", `<b>Underlying numbers</b> (${Math.round((1 - wP) * 100)}%): FPL's scoring rules applied to his xG and xA per 90, clean sheets from his team's expected goals against, defensive contributions, saves and bonus. <b>Points record</b> (${100 - Math.round((1 - wP) * 100)}%): recent form and points per game. The split comes from your strategy setting, tuned on past gameweeks.`)}
+      ${card("Pulled towards the average", `Small samples are shrunk towards the average regular starter in his position (xG and xA by minutes / (minutes + 900); form by games / (games + ${tuneK()})), so one big haul or a quiet spell doesn't swing him much. Form counts ${Math.round(tuneFormW() * 100)}% against points per game, a weight ${tuned}.`)}
+      ${card("Fixtures", `Next gameweek: the odds, compared with his team's own normal level (so team strength isn't counted twice). Later weeks: fixture difficulty blended with the opponent's recent xG for and against. Clean sheet chances on those weeks are scaled ×${f2(csCal())} to match how often they were really kept (${tuned}).`)}
+      ${card("Adjusted by results", "Each position's projections are recalibrated against what players actually earned, and context corrections learn whether easy fixtures, home games, penalty takers or leaky opponents were under- or over-rated. Both are small and capped.")}
+    </ul></div>
+    <div class="panel"><div class="panel-head"><h3>3. Will he play?</h3></div><ul class="insights">
+      ${card(`Minutes: Exp-M v0.1 ${on(MIN_LIVE)}`, "Separate chances that he starts, comes off the bench, plays 60+ and 80+ minutes, or doesn't appear, learned from his recent matches. Appearance and clean sheet points only count when he plays. The previous minutes model (Baseline v1) runs alongside as a shadow and is the rollback.")}
+      ${card("Availability, bans and news", "FPL's injury flags (with what flags like 75% really meant in past gameweeks), suspensions, team news since the flag, and midweek rotation. Strong negative news halves his xP.")}
+      ${card("Your notes", "Tags such as trust (+10%), rotation, injury, avoid (never suggested as a buy) and hold (never sold), plus phrases like 'on pens' or 'knock'. Every recommendation that a note changes says so.")}
+    </ul></div>
+    <div class="panel"><div class="panel-head"><h3>4. The decisions</h3></div><ul class="insights">
+      ${card("Captain and vice", `Every option within ${f2(Math.max(stratDiff(), 0.6))} xP of the best is compared, not just the top two: xP + ${capHaulW()} × haul chance (the weight is learned from results after 4 gameweeks), plus a league factor${stratDiff() <= 0 ? " (off: your differentials setting is Off)" : ": when chasing, captains your rivals haven't picked; when protecting a lead, the popular one"}. The vice is a dependable starter.`)}
+      ${card("Starting XI and bench", "The strongest legal XI by xP. The bench is ordered by points if called on, with credit for haul chance and penalties and a penalty for a defender whose team is under 30% to keep a clean sheet. A higher-ceiling order is shown when it costs little.")}
+      ${card(`Transfers: move now, wait or roll ${on(TRANSFER_SEARCH_ENABLED)}`, `Compares moving now, waiting a week and rolling, on the best XI for each of the next 5 gameweeks, less hits and with credit for free transfers kept. Buys must pass the buy check: fit, starting ${Math.round(stratNailed() * 100)}%+ of matches, 45+ minutes in his last match and ${minMins()}+ minutes this season. A player who just returned and has an easy next fixture is kept for a week.`, `${mdLab("bt")} +1.41 points a gameweek over the old one-week pick (2025/26 GW5–19 validation)`)}
+      ${card(`Chips ${on(FREE_HIT_SQUAD_ENABLED)}`, "Each chip left is valued week by week to the end of its window, and the best week is planned (one chip a week). The Free Hit is valued with a full legal squad within your budget, with captain and automatic subs, against the plan without it.")}
+      ${card("Mini-league", "8,000 simulated seasons give your chances of the title and the paid places. When the xP difference between options is small, the plan leans to the one that helps those chances: differentials when chasing, cover when protecting.")}
+    </ul></div>
+    <div class="panel"><div class="panel-head"><h3>5. How it learns and stays safe</h3></div><ul class="insights">
+      ${card("Every plan is saved and scored", "The plan is saved before each deadline. Afterwards the site checks the captain, transfers, warnings, bench order and team-news calls against what happened, and feeds the lessons back into the weights above.")}
+      ${card("Changes are tested before going live", "A new version must beat the live model on clean past data in two seasons (error, spread and bias), with captain and XI decisions no worse. It goes live behind a switch, so it can be rolled back at once. Accuracy and decision results are on the other Model tabs.")}
+    </ul></div>${MD ? "" : `<p class="note">Live version details couldn't be loaded; the description above comes from the running site.</p>`}`;
+  }
+  // Summary at the top of Model → Decisions (owner, GW15): what the section means and what the live engine does now.
+  function mdDecSummary() {
+    const R = MD.decisions, I = R && R.sources[MD_CLEAN] && R.sources[MD_CLEAN].isolated, ex = expM();
+    const x = I && I.compare[`${ex} vs ${M_BASE}`], sg = (v, d = 1) => (v > 0 ? "+" : "") + mdFx(v, d);
+    const fx = (k) => x && x[k] && x[k].ci90 ? `${sg(x[k].diff, 2)} pts a gameweek (90% interval ${mdFx(x[k].ci90[0], 2)} to ${mdFx(x[k].ci90[1], 2)})` : "not scored yet";
+    const on = (b) => (b ? "live" : "off (rollback)");
+    return `<div class="panel md-sum"><div class="panel-head"><h3>What this section shows</h3></div>
+      <p>Good projections only matter if they lead to better choices. This section takes your <b>real squad before each deadline</b> and lets each model version make the same decisions: <b>captain</b>, <b>starting XI</b> (with automatic subs) and <b>transfers</b> (judged on the line-up points they add over up to 5 gameweeks, less hits, against rolling). It then scores them on what actually happened, so every gameweek is a fair, like-for-like test. It also shows <b>regret</b> (points left on the table with hindsight), <b>risk</b> (how much results swing) and the <b>armband against the league's real captains</b>.</p>
+      <p class="note">Sources: Backtest uses the clean replay only (prices, ownership and fixtures as they were at the time); Live shadow scores each gameweek once FPL marks it final; the full-season run is labelled Simulated. This section only measures: it never changes the advice.</p>
+      <p class="note">How the live model makes each of these decisions is set out under <a href="#model-how">Model → How it works</a>.</p>
+      <p class="note"><b>So far (clean backtest):</b> ${esc(verName(ex))} against Baseline v1: line-up ${fx("lineup")}; transfers ${fx("xfer")}. ${mdLab("bt")}</p></div>`;
+  }
+  function mdDecisions() { return mdDecSummary() + mdDecBody(); }
+  function mdDecBody() {
     const R = MD.decisions, src = MDS.src === "live" ? "live" : MD_CLEAN;
     const srcSeg = `<div class="md-filters">${mdSeg("src", { [MD_CLEAN]: "Backtest", live: "Live shadow" }, "Source")}</div>`;
     if (!R) return `<div class="panel md-empty"><p>The decision replay hasn't been built yet (backtest/decisions.py runs with every scheduled run).</p></div>`;

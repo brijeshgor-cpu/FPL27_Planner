@@ -735,7 +735,11 @@ bench order, transfers or chip before the deadline?*
   recommendation (never implements anything); `validate.py` checks integrity; `transfer_audit.py` checks the GW5–14 replay
   state; `backtest/weekly.sh` is the scheduled run (twice a day; commits `perf/` only). Never edit or delete a file listed
   in the manifest. A new model version gets a new `models/` folder and registry entry, then `snapshot.cjs add` on the saved bundles.
-- **Model tab (`14-model-dash.js`, view `model`):** a seventh top tab with four sub-tabs (owner, GW15): Overview, Predictions
+- **Model tab (`14-model-dash.js`, view `model`):** a seventh top tab with five sub-tabs (owner, GW15): Overview, How it works
+  (`mdHow()`, owner GW15: the live engine in plain words, inputs → xP → minutes → decisions → learning; its numbers and Live/Off
+  labels are read from the running code (`MIN_LIVE`, `TRANSFER_SEARCH_ENABLED`, `FREE_HIT_SQUAD_ENABLED`, `capHaulW()`, `stratDiff()`,
+  `tuneWP`, `tuneFormW`, `tuneK`, `csCal`, `stratNailed`, `minMins`) and it needs no perf data; update its text when the model changes),
+  Predictions
   (with the expected-minutes breakdown, `mdMinutes()`), Decisions, and Backlog & versions (`mdLearning()` + `mdVersions()`). The
   old Diagnostics, Versions and Learning addresses redirect (`NAV_ALIAS`). On phones it shares the Season icon (`bn: "season"` in
   `NAV`) so the bottom bar keeps six items, and a Season | Model switch (`.sn-pair`) starts the sub-tab strip. It reads only
@@ -788,7 +792,7 @@ bench order, transfers or chip before the deadline?*
   isolated comparisons on the same real squad each gameweek (captain, XI with auto-subs, transfers judged on the line-up to 5
   GWs net of hits, regret, risk, armband vs league) and a separately labelled Simulated full-season run with one shared
   policy. Clean backtest and live shadow only. The Model tab's source filter defaults to the clean backtest ("Limited data"
-  shows the original with a warning); Diagnostics shows the minutes breakdown.
+  shows the original with a warning); Diagnostics shows the minutes breakdown. Decisions opens with "What this section shows" (`mdDecSummary()`: what is compared, the sources, the clean-backtest headline and a link to How it works).
 - **Historical validation framework (GW15, agreed with the independent reviewer; `docs/validation-framework.md`):**
   `backtest/hist_audit.py` checks the public 2024/25 and 2025/26 archives (vaastav/Fantasy-Premier-League; FPL points
   rebuild exactly under each season's rules) and football-data.co.uk odds (pre-closing only, and only where collected
