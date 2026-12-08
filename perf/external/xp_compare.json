@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "note": "The owner pastes Solio Analytics and Fantasy Football Hub xP before each deadline. Claude records them here with FC27's own gp1 at the time, then scores all three (and a 50/50 blend) against real points once the gameweek is final. Comparison only: nothing here changes the live model.",
+  "gameweeks": {
+    "15": {
+      "captured": "2026-12-08T17:46:36Z",
+      "source_note": "Solio from the owner's screenshot (single points, captain not doubled). FFH not yet pasted.",
+      "players": {
+        "Verbruggen": {
+          "fc27": 4.81,
+          "solio": 3.7,
+          "ffh": null
+        },
+        "De Cuyper": {
+          "fc27": 4.26,
+          "solio": 5.2,
+          "ffh": null
+        },
+        "Van Hecke": {
+          "fc27": 3.52,
+          "solio": 4.7,
+          "ffh": null
+        },
+        "Virgil": {
+          "fc27": 3.67,
+          "solio": 4.5,
+          "ffh": null
+        },
+        "Barnes": {
+          "fc27": 5.48,
+          "solio": 5.5,
+          "ffh": null
+        },
+        "Gibbs-White": {
+          "fc27": 4.0,
+          "solio": 4.9,
+          "ffh": null
+        },
+        "Wirtz": {
+          "fc27": 4.5,
+          "solio": 4.7,
+          "ffh": null
+        },
+        "Groß": {
+          "fc27": 4.64,
+          "solio": 4.8,
+          "ffh": null
+        },
+        "Haaland": {
+          "fc27": 5.69,
+          "solio": 6.7,
+          "ffh": null
+        },
+        "N.Jackson": {
+          "fc27": 3.91,
+          "solio": 4.8,
+          "ffh": null
+        },
+        "Calvert-Lewin": {
+          "fc27": 3.75,
+          "solio": 4.0,
+          "ffh": null
+        },
+        "Muharemović": {
+          "fc27": 3.3,
+          "solio": 3.7,
+          "ffh": null
+        },
+        "Hill": {
+          "fc27": 3.52,
+          "solio": 3.7,
+          "ffh": null
+        },
+        "Tavernier": {
+          "fc27": 3.2,
+          "solio": 3.4,
+          "ffh": null
+        },
+        "Palmer": {
+          "fc27": 0.1,
+          "solio": 0.0,
+          "ffh": null
+        }
+      }
+    }
+  }
+}

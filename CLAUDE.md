@@ -842,6 +842,10 @@ bench order, transfers or chip before the deadline?*
   - **Done so far:** 2024/25 GW5–38 replayed (development). Exp-M v0.1 improves xP by −0.039 there, below the
     threshold, and start Brier by −0.015.
   - **Squad realism:** `squad_realism.py` (ownership^1.6, spend at least £99.0m).
+- **Solio and FFH comparison (owner, GW15):** the owner pastes Solio Analytics' and Fantasy Football Hub's xP before each
+  deadline. Record them in `perf/external/xp_compare.json` (with FC27's `gp1` at the time), and once the gameweek is final score
+  FC27, Solio, FFH and a 50/50 blend against real points (Testing board item `ext-compare`). Comparison only: the owner chose to
+  leave the live model as it is.
 - **Data you can't get for free:** penalty-box touches, shots, chances created, duels and manager
   comments aren't in FPL's free data, so say so instead of guessing. FPL's xG includes penalties;
   non-penalty xG is estimated by taking about 0.76 xG off per penalty for the first-choice taker.

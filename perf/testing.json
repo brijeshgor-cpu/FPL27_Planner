@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-08T17:39:47Z",
+  "updated": "2026-12-08T17:46:36Z",
   "deadlines": [
     {
       "gw": 15,
@@ -560,6 +560,46 @@
         }
       ],
       "next": ""
+    },
+    {
+      "id": "ext-compare",
+      "title": "FC27 against Solio and Fantasy Football Hub",
+      "what": "Each gameweek the owner pastes Solio's and Fantasy Football Hub's expected points for his squad. Once the gameweek is final, FC27, both sites and a 50/50 blend are scored against real points.",
+      "why": "To find out which model to trust, and where FC27 is off, from real results rather than reputation.",
+      "stage": "watching",
+      "who": "Owner pastes · Claude scores",
+      "log": "",
+      "doc": "perf/external/xp_compare.json",
+      "steps": [
+        {
+          "what": "GW15 numbers recorded (Solio; FFH to come)",
+          "who": "Owner + Claude",
+          "due": "2026-12-12",
+          "done": false
+        },
+        {
+          "what": "First score once GW15 is final",
+          "who": "Claude",
+          "due": "2026-12-16",
+          "done": false
+        },
+        {
+          "what": "Running verdict after 4 gameweeks",
+          "who": "Claude",
+          "due": "2027-01-06",
+          "done": false
+        }
+      ],
+      "results": [],
+      "decisions": [
+        {
+          "date": "2026-12-08",
+          "verdict": "pending",
+          "by": "Owner",
+          "text": "Leave the live model as it is; compare it with Solio and FFH each gameweek."
+        }
+      ],
+      "next": "Score GW15 once it's final."
     }
   ]
 }
