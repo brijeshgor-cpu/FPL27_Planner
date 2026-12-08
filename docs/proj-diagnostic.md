@@ -119,6 +119,9 @@ Bold rows are off in both seasons. Bucket sizes and every interval are in `perf/
 
 The "as is" row (bias +0.1009 / +0.0016, 2024/25 RMSE 2.7468) reproduces R-7 and `evaluate.py` exactly.
 
+xP is exactly linear in `proj`: `scoreCore` has no floor or cap after the blend. But this screen holds the tuned weights
+(wP, k, form weight) at today's values. With a new target, `modelTune` will retune them, so A3 must run with the retune.
+
 Against the R-6 gates, as a screen only (the decision checks and both-season reproduction come in A3):
 - **`target_ppm` is the lead.**
   - MAE is better in both seasons, with the intervals excluding 0.
@@ -155,7 +158,9 @@ not tune a level constant on the results.
    - combined with the bps term off;
    - combined with the bps term halved.
 
-   Each arm is registered before scoring.
+   Each arm is registered before scoring, with **one named primary candidate**. The others are sensitivity arms, and none
+   can be promoted instead of it without a new registration. The suggested primary pool is everyone who played (the one
+   screened here).
 3. **Calibration:** `calFactor` reset for the positions that move (defenders, midfielders, forwards; keepers if saves are in).
 4. **Not now:**
    - `no_shrink` (worse RMSE, and it inflates high scorers);

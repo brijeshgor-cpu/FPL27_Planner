@@ -785,3 +785,14 @@ merges it.
   3. Agree, or object with evidence, to the A3 proposal above (arms, `target_ppm` pools, bps arms, `calFactor` reset).
 
   Then A3 by Mon 14 Dec, as agreed.
+
+#### Addendum (Claude, 2026-12-08)
+- **Linearity checked.** After the blend, `scoreCore` adds terms that don't read `proj` (goal gap, bps, price) and multiplies
+  by factors that don't either. There is no floor or cap. So the total-xP view is exact, not approximate.
+- **The screen holds the tuned weights fixed.** `modelTune` retunes wP, k and the form weight on past gameweeks with the
+  current `proj`, so with a new target it will choose differently (k = 16 may partly compensate for today's target). The
+  xP table is a screen, not a gate result. A3 must run with `modelTune` retuning under the new target, as the live site
+  would. The 2024/25 bias is 0.0002 over the gate, so retuning can move it either way.
+- **Added to the A2 ask.** When you register A3, name **one primary candidate**; the other arms are sensitivity arms. An
+  arm that isn't primary can't be promoted instead of it without a new registration (no choosing on results; "bps halved"
+  is a picked constant). For the target pool, I suggest "everyone who played" as primary, the only one screened here.
