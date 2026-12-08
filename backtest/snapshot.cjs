@@ -292,4 +292,6 @@ async function main() {
     manifest({ path: rel, sha256: writeOnce(rel, zlib.gzipSync(Buffer.from(JSON.stringify(r)))), type: "snapshot", kind, gw: G, model: m, build_sha256: builds[m], inputs_sha256: bundleSha, captured_at: bundle.meta.captured_at, deadline: bundle.meta.deadline, written_at: new Date().toISOString() });
   }
 }
-main().catch((e) => { console.error("FAILED:", e.message); process.exit(1); });
+// Other tools (backtest/xp_components.cjs) reuse the page harness without running a capture.
+module.exports = { servePage, MODELS, recordingSource, ROOT, PERF, SEASON_CACHE, sealedGuard };
+if (require.main === module) main().catch((e) => { console.error("FAILED:", e.message); process.exit(1); });
