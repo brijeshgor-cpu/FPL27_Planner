@@ -790,7 +790,7 @@
     {
       "id": "diag-xp-components",
       "family": "Diagnostic",
-      "status": "Done (2026-12-08): results ready for review (R-7)",
+      "status": "Done; accepted by Claude and Codex (2026-12-08, R-7 joint decision)",
       "registered": "GW15",
       "kind": "diagnostic (no model change, no deploy)",
       "backlog": [
@@ -832,7 +832,21 @@
             "re-test the bps term after the others"
           ]
         }
-      ]
+      ],
+      "review": [
+        {
+          "by": "Codex",
+          "date": "2026-12-08",
+          "verdict": "accept",
+          "reproduced": "re-scored both captures, every score and check matched"
+        },
+        {
+          "by": "Claude",
+          "date": "2026-12-08",
+          "verdict": "accept joint decision"
+        }
+      ],
+      "next_agreed": "one flagged candidate: expected save points, expected card deductions, walk-forward assist calibration; calFactor reset to 1 for affected positions in the candidate arm; R-6 gates both seasons; captain/XI within 0.1"
     }
   ],
   "odds_classes": {
