@@ -1294,6 +1294,24 @@
           "reproduced": "re-ran r7-components-replay.cjs and the report in a clean worktree of codex/r7-components @ 64f41c4, both seasons; every arm's MAE, RMSE, bias, captain and XI matched to all digits"
         }
       ]
+    },
+    {
+      "id": "diag-proj-level",
+      "family": "Diagnostic",
+      "status": "Registered (2026-12-08), before any result was computed",
+      "review_log": "R-12 (plan R-9 step 2)",
+      "kind": "diagnostic (no model change, no deploy)",
+      "hypothesis": "proj (form and points per game) runs high (alone +0.34 in 2026/27, +0.15 in 2024/25) because its shrink pulls players towards the points per game of regular starters, which lifts fringe and low-minutes players; appearance-only points per game and the minutes scale are the other candidates.",
+      "method": "Reuse the R-7 captures (perf/results/xp_components/*.json.gz: proj total p and the multiplier per player) and the same pool and bootstrap. Join each row with the player's season state at the deadline from the same input bundle (bootstrap-static: minutes, starts, total points, points per game, form). Bucket proj_alone bias by (a) season minutes share = minutes / (90 x finished gameweeks), (b) starts share, (c) appearances, (d) points per game band, (e) position. Then decompose: the same bucket bias of the unshrunk raw points-per-game blend and of the minutes scale, recomputed outside the page from the bundle with the same formulas as proj().",
+      "rule": "A bucket is 'off' when its 90% gameweek-cluster interval excludes 0 in both clean seasons and |bias| >= 0.10 points per player-gameweek (proj alone). A cause is supported when removing it (recomputed) brings the off buckets inside +/-0.05 in both seasons without making any other bucket off.",
+      "data": [
+        "backtest-clean GW5-14",
+        "hist-2425-clean GW5-38"
+      ],
+      "excluded": [
+        "2025/26 (not used)"
+      ],
+      "results": []
     }
   ],
   "odds_classes": {
