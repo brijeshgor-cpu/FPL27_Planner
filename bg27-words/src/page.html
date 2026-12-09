@@ -76,6 +76,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--near); outl
 .rung.upnext { outline: 2px solid var(--accent); }
 .rung .bar2 { grid-column: 2 / 4; height: 5px; border-radius: 3px; background: var(--surface); overflow: hidden; }
 .rung .bar2 i { display: block; height: 100%; background: var(--accent); }
+.lb-you { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; border: 2px solid var(--hit); background: color-mix(in srgb, var(--hit) 12%, var(--surface)); border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; }
+.lb-you b { font-size: 0.86rem; }
+.lb-you span { display: flex; gap: 6px; }
+.btn.sm2 { padding: 7px 12px; font-size: 0.82rem; }
 .lb-tip { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 0 0 6px; }
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2147483647; }
 
@@ -349,6 +353,7 @@ table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-v
 <dialog id="boardDlg">
   <button class="icon-btn close" data-close>Close</button>
   <div class="lb-head"><h2 id="lbName">Daily leaderboard</h2><p id="lbSub">Puzzle #1</p></div>
+  <div class="lb-you" id="lbYou" hidden><b id="lbYouText"></b><span><button class="btn ghost sm2" type="button" id="lbStats">Stats</button><button class="btn sm2" type="button" id="lbShare">Share</button></span></div>
   <p class="lb-tip" id="lbTip">Tap a player to see their stats</p>
   <div class="seg" id="lbTabs" role="group" aria-label="Leaderboard period">
     <button type="button" data-lb="today" aria-pressed="true">Today</button>
@@ -569,8 +574,10 @@ function finish() {
     setTimeout(confetti, row.children.length * 90 + 250);
   }
   toast(won ? PRAISE[S.guesses.length - 1] + (isDaily() ? " · " + fmt(elapsed()) : "") : answer().toUpperCase(), won ? 1800 : 0);
-  if (isRanked() && store.get("nick", "")) postScore(store.get("nick", ""));
-  setTimeout(openStats, 1400);
+  // Leaderboard straight after a Daily game: once the score is posted and the win animation has played.
+  boardAt = Date.now() + 1500;
+  if (isRanked() && store.get("nick", "")) postScore(store.get("nick", ""), true);
+  else setTimeout(openStats, 1400); // no nickname yet: ask for one first, then the leaderboard opens
 }
 
 function openStats() {
@@ -698,7 +705,20 @@ $("linkForm").addEventListener("submit", async e => {
   } catch { $("devMsg").textContent = "No connection. Try again when you're back online."; }
 });
 
-async function postScore(name) {
+let boardAt = 0;
+// After posting: the leaderboard with your row highlighted (Today for today's puzzle, Weekly for an archive game).
+function showResultBoard(archive) {
+  setTimeout(() => {
+    if ($("statsDlg").open) $("statsDlg").close();
+    youBar(); openBoard(archive ? "week" : "today", "daily");
+  }, Math.max(0, boardAt - Date.now()));
+}
+function youBar() {
+  const pts = pointsFor(S.status === "won", S.guesses.length), res = S.status === "won" ? `${S.guesses.length}/6` : "X/6";
+  $("lbYouText").textContent = `You: ${res} · ${fmt(elapsed())} · ${pts} pts` + (S.rank ? ` · #${S.rank} of ${S.total} today` : isArchive() ? " · added to this week" : "") + (S.streak >= 2 ? ` · 🔥 ${S.streak}` : "");
+  $("lbYou").hidden = false;
+}
+async function postScore(name, auto) {
   name = name.trim().slice(0, 16);
   if (!name || !isRanked() || S.status === "play" || S.posted) return;
   $("postMsg").textContent = "Posting…";
@@ -709,11 +729,11 @@ async function postScore(name) {
       S.posted = j.name || name; S.rank = j.rank; S.total = j.total; S.streak = j.streak; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintPost(); paint();
       if (j.archive) S.rank = null;
       if (j.milestone) { toast(`${j.milestone.icon} ${j.milestone.name} badge! ${j.streak} days in a row`, 3200); confetti(); }
-      if ($("statsDlg").open) openStats(); // swap in the server stats, streak and badges
+      showResultBoard(j.archive);
     }
-    else if (j.already) { S.posted = name; save(); paintPost(); paint(); $("postMsg").textContent = j.error; }
-    else { $("postMsg").textContent = j.error || "That didn't post. Try again."; if (j.claimed) $("postForm").hidden = false; }
-  } catch { $("postMsg").textContent = "No connection. Try again when you're back online."; }
+    else if (j.already) { S.posted = name; save(); paintPost(); paint(); $("postMsg").textContent = j.error; showResultBoard(isArchive()); }
+    else { $("postMsg").textContent = j.error || "That didn't post. Try again."; if (j.claimed) $("postForm").hidden = false; if (auto) setTimeout(openStats, Math.max(0, boardAt - Date.now())); }
+  } catch { $("postMsg").textContent = "No connection. Try again when you're back online."; if (auto) setTimeout(openStats, Math.max(0, boardAt - Date.now())); }
 }
 $("postForm").addEventListener("submit", e => { e.preventDefault(); postScore($("nick").value); });
 
@@ -792,6 +812,10 @@ async function openBoard(view, which) {
     }
   } catch { if (asked === lbView + lbMode) $("lbBody").innerHTML = `<tr><td colspan="5" class="empty">Couldn't load the leaderboard. Check your connection.</td></tr>`; }
 }
+$("lbStats").addEventListener("click", () => { $("boardDlg").close(); openStats(); });
+$("lbShare").addEventListener("click", () => $("shareBtn").click());
+// The result bar only belongs to the leaderboard opened straight after a game.
+$("boardDlg").addEventListener("close", () => { $("lbYou").hidden = true; });
 $("lbBody").addEventListener("click", e => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b.dataset.player); });
 $("lbTabs").addEventListener("click", e => { const b = e.target.closest("[data-lb]"); if (b) openBoard(b.dataset.lb); });
 $("boardBtn").addEventListener("click", () => openBoard(null, "daily"));
