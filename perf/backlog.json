@@ -38,7 +38,7 @@
    },
    "auto": {
     "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-09T05:17:49.433100Z",
+    "reviewed_at": "2026-12-09T17:18:03.302703Z",
     "value": 0.163,
     "source": "backtest-clean",
     "vs": {
@@ -82,7 +82,7 @@
    },
    "auto": {
     "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-09T05:17:49.433100Z",
+    "reviewed_at": "2026-12-09T17:18:03.302703Z",
     "value": 0.1009,
     "source": "backtest-clean",
     "vs": null,
@@ -114,7 +114,7 @@
    },
    "auto": {
     "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-09T05:17:49.433100Z",
+    "reviewed_at": "2026-12-09T17:18:03.302703Z",
     "value": 5.0,
     "source": "backtest-clean",
     "vs": {
@@ -182,7 +182,7 @@
    },
    "auto": {
     "reviewed_after_gw": 14,
-    "reviewed_at": "2026-12-09T05:17:49.433100Z",
+    "reviewed_at": "2026-12-09T17:18:03.302703Z",
     "value": 0.163,
     "source": "backtest-clean",
     "vs": null,
@@ -255,7 +255,7 @@
  ],
  "recommendation": {
   "after_gw": 14,
-  "at": "2026-12-09T05:17:49.433100Z",
+  "at": "2026-12-09T17:18:03.302703Z",
   "next": "BL-7",
   "title": "Christmas rotation: European and cup congestion in future fixtures",
   "score": 13.5,
