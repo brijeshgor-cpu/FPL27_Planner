@@ -1,0 +1,457 @@
+<body>
+<div class="app" id="app">
+
+<header class="bar" id="hdr">
+  <div class="brand">
+    <a class="icon-btn sq" href="https://brijeshgor-cpu.github.io/bg27-claude-develops/word-arcade/" aria-label="BG27 Word Arcade: all word games" title="BG27 Word Arcade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a>
+    <h1>BG27 <span>WordsWoggle</span></h1>
+  </div>
+  <div class="icons">
+    <button class="icon-btn sq" id="themeBtn" aria-label="Switch to dark mode"></button>
+    <button class="icon-btn sq" id="helpBtn" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
+    <button class="icon-btn sq" id="statsBtn" aria-label="Your stats" title="Your stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
+    <button class="icon-btn sq" id="lbBtn" aria-label="Leaderboard" title="Leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></button>
+  </div>
+</header>
+
+<section class="scr on" id="home" aria-label="Today's grid">
+  <a class="live" id="liveLink" hidden href="https://bg27-wordswoggle.pages.dev" target="_blank" rel="noopener">Play with the daily leaderboard at bg27-wordswoggle.pages.dev</a>
+  <div class="logo" aria-hidden="true"><div class="lt">W</div><div class="lt">O</div><div class="lt">G</div><div class="lt">G</div><div class="lt">L</div><div class="lt">E</div></div>
+  <div class="today" id="today"></div>
+  <div class="stats">
+    <div class="st"><b id="sBest">0</b><small>Best score</small></div>
+    <div class="st"><b id="sStreak">0</b><small>Day streak</small></div>
+    <div class="st"><b id="sPlayed">0</b><small>Days played</small></div>
+  </div>
+  <div class="load" id="load">Loading dictionary…</div>
+</section>
+
+<section class="scr" id="play" aria-label="Daily grid">
+  <div class="top">
+    <div class="chip" id="clock">⏳ <span id="time">3:00</span></div>
+    <div class="score"><small id="gridNo">DAILY GRID</small><b id="pts">0</b><small id="wc">0 words</small></div>
+    <button class="round" id="pauseBtn" aria-label="Pause"><i></i><i></i></button>
+  </div>
+  <div class="stage">
+    <div class="pillrow"><div class="praise" id="praise" aria-hidden="true"></div><div class="pill idle" id="pill" aria-live="polite">Drag to make a word</div></div>
+    <div class="board" id="board"><div class="grid" id="grid"></div><svg class="path" id="path"></svg></div>
+  </div>
+  <div class="dock">
+    <button class="shuf" id="pwShuf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Shuffle board</button>
+    <button class="shuf fin" id="finBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg>Finish</button>
+  </div>
+  <div class="ov" id="finOv"><div class="box"><h2>Finish now?</h2><p class="muted" style="margin:0" id="finTxt"></p><button class="btn go" id="finYes">Finish &amp; submit</button><button class="btn alt" id="finNo">Keep playing</button></div></div>
+  <div class="ov" id="pauseOv"><div class="box"><h2>Paused</h2><p class="muted" style="margin:0">The clock is stopped. Today's grid is one go, so ending now posts your score.</p><button class="btn go" id="resume">Resume</button><button class="btn alt" id="quit">End round</button></div></div>
+</section>
+
+<section class="scr" id="over" aria-label="Round summary">
+  <div class="trophy" id="oTitle">Daily grid</div>
+  <div class="big" id="oScore">0</div>
+  <div class="best" id="oBest"></div>
+  <div class="post" id="post" hidden>
+    <p class="msg" id="postMsg"></p>
+    <form id="postForm" hidden><input type="text" id="nick" maxlength="16" placeholder="Your nickname" autocomplete="nickname" aria-label="Your nickname" required><button class="act" type="submit">Post</button></form>
+  </div>
+  <div class="card"><h3>YOUR ROUND</h3>
+    <div class="row">Words found <span id="oWords"></span></div>
+    <div class="row">Longest word <span id="oLong"></span></div>
+    <div class="row">Top scoring word <span id="oTop"></span></div>
+    <div class="row">Grid found <span id="oPct"></span></div>
+  </div>
+  <div class="card"><h3>YOUR WORDS</h3><div class="tags" id="oList"></div></div>
+  <div class="card missed"><h3>BEST WORDS YOU MISSED</h3><div class="tags" id="oMissed"></div></div>
+  <div class="over-btns">
+    <button class="btn hit" id="oLb">Leaderboard</button>
+    <div class="row2"><button class="btn ghost" id="share">Copy result</button><button class="btn go" id="homeBtn">Done</button></div>
+    <textarea class="share" id="shareText" rows="4" readonly hidden></textarea>
+  </div>
+</section>
+</div>
+
+<dialog id="helpDlg">
+  <button class="icon-btn close" data-close>Close</button>
+  <h2>How to play</h2>
+  <p>One new grid every day at midnight UK time (UTC), the same for everyone. You get <b>3 minutes</b> and one go.</p>
+  <p>Drag across touching tiles, diagonals included, to spell words of 3 or more letters. Each tile once per word. Drag back a tile to undo it.</p>
+  <p>A word scores its tiles' points (the 2× tile doubles its letter) plus a length bonus: +1 for 4 letters, +3 for 5, +6 for 6, +10 for 7 and +15 for 8 or more.</p>
+  <p>Stuck? <b>Shuffle board</b> moves the tiles around as often as you like, for free. Words you've found keep their points. Done early? <b>Finish</b> ends the round and submits your score.</p>
+  <p class="muted">There's no login. The first device to post with a nickname owns it. To use your name on another phone or browser, open Stats and get a link code.</p>
+</dialog>
+
+<dialog id="statsDlg">
+  <button class="icon-btn close" data-close>Close</button>
+  <h2>Your stats</h2>
+  <div class="sgrid" id="statsGrid"></div>
+  <h3>Records</h3>
+  <div class="card" style="margin:0" id="recList"></div>
+  <div id="devBox" class="dev" hidden>
+    <h3>Your name on other devices</h3>
+    <p class="muted" id="devOwn"></p>
+    <div id="devGetRow"><button class="act" type="button" id="devGet">Get a link code</button></div>
+    <p id="devCode" hidden style="font:800 1.6rem var(--display);letter-spacing:.08em;text-align:center;margin:8px 0"></p>
+    <p class="muted" id="devMsg" aria-live="polite"></p>
+    <p class="muted">Have a code from another device? Enter it to play under that name here.</p>
+    <form id="devLink"><input type="text" id="linkCode" maxlength="9" placeholder="ABCD-1234" autocapitalize="characters" autocomplete="off" aria-label="Link code"><button class="act" type="submit">Link</button></form>
+  </div>
+</dialog>
+
+<dialog id="boardDlg">
+  <button class="icon-btn close" data-close>Close</button>
+  <div class="lb-head"><h2>Daily leaderboard</h2><p id="lbSub"></p></div>
+  <div class="seg" id="lbTabs" role="group" aria-label="Leaderboard period">
+    <button type="button" data-lb="today" aria-pressed="true">Today</button>
+    <button type="button" data-lb="week" aria-pressed="false">Weekly</button>
+    <button type="button" data-lb="month" aria-pressed="false">Monthly</button>
+    <button type="button" data-lb="alltime" aria-pressed="false">All-time</button>
+  </div>
+  <div class="champ" id="champ" hidden></div>
+  <div class="lb-wrap"><table class="lb"><thead id="lbHead"></thead><tbody id="lbBody"></tbody></table></div>
+  <p class="muted" id="lbNote" style="margin-top:6px"></p>
+</dialog>
+
+<script>
+/* ===== Shared with the server (_worker.js): keep in step ===== */
+const LAUNCH = __LAUNCH__;
+const BOARDS = "__BOARDS__";
+const VAL = {A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
+const BONUS = n => [0,0,0,0,1,3,6,10,15][Math.min(n,8)] + Math.max(0,n-8)*5;
+const NB = Array.from({length:16}, (_,i) => { const r=i>>2,c=i&3,o=[]; for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++){ if(!a&&!b) continue; const R=r+a,C=c+b; if(R>=0&&R<4&&C>=0&&C<4) o.push(R*4+C); } return o; });
+const face = l => l === 'Q' ? 'QU' : l;
+function tilesFor(day){ const k = Math.max(0, day - LAUNCH) % (BOARDS.length/17), s = BOARDS.substr(k*17, 17), x2 = parseInt(s[16],16); return [...s.slice(0,16)].map((l,i) => ({l, x2: i === x2})); }
+/* Best score for a word on a layout (tiles by position), or -1 if it can't be traced. */
+function bestScore(tiles, W){
+  let best = -1;
+  const go = (i, pos, used, acc) => {
+    const f = face(tiles[i].l); if (W.substr(pos, f.length) !== f) return;
+    const a = acc + VAL[tiles[i].l] * (tiles[i].x2 ? 2 : 1), p = pos + f.length;
+    if (p === W.length) { best = Math.max(best, a); return; }
+    used[i] = 1; for (const j of NB[i]) if (!used[j]) go(j, p, used, a); used[i] = 0;
+  };
+  for (let i = 0; i < 16; i++) go(i, 0, [], 0);
+  return best < 0 ? -1 : best + BONUS(W.length);
+}
+/* ===== end shared ===== */
+{
+const $ = id => document.getElementById(id);
+const ROUND = 180;
+const ONLINE = /(^|\.)(pages|workers)\.dev$|^localhost$/.test(location.hostname);
+if (!ONLINE) $('liveLink').hidden = false;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k,d){try{const v=localStorage.getItem('bg27ww:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bg27ww:'+k,JSON.stringify(v))}catch(e){}}};
+const utcDay = () => Math.floor(Date.now() / 864e5);
+const puzzleNo = d => d - LAUNCH + 1;
+const fmtDate = (d, o) => new Date(d * 864e5).toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+const stats = store.get('stats', {best:0,long:'',streak:0,last:-1,played:0,total:0,words:0});
+const dayRec = d => store.get('day:' + d, null);
+const setDay = (d, v) => store.set('day:' + d, v);
+
+/* Theme, as in the other word games: light by default, toggle remembered */
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  $('themeBtn').innerHTML = t === 'dark' ? SUN : MOON;
+  $('themeBtn').setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#180D2E' : '#F7F3FF';
+}
+$('themeBtn').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; store.set('theme', t); applyTheme(t); };
+applyTheme(store.get('theme', 'light'));
+
+function show(id){ document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); $('hdr').hidden = id === 'play'; }
+
+/* Dictionary (for checking words as you play and the missed words; the server checks scores itself) */
+let WORDS = null, PRE = null;
+async function loadDict(){
+  try{
+    const r = await fetch('words.txt'); const rd = r.body.getReader(); const parts = []; let got = 0;
+    for(;;){ const {done,value} = await rd.read(); if(done) break; parts.push(value); got += value.length; $('load').textContent = 'Loading dictionary… ' + (got/1e6).toFixed(1) + ' MB'; }
+    const txt = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+    $('load').textContent = 'Preparing words…'; await new Promise(r => setTimeout(r, 20));
+    WORDS = new Set(); PRE = new Set();
+    for(const w0 of txt.split(/\r?\n/)){ if(w0.length < 3) continue; const w = w0.toUpperCase(); WORDS.add(w); for(let i=1;i<w.length;i++) PRE.add(w.slice(0,i)); }
+    $('load').textContent = ''; renderHome();
+  }catch(e){ $('load').textContent = 'Could not load the dictionary. Reload to try again.'; }
+}
+function solve(tiles){
+  const sol = new Map();
+  const dfs = (i, s, path, used) => {
+    s += face(tiles[i].l); if(!PRE.has(s) && !WORDS.has(s)) return;
+    path.push(i); used[i] = 1;
+    if(s.length >= 3 && WORDS.has(s) && !sol.has(s)) sol.set(s, path.slice());
+    if(PRE.has(s)) for(const j of NB[i]) if(!used[j]) dfs(j, s, path, used);
+    path.pop(); used[i] = 0;
+  };
+  for(let i=0;i<16;i++) dfs(i, '', [], []);
+  return sol;
+}
+
+/* ---------- Home: today's grid only ---------- */
+let cdT = 0;
+function untilMidnight(){ const s = Math.max(0, Math.floor(((utcDay()+1)*864e5 - Date.now())/1000)); return [s/3600|0, (s/60|0)%60, s%60].map(x => String(x).padStart(2,'0')).join(':'); }
+function renderHome(){
+  clearInterval(cdT);
+  const d = utcDay(), rec = dayRec(d);
+  if (rec && !rec.done) return finishSaved(d, rec);
+  $('sBest').textContent = stats.best; $('sPlayed').textContent = stats.played || 0;
+  $('sStreak').textContent = (stats.last === d || stats.last === d-1) ? stats.streak : 0;
+  const ready = !!WORDS;
+  $('today').innerHTML = `
+    <div class="lab">Daily grid</div>
+    <div class="no">#${puzzleNo(d)}</div>
+    <div class="sub">${fmtDate(d, {weekday:'long', day:'numeric', month:'long'})} · 3:00 · same grid for everyone</div>
+    ${rec ? `<div class="res">You scored <b>${rec.pts}</b> with ${rec.words.length} ${rec.words.length===1?'word':'words'}${rec.rank ? `, ranked <b style="color:var(--accent)">#${rec.rank}</b>` : ''}.</div>
+             <div class="sub">New grid in</div><div class="cd" id="cd">--:--:--</div>
+             <div class="row2"><button class="btn ghost" id="seeRes">Your words</button>${ONLINE ? '<button class="btn hit" id="hLb">Leaderboard</button>' : ''}</div>`
+          : `<div class="mini" aria-hidden="true">${'<i></i>'.repeat(16)}</div>
+             <button class="btn go" id="playBtn" ${ready ? '' : 'disabled'}>${ready ? "Play today's grid" : 'Loading…'}<small>3:00 · one go · find as many words as you can</small></button>
+             ${ONLINE ? '<button class="btn ghost" id="hLb">Leaderboard</button>' : ''}`}`;
+  const pb = $('playBtn'); if (pb) pb.onclick = start;
+  const hl = $('hLb'); if (hl) hl.onclick = () => openBoard('today');
+  const sr = $('seeRes'); if (sr) sr.onclick = () => { if (WORDS) showResults(d, rec, false); };
+  if (rec){ const tick = () => { const el = $('cd'); if(!el) return clearInterval(cdT); el.textContent = untilMidnight(); if (untilMidnight() === '00:00:00') setTimeout(renderHome, 1500); }; tick(); cdT = setInterval(tick, 1000); }
+  show('home');
+}
+
+/* ---------- Play ---------- */
+let G = null;
+const wordOf = path => path.map(i => face(G.tiles[i].l)).join('');
+function start(){
+  const d = utcDay(); if (dayRec(d)) return renderHome();
+  const base = tilesFor(d), perm = [...Array(16).keys()];
+  G = {day:d, base, perm, tiles: base.slice(), layouts:[perm.slice()], found:[], pts:0, left:ROUND*1000, paused:false, sel:[], over:false, last:performance.now()};
+  save();
+  $('gridNo').textContent = 'DAILY GRID #' + puzzleNo(d);
+  drawGrid(); drawFound(); setPill('idle','Drag to make a word'); $('pts').textContent = '0';
+  show('play'); tick();
+}
+function save(){ setDay(G.day, {words: G.found.map(f => [f.w, f.l]), scores: G.found.map(f => f.s), layouts: G.layouts, pts: G.pts, done: G.over}); }
+function drawGrid(){ $('grid').innerHTML = G.tiles.map((t,i) => `<div class="t${t.x2?' x2':''}${t.l==='Q'?' qu':''}" data-i="${i}">${t.l==='Q'?'Qu':esc(t.l)}<sup>${VAL[t.l]*(t.x2?2:1)}</sup></div>`).join(''); }
+function drawFound(){ const n = G.found.length; $('wc').textContent = n + (n === 1 ? ' word' : ' words'); }
+function setPill(cls, txt, pts){ const p = $('pill'); p.className = 'pill ' + cls; p.innerHTML = esc(txt) + (pts != null ? `<sup>${esc(pts)}</sup>` : ''); }
+function idlePill(){ setPill('idle','Drag to make a word'); }
+let pillT = 0;
+function flashPill(cls, txt, pts){ setPill(cls, txt, pts); clearTimeout(pillT); pillT = setTimeout(() => { if(!G.sel.length) idlePill() }, 1100); }
+function praise(n, s){ const el = $('praise'), w = n >= 7 ? 'Amazing!' : n === 6 ? 'Super!' : n === 5 ? 'Great!' : 'Good!'; el.innerHTML = w + '<b>' + s + '</b>'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+
+let raf = 0;
+function tick(){
+  cancelAnimationFrame(raf);
+  const step = now => {
+    if(!G || G.over) return;
+    const dt = now - G.last; G.last = now;
+    if(!G.paused) G.left -= dt;
+    if(G.left <= 0){ G.left = 0; drawTime(); return end(); }
+    drawTime(); raf = requestAnimationFrame(step);
+  };
+  G.last = performance.now(); raf = requestAnimationFrame(step);
+}
+function drawTime(){ const s = Math.ceil(G.left/1000); $('time').textContent = (s/60|0) + ':' + String(s%60).padStart(2,'0'); $('clock').classList.toggle('low', s <= 10); }
+document.addEventListener('visibilitychange', () => { if(document.hidden && G && !G.over && !G.paused) pause(true) });
+
+const grid = $('grid');
+let dragging = false;
+function tileAt(x, y){ for(const el of grid.children){ const r = el.getBoundingClientRect(); if(Math.hypot(x - r.left - r.width/2, y - r.top - r.height/2) < r.width*0.42) return +el.dataset.i; } return -1; }
+function addTile(i){
+  const s = G.sel; if(i < 0) return;
+  if(s.length > 1 && s[s.length-2] === i){ s.pop(); return drawSel(); }
+  if(s.includes(i) || (s.length && !NB[s[s.length-1]].includes(i))) return;
+  s.push(i); drawSel(); try{ navigator.vibrate && navigator.vibrate(8) }catch(e){}
+}
+function drawSel(){
+  [...grid.children].forEach((el,i) => el.classList.toggle('on', G.sel.includes(i)));
+  const svg = $('path'), br = $('board').getBoundingClientRect();
+  const pts = G.sel.map(i => { const r = grid.children[i].getBoundingClientRect(); return (r.left - br.left + r.width/2).toFixed(1) + ',' + (r.top - br.top + r.height/2).toFixed(1); });
+  svg.setAttribute('viewBox', `0 0 ${br.width} ${br.height}`);
+  svg.innerHTML = pts.length > 1 ? `<polyline points="${pts.join(' ')}" fill="none" style="stroke:var(--accent);opacity:.55" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>` : '';
+  if(G.sel.length){ setPill('', wordOf(G.sel)); clearTimeout(pillT); }
+}
+grid.addEventListener('pointerdown', e => {
+  if(!G || G.over || G.paused) return;
+  e.preventDefault(); dragging = true; G.sel = [];
+  try{ grid.setPointerCapture(e.pointerId) }catch(err){}
+  addTile(tileAt(e.clientX, e.clientY));
+});
+grid.addEventListener('pointermove', e => { if(dragging) addTile(tileAt(e.clientX, e.clientY)) });
+const finish = () => {
+  if(!dragging) return; dragging = false;
+  const path = G.sel, w = wordOf(path); G.sel = [];
+  if(path.length){
+    if(w.length < 3) flashPill('bad', w);
+    else if(G.found.some(f => f.w === w)) flashPill('dup', w, 'again');
+    else if(WORDS.has(w)){
+      const s = bestScore(G.tiles, w); G.found.push({w, s, l: G.layouts.length - 1}); G.pts += s; save();
+      const b = $('pts'); b.textContent = G.pts; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+      flashPill('ok', w); drawFound(); praise(w.length, s);
+    } else flashPill('bad', w);
+  }
+  [...grid.children].forEach(el => el.classList.remove('on')); $('path').innerHTML = '';
+};
+grid.addEventListener('pointerup', finish); grid.addEventListener('pointercancel', finish);
+window.addEventListener('resize', () => { if(G && G.sel.length) drawSel() });
+
+/* Free shuffle: same tiles, new positions; found words keep their points */
+$('pwShuf').onclick = () => {
+  if(!G || G.over || G.paused || G.layouts.length > 50) return;
+  const p = G.perm.slice(); for(let i=15;i>0;i--){ const j = Math.random()*(i+1)|0; [p[i],p[j]] = [p[j],p[i]]; }
+  G.perm = p; G.layouts.push(p.slice()); G.tiles = p.map(k => G.base[k]);
+  drawGrid(); save(); flashPill('ok msg','Shuffled');
+};
+
+function pause(p){ G.paused = p; $('pauseOv').classList.toggle('on', p); $('play').classList.toggle('paused', p); }
+$('pauseBtn').onclick = () => pause(true);
+$('resume').onclick = () => pause(false);
+$('quit').onclick = () => { pause(false); end(); };
+$('finBtn').onclick = () => { if(!G || G.over) return; G.paused = true; $('play').classList.add('paused');
+  $('finTxt').textContent = `You have ${G.pts} points from ${G.found.length} word${G.found.length===1?'':'s'}. Today's grid is one go, so your score will be posted and you can't play it again.`;
+  $('finOv').classList.add('on'); };
+$('finNo').onclick = () => { $('finOv').classList.remove('on'); pause(false); };
+$('finYes').onclick = () => { $('finOv').classList.remove('on'); pause(false); end(); };
+
+/* ---------- End of round ---------- */
+function end(){
+  if(G.over) return; G.over = true; cancelAnimationFrame(raf); dragging = false;
+  save();
+  const rec = dayRec(G.day);
+  record(G.day, rec);
+  showResults(G.day, rec, true);
+}
+/* A round left unfinished (reload or closed tab) ends with the words found so far: one go a day. */
+function finishSaved(d, rec){ rec.done = true; setDay(d, rec); record(d, rec); renderHome(); if (ONLINE && store.get('nick','')) postScore(d, store.get('nick','')); }
+function record(d, rec){
+  if (stats.last === d) return;
+  stats.newBest = rec.pts > stats.best && rec.pts > 0; if (stats.newBest) stats.best = rec.pts;
+  const lg = rec.words.reduce((a,[w]) => w.length > a.length ? w : a, '');
+  if (lg.length > (stats.long||'').length) stats.long = lg;
+  stats.streak = stats.last === d - 1 ? stats.streak + 1 : 1; stats.last = d;
+  stats.played = (stats.played||0) + 1; stats.total = (stats.total||0) + rec.pts; stats.words = (stats.words||0) + rec.words.length;
+  store.set('stats', stats); setDay(d, rec);
+}
+function showResults(d, rec, fresh){
+  const base = tilesFor(d), sol = solve(base);
+  const f = rec.words.map(([w], i) => ({w, s: (rec.scores||[])[i] || 0}));
+  const lg = f.reduce((a,x) => x.w.length > a.length ? x.w : a, '');
+  const top = f.reduce((a,x) => !a || x.s > a.s ? x : a, null);
+  $('oTitle').textContent = 'Daily grid #' + puzzleNo(d);
+  $('oScore').textContent = rec.pts;
+  $('oBest').textContent = 'NEW BEST!'; $('oBest').hidden = !(fresh && stats.newBest);
+  $('oWords').textContent = f.length;
+  $('oLong').textContent = lg ? `${lg} · ${lg.length}` : '–';
+  $('oTop').textContent = top ? `${top.w} · ${top.s}` : '–';
+  const inBase = f.filter(x => sol.has(x.w)).length;
+  $('oPct').textContent = `${inBase} of ${sol.size} (${sol.size ? Math.round(100*inBase/sol.size) : 0}%)`;
+  $('oList').innerHTML = f.length ? f.slice().sort((a,b) => b.s - a.s).map(w => `<span>${esc(w.w)}<em>${w.s}</em></span>`).join('') : '<span class="empty">No words this time</span>';
+  const miss = [...sol.keys()].filter(w => !f.some(x => x.w === w)).map(w => ({w, s: bestScore(base, w)})).sort((a,b) => b.s - a.s).slice(0,8);
+  $('oMissed').innerHTML = miss.length ? miss.map(m => `<span>${esc(m.w)}<em>${m.s}</em></span>`).join('') : '<span class="empty">You found them all!</span>';
+  $('shareText').hidden = true; $('share').textContent = 'Copy result';
+  const post = $('post'); post.hidden = !ONLINE; $('oLb').hidden = !ONLINE;
+  if (ONLINE){
+    const nick = store.get('nick','');
+    if (rec.rank) paintPosted(rec);
+    else if (nick) postScore(d, nick);
+    else { $('postMsg').textContent = 'Add a nickname to see where you rank today. Already have one on another device? Open Stats and enter a link code.'; $('postForm').hidden = false; }
+  }
+  $('postForm').onsubmit = e => { e.preventDefault(); postScore(d, $('nick').value); };
+  $('share').onclick = () => {
+    const r = dayRec(d) || rec;
+    const txt = `BG27 WordsWoggle #${puzzleNo(d)}\n${r.pts} points · ${r.words.length} words${lg ? ` · longest ${lg}` : ''}${r.rank ? ` · #${r.rank} today` : ''}\n${ONLINE ? location.origin : 'https://bg27-wordswoggle.pages.dev'}`;
+    const ta = $('shareText'); const fb = () => { ta.hidden = false; ta.value = txt; ta.select(); };
+    try { navigator.clipboard.writeText(txt).then(() => { $('share').textContent = 'Copied'; }, fb); } catch(e) { fb(); }
+  };
+  show('over'); $('over').scrollTop = 0;
+}
+$('homeBtn').onclick = renderHome;
+$('oLb').onclick = () => openBoard('today');
+
+/* ---------- Leaderboard API (only on the live site) ---------- */
+async function api(path, body){
+  const r = await fetch(path, body ? { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) } : undefined);
+  const j = await r.json().catch(() => ({})); return { ok: r.ok, j };
+}
+async function postScore(d, name){
+  name = String(name||'').trim(); if(!name) return;
+  const rec = dayRec(d); if (!rec) return;
+  const msg = $('postMsg'); msg.textContent = 'Posting your score…'; $('postForm').hidden = true;
+  try{
+    const { ok, j } = await api('/api/score', { day: d, name, key: store.get('key',''), words: rec.words, layouts: rec.layouts });
+    if (!ok){ msg.textContent = j.error || "Couldn't post your score."; $('postForm').hidden = false; $('nick').value = name; return; }
+    store.set('nick', j.name); if (j.key) store.set('key', j.key);
+    Object.assign(rec, { rank: j.rank, of: j.of, posted: j.pts, already: j.already }); setDay(d, rec);
+    paintPosted(rec);
+  }catch(e){ msg.textContent = "Couldn't reach the leaderboard. Check your connection and try again."; $('postForm').hidden = false; }
+}
+function paintPosted(rec){
+  $('postForm').hidden = true;
+  $('postMsg').innerHTML = `${rec.already ? 'Your first score today stands: ' : 'Posted as '}<b>${esc(store.get('nick',''))}</b>. <b>${rec.posted ?? rec.pts}</b> pts, <b>#${rec.rank}</b> of ${rec.of} today.`;
+}
+let lbView = 'today';
+const LB_NOTES = { today: "Points in today's grid, checked by the server. Equal scores share a place.", week: 'Total points this week. A new week starts on Monday.', month: 'Total points this month.', alltime: 'The ten best single games ever.' };
+const ranks = (list) => { const r = []; list.forEach((e,i) => r.push(i && list[i-1].pts === e.pts ? r[i-1] : i+1)); return r; };
+function cell(tr, text, cls, sub){ const td = document.createElement('td'); td.textContent = text; if(cls) td.className = cls; if(sub){ const s = document.createElement('small'); s.textContent = sub; td.appendChild(s); } tr.appendChild(td); }
+async function openBoard(v){
+  lbView = v || lbView; const d = utcDay();
+  document.querySelectorAll('#lbTabs [data-lb]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lb === lbView)));
+  const ws = d - (new Date(d*864e5).getUTCDay() + 6) % 7;
+  $('lbSub').textContent = { today: `Grid #${puzzleNo(d)} · ${fmtDate(d, {day:'numeric', month:'long'})}`, week: `Week of ${fmtDate(ws, {day:'numeric', month:'long'})}`, month: fmtDate(d, {month:'long', year:'numeric'}), alltime: 'Top 10 single games' }[lbView];
+  const period = lbView === 'week' || lbView === 'month', cols = period ? 5 : 3;
+  $('lbHead').innerHTML = `<tr><th class="rank">Rank</th><th>Player</th>${period ? '<th class="num">Played</th><th class="num">Best</th>' : ''}<th class="num">Points</th></tr>`;
+  $('lbNote').textContent = LB_NOTES[lbView]; $('champ').hidden = true;
+  if (!$('boardDlg').open) $('boardDlg').showModal();
+  if (!ONLINE){ $('lbBody').innerHTML = `<tr><td colspan="${cols}" class="empty">The leaderboard is on the live site: bg27-wordswoggle.pages.dev</td></tr>`; return; }
+  $('lbBody').innerHTML = `<tr><td colspan="${cols}" class="empty">Loading…</td></tr>`;
+  const me = (store.get('nick','')||'').toLowerCase(), asked = lbView;
+  try{
+    const url = { today: `/api/board?day=${d}`, week: `/api/week?day=${d}`, month: `/api/month?day=${d}`, alltime: '/api/alltime' }[lbView];
+    const { j } = await api(url); if (asked !== lbView) return;
+    const rows = j.entries || [], body = $('lbBody'), rk = ranks(rows); body.innerHTML = '';
+    if (!rows.length) body.innerHTML = `<tr><td colspan="${cols}" class="empty">${lbView === 'today' && !dayRec(d) ? "No scores yet. Play today's grid to be first." : 'No scores yet.'}</td></tr>`;
+    rows.forEach((e,i) => {
+      const tr = document.createElement('tr'), mine = me && e.name.toLowerCase() === me; if (mine) tr.className = 'me';
+      cell(tr, String(rk[i]), 'rank' + (rk[i] <= 3 && e.pts > 0 ? ' r' + rk[i] : ''));
+      cell(tr, e.name + (mine ? ' (You)' : ''), 'name', lbView === 'alltime' && e.day ? `Grid #${puzzleNo(e.day)} · ${fmtDate(e.day, {day:'2-digit', month:'2-digit', year:'2-digit'})}` : (lbView === 'today' && e.words ? `${e.words} words` : ''));
+      if (period){ cell(tr, String(e.played), 'num'); cell(tr, String(e.best), 'num'); }
+      cell(tr, String(e.pts), 'num pts'); body.appendChild(tr);
+    });
+    if (period && j.lastWinner){ const c = $('champ'); c.hidden = false; c.textContent = ''; const b = document.createElement('b'); b.textContent = j.lastWinner.name; c.append(`Last ${lbView === 'week' ? 'week' : 'month'}'s champion: `, b, ` (${j.lastWinner.pts} pts)`); }
+  }catch(e){ if (asked === lbView) $('lbBody').innerHTML = `<tr><td colspan="${cols}" class="empty">Couldn't load the leaderboard. Check your connection.</td></tr>`; }
+}
+$('lbTabs').addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (b) openBoard(b.dataset.lb); });
+$('lbBtn').onclick = () => openBoard('today');
+
+/* ---------- Dialogs ---------- */
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('helpBtn').onclick = () => $('helpDlg').showModal();
+$('statsBtn').onclick = () => {
+  const d = utcDay(), rec = dayRec(d), p = stats.played || 0;
+  $('statsGrid').innerHTML = `<div><b>${p}</b><span>Days played</span></div><div><b>${p ? Math.round(stats.total / p) : 0}</b><span>Average</span></div><div><b>${stats.best}</b><span>Best</span></div><div><b>${(stats.last === d || stats.last === d-1) ? stats.streak : 0}</b><span>Streak</span></div>`;
+  $('recList').innerHTML = `<div class="row">Today <span>${rec ? `${rec.pts} pts${rec.rank ? ` · #${rec.rank}` : ''}` : 'Not played yet'}</span></div><div class="row">Longest word <span>${stats.long ? esc(stats.long) + ' · ' + stats.long.length : '–'}</span></div><div class="row">Words found <span>${stats.words || 0}</span></div>`;
+  paintDevices(); $('statsDlg').showModal();
+};
+function paintDevices(){
+  const box = $('devBox'); box.hidden = !ONLINE; if (!ONLINE) return;
+  const nick = store.get('nick',''), key = store.get('key','');
+  $('devOwn').innerHTML = nick && key ? `This device plays as <b>${esc(nick)}</b>. To use the same name on another phone or browser, get a link code here and enter it there.` : "This device hasn't posted a score yet.";
+  $('devGetRow').hidden = !(nick && key); $('devCode').hidden = true; $('devMsg').textContent = '';
+}
+$('devGet').onclick = async () => {
+  $('devMsg').textContent = 'Making a code…';
+  try{ const { ok, j } = await api('/api/transfer', { key: store.get('key','') });
+    if (!ok){ $('devMsg').textContent = j.error || "Couldn't make a code."; return; }
+    $('devCode').textContent = j.code; $('devCode').hidden = false; $('devMsg').textContent = `Enter this code on your other device within ${j.minutes} minutes (Stats → Link).`;
+  }catch(e){ $('devMsg').textContent = "Couldn't reach the server. Check your connection."; }
+};
+$('devLink').onsubmit = async e => {
+  e.preventDefault(); const code = $('linkCode').value.trim(); if (!code) return;
+  $('devMsg').textContent = 'Linking…';
+  try{ const { ok, j } = await api('/api/link', { code });
+    if (!ok){ $('devMsg').textContent = j.error || "Couldn't link."; return; }
+    store.set('nick', j.name); store.set('key', j.key); $('linkCode').value = ''; paintDevices(); $('devMsg').textContent = `Linked. This device now plays as ${j.name}.`;
+  }catch(e){ $('devMsg').textContent = "Couldn't reach the server. Check your connection."; }
+};
+(async () => { const key = store.get('key',''); if (!ONLINE || !key) return;
+  try{ const { ok, j } = await api('/api/whoami', { key }); if (ok && j.name && j.name !== store.get('nick','')) store.set('nick', j.name); }catch(e){} })();
+
+renderHome(); loadDict();
+window.WW = { state: () => G, tilesFor, bestScore, utcDay };
+}
+</script>
+</body></html>

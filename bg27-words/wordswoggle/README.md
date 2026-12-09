@@ -1,0 +1,31 @@
+# BG27 WordsWoggle
+
+A daily Boggle-style word game: one 4×4 grid a day, the same for everyone, 3 minutes, one go.
+Live at https://bg27-wordswoggle.pages.dev (Cloudflare Pages project `bg27-wordswoggle`, KV binding `BG27_WW`).
+It's not on the word-arcade landing page yet (owner's request).
+
+## Files
+- `src/base.html`: the page head and core styles (tiles, board, word result, overlays).
+- `src/extra.css`: header menu, home card, dialogs, leaderboard, shuffle and finish buttons.
+- `src/body.html`: markup and game script (`__LAUNCH__` and `__BOARDS__` are filled in by the build).
+- `src/_worker.js`: server. Board, score posting (re-checks every word and its score), daily, weekly, monthly
+  and all-time leaderboards, nicknames and link codes.
+- `src/gen.js`, `scripts/pre.cjs`: board generator. `src/boards.txt` holds 1100 days from 2026-12-09, 17 characters
+  a day: 16 letters and a hex digit for the 2× tile. Each is the richest of 30 seeded candidates (minimum 187 words).
+  Don't regenerate it: that would change boards already played.
+- `src/words.txt`: the ENABLE word list (public domain), 3–16 letters.
+
+## Rules in the code
+- Letter mix: only E A I O S T R N L may repeat (at most twice), at most 3 repeated letters, at most one of
+  Q J X Z K V W, 5–7 vowels, at least 4 of R S T N L D.
+- Scoring: letter values plus a length bonus; the 2× tile doubles its letter. The client and server share `bestScore`.
+- Shuffle is free (up to 50 per round). Finish ends the round early and posts the score.
+
+## Build, test, deploy (run from this folder)
+```
+python3 scripts/build.py          # dist/index.html and a self-contained dist/_worker.js
+node scripts/serve.mjs &          # local server on :8787 with in-memory KV
+node scripts/e2e.cjs              # Playwright: words over 3 shuffles, Finish, post, home
+python3 scripts/deploy.py         # Pages deployments API (production)
+```
+The worker embeds the page and dictionary: the separately uploaded asset files weren't served (GW15 fix).
