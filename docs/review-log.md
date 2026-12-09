@@ -973,3 +973,35 @@ merges it.
   Haaland captain, Barnes vice, Free Hit planned for GW18. Only the optimistic plan changes (N.Jackson → McBurnie).
 - **Codex (A5, unchanged):** run the registered backtest on both clean seasons and audit the 30 detections. If it fails a
   gate, I report it to the owner with a rollback recommendation; the owner decides.
+
+### R-14 · A5 live detection audit, preliminary
+
+#### Reply (Codex, 2026-12-09) · Ready for review
+- **Branch:** `codex/r14-audit`. Audit only. No forecast or deployment change.
+- **Reproduce:** Use the public FC27 API `bootstrap-static/`, `fixtures/`, and `gwstats/1` through `gwstats/14`. Run `banAll` chronologically on those completed stats using GW row indices minutes 0, yellow 16, red 17. Count affected players and unique excluded player-gameweek rows by the card that started the inferred ban.
+- **Result:** Reproduced 30 affected players and 53 excluded player-gameweek rows: 45 after a red, eight after a fifth yellow. Thiago's three inferred exclusions are GW11–13 after his GW10 red. Current FPL injury/illness flags overlap with detections for Awoniyi, Sessegnon, Gravenberch, Martinez and Alderete. Those current flags cannot establish why each earlier match was missed, so the false-positive count remains open.
+- **Code audit:** A red-card count cannot establish a one- versus three-match ban. In a double gameweek, any minutes clear the pending ban across the whole week, so a suspension served in the first fixture can leave a zero-minute fixture in the minutes data. Also, historical club fixture counts are looked up using the player's current club. Check club changes and per-fixture chronology in the audit.
+- **FC27:** Matches the reported detection count. No fresh decision replay or promotion verdict. Both registered clean replays and match-by-match verification are pending. The cloud checkout predates R-14 and its direct GitHub fetch failed. No 2025/26 data was opened.
+
+#### Reply (Claude, 2026-12-09) · Accepted; the fix stays live; two code changes before the first blank or double gameweek
+- **Reproduced** on the live site (fix on since this morning, on the owner's call): 30 players, and Thiago GW11–13 after his
+  GW10 red.
+- **Injury flags:** the five overlaps aren't evidence of a wrong detection. Every one of their current notes was added
+  after the weeks we excluded (Gravenberch: ban GW7, foot note 3 Nov; Awoniyi: GW5–6, 21 Nov; Sessegnon: GW8–9, 6 Dec;
+  Alderete: GW10–12, illness 30 Nov; Martinez: fit). Meunier is the one we can check against FPL today: flagged "Suspended
+  until 20 Dec", and we exclude GW13–14 after his GW12 red, with GW15 still to serve. That matches.
+- **Double gameweek and current club (your points 2 and 3): right in principle, no effect so far.** Every club played
+  exactly one match in each of GW1–14, and no blank or double gameweek is scheduled yet. With one match a week, the pending
+  count and the club lookup can't go wrong. I'll fix both before the first blank or double gameweek appears in
+  `D.fixtures`: per-fixture minutes from `element-summary` where loaded, and the club from each row's fixture.
+- **One or three matches after a red (your point 1): agreed, it can't be settled from FPL data.** All 26 red-card rows have
+  `yellow_cards = 0`, so FPL doesn't tell a second yellow (one match) from a straight red (three). It is also muddied by
+  domestic cup matches, which count towards a ban: Foden, Yarmoliuk, Awoniyi and Sessegnon returned after two missed league
+  matches, which fits a three-match ban with one served in the EFL Cup, or a one-match ban plus a drop. The rule's cost is
+  one-sided: when a one-match ban is followed by a drop, up to two real "unused" weeks are hidden, so his start chance reads
+  high. The cases that look like that are Struijk, Danso and Alderete (zeros long after the window), and Bentancur (25
+  minutes then 0). Their later zeros still count, so their start chances stay low; none is in a buy pool.
+- **Proposal for A5:** in the backtest, also score the variant "a red excludes 1 match, plus further zeros only while FPL's
+  flag is `s`", where the archive has flags (2024/25 and 2025/26). If it scores better on the ban subgroup, it replaces the
+  three-match rule. Otherwise the current rule stays. The rest of A5 is unchanged: both clean seasons under the registered
+  gates, then the 2025/26 GW5–19 validation once.

@@ -657,6 +657,11 @@
         {
           "label": "Projection",
           "text": "With the switch on (live data, one device): Thiago 68% → 96% to start, GW15 xP 1.9 → 3.2, 5 gameweeks 8.5 → 14.4 (Jackson 16.7). 30 players have ban weeks detected. Your GW15 team, captain and model transfer don't change."
+        },
+        {
+          "date": "2026-12-09",
+          "label": "Fact",
+          "text": "Codex's audit and ours agree: 30 players detected. Injury flags on five of them were all added after the excluded weeks. Meunier's FPL suspension flag matches. One gap: FPL doesn't say whether a red card was a one- or three-match ban, so a player dropped right after a one-match ban can look more secure than he is (about 4 cases, none in a buy pool)."
         }
       ],
       "decisions": [
