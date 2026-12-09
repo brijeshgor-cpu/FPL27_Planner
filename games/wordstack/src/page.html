@@ -507,7 +507,7 @@ function finish(st) {
   paintAll();
   if (S.practice) return;
   if (st === "won") toast(`Solved in ${fmt(s)} · ${resPts(S.first)} pts`, 2200);
-  setTimeout(() => { openStats(); const nick = store.get("nick", ""); if (nick && store.get("key", "")) postScore(nick); }, st === "won" ? 1300 : 600);
+  setTimeout(async () => { const nick = store.get("nick", ""); if (nick && store.get("key", "") && await postScore(nick)) openBoard("today"); else openStats(); }, st === "won" ? 1300 : 600);
 }
 $("restartBtn").addEventListener("click", () => {
   if (!confirm("Restart today's puzzle for practice? Your first result stays on the leaderboard.")) return;
@@ -610,15 +610,17 @@ async function postScore(name) {
   const r = S.first;
   if (!name || !r || S.posted) return;
   $("postMsg").textContent = "Posting…";
+  let ok = false;
   try {
     const res = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", solved: r.solved || [], mistakes: r.m, seconds: r.s }) });
     const j = await res.json().catch(() => ({}));
-    if (res.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintPostCard(); paintNameBtn(); $("postMsg").textContent = `${j.pts} points · #${j.rank} of ${j.total} today.` + (j.streak >= 2 ? ` 🔥 ${j.streak}-day streak.` : ""); if (j.milestone) toast(`${j.milestone.icon} ${j.milestone.name} badge! ${j.streak} days in a row`, 3500); }
-    else if (j.already) { S.posted = name; save(); paintPostCard(); paintNameBtn(); $("postMsg").textContent = j.error; }
+    if (res.ok) { ok = true; S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintPostCard(); paintNameBtn(); $("postMsg").textContent = `${j.pts} points · #${j.rank} of ${j.total} today.` + (j.streak >= 2 ? ` 🔥 ${j.streak}-day streak.` : ""); if (j.milestone) toast(`${j.milestone.icon} ${j.milestone.name} badge! ${j.streak} days in a row`, 3500); }
+    else if (j.already) { ok = true; S.posted = name; save(); paintPostCard(); paintNameBtn(); $("postMsg").textContent = j.error; }
     else { $("postMsg").textContent = j.error || "That didn't post. Try again."; if (j.claimed) { S.posted = null; paintPostCard(); $("nick").focus(); } }
   } catch { $("postMsg").textContent = "No connection. Try again when you're back online."; }
+  return ok;
 }
-$("postForm").addEventListener("submit", e => { e.preventDefault(); postScore($("nick").value); });
+$("postForm").addEventListener("submit", async e => { e.preventDefault(); if (await postScore($("nick").value)) setTimeout(() => { $("statsDlg").close(); openBoard("today"); }, 900); });
 
 // ---------- Leaderboard: Today, Weekly (Mon-Sun), Monthly and All-time (ten best single games) ----------
 let lbView = "today";
