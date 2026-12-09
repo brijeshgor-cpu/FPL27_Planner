@@ -163,6 +163,8 @@ input[type=text], textarea { width: 100%; font: .95rem var(--body); background: 
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 .champ { background: var(--row); border-radius: 10px; padding: 8px 12px; margin-bottom: 4px; font-size: .85rem; }
 .champ b { color: var(--rank1); }
+.lb-you { text-align: center; background: var(--row-me); border: 2px solid var(--coral); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; font-weight: 700; }
+.lb-you b { display: block; font: 800 1.1rem var(--display); margin-top: 2px; }
 .lb-tip { text-align: center; color: var(--muted); font-size: .8rem; margin: 0 0 6px; }
 .lb-wrap { max-height: 50vh; overflow: auto; }
 table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-variant-numeric: tabular-nums; }
@@ -327,6 +329,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 <dialog id="boardDlg">
   <button class="icon-btn close" data-close>Close</button>
   <div class="lb-head"><h2>Daily Build leaderboard</h2><p id="lbSub">Puzzle #1</p></div>
+  <p class="lb-you" id="lbYou" hidden></p>
   <p class="lb-tip">Tap a player to see their stats</p>
   <div class="seg" id="lbTabs" role="group" aria-label="Leaderboard period">
     <button type="button" data-lb="today" aria-pressed="true">Today</button>
@@ -642,13 +645,22 @@ async function postScore(name) {
   try {
     const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", found: S.found }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintStack(); $("postAsk").hidden = true; $("postSee").hidden = false; $("postMsg").className = "ok"; $("postMsg").innerHTML = `✓ You're #${j.rank} of ${j.total} today as ${esc(S.posted)}, with ${j.pts} points.<span class="bye">WordBuild done. See you tomorrow!</span>`; paintWord(); toast("WordBuild done. See you tomorrow!", 2600); }
-    else if (j.already) { S.posted = name; save(); $("postAsk").hidden = true; $("postSee").hidden = false; $("postMsg").className = "ok"; $("postMsg").textContent = j.error; }
+    if (r.ok) { S.posted = j.name || name; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); paintDevices(); paintStack(); $("postAsk").hidden = true; $("postSee").hidden = false; $("postMsg").className = "ok"; $("postMsg").innerHTML = `✓ You're #${j.rank} of ${j.total} today as ${esc(S.posted)}, with ${j.pts} points.<span class="bye">WordBuild done. See you tomorrow!</span>`; paintWord();  boardAfterPost(`✓ You're #${j.rank} of ${j.total} today as ${S.posted}, with ${j.pts} points.`); }
+    else if (j.already) { S.posted = name; save(); $("postAsk").hidden = true; $("postSee").hidden = false; $("postMsg").className = "ok"; $("postMsg").textContent = j.error; boardAfterPost(j.error); }
     else { $("postMsg").className = "err"; $("postMsg").textContent = j.error || "That didn't post. Try again."; $("postAsk").hidden = false; $("nick").focus(); }
   } catch { $("postMsg").className = "err"; $("postMsg").textContent = "No connection. Try again when you're back online."; }
 }
 $("postForm").addEventListener("submit", e => { e.preventDefault(); postScore($("nick").value); });
 $("postSee").addEventListener("click", () => { $("statsDlg").close(); openBoard("today"); });
+// Once the score is on the board, show today's leaderboard straight away, with your place at the top.
+function boardAfterPost(line) {
+  setTimeout(() => {
+    if ($("statsDlg").open) $("statsDlg").close();
+    $("lbYou").hidden = false; $("lbYou").innerHTML = `${esc(line)}<b>WordBuild done. See you tomorrow!</b>`;
+    openBoard("today");
+  }, 900);
+}
+$("boardDlg").addEventListener("close", () => { $("lbYou").hidden = true; });
 
 // ---------- Leaderboard: Today, Weekly (Mon-Sun), Monthly and All-time (ten best single rounds) ----------
 let lbView = "today";
