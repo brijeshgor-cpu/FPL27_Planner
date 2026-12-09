@@ -20,6 +20,7 @@ It's not on the word-arcade landing page yet (owner's request).
   Q J X Z K V W, 5–7 vowels, at least 4 of R S T N L D.
 - Scoring: letter values plus a length bonus; the 2× tile doubles its letter. The client and server share `bestScore`.
 - Shuffle is free (up to 50 per round). Finish ends the round early and posts the score.
+- `?reset` clears today's grid on that device so it can be replayed; the server still keeps only the first posted score.
 - Tile feedback (`tileFx`): a found word hops along its path in green, a non-word shakes red, a repeat shakes amber.
 
 ## Build, test, deploy (run from this folder)
@@ -27,6 +28,7 @@ It's not on the word-arcade landing page yet (owner's request).
 python3 scripts/build.py          # dist/index.html and a self-contained dist/_worker.js
 node scripts/serve.mjs &          # local server on :8787 with in-memory KV
 node scripts/e2e.cjs              # Playwright: words over 3 shuffles, Finish, post, home
+node scripts/reset.cjs            # ?reset makes today playable again
 node scripts/fx.cjs               # screenshots of the tile feedback (fx-ok, fx-dup, fx-bad .png)
 python3 scripts/deploy.py         # Pages deployments API (production)
 ```

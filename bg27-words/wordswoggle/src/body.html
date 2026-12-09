@@ -457,6 +457,18 @@ $('devLink').onsubmit = async e => {
 (async () => { const key = store.get('key',''); if (!ONLINE || !key) return;
   try{ const { ok, j } = await api('/api/whoami', { key }); if (ok && j.name && j.name !== store.get('nick','')) store.set('nick', j.name); }catch(e){} })();
 
+/* ?reset: clear today's grid on this device so it can be played again (the server still keeps only the first posted score). */
+if (/[?&]reset\b/.test(location.search)) {
+  const d = utcDay(), st = store.get('stats', null), rec = store.get('day:' + d, null);
+  try { localStorage.removeItem('bg27ww:day:' + d); } catch(e) {}
+  if (st && st.last === d) {
+    st.played = Math.max(0, (st.played||1) - 1); st.streak = Math.max(0, (st.streak||1) - 1); st.last = st.streak ? d - 1 : -1;
+    if (rec) { st.total = Math.max(0, (st.total||0) - (rec.pts||0)); st.words = Math.max(0, (st.words||0) - ((rec.words||[]).length)); }
+    store.set('stats', st);
+  }
+  history.replaceState(null, '', location.pathname);
+  location.reload();
+}
 renderHome(); loadDict();
 window.WW = { state: () => G, tilesFor, bestScore, utcDay };
 }
