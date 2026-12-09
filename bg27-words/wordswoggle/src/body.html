@@ -274,18 +274,25 @@ grid.addEventListener('pointerdown', e => {
 grid.addEventListener('pointermove', e => { if(dragging) addTile(tileAt(e.clientX, e.clientY)) });
 const finish = () => {
   if(!dragging) return; dragging = false;
-  const path = G.sel, w = wordOf(path); G.sel = [];
+  const path = G.sel, w = wordOf(path); G.sel = []; let fx = 'tbad';
   if(path.length){
     if(w.length < 3) flashPill('bad', w);
-    else if(G.found.some(f => f.w === w)) flashPill('dup', w, 'again');
+    else if(G.found.some(f => f.w === w)){ flashPill('dup', w, 'again'); fx = 'tdup'; }
     else if(WORDS.has(w)){
       const s = bestScore(G.tiles, w); G.found.push({w, s, l: G.layouts.length - 1}); G.pts += s; save();
       const b = $('pts'); b.textContent = G.pts; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
-      flashPill('ok', w); drawFound(); praise(w.length, s);
+      flashPill('ok', w); drawFound(); praise(w.length, s); fx = 'tok';
     } else flashPill('bad', w);
   }
   [...grid.children].forEach(el => el.classList.remove('on')); $('path').innerHTML = '';
+  if(path.length) tileFx(path, fx);
 };
+/* Tiles react to the word: found = a green hop along the path, wrong = a red shake, repeat = an amber shake. */
+function tileFx(path, cls){
+  path.forEach((i, k) => { const el = grid.children[i]; if(!el) return;
+    el.classList.remove('tok','tbad','tdup'); void el.offsetWidth; el.style.setProperty('--d', (cls === 'tok' ? k * 45 : 0) + 'ms'); el.classList.add(cls);
+    clearTimeout(el._fx); el._fx = setTimeout(() => el.classList.remove(cls), 650 + k * 45); });
+}
 grid.addEventListener('pointerup', finish); grid.addEventListener('pointercancel', finish);
 window.addEventListener('resize', () => { if(G && G.sel.length) drawSel() });
 
