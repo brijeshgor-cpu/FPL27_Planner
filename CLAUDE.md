@@ -795,6 +795,11 @@ bench order, transfers or chip before the deadline?*
   (`PRICE_FIX_LIVE`; one device `?price-xp=1` shows the old term and never saves advice). Price timing stays in transfer
   advice. Next (R-13 b, `r13-ctx-calibration`): `ctxFactor` on residuals after `calFactor`, one fixture signal, centred,
   ±8% cap, registered before scoring GW15–16.
+- **Suspensions in minutes (R-14, registered 2026-12-09, not live):** `banAll()`/`banSet()` in `03-overview-news.js` find ban
+  gameweeks (the club's next non-playing matches after a red, up to 3; 5th yellow by GW19, 1; 10th by GW32, 2), and `histOf` and
+  Exp-M's `mxRows` leave them out. `BAN_FIX_LIVE = false`; one device `?ban-fix=1` (never saves advice); `FC27.bans()` lists them.
+  Found from the owner's FFH comparison: Thiago's GW11–13 ban read as "3 unused" (68% to start). Codex tests it (A5); live only
+  after the gates and agreement.
 - **Historical data integrity (GW15, `docs/historical-integrity.md`):** the original backtests took price, ownership, penalty
   order and FDR from FPL's current data (static fields, which the gameweek-dated leakage check can't see). `snapshot.cjs derive`
   builds variants from them (`backtest/integrity_runs.sh`): `backtest-clean` (genuine price and ownership at G from

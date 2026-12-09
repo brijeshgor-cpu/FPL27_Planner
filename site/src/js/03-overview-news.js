@@ -319,7 +319,34 @@
   // who'd started the last 5 could show 20–35%). FPL's gameweek data skips players with 0 minutes, so a match his club
   // played without him is added as a 0-minute row. Doubles are summed into one row. (Added GW15.)
   const RECENT = {};
-  const histOf = (id) => FA.summ[id] || RECENT[id] || null;
+  // R-14 (registered GW15; not live until tested and agreed with Codex): matches a player missed through a suspension aren't
+  // selection decisions, so they're left out of his minutes history. A ban is the club's next matches he didn't play after a
+  // red card (up to 3) or after his 5th yellow by GW19 (1) or 10th by GW32 (2); it ends at the first match he plays. Thiago
+  // (GW15): sent off GW10, banned GW11–13, back for 90' in GW14, but shown as "3 unused" and 68% to start.
+  // Rollback: BAN_FIX_LIVE false + deploy; one device: ?ban-fix=1 / ?ban-fix=0 (a device that differs never saves advice).
+  const BAN_FIX_LIVE = false;
+  const BAN_FIX_ENABLED = /[?&]ban-fix=1(?:&|$)/.test(location.search) ? true : /[?&]ban-fix=0(?:&|$)/.test(location.search) ? false : BAN_FIX_LIVE;
+  let BANS = null;
+  function banAll() {
+    const G = D.events.filter((x) => x.finished && OS.gw[x.id] && OS.gw[x.id].els).map((x) => x.id).sort((a, b) => a - b), sig = G.join(",");
+    if (BANS && BANS.sig === sig) return BANS;
+    const nM = {}; D.fixtures.forEach((f) => { if (f[7]) [f[2], f[3]].forEach((t) => { const k = t + ":" + f[1]; nM[k] = (nM[k] || 0) + 1; }); });
+    const m = {};
+    Object.values(E).forEach((e) => {
+      let pend = 0, yc = 0; const s = new Set();
+      G.forEach((g) => {
+        const k = nM[e.team + ":" + g] || 0; if (!k) return;
+        const r = OS.gw[g].els[e.id], mins = r ? r[OI.M] : 0;
+        if (pend > 0 && !mins) { s.add(g); pend = Math.max(0, pend - k); return; }
+        if (mins) pend = 0;
+        if (r) { if (r[OI.RC] > 0) pend = 3; const y0 = yc; yc += r[OI.YC] || 0; if (y0 < 5 && yc >= 5 && g <= 19) pend = Math.max(pend, 1); if (y0 < 10 && yc >= 10 && g <= 32) pend = Math.max(pend, 2); }
+      });
+      if (s.size) m[e.id] = s;
+    });
+    return (BANS = { sig, m });
+  }
+  const banSet = (id) => (BAN_FIX_ENABLED ? banAll().m[id] || null : null);
+  const histOf = (id) => { const h = FA.summ[id] || RECENT[id] || null; const b = h && banSet(id); return b ? h.filter((x) => !b.has(x[0])) : h; };
   async function loadRecent() {
     if (D.source !== "live") return;
     const g1 = Math.max(1, gwCur), g0 = Math.max(1, g1 - 4), FIN = new Set(D.fixtures.filter((f) => f[7]).map((f) => f[0]));

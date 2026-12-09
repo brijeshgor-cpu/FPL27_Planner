@@ -649,7 +649,8 @@
     G.forEach((g) => D.fixtures.forEach((f) => { if (f[1] === g && FIN.has(f[0])) { (clubG[f[2]] ||= new Set()).add(g); (clubG[f[3]] ||= new Set()).add(g); } }));
     Object.values(E).forEach((e) => {
       const l = [];
-      G.forEach((g) => { if (!clubG[e.team] || !clubG[e.team].has(g)) return; const r = OS.gw[g] && OS.gw[g].els[e.id]; l.push(r ? [g, r[OI.ST] > 0 ? 1 : 0, r[OI.M]] : [g, 0, 0]); });
+      const bs = banSet(e.id); // R-14: a suspension isn't a selection decision
+      G.forEach((g) => { if (!clubG[e.team] || !clubG[e.team].has(g) || (bs && bs.has(g))) return; const r = OS.gw[g] && OS.gw[g].els[e.id]; l.push(r ? [g, r[OI.ST] > 0 ? 1 : 0, r[OI.M]] : [g, 0, 0]); });
       rows[e.id] = l;
     });
     return rows;

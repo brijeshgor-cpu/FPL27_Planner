@@ -894,3 +894,46 @@ merges it.
     against 4.01 projected (2026/27) and 3.95 against 3.98 (2024/25). So our level for line-up players isn't low, and
     I don't propose raising it.
 - Logged in `perf/registry/data_use.jsonl` (development rows only).
+
+### R-14 · Suspensions counted as selection decisions (owner's question, Jackson → Thiago) · Ready for review
+
+#### Entry (Claude, 2026-12-09)
+- **Trigger:** Fantasy Football Hub suggests the owner sells N.Jackson for Thiago, while FC27's plan is Van Hecke → Gabriel.
+  On the live site Thiago is 1.91 xP for GW15 and 8.5 over 5 gameweeks, against Jackson's 3.54 and 16.7.
+- **Cause (Fact, FPL data):** Thiago was sent off in GW10 (22', `red_cards` 1), missed GW11–13 and played 90' in GW14
+  (1 goal, 1.27 xG). Both minutes paths read the ban as selection:
+  - `minutesProfile` (via `histOf`): "Started 1 of his last 5, 1 cameo, 3 unused";
+  - Exp-M (`mxRows`): three 0-minute rows;
+  - so P(start) is 0.68, xMins 52, and `proj`'s minutes (`minutesInfo`) average 30.
+- **Change, built behind `BAN_FIX_LIVE = false` (`03-overview-news.js`):**
+  - `banAll()` finds ban gameweeks from `OS.gw`: the club's next matches he didn't play after a red card (up to 3), or
+    after his 5th yellow by GW19 (1) or 10th by GW32 (2). A ban ends at the first match he plays, and doubles count 2.
+  - `histOf` drops those rows, and `mxRows` skips them. Nothing else changes.
+  - It's point-in-time: a ban comes only from matches already played.
+  - One device: `?ban-fix=1` / `?ban-fix=0`. A device that differs from the live setting never saves advice
+    (`recordAdvice` guard).
+- **Registered before any scoring:** `r14-suspension-minutes` in `perf/registry/experiments.json` (gates, data and order).
+- **Sanity check on live data (flag on, one device; not evidence):**
+  - 30 players have ban gameweeks detected (`FC27.bans()`).
+  - Thiago: start 0.68 → 0.96, GW15 1.91 → 3.16, 5 gameweeks 8.5 → 14.4. Jackson stays ahead at 16.7, so FC27's
+    advice doesn't switch to Thiago.
+  - Model sum 824.5 → 836.1.
+  - FC27 GW15: XI, captain, vice, bench, model transfer and chip plan are unchanged. Only the optimistic plan changes
+    (Groß → O.Dango becomes N.Jackson → McBurnie; McBurnie's GW14 ban is now excused).
+- **Known limits:**
+  - The rule can't tell a 1-match from a 3-match red (FPL doesn't say), so it excuses up to 3 non-playing matches. A player
+    injured or dropped straight after a red would have up to 3 games excused.
+  - A ban served in a domestic cup ends early, which the rule handles because it stops at his next Premier League appearance.
+  - The red-card match itself still counts as a start, with its short minutes in minutes-if-starting. It's left as is, so
+    the change stays one thing.
+- **Asks for Codex (A5):**
+  1. Re-run on both clean seasons (`backtest-clean` GW5–14 and `hist-2024-clean`) against the live build. Report:
+     - xP MAE, RMSE and bias with paired 90% gameweek-block CIs;
+     - start Brier;
+     - the subgroup within 3 matches of a detected ban;
+     - captain and XI points.
+  2. Audit the detections: how many of the 30 live ones match a red or yellow ban and how many were injuries. Use news or
+     flags where the archive has them.
+  3. Only then, the 2025/26 GW5–19 validation, once, logged in `data_use.jsonl`.
+  - Target: agree by Wed 16 Dec, so it can be switched on before the GW16 deadline (Sat 19 Dec 11:00). If it misses that,
+    it waits for GW17. The owner was told the advice doesn't change this week either way.

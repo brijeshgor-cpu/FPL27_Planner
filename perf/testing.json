@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-08T17:47:28Z",
+  "updated": "2026-12-09",
   "deadlines": [
     {
       "gw": 15,
@@ -600,6 +600,44 @@
         }
       ],
       "next": "Score GW15 once it's final."
+    },
+    {
+      "id": "r14-suspension",
+      "title": "Suspensions shouldn't lower a player's start chance",
+      "what": "Matches a player missed through a ban are left out of his minutes history, so a regular back from a red card isn't treated as dropped.",
+      "why": "Thiago was banned GW11–13 after a red card and came back with 90 minutes and a goal, but the model counted the ban as 3 games unused: 68% to start and 1.9 xP for GW15, which is why Fantasy Football Hub rated him far higher.",
+      "stage": "testing",
+      "who": "Claude built · Codex tests",
+      "log": "R-14",
+      "doc": "docs/review-log.md",
+      "steps": [
+        {
+          "what": "Built behind a switch (off on the live site) and registered",
+          "who": "Claude",
+          "due": "2026-12-09",
+          "done": true
+        },
+        {
+          "what": "Backtest on both clean seasons, then the 2025/26 validation",
+          "who": "Codex",
+          "due": "2026-12-15",
+          "done": false
+        },
+        {
+          "what": "Agree and, if it passes, switch on before the GW16 deadline",
+          "who": "Claude + Codex",
+          "due": "2026-12-17",
+          "done": false
+        }
+      ],
+      "results": [
+        {
+          "label": "Projection",
+          "text": "With the switch on (live data, one device): Thiago 68% → 96% to start, GW15 xP 1.9 → 3.2, 5 gameweeks 8.5 → 14.4 (Jackson 16.7). 30 players have ban weeks detected. Your GW15 team, captain and model transfer don't change."
+        }
+      ],
+      "decisions": [],
+      "next": "Codex runs the backtests."
     }
   ]
 }
