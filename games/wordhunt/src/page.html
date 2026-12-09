@@ -150,6 +150,10 @@ input[type=text], textarea { width: 100%; font: .95rem var(--body); background: 
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 .champ { background: var(--row); border-radius: 10px; padding: 8px 12px; margin-bottom: 4px; font-size: .85rem; }
 .champ b { color: var(--rank1); }
+.lb-you { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; border: 2px solid var(--mint); background: color-mix(in srgb, var(--mint) 12%, var(--surface)); border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; }
+.lb-you b { font-size: .86rem; }
+.lb-you span { display: flex; gap: 6px; }
+.lb-you .btn { padding: 7px 12px; font-size: .82rem; }
 .lb-tip { text-align: center; color: var(--muted); font-size: .8rem; margin: 0 0 6px; }
 .lb-wrap { max-height: 50vh; overflow: auto; }
 table.lb { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-variant-numeric: tabular-nums; }
@@ -304,6 +308,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
 <dialog id="boardDlg">
   <button class="icon-btn close" data-close>Close</button>
   <div class="lb-head"><h2>Daily Hunt leaderboard</h2><p id="lbSub">Puzzle #1</p></div>
+  <div class="lb-you" id="lbYou" hidden><b id="lbYouText"></b><span><button class="btn ghost" type="button" id="lbStats">Stats</button><button class="btn" type="button" id="lbShare">Share</button></span></div>
   <p class="lb-tip">Tap a player to see their stats</p>
   <div class="seg" id="lbTabs" role="group" aria-label="Leaderboard period">
     <button type="button" data-lb="today" aria-pressed="true">Today</button>
@@ -486,7 +491,11 @@ function finish(st) {
   const hist = store.get("hist", {}); hist[dayNo] = { won: st === "won", s, pts, f: S.found.length, w: total() }; store.set("hist", hist);
   paintAll();
   if (st === "won") { setSel("All found!", "good"); toast(`All ${total()} found in ${fmt(s)} · ${pts} pts`, 2200); }
-  setTimeout(() => { openStats(); const nick = store.get("nick", ""); if (nick && store.get("key", "")) postScore(nick); }, st === "won" ? 1300 : 300);
+  // Leaderboard straight after the hunt (as in WordRush): with a saved name the score posts and the leaderboard
+  // opens once the finish animation has played; a new player enters a name first, then the leaderboard opens.
+  boardAt = Date.now() + (st === "won" ? 1300 : 300);
+  const nick = store.get("nick", "");
+  if (nick) postScore(nick, true); else setTimeout(openStats, Math.max(0, boardAt - Date.now()));
 }
 
 // ---------- Stats ----------
@@ -588,17 +597,29 @@ function paintCta() {
 }
 $("cta").addEventListener("click", openStats);
 $("postSee").addEventListener("click", () => { $("statsDlg").close(); openBoard("today"); });
-async function postScore(name) {
+let boardAt = 0;
+function showResultBoard() {
+  setTimeout(() => {
+    if ($("statsDlg").open) $("statsDlg").close();
+    youBar(); openBoard("today");
+  }, Math.max(0, boardAt - Date.now()));
+}
+function youBar() {
+  const s = Math.round(elapsed()), res = S.status === "won" ? `${total()}/${total()}` : `${S.found.length}/${total()}`;
+  $("lbYouText").textContent = `You: ${res} · ${fmt(s)} · ${pointsFor(S.status === "won", s, P.level)} pts` + (S.rank ? ` · #${S.rank} of ${S.total} today` : "");
+  $("lbYou").hidden = false;
+}
+async function postScore(name, auto) {
   name = name.trim().slice(0, 16);
   if (!name || !(S.status === "won" || S.status === "lost") || S.posted) return;
   paintPost("Posting…"); $("postBtn").disabled = true;
   try {
     const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: dayNo, name, key: store.get("nick", "").toLowerCase() === name.toLowerCase() ? store.get("key", "") : "", found: S.found.map(f => f.w), seconds: Math.round(elapsed()) }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { S.posted = j.name || name; S.postInfo = `You're on the leaderboard as ${S.posted}: ${j.pts} points, #${j.rank} of ${j.total} today.`; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); openStats(); }
-    else if (j.already) { S.posted = name; S.postInfo = j.error; save(); paintPost(); }
-    else paintPost(j.error || "That didn't post. Try again.");
-  } catch { paintPost("No connection. Try again when you're back online."); }
+    if (r.ok) { S.posted = j.name || name; S.postInfo = `You're on the leaderboard as ${S.posted}: ${j.pts} points, #${j.rank} of ${j.total} today.`; save(); store.set("nick", S.posted); if (j.key) store.set("key", j.key); S.rank = j.rank; S.total = j.total; save(); paintPost(); showResultBoard(); }
+    else if (j.already) { S.posted = name; S.postInfo = j.error; save(); paintPost(); showResultBoard(); }
+    else { paintPost(j.error || "That didn't post. Try again."); if (auto) setTimeout(openStats, Math.max(0, boardAt - Date.now())); }
+  } catch { paintPost("No connection. Try again when you're back online."); if (auto) setTimeout(openStats, Math.max(0, boardAt - Date.now())); }
   $("postBtn").disabled = false; paintSelAfter();
 }
 function paintSelAfter() { if (S.status === "won" || S.status === "lost") setSel(null); }
@@ -659,6 +680,13 @@ async function openBoard(view) {
     }
   } catch { if (asked === lbView) $("lbBody").innerHTML = `<tr><td colspan="5" class="empty">Couldn't load the leaderboard. Check your connection.</td></tr>`; }
 }
+$("lbStats").addEventListener("click", () => { $("boardDlg").close(); openStats(); });
+$("lbShare").addEventListener("click", async () => {
+  const text = shareString();
+  const btn = $("lbShare"); try { await navigator.clipboard.writeText(text); btn.textContent = "Copied!"; setTimeout(() => btn.textContent = "Share", 1500); } catch { $("boardDlg").close(); openStats(); $("shareBtn").click(); }
+});
+// The result bar only belongs to the leaderboard opened straight after a hunt.
+$("boardDlg").addEventListener("close", () => { $("lbYou").hidden = true; });
 $("lbBody").addEventListener("click", e => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b.dataset.player); });
 $("lbTabs").addEventListener("click", e => { const b = e.target.closest("[data-lb]"); if (b) openBoard(b.dataset.lb); });
 $("boardBtn").addEventListener("click", () => openBoard());
