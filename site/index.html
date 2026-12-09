@@ -8089,10 +8089,11 @@ body.rc-lock { overflow: hidden; }
   }
 
   // ---------- Fixtures: rank every team's run by difficulty, attack, defence, goals or clean sheets ----------
-  // Overall uses FPL's official FDR (×2, on a 1–10 scale) unless "Team strength" is on. Team strength is
+  // Overall uses team strength by default (owner, GW15: closer to the model and to FFH's scale); with the switch off it
+  // uses FPL's official FDR rescaled so an average fixture (FDR 3) is 5: 2.5 × FDR − 2.5 (FDR 2 = 2.5, 5 = 10). Team strength is
   // built from this season's data (team xG and goals for attack; xG and goals conceded for defence),
   // with bookmaker odds for the next gameweek. Cells are always coloured by FPL's FDR.
-  const FXS = { sort: "overall", order: "best", team: "all", g0: null, g1: null, str: false, mode: "all" };
+  const FXS = { sort: "overall", order: "best", team: "all", g0: null, g1: null, str: store.get("fxStr", true), mode: "all" };
   let TSTR = null;
   function teamStrength() {
     if (TSTR && TSTR.gw === gwNext && TSTR.odds === FA.odds) return TSTR;
@@ -8127,7 +8128,7 @@ body.rc-lock { overflow: hidden; }
     if (sort === "defence") return defD;
     if (sort === "goals") return x.for;
     if (sort === "cs") return Math.exp(-x.against);
-    return str ? (attD + defD) / 2 : f.fdr * 2;
+    return str ? (attD + defD) / 2 : Math.max(1, 2.5 * f.fdr - 2.5);
   }
   function renderFixtures() {
     if (OFF === undefined) {
@@ -8164,7 +8165,7 @@ body.rc-lock { overflow: hidden; }
     $("#fxSort").addEventListener("change", (e) => { FXS.sort = e.target.value; redraw(); });
     $("#fxOrder").addEventListener("change", (e) => { FXS.order = e.target.value; redraw(); });
     $("#fxTeam").addEventListener("change", (e) => { FXS.team = e.target.value; redraw(); });
-    $("#fxStr").addEventListener("change", (e) => { FXS.str = e.target.checked; redraw(); });
+    $("#fxStr").addEventListener("change", (e) => { FXS.str = e.target.checked; store.set("fxStr", FXS.str); redraw(); });
     const A = $("#fxGa"), B = $("#fxGb");
     const fill = () => { const lo = +A.min, hi = +A.max, f = (v) => ((v - lo) / Math.max(1, hi - lo)) * 100; A.parentNode.style.setProperty("--a", f(+A.value) + "%"); A.parentNode.style.setProperty("--b", f(+B.value) + "%"); };
     const upd = (final) => { let x = +A.value, y = +B.value; if (x > y) { if (document.activeElement === A) A.value = x = y; else B.value = y = x; } FXS.g0 = x; FXS.g1 = y; $("#fxG0").textContent = `GW${x}`; $("#fxG1").textContent = `GW${y}`; fill(); if (final) redraw(); };
@@ -8187,10 +8188,11 @@ body.rc-lock { overflow: hidden; }
       return { t, per, score, home, away };
     });
     rows.sort((a, b) => (higherBetter ? b.score - a.score : a.score - b.score) * (FXS.order === "best" ? 1 : -1) || a.t.name.localeCompare(b.t.name));
-    const runLabel = (sc) => { const good = higherBetter ? (s === "goals" ? sc / gws.length >= 1.7 : sc >= 0.38) : sc <= 5, bad = higherBetter ? (s === "goals" ? sc / gws.length <= 1.15 : sc <= 0.22) : sc >= 6.6; return good ? "Good run" : bad ? "Tough run" : "Average run"; };
+    const fdrMode = s === "overall" && !FXS.str;
+    const runLabel = (sc) => { const good = higherBetter ? (s === "goals" ? sc / gws.length >= 1.7 : sc >= 0.38) : sc <= (fdrMode ? 3.75 : 5), bad = higherBetter ? (s === "goals" ? sc / gws.length <= 1.15 : sc <= 0.22) : sc >= (fdrMode ? 5.75 : 6.6); return good ? "Good run" : bad ? "Tough run" : "Average run"; };
     const ease = (v) => (s === "goals" ? Math.min(1, v / 2.6) : s === "cs" ? Math.min(1, v / 0.6) : (10 - v) / 9);
     const title = { overall: FXS.str ? "Overall difficulty (team strength)" : "Overall difficulty", attack: "Attacking difficulty", defence: "Defensive difficulty", goals: "Expected goals", cs: "Clean sheet chance" }[s];
-    const sub = { overall: FXS.str ? "Average of attacking and defensive difficulty from team strength, on a 1–10 scale. Lower is easier." : "Average of FPL's official fixture difficulty (FDR × 2) on a 1–10 scale. Lower is easier.", attack: "How hard it is to score against each opponent, on a 1–10 scale. Lower is easier.", defence: "How hard it is to keep each opponent out, on a 1–10 scale. Lower is easier.", goals: "Expected goals the team scores in each fixture, and the total over the run. Higher is better.", cs: "Chance of a clean sheet in each fixture, and the average over the run. Higher is better." }[s];
+    const sub = { overall: FXS.str ? "Average of attacking and defensive difficulty from team strength, on a 1–10 scale. Lower is easier." : "Average of FPL's official fixture difficulty, rescaled to 1–10 so an average fixture (FDR 3) is 5. Lower is easier.", attack: "How hard it is to score against each opponent, on a 1–10 scale. Lower is easier.", defence: "How hard it is to keep each opponent out, on a 1–10 scale. Lower is easier.", goals: "Expected goals the team scores in each fixture, and the total over the run. Higher is better.", cs: "Chance of a clean sheet in each fixture, and the average over the run. Higher is better." }[s];
     const dl = (g) => { const ev = D.events.find((e) => e.id === g); return ev ? new Date(ev.deadline).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""; };
     box.innerHTML = `<div class="panel-head fx-head"><div><h3>${title} over GW${FXS.g0}${FXS.g1 > FXS.g0 ? `–${FXS.g1}` : ""}</h3><p class="note">${sub} Cells are coloured by FPL's fixture difficulty (FDR).</p></div>
         <div class="fdr-key pr-key"><span class="note">Easier</span>${[1, 2, 3, 4, 5].map((d) => `<span class="fdr${d}">${d}</span>`).join("")}<span class="note">Harder</span></div></div>

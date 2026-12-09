@@ -407,8 +407,8 @@ bench order, transfers or chip before the deadline?*
     threshold (10 for DEF, 12 for MID/FWD).
   - The next six gameweeks (`predPer`/`predMins`), a gameweek log, and Compare with… (opens Player predictions
     compare with the best buy-checked alternative).
-- **Fixtures tab:** `renderFixtures()` and `drawFxTable()`. Sort by Overall (FPL FDR × 2, or team
-  strength when the toggle is on), Attack, Defence, Goals or Clean sheets, with an Order, a Teams
+- **Fixtures tab:** `renderFixtures()` and `drawFxTable()`. Sort by Overall (team strength by default, owner GW15,
+  remembered in `store "fxStr"`; off: FPL FDR as 2.5 × FDR − 2.5, so an average fixture is 5 like FFH's scale), Attack, Defence, Goals or Clean sheets, with an Order, a Teams
   filter, a GW range slider with quick-set 3/5/8, and a Team strength toggle. FPL's own strength
   fields are zero this season, so `teamStrength()` builds attack from 60% team xG and 40% goals scored,
   and defence from 60% xG conceded and 40% goals conceded. `fixtureGoals()` uses the bookmaker odds
