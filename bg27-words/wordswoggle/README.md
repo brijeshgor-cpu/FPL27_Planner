@@ -21,7 +21,7 @@ It's not on the word-arcade landing page yet (owner's request).
 - Scoring: letter values plus a length bonus; the 2× tile doubles its letter. The client and server share `bestScore`.
 - Shuffle is free (up to 50 per round). Finish ends the round early and posts the score.
 - `?reset` clears today's grid on that device so it can be replayed; the server still keeps only the first posted score.
-- Tile feedback (`tileFx`): a found word hops along its path in green, a non-word shakes red, a repeat shakes amber.
+- Tile feedback (`tileFx`): a found word hops along its path in green, a non-word shakes red, a repeat shakes amber. Shuffle shakes the whole board and the tiles tumble in.
 
 ## Build, test, deploy (run from this folder)
 ```

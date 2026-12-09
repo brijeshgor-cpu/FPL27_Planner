@@ -302,6 +302,10 @@ $('pwShuf').onclick = () => {
   const p = G.perm.slice(); for(let i=15;i>0;i--){ const j = Math.random()*(i+1)|0; [p[i],p[j]] = [p[j],p[i]]; }
   G.perm = p; G.layouts.push(p.slice()); G.tiles = p.map(k => G.base[k]);
   drawGrid(); save(); flashPill('ok msg','Shuffled');
+  const bd = $('board'); bd.classList.remove('shake'); void bd.offsetWidth; bd.classList.add('shake');
+  [...grid.children].forEach(el => { el.style.setProperty('--d', (Math.random()*120|0) + 'ms'); el.classList.add('tmix'); });
+  clearTimeout(bd._t); bd._t = setTimeout(() => { bd.classList.remove('shake'); [...grid.children].forEach(el => el.classList.remove('tmix')); }, 700);
+  try{ navigator.vibrate && navigator.vibrate([30,40,30]) }catch(e){}
 };
 
 function pause(p){ G.paused = p; $('pauseOv').classList.toggle('on', p); $('play').classList.toggle('paused', p); }

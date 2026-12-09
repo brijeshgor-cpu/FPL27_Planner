@@ -80,3 +80,9 @@ table.lb{width:100%;border-collapse:separate;border-spacing:0 6px;font-variant-n
 @keyframes thop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-10px) scale(1.08)}65%{transform:translateY(2px) scale(.97)}100%{transform:none}}
 @keyframes tshake{0%,100%{transform:translateX(0)}15%{transform:translateX(-7px) rotate(-3deg)}35%{transform:translateX(7px) rotate(3deg)}55%{transform:translateX(-5px) rotate(-2deg)}75%{transform:translateX(4px) rotate(1deg)}}
 @media (prefers-reduced-motion:reduce){.t.tok,.t.tbad,.t.tdup{animation:none}}
+/* Shuffle: the whole board shakes and the new tiles tumble into place */
+.board.shake{animation:bshake .5s ease-in-out}
+.t.tmix{animation:tmix .5s ease-out var(--d,0ms) both}
+@keyframes bshake{0%,100%{transform:none}12%{transform:translateX(-10px) rotate(-2deg)}28%{transform:translateX(10px) rotate(2deg)}44%{transform:translateX(-8px) rotate(-1.5deg)}60%{transform:translateX(6px) rotate(1deg)}78%{transform:translateX(-3px)}}
+@keyframes tmix{0%{transform:scale(.6) rotate(-14deg);opacity:.4}60%{transform:scale(1.07) rotate(4deg);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.board.shake,.t.tmix{animation:none}}
