@@ -225,6 +225,18 @@
           "what": "Status update: what's next and when",
           "who": "Codex",
           "due": "2026-12-14",
+          "done": true
+        },
+        {
+          "what": "Freeze the odds-to-points candidate (developed on 2024/25)",
+          "who": "Codex",
+          "due": "2026-12-14",
+          "done": false
+        },
+        {
+          "what": "Score it on finished live gameweeks (GW15 onwards, shadow only)",
+          "who": "Claude",
+          "due": "2026-12-16",
           "done": false
         }
       ],
@@ -233,6 +245,11 @@
           "date": "2026-12-07",
           "label": "Backtest",
           "text": "Odds help predict team goals and clean sheets, but made player xP slightly worse: the step from team odds to player points needs work."
+        },
+        {
+          "date": "2026-12-09",
+          "label": "Fact",
+          "text": "Current-season odds exist: GW15 has pre-deadline odds for all 10 matches (9 with over/under 2.5). No finished gameweek has odds yet, so nothing is scored."
         }
       ],
       "decisions": [
