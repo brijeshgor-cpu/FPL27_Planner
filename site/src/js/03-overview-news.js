@@ -323,8 +323,8 @@
   // selection decisions, so they're left out of his minutes history. A ban is the club's next matches he didn't play after a
   // red card (up to 3) or after his 5th yellow by GW19 (1) or 10th by GW32 (2); it ends at the first match he plays. Thiago
   // (GW15): sent off GW10, banned GW11–13, back for 90' in GW14, but shown as "3 unused" and 68% to start.
-  // Rollback: BAN_FIX_LIVE false + deploy; one device: ?ban-fix=1 / ?ban-fix=0 (a device that differs never saves advice).
-  const BAN_FIX_LIVE = false;
+  // Rollback: BAN_FIX_LIVE false + deploy; one device: ?ban-fix=0 shows the old minutes / ?ban-fix=1 (a device that differs never saves advice).
+  const BAN_FIX_LIVE = true; // live 2026-12-09 on the owner's approval (R-14); Codex's backtest follows
   const BAN_FIX_ENABLED = /[?&]ban-fix=1(?:&|$)/.test(location.search) ? true : /[?&]ban-fix=0(?:&|$)/.test(location.search) ? false : BAN_FIX_LIVE;
   let BANS = null;
   function banAll() {

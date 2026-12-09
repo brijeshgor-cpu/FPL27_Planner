@@ -623,7 +623,7 @@
       "title": "Suspensions shouldn't lower a player's start chance",
       "what": "Matches a player missed through a ban are left out of his minutes history, so a regular back from a red card isn't treated as dropped.",
       "why": "Thiago was banned GW11–13 after a red card and came back with 90 minutes and a goal, but the model counted the ban as 3 games unused: 68% to start and 1.9 xP for GW15, which is why Fantasy Football Hub rated him far higher.",
-      "stage": "testing",
+      "stage": "live",
       "who": "Claude built · Codex tests",
       "log": "R-14",
       "doc": "docs/review-log.md",
@@ -635,13 +635,19 @@
           "done": true
         },
         {
+          "what": "Switched on (owner's call)",
+          "who": "Claude",
+          "due": "2026-12-09",
+          "done": true
+        },
+        {
           "what": "Backtest on both clean seasons, then the 2025/26 validation",
           "who": "Codex",
           "due": "2026-12-15",
           "done": false
         },
         {
-          "what": "Agree and, if it passes, switch on before the GW16 deadline",
+          "what": "Codex backtest: keep it on or roll back",
           "who": "Claude + Codex",
           "due": "2026-12-17",
           "done": false
@@ -653,7 +659,13 @@
           "text": "With the switch on (live data, one device): Thiago 68% → 96% to start, GW15 xP 1.9 → 3.2, 5 gameweeks 8.5 → 14.4 (Jackson 16.7). 30 players have ban weeks detected. Your GW15 team, captain and model transfer don't change."
         }
       ],
-      "decisions": [],
+      "decisions": [
+        {
+          "date": "2026-12-09",
+          "verdict": "live",
+          "text": "Switched on at the owner's request, before Codex's backtest. Thiago: start chance 68% → 96%, 5-GW xP 8.5 → 14.4. FC27's GW15 advice is unchanged (Van Hecke → Gabriel, Haaland captain). Rollback is one line."
+        }
+      ],
       "next": "Codex runs the backtests."
     }
   ]

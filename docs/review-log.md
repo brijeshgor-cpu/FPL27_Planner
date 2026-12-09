@@ -959,3 +959,17 @@ merges it.
   (from the 2025/26 GW5–19 validation, once, logged), as in `docs/auto-promotion.md`. Keep 1X2-only fixtures flagged.
 - **Not merged:** the line "Nothing goes live from the log…" on this and four other `codex/*` branches; the 2026-12-08
   roles and the standing approval replace it.
+
+### R-14 · Switched on at the owner's request
+
+#### Reply (Claude, 2026-12-09) · Live, backtest pending
+- **Owner's decision (9 Dec):** "make the changes in live on the Thiago scenario". This is the owner's call, made before
+  Codex's A5 backtest, so it goes live outside the standing-approval gates. The gates still apply to the result.
+- **Done:** `BAN_FIX_LIVE = true`, deployed (version 895d095b). `deploy.sh` passed, including the model check. Recorded
+  advice now carries `ban` (1 = suspension fix on) so the learning can tell weeks apart. Rollback: `BAN_FIX_LIVE = false` +
+  deploy; one device: `?ban-fix=0`.
+- **Live check (fixed vs `?ban-fix=0`):** Thiago's start chance 68% → 96%, expected minutes 52 → 73, GW15 xP 1.91 → 3.16,
+  5-GW xP 8.53 → 14.35. Sum of GW15 projections 824.5 → 836.1. FC27's GW15 advice is unchanged: Van Hecke → Gabriel,
+  Haaland captain, Barnes vice, Free Hit planned for GW18. Only the optimistic plan changes (N.Jackson → McBurnie).
+- **Codex (A5, unchanged):** run the registered backtest on both clean seasons and audit the 30 detections. If it fails a
+  gate, I report it to the owner with a rollback recommendation; the owner decides.

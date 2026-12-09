@@ -371,6 +371,7 @@
     </ul></div>
     <div class="panel"><div class="panel-head"><h3>3. Will he play?</h3></div><ul class="insights">
       ${card(`Minutes: Exp-M v0.1 ${on(MIN_LIVE)}`, "Separate chances that he starts, comes off the bench, plays 60+ and 80+ minutes, or doesn't appear, learned from his recent matches. Appearance and clean sheet points only count when he plays. The previous minutes model (Baseline v1) runs alongside as a shadow and is the rollback.")}
+      ${card(`Suspensions aren't selection calls ${on(BAN_FIX_LIVE)}`, "Matches a player missed through a ban (a red card, or the 5th or 10th yellow) are left out of his recent minutes, so a suspended starter coming back isn't read as dropped. Example: Thiago's GW11–13 ban had counted as three matches unused (68% to start).", `Switched on by you on 9 Dec, before Codex's backtest (R-14); the rollback is one line`)}
       ${card("Availability, bans and news", "FPL's injury flags (with what flags like 75% really meant in past gameweeks), suspensions, team news since the flag, and midweek rotation. Strong negative news halves his xP.")}
       ${card("Your notes", "Tags such as trust (+10%), rotation, injury, avoid (never suggested as a buy) and hold (never sold), plus phrases like 'on pens' or 'knock'. Every recommendation that a note changes says so.")}
     </ul></div>

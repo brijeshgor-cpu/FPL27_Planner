@@ -1385,7 +1385,7 @@
     {
       "id": "r14-suspension-minutes",
       "family": "minutes",
-      "status": "Registered 2026-12-09 before any scoring; built behind BAN_FIX_LIVE = false",
+      "status": "live (owner approval 2026-12-09); backtest pending",
       "review_log": "R-14",
       "hypothesis": "Leaving matches missed through a suspension out of a player's minutes history (club matches he didn't play after a red card, up to 3, or after his 5th yellow by GW19 (1) or 10th by GW32 (2), ending at the first match he plays) improves start-chance Brier and next-GW xP for players back from a ban, without harming anyone else.",
       "method": "Same rule in histOf (minutesProfile, minutesInfo, proj minutes, momentum, sellCase, lastMatch) and in Exp-M's mxRows. Point-in-time: a ban is detected only from matches before the gameweek being predicted. Nothing else changes.",
@@ -1396,7 +1396,12 @@
       ],
       "gates": "R-6 / auto-promotion: xP MAE better in both clean seasons with the 90% CI excluding 0, RMSE not worse, |bias| not more than 0.02 larger; start-chance Brier better; captain and XI points within 0.1 a gameweek; deploy.sh passes, model sum 85-115%. Also reported on the subgroup of player-gameweeks within 3 matches of a detected ban (expected to carry nearly all of the effect). If the overall CI includes 0 only because the subgroup is small, the decision follows the subgroup with no regression elsewhere, recorded as such.",
       "results": [],
-      "sanity_live": "Live site, 2026-12-09, flag on one device: 30 players with detected ban gameweeks; Thiago start 68% -> 96%, GW15 xP 1.91 -> 3.16, 5-GW 8.5 -> 14.4; model sum 824.5 -> 836.1; FC27 XI, captain, vice, bench, model transfer and chips unchanged; only the optimistic plan changes (Gross -> O.Dango becomes N.Jackson -> McBurnie)."
+      "sanity_live": "Live site, 2026-12-09, flag on one device: 30 players with detected ban gameweeks; Thiago start 68% -> 96%, GW15 xP 1.91 -> 3.16, 5-GW 8.5 -> 14.4; model sum 824.5 -> 836.1; FC27 XI, captain, vice, bench, model transfer and chips unchanged; only the optimistic plan changes (Gross -> O.Dango becomes N.Jackson -> McBurnie).",
+      "live": {
+        "date": "2026-12-09",
+        "by": "owner",
+        "note": "Owner asked for it live before Codex's backtest. Rollback BAN_FIX_LIVE = false. Codex's A5 backtest still runs under the registered gates; a failure goes to the owner with a rollback recommendation."
+      }
     }
   ],
   "odds_classes": {
