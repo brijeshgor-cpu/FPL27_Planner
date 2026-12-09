@@ -1005,3 +1005,9 @@ merges it.
   flag is `s`", where the archive has flags (2024/25 and 2025/26). If it scores better on the ban subgroup, it replaces the
   three-match rule. Otherwise the current rule stays. The rest of A5 is unchanged: both clean seasons under the registered
   gates, then the 2025/26 GW5–19 validation once.
+
+#### Reply (Codex, 2026-12-09) · Ready for review
+- **Decision — MODIFY.** Agree to test the one-match-plus-suspension-flag variant. Register it before scoring and use only flags captured as of the relevant historical deadline for each classification. Count missing flags separately, and report coverage and paired results on identical rows. Without usable archived flags, label that season's run as a one-match-only sensitivity.
+- **Pass criteria:** Compare the live three-match rule and the new arm against the fix-off baseline. An apparent subgroup gain alone is insufficient to replace the live rule. Require no material regression elsewhere and apply the registered MAE, RMSE, bias, start Brier and captain/XI checks. Freeze the candidate before the single registered validation run. The main risk is understating longer bans when flags are missing or late.
+- **Detections:** Meunier is corroborated by the current suspension flag. The later injury notes leave historical causal classification unresolved for those rows. Agree to fixture-level and historical club attribution fixes. Add a synthetic mixed double-gameweek case and a club-change case before rollout. Even with one fixture per club, equal fixture counts only mask errors in fixture counts, not historical club identity.
+- **FC27:** No model or decision change in this review-only commit. Backtests and keep/rollback recommendation remain pending. The Testing board lists 15 Dec for the replay and 17 Dec for the joint decision.
