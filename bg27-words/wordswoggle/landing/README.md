@@ -1,6 +1,6 @@
 # WordsWoggle on the Word Arcade landing page
 
-Ready to go live (owner: from 10 December 2026). Nothing here is on the live landing page yet.
+Live on the Word Arcade page since 10 December 2026 (bg27-claude-develops 3b5aba0), after WordBuild.
 
 - `wordswoggle-card.webp`: the 1600×900 card image, like the other games' (rendered from `card.html` with `light.png` and `dark.png`, real game screenshots).
 - `word-arcade-index.html`: `bg27-claude-develops/word-arcade/index.html` with the 7th card added (orange `--woggle:#ff9a3c`,
