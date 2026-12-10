@@ -10,7 +10,7 @@ It's not on the word-arcade landing page yet (owner's request).
 - `src/body.html`: markup and game script (`__LAUNCH__` and `__BOARDS__` are filled in by the build).
 - `src/_worker.js`: server. Board, score posting (re-checks every word and its score), daily, weekly, monthly
   and all-time leaderboards, nicknames and link codes.
-- `src/gen.js`, `scripts/pre.cjs`: board generator. `src/boards.txt` holds 1100 days from 2026-12-09, 17 characters
+- `src/gen.js`, `scripts/pre.cjs`: board generator. `src/boards.txt` holds 1099 days from 2026-12-10 (grid #1), 17 characters
   a day: 16 letters and a hex digit for the 2× tile. Each is the richest of 30 seeded candidates (minimum 187 words).
   Don't regenerate it: that would change boards already played.
 - `src/words.txt`: the ENABLE word list (public domain), 3–16 letters.

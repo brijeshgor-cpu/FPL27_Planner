@@ -6,7 +6,7 @@ dist/_worker.js  = the server, self-contained: the page and the dictionary are e
 """
 import json, os, shutil
 
-LAUNCH = '20796'  # UTC day of 2026-12-09, Daily Grid #1. Never change it: every published board depends on it.
+LAUNCH = '20797'  # UTC day of 2026-12-10, Daily Grid #1 (moved from 12-09 before any score was posted). Never change it: every published board depends on it.
 os.makedirs('dist', exist_ok=True)
 src = open('src/base.html').read()
 boards = open('src/boards.txt').read()
