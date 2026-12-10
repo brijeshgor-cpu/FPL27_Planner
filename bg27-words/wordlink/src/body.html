@@ -388,6 +388,7 @@ async function postScore(d, name){
     store.set('nick', j.name); if (j.key) store.set('key', j.key);
     Object.assign(rec, { rank: j.rank, of: j.of, posted: j.pts, already: j.already }); setDay(d, rec);
     paintPosted(rec);
+    if ($('over').classList.contains('on')) openBoard('today');  /* straight to today's table once the score is in */
   }catch(e){ msg.textContent = "Couldn't reach the leaderboard. Check your connection and try again."; $('postForm').hidden = false; }
 }
 function paintPosted(rec){

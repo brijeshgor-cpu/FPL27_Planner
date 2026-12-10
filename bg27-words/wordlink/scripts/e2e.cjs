@@ -13,7 +13,7 @@ for(let round=0;round<4;round++){
 }
 await p.screenshot({path:'f-play.png'});
 const st=await p.evaluate(()=>({pts:WW.state().pts,n:WW.state().found.map(f=>f.w+':'+f.l),lay:WW.state().layouts.length}));
-await p.click("#finBtn");await p.waitForTimeout(200);await p.screenshot({path:"f-fin.png"});await p.click("#finYes");await p.waitForTimeout(300);await p.fill('#nick','Shuffler');await p.click('#postForm button');await p.waitForTimeout(600);
+await p.click("#finBtn");await p.waitForTimeout(200);await p.screenshot({path:"f-fin.png"});await p.click("#finYes");await p.waitForTimeout(300);await p.fill('#nick','Shuffler');await p.click('#postForm button');await p.waitForTimeout(600);console.log('leaderboard opened:',await p.evaluate(()=>document.getElementById('boardDlg').open));await p.click('#boardDlg [data-close]');await p.waitForTimeout(200);
 console.log(JSON.stringify(st),'|',await p.textContent('#postMsg'));await p.screenshot({path:'f-over.png'});
 await p.click('#homeBtn');await p.waitForTimeout(200);await p.screenshot({path:'f-home.png'});
 console.log('errs',errs);await b.close()})();
