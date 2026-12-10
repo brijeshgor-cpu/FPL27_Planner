@@ -1,6 +1,6 @@
-"""Deploy dist/ to the Cloudflare Pages project bg27-wordswoggle (production branch main).
+"""Deploy dist/ to the Cloudflare Pages project bg27-wordlink (production branch main).
 
-Run from bg27-words/wordswoggle after scripts/build.py. It posts straight to the Pages deployments API
+Run from bg27-words/wordlink after scripts/build.py. It posts straight to the Pages deployments API
 (multipart: manifest, branch, _worker.js, files keyed by hash), because `wrangler pages deploy` failed in the
 Claude cloud session. The Authorization header is a placeholder: there, the network proxy adds the real
 Cloudflare credential. Elsewhere, set CF_API_TOKEN.
@@ -8,7 +8,7 @@ Cloudflare credential. Elsewhere, set CF_API_TOKEN.
 import hashlib, json, os, subprocess
 
 ACCOUNT = '32d4d4bcdb3511c48210e711f67006e0'
-PROJECT = 'bg27-wordswoggle'
+PROJECT = 'bg27-wordlink'
 D = 'dist/'
 files = {'/index.html': 'index.html', '/words.txt': 'words.txt'}
 man, args = {}, []

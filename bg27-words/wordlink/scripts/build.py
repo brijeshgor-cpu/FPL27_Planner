@@ -1,4 +1,4 @@
-"""Build BG27 WordsWoggle into dist/: run from bg27-words/wordswoggle with `python3 scripts/build.py`.
+"""Build BG27 WordLink into dist/: run from bg27-words/wordlink with `python3 scripts/build.py`.
 
 dist/index.html  = base.html's <head> and styles + extra.css + body.html (with LAUNCH and BOARDS filled in)
 dist/_worker.js  = the server, self-contained: the page and the dictionary are embedded in it, so the deploy

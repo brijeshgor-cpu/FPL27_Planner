@@ -4,7 +4,7 @@
 <header class="bar" id="hdr">
   <div class="brand">
     <a class="icon-btn sq" href="https://brijeshgor-cpu.github.io/bg27-claude-develops/word-arcade/" aria-label="BG27 Word Arcade: all word games" title="BG27 Word Arcade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a>
-    <h1>BG27 <span>WordsWoggle</span></h1>
+    <h1>BG27 <span>WordLink</span></h1>
   </div>
   <div class="icons">
     <button class="icon-btn sq" id="themeBtn" aria-label="Switch to dark mode"></button>
@@ -15,8 +15,8 @@
 </header>
 
 <section class="scr on" id="home" aria-label="Today's grid">
-  <a class="live" id="liveLink" hidden href="https://bg27-wordswoggle.pages.dev" target="_blank" rel="noopener">Play with the daily leaderboard at bg27-wordswoggle.pages.dev</a>
-  <div class="logo" aria-hidden="true"><div class="lt">W</div><div class="lt">O</div><div class="lt">G</div><div class="lt">G</div><div class="lt">L</div><div class="lt">E</div></div>
+  <a class="live" id="liveLink" hidden href="https://bg27-wordlink.pages.dev" target="_blank" rel="noopener">Play with the daily leaderboard at bg27-wordlink.pages.dev</a>
+  <div class="logo" aria-hidden="true"><div class="lt">L</div><div class="lt">I</div><div class="lt">N</div><div class="lt">K</div></div>
   <div class="today" id="today"></div>
   <div class="stats">
     <div class="st"><b id="sBest">0</b><small>Best score</small></div>
@@ -364,7 +364,7 @@ function showResults(d, rec, fresh){
   $('postForm').onsubmit = e => { e.preventDefault(); postScore(d, $('nick').value); };
   $('share').onclick = () => {
     const r = dayRec(d) || rec;
-    const txt = `BG27 WordsWoggle #${puzzleNo(d)}\n${r.pts} points · ${r.words.length} words${lg ? ` · longest ${lg}` : ''}${r.rank ? ` · #${r.rank} today` : ''}\n${ONLINE ? location.origin : 'https://bg27-wordswoggle.pages.dev'}`;
+    const txt = `BG27 WordLink #${puzzleNo(d)}\n${r.pts} points · ${r.words.length} words${lg ? ` · longest ${lg}` : ''}${r.rank ? ` · #${r.rank} today` : ''}\n${ONLINE ? location.origin : 'https://bg27-wordlink.pages.dev'}`;
     const ta = $('shareText'); const fb = () => { ta.hidden = false; ta.value = txt; ta.select(); };
     try { navigator.clipboard.writeText(txt).then(() => { $('share').textContent = 'Copied'; }, fb); } catch(e) { fb(); }
   };
@@ -407,7 +407,7 @@ async function openBoard(v){
   $('lbHead').innerHTML = `<tr><th class="rank">Rank</th><th>Player</th>${period ? '<th class="num">Played</th><th class="num">Best</th>' : ''}<th class="num">Points</th></tr>`;
   $('lbNote').textContent = LB_NOTES[lbView]; $('champ').hidden = true;
   if (!$('boardDlg').open) $('boardDlg').showModal();
-  if (!ONLINE){ $('lbBody').innerHTML = `<tr><td colspan="${cols}" class="empty">The leaderboard is on the live site: bg27-wordswoggle.pages.dev</td></tr>`; return; }
+  if (!ONLINE){ $('lbBody').innerHTML = `<tr><td colspan="${cols}" class="empty">The leaderboard is on the live site: bg27-wordlink.pages.dev</td></tr>`; return; }
   $('lbBody').innerHTML = `<tr><td colspan="${cols}" class="empty">Loading…</td></tr>`;
   const me = (store.get('nick','')||'').toLowerCase(), asked = lbView;
   try{

@@ -1,7 +1,7 @@
-# BG27 WordsWoggle
+# BG27 WordLink
 
 A daily Boggle-style word game: one 4×4 grid a day, the same for everyone, 3 minutes, one go.
-Live at https://bg27-wordswoggle.pages.dev (Cloudflare Pages project `bg27-wordswoggle`, KV binding `BG27_WW`).
+Live at https://bg27-wordlink.pages.dev (Cloudflare Pages project `bg27-wordlink`, KV binding `BG27_WW`).
 It's not on the word-arcade landing page yet (owner's request).
 
 ## Files
