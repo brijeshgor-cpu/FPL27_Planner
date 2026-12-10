@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BG27 Word Arcade</title>
-<meta name="description" content="BG27 Word Arcade: seven daily word games. WordRush, Wordstack, Wordhunt, WordBuild, WordCategory, WordFlow and WordsWoggle, each with a global leaderboard.">
+<meta name="description" content="BG27 Word Arcade: seven daily word games. WordRush, Wordstack, Wordhunt, WordBuild, WordLink, WordCategory and WordFlow, each with a global leaderboard.">
 <meta name="theme-color" content="#12111c">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#12111c;--panel:#1c1b2b;--card:#232236;--fg:#f4f1fa;--muted:#b4adc8;--line:#33314a;
-  --rush:#5ee08a;--stack:#6aa8ff;--hunt:#f7c948;--build:#c08cff;--cat:#ff6fb5;--flow:#22d3ee;--woggle:#ff9a3c;--brand:#a78bfa}
+  --rush:#5ee08a;--stack:#6aa8ff;--hunt:#f7c948;--build:#c08cff;--cat:#ff6fb5;--flow:#22d3ee;--wlink:#ff9a3c;--brand:#a78bfa}
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:100vh;background:radial-gradient(900px 500px at 10% -10%,#2a1846 0%,transparent 60%),radial-gradient(800px 500px at 100% 0%,#10263f 0%,transparent 55%),var(--bg);
   color:var(--fg);font-family:Inter,system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
@@ -27,8 +27,7 @@ h1{font:800 clamp(38px,10vw,68px)/1 "Bricolage Grotesque",sans-serif;letter-spac
 @media(min-width:640px){.grid{grid-template-columns:1fr 1fr;gap:20px}.grid>.card:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 10px)}}
 .card{--c:var(--brand);background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:transform .18s,border-color .18s,box-shadow .18s}
 .card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--c);box-shadow:0 16px 36px rgba(0,0,0,.45);outline:none}
-.card.rush{--c:var(--rush)}.card.stack{--c:var(--stack)}.card.hunt{--c:var(--hunt)}.card.build{--c:var(--build)}.card.cat{--c:var(--cat)}.card.flow{--c:var(--flow)}.card.woggle{--c:var(--woggle)}
-.card.woggle .tiles{gap:4px}.card.woggle .tiles span{width:30px;height:30px;font-size:16px}
+.card.rush{--c:var(--rush)}.card.stack{--c:var(--stack)}.card.hunt{--c:var(--hunt)}.card.build{--c:var(--build)}.card.cat{--c:var(--cat)}.card.flow{--c:var(--flow)}.card.wlink{--c:var(--wlink)}
 .card.cat .tiles{gap:4px}.card.cat .tiles span{width:30px;height:30px;font-size:16px}
 .shot{aspect-ratio:16/9;background:#000}
 .shot img{width:100%;height:100%;object-fit:cover;display:block}
@@ -74,6 +73,11 @@ footer a.home{color:var(--muted);margin-top:4px}
       <div class="body"><div class="tiles" aria-hidden="true"><span>B</span><span>U</span><span>I</span><span>L</span><span>D</span></div>
         <h2>WordBuild</h2><p>Seven letters. Endless possibilities. Three minutes to build every word you can.</p><span class="btn">PLAY GAME</span></div>
     </a>
+    <a class="card wlink" href="https://bg27-wordlink.pages.dev" aria-label="Play BG27 WordLink">
+      <div class="shot"><img src="../wordlink-card.webp" alt="BG27 WordLink in day and night mode: a 4 by 4 letter grid with the word RATES linked in green" loading="lazy"></div>
+      <div class="body"><div class="tiles" aria-hidden="true"><span>L</span><span>I</span><span>N</span><span>K</span></div>
+        <h2>WordLink</h2><p>Sixteen letters. Three minutes. Drag across touching tiles to find every word you can, on a new grid every day.</p><span class="btn">PLAY GAME</span></div>
+    </a>
     <a class="card cat" href="https://bg27-wordcategory.pages.dev" aria-label="Play BG27 WordCategory">
       <div class="shot"><img src="../wordcategory-card.webp" alt="BG27 WordCategory in day and night mode: the category Football clubs, the letter H, answers found and a two-minute timer" loading="lazy"></div>
       <div class="body"><div class="tiles" aria-hidden="true"><span>C</span><span>A</span><span>T</span><span>E</span><span>G</span><span>O</span><span>R</span><span>Y</span></div>
@@ -83,11 +87,6 @@ footer a.home{color:var(--muted);margin-top:4px}
       <div class="shot"><img src="../wordflow-card.webp" alt="BG27 WordFlow in day and night mode: a letter grid with theme words joined in cyan and the pink spangram" loading="lazy"></div>
       <div class="body"><div class="tiles" aria-hidden="true"><span>F</span><span>L</span><span>O</span><span>W</span></div>
         <h2>WordFlow</h2><p>Join the letters, find the theme. Hidden theme words and a spangram fill the whole board, with a new theme every day.</p><span class="btn">PLAY GAME</span></div>
-    </a>
-    <a class="card woggle" href="https://bg27-wordswoggle.pages.dev" aria-label="Play BG27 WordsWoggle">
-      <div class="shot"><img src="../wordswoggle-card.webp" alt="BG27 WordsWoggle in day and night mode: a 4 by 4 letter grid with the word TEARS found in green" loading="lazy"></div>
-      <div class="body"><div class="tiles" aria-hidden="true"><span>W</span><span>O</span><span>G</span><span>G</span><span>L</span><span>E</span></div>
-        <h2>WordsWoggle</h2><p>Sixteen letters. Three minutes. Drag across touching tiles to find every word you can, on a new grid every day.</p><span class="btn">PLAY GAME</span></div>
     </a>
   </main>
   <footer>
