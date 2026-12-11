@@ -648,7 +648,7 @@
   },
   {
    "calib": true,
-   "captured_at": "2026-12-05T22:22:54.677Z",
+   "captured_at": "2026-12-11T17:17:59.646Z",
    "deadline": "2026-12-12T13:30:00Z",
    "errors": 0,
    "gw": 15,
@@ -656,15 +656,15 @@
    "model": "baseline-v1",
    "notes": 2,
    "odds": true,
-   "odds_fetched": "2026-12-05T11:05:30.689Z",
+   "odds_fetched": "2026-12-11T14:07:14.671Z",
    "outcome_final": false,
    "plan_source": "engine",
-   "players": 677,
+   "players": 679,
    "source": "live"
   },
   {
    "calib": true,
-   "captured_at": "2026-12-05T22:22:54.677Z",
+   "captured_at": "2026-12-11T17:17:59.646Z",
    "deadline": "2026-12-12T13:30:00Z",
    "errors": 0,
    "gw": 15,
@@ -672,10 +672,26 @@
    "model": "exp-a-v0.1",
    "notes": 2,
    "odds": true,
-   "odds_fetched": "2026-12-05T11:05:30.689Z",
+   "odds_fetched": "2026-12-11T14:07:14.671Z",
    "outcome_final": false,
    "plan_source": "engine",
-   "players": 677,
+   "players": 679,
+   "source": "live"
+  },
+  {
+   "calib": true,
+   "captured_at": "2026-12-11T17:17:59.646Z",
+   "deadline": "2026-12-12T13:30:00Z",
+   "errors": 0,
+   "gw": 15,
+   "missing_paths": 0,
+   "model": "exp-m-v0.1",
+   "notes": 2,
+   "odds": true,
+   "odds_fetched": "2026-12-11T14:07:14.671Z",
+   "outcome_final": false,
+   "plan_source": "engine",
+   "players": 679,
    "source": "live"
   },
   {
@@ -696,7 +712,7 @@
   },
   {
    "calib": true,
-   "captured_at": "2026-12-05T22:22:54.677Z",
+   "captured_at": "2026-12-11T17:17:59.646Z",
    "deadline": "2026-12-12T13:30:00Z",
    "errors": 0,
    "gw": 15,
@@ -704,10 +720,10 @@
    "model": "exp-s-v0.2",
    "notes": 2,
    "odds": true,
-   "odds_fetched": "2026-12-05T11:05:30.689Z",
+   "odds_fetched": "2026-12-11T14:07:14.671Z",
    "outcome_final": false,
    "plan_source": "engine",
-   "players": 677,
+   "players": 679,
    "source": "live"
   },
   {
@@ -4071,7 +4087,7 @@
    "source": "backtest-fdrflat"
   }
  ],
- "generated_at": "2026-12-11T05:17:51.559043Z",
+ "generated_at": "2026-12-11T17:18:29.390914Z",
  "level": 0.9,
  "pending": [
   {
