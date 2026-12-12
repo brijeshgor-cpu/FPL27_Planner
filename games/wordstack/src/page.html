@@ -629,7 +629,7 @@ const LB_NOTES = {
   week: "Total points this week, then least total time. A new week starts on Monday.",
   month: "Total points this month, then least total time.",
   streaks: "Days in a row with a result posted, solved or not. Miss a day and the streak starts again; badges you've earned stay.",
-  alltime: "The ten best single stacks ever: most points, then fastest time.",
+  alltime: "Total points from every stack played, then least total time.",
 };
 function cell(tr, text, cls, sub) {
   const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls;
@@ -644,9 +644,9 @@ async function openBoard(view) {
     week: `Week of ${fmtDate(weekStart(dayNo), { day: "numeric", month: "long" })}`,
     month: fmtDate(dayNo, { month: "long", year: "numeric" }),
     streaks: "Days in a row playing the Daily Stack",
-    alltime: "Top 10 single stacks",
+    alltime: "Every Daily Stack since 28 November",
   }[lbView];
-  const period = lbView === "week" || lbView === "month", streaks = lbView === "streaks";
+  const period = lbView === "week" || lbView === "month" || lbView === "alltime", streaks = lbView === "streaks";
   $("lbHead").innerHTML = streaks ? `<tr><th class="rank">Rank</th><th>Player</th><th class="num">Current</th><th class="num">Best</th></tr>` : `<tr><th class="rank">Rank</th><th>Player</th><th class="num">${period ? "Played" : "Groups"}</th><th class="num">Time</th><th class="num">Points</th></tr>`;
   $("lbBody").innerHTML = `<tr><td colspan="5" class="empty">Loading…</td></tr>`;
   $("lbNote").textContent = LB_NOTES[lbView]; $("champ").hidden = true;

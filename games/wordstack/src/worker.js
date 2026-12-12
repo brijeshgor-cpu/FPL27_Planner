@@ -30,10 +30,11 @@ function newCode() { const a = new Uint8Array(8); crypto.getRandomValues(a); con
 async function ownsNick(env, name, key) { const c = await env.STACK.get(nickKey(name), "json"); return !!(c && key && c.hs.includes(await sha(String(key)))); }
 // "players:v2" indexes every player: total points, latest day and its points (for yesterday's ranking) and their
 // play streak (sc: run ending on sl, their last day; sb: best run). Rebuilt from the p:<name> docs if missing.
-const PIDX = "players:v2";
+const PIDX = "players:v3";
 function indexEntry(doc) {
   const last = doc.games[doc.games.length - 1];
-  return { name: doc.name, pts: doc.games.reduce((t, g) => t + g.pts, 0), d: last.d, dp: last.pts, ...streakOf(doc.games.map(g => g.d)) };
+  return { name: doc.name, pts: doc.games.reduce((t, g) => t + g.pts, 0), played: doc.games.length, wins: doc.games.filter(g => g.won).length,
+    s: doc.games.reduce((t, g) => t + g.s, 0), d: last.d, dp: last.pts, ...streakOf(doc.games.map(g => g.d)) };
 }
 async function playerIndex(env) {
   const saved = await env.STACK.get(PIDX, "json");
@@ -104,8 +105,10 @@ export default {
       return json({ first, entries: withStreaks(entries, idx, day), lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
     }
     if (req.method === "GET" && url.pathname === "/api/alltime") {
-      const [top, idx] = await Promise.all([allTime(env), playerIndex(env)]);
-      return json({ entries: withStreaks(top, idx, Number.isInteger(day) ? day : utcDay()) });
+      // All-time: every player's total points from every stack they've posted, then least total time (as in WordRush).
+      const idx = await playerIndex(env);
+      const rows = Object.values(idx).map(p => ({ name: p.name, played: p.played, wins: p.wins, pts: p.pts, s: p.s })).sort(periodCmp);
+      return json({ entries: withStreaks(rows, idx, Number.isInteger(day) ? day : utcDay()) });
     }
     if (req.method === "GET" && url.pathname === "/api/streaks") {
       const today = Number.isInteger(day) ? day : utcDay(), idx = await playerIndex(env);
