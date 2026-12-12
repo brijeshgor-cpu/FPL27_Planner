@@ -270,7 +270,7 @@ table.pts th:first-child, table.pts td:first-child { text-align: left; }
   <h3>Speed bonus</h3>
   <p class="muted">The quicker the word, the more it's worth. Words found in the first <b>30 seconds score double</b>, and by 60 seconds one and a half times. After that they score their normal points.</p>
   <h3>Leaderboard</h3>
-  <p class="muted">Today ranks by points, then the quickest time to your final word. Identical results share a place. Weekly (Monday to Sunday) and Monthly add up your points, then least total time. All-time shows the ten best single rounds.</p>
+  <p class="muted">Today ranks by points, then the quickest time to your final word. Identical results share a place. Weekly (Monday to Sunday) and Monthly add up your points, then least total time. All-time adds up every round you've played.</p>
   <h3>Your stats and devices</h3>
   <p class="muted">There's no login. The first device to post with a nickname owns it, so nobody else can post as you. Tap <b>Stats</b> for your global rank, streaks and points. To play on another device, open Stats, tap <b>Get a link code</b> and enter the code on the new device. Tap any name on the leaderboard to see their stats.</p>
 </dialog>
@@ -668,7 +668,7 @@ const LB_NOTES = {
   today: "Most points first, then the quickest time to the final word. Identical results share a place.",
   week: "Total points this week, then least total time. A new week starts on Monday.",
   month: "Total points this month, then least total time.",
-  alltime: "The ten best single rounds ever: most points, then quickest time.",
+  alltime: "Total points from every round played, then least total time. Each player appears once.",
 };
 function cell(tr, text, cls, sub) {
   const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls;
@@ -682,9 +682,9 @@ async function openBoard(view) {
     today: `Daily Build #${puzzleNo()} · ${fmtDate(dayNo, { day: "numeric", month: "long" })}`,
     week: `Week of ${fmtDate(weekStart(dayNo), { day: "numeric", month: "long" })}`,
     month: fmtDate(dayNo, { month: "long", year: "numeric" }),
-    alltime: "Top 10 single rounds",
+    alltime: "Every round since #1",
   }[lbView];
-  const period = lbView === "week" || lbView === "month";
+  const period = lbView !== "today";
   $("lbHead").innerHTML = `<tr><th class="rank">Rank</th><th>Player</th><th class="num">${period ? "Played" : "Words"}</th><th class="num">Time</th><th class="num">Points</th></tr>`;
   $("lbBody").innerHTML = `<tr><td colspan="5" class="empty">Loading…</td></tr>`;
   $("lbNote").textContent = LB_NOTES[lbView]; $("champ").hidden = true;
@@ -701,7 +701,7 @@ async function openBoard(view) {
       const tr = document.createElement("tr"), mine = me && e.name.toLowerCase() === me;
       if (mine) tr.className = "me";
       cell(tr, String(rk[i]), "rank" + (rk[i] <= 3 && e.pts > 0 ? " r" + rk[i] : ""));
-      cell(tr, "", "name", lbView === "alltime" && e.day ? `${fmtDate(e.day, { day: "2-digit", month: "2-digit", year: "2-digit" })}${e.mega ? " · Mega Stack" : ""}` : (!period && e.mega ? "Mega Stack" : ""));
+      cell(tr, "", "name", !period && e.mega ? "Mega Stack" : "");
       const nb = document.createElement("button"); nb.type = "button"; nb.dataset.player = e.name; nb.textContent = e.name + (mine ? " (You)" : "");
       tr.lastChild.prepend(nb);
       cell(tr, String(period ? e.played : e.f), "num");

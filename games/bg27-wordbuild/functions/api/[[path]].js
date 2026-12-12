@@ -1,7 +1,7 @@
 // BG27 WordBuild leaderboard API (Cloudflare Pages Functions, KV binding WB).
 // The same API as BG27 Wordhunt: board, week, month, alltime, player, score, transfer and link.
 // KV keys: day:{day} (that day's entries), owner:{name} (nickname and its key), player:{name} (games),
-// players (every player's total), alltime (the ten best single rounds), code:{CODE} (device link, 15 min).
+// players (every player's total), alltime (old top-10 list, no longer shown), code:{CODE} (device link, 15 min).
 import { puzzleFor, scoreRound, gameCmp, periodCmp, ranks, weekStart, monthStart, BANDS, bandOf } from "../../public/game.js";
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -71,7 +71,15 @@ export async function onRequest({ request, env, params }) {
         const [entries, last] = await Promise.all([period(env, from, day), period(env, prevFrom, from - 1)]);
         return json({ from, entries, lastWinner: last[0] ? { name: last[0].name, pts: last[0].pts } : null });
       }
-      if (path === "alltime") return json({ entries: await get(env, "alltime", []) });
+      if (path === "alltime") { // one row per player: total points, games played and total time
+        const all = await get(env, "players", {});
+        const recs = await Promise.all(Object.keys(all).map(k => get(env, "player:" + k, null)));
+        const entries = recs.filter(Boolean).map(p => {
+          const g = Object.values(p.g);
+          return { name: p.name, pts: g.reduce((t, x) => t + x.pts, 0), s: g.reduce((t, x) => t + x.s, 0), f: g.reduce((t, x) => t + x.f, 0), played: g.length };
+        }).sort(periodCmp);
+        return json({ entries });
+      }
       if (path === "player") {
         const st = await playerStats(env, q("name"), qDay());
         return st ? json(st) : json({ error: "No stats for this player yet." }, 404);
