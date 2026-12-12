@@ -7,7 +7,7 @@ const ALT = "alltime:daily", TOP = 10;
 const gameSort = (a, b) => gameCmp(a, b) || ((a.t || 0) - (b.t || 0));
 const pub = e => ({ name: e.name, f: e.f, w: e.w, won: e.won, s: e.s, pts: e.pts, lv: e.lv, day: e.day });
 
-async function readDay(env, day) { return ((await env.HUNT.get(dayKey(day), "json")) || []).map(e => ({ ...e, day })); }
+async function readDay(env, day) { return ((await env.HUNT.get(dayKey(day), "json")) || []).map(e => rescore({ ...e, day })); }
 async function periodTable(env, first, last) {
   last = Math.min(last, utcDay() + 1);
   const days = []; for (let d = Math.max(first, LAUNCH); d <= last; d++) days.push(d);
@@ -28,12 +28,14 @@ async function sha(s) { return hex(new Uint8Array(await crypto.subtle.digest("SH
 function newKey() { const a = new Uint8Array(16); crypto.getRandomValues(a); return hex(a); }
 function newCode() { const a = new Uint8Array(8); crypto.getRandomValues(a); const s = [...a].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(""); return s.slice(0, 4) + "-" + s.slice(4); }
 async function ownsNick(env, name, key) { const c = await env.HUNT.get(nickKey(name), "json"); return !!(c && key && c.hs.includes(await sha(String(key)))); }
-// "players:v2" indexes every player: total points, latest day and its points (for yesterday's ranking) and their
-// play streak (sc: run ending on sl, their last day; sb: best run). Rebuilt from the p:<name> docs if missing.
-const PIDX = "players:v2";
+// "players:v3" indexes every player: total points, games played, wins and total time (the All-time table), latest day
+// and its points (for yesterday's ranking) and their play streak (sc: run ending on sl, their last day; sb: best run).
+// Points are re-scored from each game's time. Rebuilt from the p:<name> docs if missing.
+const PIDX = "players:v3";
 function indexEntry(doc) {
-  const last = doc.games[doc.games.length - 1];
-  return { name: doc.name, pts: doc.games.reduce((t, g) => t + g.pts, 0), d: last.d, dp: last.pts, ...streakOf(doc.games.map(g => g.d)) };
+  const g = doc.games.map(rescore), last = g[g.length - 1];
+  return { name: doc.name, pts: g.reduce((t, x) => t + x.pts, 0), played: g.length, wins: g.filter(x => x.won).length,
+    s: g.reduce((t, x) => t + x.s, 0), d: last.d, dp: last.pts, ...streakOf(g.map(x => x.d)) };
 }
 async function playerIndex(env) {
   const saved = await env.HUNT.get(PIDX, "json");
@@ -59,7 +61,7 @@ async function recordGame(env, idx, name, game) {
   return idx[id];
 }
 function playerStats(doc, idx, today) {
-  const g = doc.games, wins = g.filter(x => x.won), dist = [0, 0, 0, 0, 0, 0];
+  const g = doc.games.map(rescore), wins = g.filter(x => x.won), dist = BASE_POINTS.map(() => 0);
   wins.forEach(x => { const i = BASE_POINTS.indexOf(x.pts); if (i >= 0) dist[i]++; });
   const sk = streakOf(g.map(x => x.d)), current = liveStreak(sk, today), longest = sk.sb;
   const all = Object.values(idx), me = idx[doc.name.toLowerCase()], total = me ? me.pts : 0;
@@ -104,8 +106,10 @@ export default {
       return json({ first, entries: withStreaks(entries, idx, day), lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
     }
     if (req.method === "GET" && url.pathname === "/api/alltime") {
-      const [top, idx] = await Promise.all([allTime(env), playerIndex(env)]);
-      return json({ entries: withStreaks(top, idx, Number.isInteger(day) ? day : utcDay()) });
+      // All-time: every player's total points from every hunt they've posted, then least total time (as in WordRush).
+      const idx = await playerIndex(env);
+      const rows = Object.values(idx).map(p => ({ name: p.name, played: p.played, wins: p.wins, pts: p.pts, s: p.s })).sort(periodCmp);
+      return json({ entries: withStreaks(rows, idx, Number.isInteger(day) ? day : utcDay()) });
     }
     if (req.method === "GET" && url.pathname === "/api/streaks") {
       const today = Number.isInteger(day) ? day : utcDay(), idx = await playerIndex(env);

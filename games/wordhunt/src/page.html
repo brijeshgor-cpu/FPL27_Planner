@@ -264,7 +264,7 @@ a.icon-btn { text-decoration: none; }
   <h3>Streaks and badges</h3>
   <p class="muted">Post a result on consecutive days, solved or not, to build a streak. Badges: Getting Started (3 days), Bronze (7), Silver (14), Gold (30), Diamond (60), Elite (100) and Legend (365). Badges stay once earned. Your current streak shows beside your name on the leaderboard, and the Streaks tab ranks everyone.</p>
   <h3>Leaderboard</h3>
-  <p class="muted">Today ranks by most words found, then fastest time, and identical results share a place. Weekly (Monday to Sunday) and Monthly add up your points, then least total time. All-time shows the ten best single games.</p>
+  <p class="muted">Today ranks by most words found, then fastest time, and identical results share a place. Weekly (Monday to Sunday) and Monthly add up your points, then least total time. All-time adds up every hunt you have played. Weekly, Monthly and All-time show how many hunts each player has played.</p>
   <h3>Your stats and devices</h3>
   <p class="muted">There's no login. The first device to post with a nickname owns it, so nobody else can post as you. Tap <b>Stats</b> for your global rank, completion rate, streaks and points. To play on another device, open Stats, tap <b>Get a link code</b> and enter the code on the new device. Tap any name on the leaderboard to see their stats.</p>
 </dialog>
@@ -516,10 +516,10 @@ function finish(st) {
 
 // ---------- Stats ----------
 function localStats() {
-  const h = store.get("hist", {}), days = Object.keys(h).map(Number).sort((a, b) => a - b), games = days.map(d => ({ d, ...h[d] }));
+  const h = store.get("hist", {}), days = Object.keys(h).map(Number).sort((a, b) => a - b), games = days.map(d => rescore({ d, ...h[d] }));
   const wins = games.filter(g => g.won), won = new Set(wins.map(g => g.d));
   const cur = liveStreak(streakOf(days), dayNo);
-  const dist = [0, 0, 0, 0, 0, 0]; wins.forEach(g => { const i = BASE_POINTS.indexOf(g.pts); if (i >= 0) dist[i]++; });
+  const dist = BASE_POINTS.map(() => 0); wins.forEach(g => { const i = BASE_POINTS.indexOf(g.pts); if (i >= 0) dist[i]++; });
   return { played: games.length, pct: games.length ? Math.round(wins.length / games.length * 100) : 0, cur, best: wins.length ? fmt(Math.min(...wins.map(g => g.s))) : "–", dist };
 }
 function paintDist(el, dist, now) {
@@ -620,14 +620,14 @@ async function postScore(name) {
 }
 $("postForm").addEventListener("submit", async e => { e.preventDefault(); if (await postScore($("nick").value)) setTimeout(() => { $("statsDlg").close(); openBoard("today"); }, 900); });
 
-// ---------- Leaderboard: Today, Weekly (Mon-Sun), Monthly and All-time (ten best single games) ----------
+// ---------- Leaderboard: Today, Weekly (Mon-Sun), Monthly and All-time (total points from every hunt) ----------
 let lbView = "today";
 const LB_NOTES = {
   today: "Most words found first, then fastest time. Identical results share a place.",
   week: "Total points this week, then least total time. A new week starts on Monday.",
   month: "Total points this month, then least total time.",
   streaks: "Days in a row with a result posted, solved or not. Miss a day and the streak starts again; badges you've earned stay.",
-  alltime: "The ten best single hunts ever: most points, then fastest time.",
+  alltime: "Total points from every hunt played, then least total time.",
 };
 function cell(tr, text, cls, sub) {
   const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls;
@@ -642,9 +642,9 @@ async function openBoard(view) {
     week: `Week of ${fmtDate(weekStart(dayNo), { day: "numeric", month: "long" })}`,
     month: fmtDate(dayNo, { month: "long", year: "numeric" }),
     streaks: "Days in a row playing the Daily Hunt",
-    alltime: "Top 10 single hunts",
+    alltime: "Every Daily Hunt since 28 November",
   }[lbView];
-  const period = lbView === "week" || lbView === "month", streaks = lbView === "streaks";
+  const period = lbView === "week" || lbView === "month" || lbView === "alltime", streaks = lbView === "streaks";
   $("lbHead").innerHTML = streaks ? `<tr><th class="rank">Rank</th><th>Player</th><th class="num">Current</th><th class="num">Best</th></tr>` : `<tr><th class="rank">Rank</th><th>Player</th><th class="num">${period ? "Played" : "Found"}</th><th class="num">Time</th><th class="num">Points</th></tr>`;
   $("lbBody").innerHTML = `<tr><td colspan="5" class="empty">Loading…</td></tr>`;
   $("lbNote").textContent = LB_NOTES[lbView]; $("champ").hidden = true;
@@ -661,7 +661,7 @@ async function openBoard(view) {
       const tr = document.createElement("tr"), mine = me && e.name.toLowerCase() === me;
       if (mine) tr.className = "me";
       cell(tr, String(rk[i]), "rank" + (rk[i] <= 3 && (streaks ? e.st > 0 : e.pts > 0) ? " r" + rk[i] : ""));
-      cell(tr, "", "name", lbView === "alltime" && e.day ? `${fmtDate(e.day, { day: "2-digit", month: "2-digit", year: "2-digit" })} · ${LEVELS[e.lv] ? LEVELS[e.lv].label : ""}` : "");
+      cell(tr, "", "name", "");
       const nb = document.createElement("button"); nb.type = "button"; nb.dataset.player = e.name; nb.textContent = e.name + (mine ? " (You)" : "");
       tr.lastChild.prepend(nb);
       const badge = badgeFor(e.bb || 0);
@@ -706,7 +706,7 @@ $("shareBtn").addEventListener("click", async () => {
 });
 $("helpBtn").addEventListener("click", () => {
   const T = LEVELS[P.level].tiers;
-  $("ptsTable").innerHTML = `<tr><th>Points</th><th>Finish time</th></tr>` + BASE_POINTS.map((p, i) => `<tr><td>${p}</td><td>${i < 5 ? "Under " + fmt(T[i]) : fmt(T[4]) + " or slower"}</td></tr>`).join("");
+  $("ptsTable").innerHTML = `<tr><th>Finish time</th><th>Points</th></tr>` + BASE_POINTS.map((p, i) => `<tr><td>${i < T.length ? (i ? fmt(T[i - 1]) + " – " + fmt(T[i] - 1) : "Under " + fmt(T[0])) : fmt(T[T.length - 1]) + " or slower"}</td><td>${p}</td></tr>`).join("") + `<tr><td>Give up</td><td>0</td></tr>`;
   $("helpDlg").showModal();
 });
 $("statsBtn").addEventListener("click", openStats);
