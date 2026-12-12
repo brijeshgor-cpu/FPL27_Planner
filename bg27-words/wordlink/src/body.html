@@ -396,15 +396,15 @@ function paintPosted(rec){
   $('postMsg').innerHTML = `${rec.already ? 'Your first score today stands: ' : 'Posted as '}<b>${esc(store.get('nick',''))}</b>. <b>${rec.posted ?? rec.pts}</b> pts, <b>#${rec.rank}</b> of ${rec.of} today.`;
 }
 let lbView = 'today';
-const LB_NOTES = { today: "Points in today's grid, checked by the server. Equal scores share a place.", week: 'Total points this week. A new week starts on Monday.', month: 'Total points this month.', alltime: 'The ten best single games ever.' };
+const LB_NOTES = { today: "Points in today's grid, checked by the server. Equal scores share a place.", week: 'Total points this week. A new week starts on Monday.', month: 'Total points this month.', alltime: 'Total points from every grid since #1. Each name is one player.' };
 const ranks = (list) => { const r = []; list.forEach((e,i) => r.push(i && list[i-1].pts === e.pts ? r[i-1] : i+1)); return r; };
 function cell(tr, text, cls, sub){ const td = document.createElement('td'); td.textContent = text; if(cls) td.className = cls; if(sub){ const s = document.createElement('small'); s.textContent = sub; td.appendChild(s); } tr.appendChild(td); }
 async function openBoard(v){
   lbView = v || lbView; const d = utcDay();
   document.querySelectorAll('#lbTabs [data-lb]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lb === lbView)));
   const ws = d - (new Date(d*864e5).getUTCDay() + 6) % 7;
-  $('lbSub').textContent = { today: `Grid #${puzzleNo(d)} · ${fmtDate(d, {day:'numeric', month:'long'})}`, week: `Week of ${fmtDate(ws, {day:'numeric', month:'long'})}`, month: fmtDate(d, {month:'long', year:'numeric'}), alltime: 'Top 10 single games' }[lbView];
-  const period = lbView === 'week' || lbView === 'month', cols = period ? 5 : 3;
+  $('lbSub').textContent = { today: `Grid #${puzzleNo(d)} · ${fmtDate(d, {day:'numeric', month:'long'})}`, week: `Week of ${fmtDate(ws, {day:'numeric', month:'long'})}`, month: fmtDate(d, {month:'long', year:'numeric'}), alltime: 'Since grid #1 · 10 December' }[lbView];
+  const period = lbView !== 'today', cols = period ? 5 : 3;
   $('lbHead').innerHTML = `<tr><th class="rank">Rank</th><th>Player</th>${period ? '<th class="num">Played</th><th class="num">Best</th>' : ''}<th class="num">Points</th></tr>`;
   $('lbNote').textContent = LB_NOTES[lbView]; $('champ').hidden = true;
   if (!$('boardDlg').open) $('boardDlg').showModal();
@@ -419,7 +419,7 @@ async function openBoard(v){
     rows.forEach((e,i) => {
       const tr = document.createElement('tr'), mine = me && e.name.toLowerCase() === me; if (mine) tr.className = 'me';
       cell(tr, String(rk[i]), 'rank' + (rk[i] <= 3 && e.pts > 0 ? ' r' + rk[i] : ''));
-      cell(tr, e.name + (mine ? ' (You)' : ''), 'name', lbView === 'alltime' && e.day ? `Grid #${puzzleNo(e.day)} · ${fmtDate(e.day, {day:'2-digit', month:'2-digit', year:'2-digit'})}` : (lbView === 'today' && e.words ? `${e.words} words` : ''));
+      cell(tr, e.name + (mine ? ' (You)' : ''), 'name', lbView === 'today' && e.words ? `${e.words} words` : '');
       if (period){ cell(tr, String(e.played), 'num'); cell(tr, String(e.best), 'num'); }
       cell(tr, String(e.pts), 'num pts'); body.appendChild(tr);
     });

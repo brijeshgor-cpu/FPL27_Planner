@@ -19,6 +19,7 @@ It's not on the word-arcade landing page yet (owner's request).
 - Letter mix: only E A I O S T R N L may repeat (at most twice), at most 3 repeated letters, at most one of
   Q J X Z K V W, 5–7 vowels, at least 4 of R S T N L D.
 - Scoring: letter values plus a length bonus; the 2× tile doubles its letter. The client and server share `bestScore`.
+- All-time leaderboard: one row per player (same name = same player), total points, games and best game, kept in the KV key `players` as scores come in.
 - Shuffle is free (up to 50 per round). Finish ends the round early and posts the score.
 - `?reset` clears today's grid on that device so it can be replayed; the server still keeps only the first posted score.
 - Tile feedback (`tileFx`): a found word hops along its path in green, a non-word shakes red, a repeat shakes amber. Shuffle shakes the whole board and the tiles tumble in.

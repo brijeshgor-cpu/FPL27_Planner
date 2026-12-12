@@ -22,7 +22,7 @@ const utcDay = () => Math.floor(Date.now() / 864e5);
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const dayKey = d => `b:daily:${d}`;
 const nickKey = n => `nick:${n.toLowerCase()}`;
-const TOP = 10, MAX_WORDS = 400;
+const MAX_WORDS = 400;
 const hex = a => [...a].map(x => x.toString(16).padStart(2, "0")).join("");
 async function sha(s) { return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))); }
 function newKey() { const a = new Uint8Array(16); crypto.getRandomValues(a); return hex(a); }
@@ -102,7 +102,8 @@ async function api(req, env, url) {
     const [entries, prev] = await Promise.all([periodTable(env, f, l), periodTable(env, pf, pl)]);
     return json({ first: f, entries, lastWinner: prev[0] && prev[0].pts ? prev[0] : null });
   }
-  if (req.method === "GET" && url.pathname === "/api/alltime") return json({ entries: (await env.BG27_WW.get("alltime", "json")) || [] });
+  /* All-time: one row per player (same name = same player), totals kept in "players" as scores come in. */
+  if (req.method === "GET" && url.pathname === "/api/alltime") return json({ entries: Object.values((await env.BG27_WW.get("players", "json")) || {}).sort((a, c) => c.pts - a.pts || a.played - c.played) });
   if (req.method !== "POST") return json({ error: "Not found." }, 404);
   let b; try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
   if (url.pathname === "/api/score") {
@@ -123,8 +124,10 @@ async function api(req, env, url) {
     if (!mine) {
       mine = { name: claim ? claim.name : name, pts: res.pts, words: res.words, t: Date.now() }; raw.push(mine);
       await env.BG27_WW.put(dayKey(d), JSON.stringify(raw), { expirationTtl: 400 * 86400 });
-      const top = ((await env.BG27_WW.get("alltime", "json")) || []).concat({ name: mine.name, pts: mine.pts, day: d }).sort((a, c) => c.pts - a.pts || a.day - c.day).slice(0, TOP);
-      await env.BG27_WW.put("alltime", JSON.stringify(top));
+      const pl = (await env.BG27_WW.get("players", "json")) || {}, k = mine.name.toLowerCase();
+      const p = pl[k] || { name: mine.name, played: 0, pts: 0, best: 0 };
+      p.played++; p.pts += mine.pts; p.best = Math.max(p.best, mine.pts); pl[k] = p;
+      await env.BG27_WW.put("players", JSON.stringify(pl));
     }
     const rank = 1 + raw.filter(e => e.pts > mine.pts).length;
     return json({ name: mine.name, pts: mine.pts, rank, of: raw.length, already: already || undefined, key: issued || undefined });
