@@ -1,1 +1,0 @@
-{ "name": "bg27-sixes", "private": true, "type": "module", "scripts": { "test": "node tests/sim.mjs" } }
