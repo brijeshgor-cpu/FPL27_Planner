@@ -2,6 +2,38 @@ import html from "./index.html";
 import sw from "./sw.js.txt";
 import icon180 from "./icon-180.png";
 import icon512 from "./icon-512.png";
+import i0 from "./img/arm-circles.webp";
+import i1 from "./img/butt-kicks.webp";
+import i2 from "./img/calf-raise.webp";
+import i3 from "./img/cat-cow.webp";
+import i4 from "./img/chest-open.webp";
+import i5 from "./img/child.webp";
+import i6 from "./img/chin-tuck.webp";
+import i7 from "./img/cross-arm.webp";
+import i8 from "./img/down-dog.webp";
+import i9 from "./img/figure-four.webp";
+import i10 from "./img/fwd-fold.webp";
+import i11 from "./img/half-kneel-ham.webp";
+import i12 from "./img/inchworm.webp";
+import i13 from "./img/jacks.webp";
+import i14 from "./img/knee-out.webp";
+import i15 from "./img/leg-swings.webp";
+import i16 from "./img/low-lunge.webp";
+import i17 from "./img/march.webp";
+import i18 from "./img/neck-turn.webp";
+import i19 from "./img/pigeon.webp";
+import i20 from "./img/savasana.webp";
+import i21 from "./img/shoulder-roll.webp";
+import i22 from "./img/squat-reach.webp";
+import i23 from "./img/standing-quad.webp";
+import i24 from "./img/supine-twist.webp";
+import i25 from "./img/thread-needle.webp";
+import i26 from "./img/torso-twist.webp";
+import i27 from "./img/triceps.webp";
+import i28 from "./img/upper-trap.webp";
+import i29 from "./img/wall-calf.webp";
+import i30 from "./img/worlds-greatest.webp";
+const IMGS={"arm-circles":i0,"butt-kicks":i1,"calf-raise":i2,"cat-cow":i3,"chest-open":i4,"child":i5,"chin-tuck":i6,"cross-arm":i7,"down-dog":i8,"figure-four":i9,"fwd-fold":i10,"half-kneel-ham":i11,"inchworm":i12,"jacks":i13,"knee-out":i14,"leg-swings":i15,"low-lunge":i16,"march":i17,"neck-turn":i18,"pigeon":i19,"savasana":i20,"shoulder-roll":i21,"squat-reach":i22,"standing-quad":i23,"supine-twist":i24,"thread-needle":i25,"torso-twist":i26,"triceps":i27,"upper-trap":i28,"wall-calf":i29,"worlds-greatest":i30};
 const manifest=JSON.stringify({name:"BG27 Flexora",short_name:"Flexora",start_url:"/",display:"standalone",background_color:"#000000",theme_color:"#000000",
   icons:[{src:"/icon-180.png",sizes:"180x180",type:"image/png"},{src:"/icon-512.png",sizes:"512x512",type:"image/png"}]});
 export default {
@@ -12,6 +44,7 @@ export default {
     if(p==="/manifest.json")return r(manifest,"application/manifest+json");
     if(p==="/icon-180.png")return r(icon180,"image/png","public, max-age=86400");
     if(p==="/icon-512.png")return r(icon512,"image/png","public, max-age=86400");
+    const m=p.match(/^\/img\/([a-z0-9-]+)\.webp$/);if(m&&IMGS[m[1]])return r(IMGS[m[1]],"image/webp","public, max-age=604800");
     return r(html,"text/html; charset=utf-8");
   }
 };

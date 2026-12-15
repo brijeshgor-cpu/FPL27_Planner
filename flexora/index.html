@@ -91,7 +91,8 @@ svg{display:block}
 .ring{position:relative;width:min(88vw,46vh,440px);aspect-ratio:1}
 .ring>svg{position:absolute;inset:0;width:100%;height:100%}
 .ring .fig{position:absolute;inset:5.2%;border-radius:50%;overflow:hidden}
-.ring .fig svg{width:100%;height:100%;transition:transform .4s}
+.ring .fig svg,.ring .fig img{width:100%;height:100%;transition:transform .4s}
+.figimg{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;-webkit-user-drag:none}
 .swb{position:absolute;left:50%;bottom:-4%;transform:translateX(-50%);width:13%;aspect-ratio:1;border-radius:50%;background:#e9e6e1;color:#111;display:none;place-items:center;font-size:20px;font-weight:800}
 .swb.on{display:grid}
 .pname{display:flex;align-items:center;gap:10px;font-size:clamp(22px,6.4vw,32px);font-weight:800;padding:0 20px;text-align:center;line-height:1.1}
@@ -220,7 +221,9 @@ function torsoPath(K,s0,s1,c){
   const N=10,pts=[];for(let k=0;k<=N;k++){const s=s0+(s1-s0)*k/N;pts.push(pt(s,at(Fs,s)))}for(let k=N;k>=0;k--){const s=s0+(s1-s0)*k/N;pts.push(pt(s,at(Bs,s)))}
   return `<path d="M${pts.map(p=>F1(p[0])+" "+F1(p[1])).join("L")}Z" fill="${c}" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/>`;
 }
+const IMG=new Set(["arm-circles", "butt-kicks", "calf-raise", "cat-cow", "chest-open", "child", "chin-tuck", "cross-arm", "down-dog", "figure-four", "fwd-fold", "half-kneel-ham", "inchworm", "jacks", "knee-out", "leg-swings", "low-lunge", "march", "neck-turn", "pigeon", "savasana", "shoulder-roll", "squat-reach", "standing-quad", "supine-twist", "thread-needle", "torso-twist", "triceps", "upper-trap", "wall-calf", "worlds-greatest"]);
 function figSVG(x,o={}){
+  if(IMG.has(x.id)&&!o.svg)return `<img class="figimg" src="img/${x.id}.webp" alt="" draggable="false"${o.mirror?' style="transform:scaleX(-1)"':""}>`;
   const p=x.p,i=x.i||0,K=skel(p),fem=i%2===0;
   const bg=x.bg||BG[i%BG.length];
   let oi=(i*3)%OUTF.length;for(let k=0;k<OUTF.length&&cdist(OUTF[oi][0],bg)<120;k++)oi=(oi+1)%OUTF.length;
@@ -577,7 +580,7 @@ function tick(){
   if(P.prep>0){const b=Math.ceil(P.prep);P.prep-=dt;if(Math.ceil(P.prep)!==b&&P.prep>0)beep(520,.07,.1);if(P.prep<=0){P.prep=0;chime();say(P.steps[P.i].x.sides?"Begin. Right side first.":"Begin.")}draw();return}
   const st=P.steps[P.i],b=Math.ceil(st.s-P.el);P.el+=dt;P.done+=dt;
   const rem=st.s-P.el;
-  if(st.half&&!P.sw&&P.el>=st.half){P.sw=true;chime();say("Switch sides");$("#pF svg").style.transform="scaleX(-1)"}
+  if(st.half&&!P.sw&&P.el>=st.half){P.sw=true;chime();say("Switch sides");$("#pF").firstElementChild.style.transform="scaleX(-1)"}
   if(Math.ceil(rem)!==b&&rem>0&&rem<=3)beep(880,.08,.12);
   if(rem<=0){go(P.i+1);return}
   draw();
