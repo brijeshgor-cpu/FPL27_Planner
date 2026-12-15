@@ -69,13 +69,19 @@ header{display:flex;align-items:center;gap:6px}
 .card.play{outline:2px dashed var(--t);outline-offset:calc(var(--cw)*-.12)}
 .card.arrive{visibility:hidden}
 .flyer{position:fixed!important;z-index:40;margin:0!important;transform-origin:0 0;pointer-events:none;backface-visibility:hidden}
-.back{background:repeating-linear-gradient(135deg,#ff4f8b 0 calc(var(--cw)*.1),#ff6d9f calc(var(--cw)*.1) calc(var(--cw)*.2));color:#14152b}
-.back span{width:56%;aspect-ratio:1;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-size:.85em;box-shadow:0 0 0 calc(var(--cw)*.05) #fff}
+.card.back{--c:#14152b;background:
+ radial-gradient(circle at 50% 50%,transparent 0 calc(var(--cw)*.2),transparent 0),
+ repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 calc(var(--cw)*.05),transparent calc(var(--cw)*.05) calc(var(--cw)*.14)),
+ repeating-linear-gradient(-45deg,rgba(255,255,255,.07) 0 calc(var(--cw)*.05),transparent calc(var(--cw)*.05) calc(var(--cw)*.14)),
+ linear-gradient(160deg,#2f45ff,#14152b 75%);
+ box-shadow:inset 0 0 0 calc(var(--cw)*.06) #fff,inset 0 0 0 calc(var(--cw)*.09) #ff4f8b,0 6px 14px -6px rgba(20,21,43,.5)}
+.back span{position:absolute;width:34%;aspect-ratio:1;transform:rotate(45deg);border-radius:calc(var(--cw)*.05);
+ background:conic-gradient(#ff4f8b 0 25%,#ffd23f 0 50%,#12b886 0 75%,#3fa7f5 0);box-shadow:0 0 0 calc(var(--cw)*.035) #fff}
 @keyframes shake{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
 /* table strip */
 .tbl{background:var(--table);color:#fff;border-radius:18px;padding:10px 14px;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden;min-height:92px}
 .pile{--cw:clamp(48px,8vw,60px);text-align:center;flex:none}
-.pile .card{box-shadow:3px 3px 0 rgba(0,0,0,.2),6px 6px 0 rgba(0,0,0,.1)}
+.pile .card{box-shadow:inset 0 0 0 calc(var(--cw)*.06) #fff,inset 0 0 0 calc(var(--cw)*.09) #ff4f8b,3px 3px 0 #1d2fd0,4px 4px 0 #fff,7px 7px 0 #1d2fd0,8px 8px 0 #fff}
 .cnt{font-size:11px;opacity:.8;margin-top:8px;white-space:nowrap}
 .txt{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .turnp{display:inline-flex;align-items:center;gap:7px;background:#fff;color:#14152b;border-radius:99px;padding:4px 12px 4px 4px;font-weight:700;font-size:14px}
@@ -163,7 +169,7 @@ header{display:flex;align-items:center;gap:6px}
  </header>
  <section class="opps" id="opps" aria-label="Computer players"></section>
  <section class="tbl" aria-label="Draw pile">
-  <div class="pile"><div class="card back" id="pile"><span>7</span></div><div class="cnt" id="cnt"></div></div>
+  <div class="pile"><div class="card back" id="pile" aria-label="Draw pile"><span></span></div><div class="cnt" id="cnt"></div></div>
   <div class="txt" aria-live="polite"><div id="turnp"></div><div class="ev" id="ev"></div><div class="ev2" id="ev2"></div></div>
   <div class="call" id="call"></div>
  </section>
@@ -267,7 +273,7 @@ async function fly(c){
   const pos=e=>{Object.assign(e.style,{left:b.left+"px",top:b.top+"px",width:b.width+"px",height:b.height+"px",marginLeft:"0"});e.style.setProperty("--cw",cw+"px");e.classList.add("flyer");document.body.append(e)};
   const s=a.width/b.width,dx=a.left-b.left,dy=a.top-b.top,mx=dx*.45,my=dy*.45-Math.min(60,Math.abs(dy)*.25),ms=(s+1)/2*1.12;
   const D=Math.max(420,560*CFG.spd),P="perspective(900px) ";
-  const bk=document.createElement("div");bk.className="card back";bk.innerHTML="<span>7</span>";pos(bk);
+  const bk=document.createElement("div");bk.className="card back";bk.innerHTML="<span></span>";pos(bk);
   try{await bk.animate([{transform:`${P}translate(${dx}px,${dy}px) scale(${s})`},{transform:`${P}translate(${mx}px,${my}px) scale(${ms}) rotateY(90deg)`}],{duration:D*.45,easing:"cubic-bezier(.45,0,.8,.6)",fill:"forwards"}).finished}catch(e){}
   bk.remove();
   const fc=el.cloneNode(true);fc.classList.remove("arrive");pos(fc);
