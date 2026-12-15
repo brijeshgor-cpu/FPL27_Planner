@@ -203,47 +203,78 @@ function skel(p){
   return {f,t,hd,hip,neck,head,
     la:arm(shF,p.la||D.la),ra:arm(shN,p.ra||D.ra),ll:leg(hpF,p.ll||D.ll,-1),rl:leg(hpN,p.rl||D.rl,1)};
 }
+let UID=0;
+const OUTF=[["#D9822B","#D9822B"],["#E46A6A","#2C2F4A"],["#F2C14E","#2E3A59"],["#3E9E86","#1F2C3A"],["#8C6BC2","#8C6BC2"],["#EDE6DA","#3B4A6B"],["#1F6F8B","#1F6F8B"],["#C94F6D","#C94F6D"]];
+const SKIN2=["#F6C08E","#E3A372","#B97A4E","#8A5634"],HAIR2=["#3B2418","#1B1424","#6B3E26","#121212"];
+const hx=h=>{const n=parseInt(h.slice(1),16);return [n>>16,n>>8&255,n&255]},cdist=(a,b)=>{a=hx(a);b=hx(b);return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])};
+const F1=v=>v.toFixed(1);
+function capsule(a,b,wa,wb,c){const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||.001,nx=-dy/l,ny=dx/l,ra=wa/2,rb=wb/2;
+  return `<path d="M${F1(a[0]+nx*ra)} ${F1(a[1]+ny*ra)}L${F1(b[0]+nx*rb)} ${F1(b[1]+ny*rb)}L${F1(b[0]-nx*rb)} ${F1(b[1]-ny*rb)}L${F1(a[0]-nx*ra)} ${F1(a[1]-ny*ra)}Z" fill="${c}"/><circle cx="${F1(a[0])}" cy="${F1(a[1])}" r="${F1(ra)}" fill="${c}"/><circle cx="${F1(b[0])}" cy="${F1(b[1])}" r="${F1(rb)}" fill="${c}"/>`}
+const lerpP=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+function torsoPath(K,s0,s1,c){
+  const u=mv([0,0],K.t,1),n=mv([0,0],K.t-90,1);
+  const Fs=K.f?[[0,12.5],[.3,10],[.6,11.5],[.85,15],[1,8]]:[[0,9],[.3,7],[.55,9.6],[.8,9],[1,5]];
+  const Bs=K.f?Fs.map(([s,o])=>[s,-o]):[[0,-10],[.3,-8],[.6,-8.6],[.85,-9.2],[1,-5]];
+  const at=(P,s)=>{for(let k=1;k<P.length;k++)if(s<=P[k][0]){const [s0,o0]=P[k-1],[s1,o1]=P[k],q=(s-s0)/(s1-s0),e=(1-Math.cos(q*Math.PI))/2;return o0+(o1-o0)*e}return P[P.length-1][1]};
+  const pt=(s,o)=>[K.hip[0]+u[0]*s*L.t+n[0]*o,K.hip[1]+u[1]*s*L.t+n[1]*o];
+  const N=10,pts=[];for(let k=0;k<=N;k++){const s=s0+(s1-s0)*k/N;pts.push(pt(s,at(Fs,s)))}for(let k=N;k>=0;k--){const s=s0+(s1-s0)*k/N;pts.push(pt(s,at(Bs,s)))}
+  return `<path d="M${pts.map(p=>F1(p[0])+" "+F1(p[1])).join("L")}Z" fill="${c}" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/>`;
+}
 function figSVG(x,o={}){
-  const p=x.p,i=x.i||0,K=skel(p);
-  const bg=x.bg||BG[i%BG.length],skin=SKIN[(i*3+1)%4],shirt=SHIRT[(i*5+2)%SHIRT.length],hair=HAIR[i%4],shorts=(i%3==0)?"#2B2F45":"#1F2330",shoe="#F4F1EA";
-  const skF=shade(skin,-.16),shF=shade(shirt,-.18),ink="rgba(0,0,0,.24)";
+  const p=x.p,i=x.i||0,K=skel(p),fem=i%2===0;
+  const bg=x.bg||BG[i%BG.length];
+  let oi=(i*3)%OUTF.length;for(let k=0;k<OUTF.length&&cdist(OUTF[oi][0],bg)<120;k++)oi=(oi+1)%OUTF.length;
+  let [top,bot]=OUTF[oi];if(!fem){bot=cdist("#2A2E44",bg)<90?"#3B3B3B":"#2A2E44"}
+  const skin=SKIN2[(i*3+1)%4],hair=HAIR2[i%4],shoe="#F4F1EA";
+  const dk=c=>shade(c,-.2),skF=dk(skin),ink="rgba(0,0,0,.26)";
   const pts=[K.head,K.neck,K.hip,...K.la,...K.ra,...K.ll,...K.rl];
-  let x0=Math.min(...pts.map(q=>q[0]))-12,x1=Math.max(...pts.map(q=>q[0]))+12,y0=Math.min(...pts.map(q=>q[1]))-13,y1=Math.max(...pts.map(q=>q[1]))+6;
+  let x0=Math.min(...pts.map(q=>q[0]))-13,x1=Math.max(...pts.map(q=>q[0]))+13,y0=Math.min(...pts.map(q=>q[1]))-14,y1=Math.max(...pts.map(q=>q[1]))+6;
   const floor=Math.max(K.ll[2][1],K.ll[3][1],K.rl[2][1],K.rl[3][1],K.la[2][1],K.ra[2][1],K.ll[1][1],K.rl[1][1],K.hip[1],K.neck[1],K.head[1]+5)+6;
   let props="";
-  if(p.c){ // chair
-    const fl=Math.max(K.ll[2][1],K.rl[2][1])+6, bx=K.hip[0]-17;
-    props+=`<path d="M${bx} ${fl}V-40M${bx} 7H${bx+46}M${bx+42} 7V${fl}" stroke="${ink}" stroke-width="7" stroke-linecap="round" fill="none"/>`;
-    y0=Math.min(y0,-44);x0=Math.min(x0,bx-6);
-  }
-  if(p.w){const wx=(p.w==="l"?x0-2:x1+2);props+=`<rect x="${p.w==="l"?wx-9:wx}" y="${y0-14}" width="9" height="${floor-y0+16}" rx="3" fill="${ink}"/>`;
-    if(p.w==="l")x0-=12;else x1+=12;y0-=14}
+  if(p.c){const fl=Math.max(K.ll[2][1],K.rl[2][1])+6,bx=K.hip[0]-17;
+    props+=`<path d="M${bx} ${fl}V-40M${bx} 7H${bx+46}M${bx+42} 7V${fl}" stroke="rgba(0,0,0,.3)" stroke-width="6" stroke-linecap="round" fill="none"/><rect x="${bx-2}" y="3" width="50" height="7" rx="3.5" fill="rgba(0,0,0,.3)"/>`;
+    y0=Math.min(y0,-44);x0=Math.min(x0,bx-6)}
+  if(p.w){const wx=(p.w==="l"?x0-2:x1+2);props+=`<rect x="${p.w==="l"?wx-10:wx}" y="-400" width="10" height="${floor+400}" fill="rgba(0,0,0,.2)"/>`;if(p.w==="l")x0-=12;else x1+=12}
   y1=Math.max(y1,floor+4);
-  const w=x1-x0,h=y1-y0,s=Math.min(150/w,146/h,1.4),tx=100-(x0+w/2)*s,ty=103-(y0+h/2)*s;
-  const ln=(a,b,c,wd)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${wd}" stroke-linecap="round"/>`;
-  const lerp=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
-  const armS=(A,sk,sh)=>ln(A[0],A[1],sk,9)+ln(A[1],A[2],sk,8)+ln(A[0],lerp(A[0],A[1],.42),sh,10.5)+`<circle cx="${A[2][0].toFixed(1)}" cy="${A[2][1].toFixed(1)}" r="4.6" fill="${sk}"/>`;
-  const legS=(G,sk,so)=>ln(G[0],G[1],sk,12)+ln(G[1],G[2],sk,10.5)+ln(G[0],lerp(G[0],G[1],.5),so,13.5)+ln(G[2],G[3],shoe,7);
-  const torso=ln(K.hip,K.neck,shirt,21)+ln(K.hip,mv(K.hip,K.t,11),shorts,22);
-  const up=mv([0,0],K.hd,1),bk=mv([0,0],K.hd+90,1),fw=mv([0,0],K.hd-90,1),H=K.head;
-  const hc=K.f?[H[0]+up[0]*2.4,H[1]+up[1]*2.4]:[H[0]+up[0]*2+bk[0]*3,H[1]+up[1]*2+bk[1]*3];
-  const fc=K.f?[H[0]-up[0]*1.3,H[1]-up[1]*1.3]:[H[0]-up[0]*.6+fw[0]*1.6,H[1]-up[1]*.6+fw[1]*1.6];
-  let headS=ln(K.neck,mv(K.neck,K.hd,7),skin,8);
-  if(!K.f&&i%2==0){const a=[H[0]+bk[0]*9,H[1]+bk[1]*9];headS+=`<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)} q${(bk[0]*8).toFixed(1)} ${(bk[1]*8+6).toFixed(1)} ${(bk[0]*4-up[0]*14).toFixed(1)} ${(bk[1]*4-up[1]*14+6).toFixed(1)}" stroke="${hair}" stroke-width="8" stroke-linecap="round" fill="none"/>`}
-  headS+=`<circle cx="${hc[0].toFixed(1)}" cy="${hc[1].toFixed(1)}" r="${K.f?12.2:11.8}" fill="${hair}"/><circle cx="${fc[0].toFixed(1)}" cy="${fc[1].toFixed(1)}" r="10.2" fill="${skin}"/>`;
-  let body=K.f? legS(K.ll,skin,shorts)+legS(K.rl,skin,shorts)+torso+headS+armS(K.la,skin,shirt)+armS(K.ra,skin,shirt)
-             : armS(K.la,skF,shF)+legS(K.ll,skF,shade(shorts,-.25))+torso+headS+legS(K.rl,skin,shorts)+armS(K.ra,skin,shirt);
+  const w=x1-x0,h=y1-y0,s=Math.min(160/w,148/h,1.5),tx=100-(x0+w/2)*s,ty=104-(y0+h/2)*s,flS=floor*s+ty;
+  // limbs
+  const arm=(A,sk,sl)=>capsule(A[0],A[1],9,7,sk)+capsule(A[1],A[2],7,5.4,sk)+(sl?capsule(A[0],lerpP(A[0],A[1],.45),10.4,9.2,sl):"")+
+    `<ellipse cx="${F1(A[2][0])}" cy="${F1(A[2][1])}" rx="4.1" ry="4.1" fill="${sk}"/>`;
+  const leg=(G,sk,cl,shortsC)=>{let r="";
+    if(fem)r+=capsule(G[0],G[1],15,10.5,cl)+capsule(G[1],G[2],10.5,6.6,cl)+capsule(G[2],G[3],6,4.6,sk);
+    else r+=capsule(G[0],G[1],14,10,sk)+capsule(G[1],G[2],10,6.6,sk)+capsule(G[0],lerpP(G[0],G[1],.55),16,13.5,shortsC)+capsule(lerpP(G[2],G[3],-.15),G[3],7.4,6,shoe);
+    return r};
+  const legsC=fem?bot:skin;
+  const torso=fem? torsoPath(K,0,1,skin)+torsoPath(K,0,.33,bot)+torsoPath(K,.5,.96,top)
+                 : torsoPath(K,0,1,top)+torsoPath(K,0,.24,bot);
+  // head
+  const up=mv([0,0],K.hd,1),bk=mv([0,0],K.hd+90,1),fw=mv([0,0],K.hd-90,1),H=K.head,P=(b,a,c)=>[H[0]+up[0]*a+b[0]*c,H[1]+up[1]*a+b[1]*c];
+  let headS=capsule(K.neck,mv(K.neck,K.hd,9),7.6,7,skin);
+  if(K.f){
+    headS+=`<circle cx="${F1(P(bk,1.6,0)[0])}" cy="${F1(P(bk,1.6,0)[1])}" r="11.4" fill="${hair}"/>`;
+    if(fem){const b=P(bk,12,0);headS+=`<circle cx="${F1(b[0])}" cy="${F1(b[1])}" r="5.4" fill="${hair}"/>`}
+    const fc=P(bk,-1.4,0);headS+=`<ellipse cx="${F1(fc[0])}" cy="${F1(fc[1])}" rx="8.9" ry="10" transform="rotate(${F1(180-K.hd)} ${F1(fc[0])} ${F1(fc[1])})" fill="${skin}"/>`;
+    const fr=P(bk,7.5,0);headS+=`<ellipse cx="${F1(fr[0])}" cy="${F1(fr[1])}" rx="9.6" ry="4.6" transform="rotate(${F1(180-K.hd)} ${F1(fr[0])} ${F1(fr[1])})" fill="${hair}"/>`;
+  }else{
+    if(fem){headS+=capsule(P(bk,3,8),P(bk,-9,15),8.5,3.5,hair)}
+    const hc=P(bk,1.6,2.4),fc=P(fw,-1,1.8),ns=P(fw,-1.5,10.3);
+    headS+=`<circle cx="${F1(hc[0])}" cy="${F1(hc[1])}" r="${fem?10.8:10.4}" fill="${hair}"/><circle cx="${F1(fc[0])}" cy="${F1(fc[1])}" r="9.2" fill="${skin}"/><circle cx="${F1(ns[0])}" cy="${F1(ns[1])}" r="2.2" fill="${skin}"/>`;
+    const fr=P(fw,6.2,-1.2);headS+=`<circle cx="${F1(fr[0])}" cy="${F1(fr[1])}" r="5.2" fill="${hair}"/>`;
+  }
+  const sl=fem?null:top,slF=fem?null:dk(top);
+  let body=K.f? (p.hb? leg(K.ll,skin,legsC,bot)+leg(K.rl,skin,legsC,bot)+arm(K.la,skin,sl)+arm(K.ra,skin,sl)+torso+headS : leg(K.ll,skin,legsC,bot)+leg(K.rl,skin,legsC,bot)+torso+headS+arm(K.la,skin,sl)+arm(K.ra,skin,sl))
+             : arm(K.la,skF,slF)+leg(K.ll,skF,fem?dk(bot):skF,dk(bot))+torso+headS+leg(K.rl,skin,legsC,bot)+arm(K.ra,skin,sl);
   let arr="";
   (p.ar||[]).forEach(([j,r,a0,a1])=>{
     const J={head:K.head,neck:K.neck,hip:K.hip,sh:K.la[0],lh:K.la[2],rh:K.ra[2],le:K.la[1],re:K.ra[1],lk:K.ll[1],rk:K.rl[1],lf:K.ll[2],rf:K.rl[2]}[j];
     const n=18,q=[];for(let k=0;k<=n;k++)q.push(mv(J,a0+(a1-a0)*k/n,r));
     const e=q[n],pr=q[n-2],dx=e[0]-pr[0],dy=e[1]-pr[1],dl=Math.hypot(dx,dy)||1,ux=dx/dl,uy=dy/dl,hs=7.5/s;
-    arr+=`<polyline points="${q.slice(0,n-1).map(v=>v[0].toFixed(1)+","+v[1].toFixed(1)).join(" ")}" fill="none" stroke="#fff" stroke-width="${(3.4/s).toFixed(2)}" stroke-linecap="round"/>`+
-      `<path d="M${(e[0]+ux*hs*.4).toFixed(1)} ${(e[1]+uy*hs*.4).toFixed(1)}L${(e[0]-ux*hs-uy*hs*.75).toFixed(1)} ${(e[1]-uy*hs+ux*hs*.75).toFixed(1)}L${(e[0]-ux*hs+uy*hs*.75).toFixed(1)} ${(e[1]-uy*hs-ux*hs*.75).toFixed(1)}z" fill="#fff"/>`;
+    arr+=`<polyline points="${q.slice(0,n-1).map(v=>F1(v[0])+","+F1(v[1])).join(" ")}" fill="none" stroke="#fff" stroke-width="${(3.4/s).toFixed(2)}" stroke-linecap="round"/>`+
+      `<path d="M${F1(e[0]+ux*hs*.4)} ${F1(e[1]+uy*hs*.4)}L${F1(e[0]-ux*hs-uy*hs*.75)} ${F1(e[1]-uy*hs+ux*hs*.75)}L${F1(e[0]-ux*hs+uy*hs*.75)} ${F1(e[1]-uy*hs-ux*hs*.75)}z" fill="#fff"/>`;
   });
-  const mat=(p.c||p.nomat)?"":`<rect x="${(x0+4).toFixed(1)}" y="${(floor-1).toFixed(1)}" width="${(x1-x0-8).toFixed(1)}" height="${(7/s).toFixed(1)}" rx="${(3/s).toFixed(1)}" fill="${ink}"/>`;
-  const fl=o.mirror?` transform="translate(200 0) scale(-1 1)"`:"";
-  return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="100" cy="100" r="100" fill="${bg}"/><g${fl}><g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${s.toFixed(3)})">${props}${mat}${body}${arr}</g></g></svg>`;
+  const id="fc"+(++UID),fl=o.mirror?` transform="translate(200 0) scale(-1 1)"`:"";
+  const band=p.nomat?"":`<rect x="0" y="${F1(flS-7)}" width="200" height="${F1(Math.min(20,207-flS))}" fill="${ink}"/>`;
+  return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="100" cy="100" r="100"/></clipPath></defs><g clip-path="url(#${id})"><rect width="200" height="200" fill="${bg}"/>${band}<g${fl}><g transform="translate(${F1(tx)} ${F1(ty)}) scale(${s.toFixed(3)})">${props}${body}${arr}</g></g></g></svg>`;
 }
 
 /* ---------- exercises ---------- */
@@ -259,7 +290,7 @@ const EX=[
  ["arm-circles","Arm Circles","shoulders chest",0,{f:1,la:[-90,-90],ra:[90,90],ar:[["lh",11,0,300],["rh",11,0,-300]]},"Stretch your arms out to the sides.|Draw small circles, gradually making them bigger.|Switch direction halfway."],
  ["cross-arm","Cross-Body Shoulder Stretch","shoulders upper",1,{f:1,ra:[-82,-92],la:[30,112]},"Bring one arm across your chest.|Hug it in with the other forearm above the elbow.|Keep the shoulder down, away from your ear."],
  ["triceps","Overhead Triceps Stretch","arms shoulders",1,{f:1,ra:[186,-14],la:[156,128]},"Reach one arm up and bend the elbow, hand behind your head.|Use the other hand to ease the elbow back.|Keep your ribs soft and your head tall."],
- ["chest-open","Chest Opener","chest shoulders",0,{t:186,hd:192,la:[-36,-30],ra:[-30,-24]},"Clasp your hands behind your back.|Straighten your arms and lift your chest.|Squeeze your shoulder blades gently together."],
+ ["chest-open","Chest Opener","chest shoulders",0,{f:1,hb:1,la:[-140,100],ra:[140,-100],ll:[-6,0],rl:[6,0]},"Stand tall, hands behind your head.|Open your elbows wide and draw them back.|Lift your chest and keep your chin level."],
  ["reach-up","Overhead Reach","spine shoulders",0,{f:1,la:[188,180],ra:[172,180],ar:[["head",30,150,210]]},"Stand tall, feet hip-width.|Sweep your arms overhead and reach up through your fingertips.|Breathe in and lengthen; relax the shoulders."],
  ["side-bend","Standing Side Bend","spine shoulders hips",1,{f:1,t:162,hd:154,la:[150,128],ra:[34,-62]},"Stand with feet hip-width apart.|Reach one arm overhead and lean to the opposite side.|Press through both feet; don't lean forward."],
  ["blade-squeeze","Shoulder Blade Squeeze","upper shoulders",0,{la:[-32,150],ra:[-26,150]},"Lift your arms into a W shape.|Draw your elbows down and back, squeezing your shoulder blades.|Hold for a breath, then release."],
