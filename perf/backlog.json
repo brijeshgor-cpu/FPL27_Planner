@@ -38,7 +38,7 @@
    },
    "auto": {
     "reviewed_after_gw": 15,
-    "reviewed_at": "2026-12-15T17:18:02.486025Z",
+    "reviewed_at": "2026-12-16T05:17:42.605765Z",
     "value": 0.163,
     "source": "backtest-clean",
     "vs": {
@@ -50,7 +50,7 @@
      "verdict": "no detectable difference"
     },
     "previous": {
-     "reviewed_after_gw": 14,
+     "reviewed_after_gw": 15,
      "value": 0.163
     },
     "trend": "evidence weakening"
@@ -82,12 +82,12 @@
    },
    "auto": {
     "reviewed_after_gw": 15,
-    "reviewed_at": "2026-12-15T17:18:02.486025Z",
+    "reviewed_at": "2026-12-16T05:17:42.605765Z",
     "value": 0.1009,
     "source": "backtest-clean",
     "vs": null,
     "previous": {
-     "reviewed_after_gw": 14,
+     "reviewed_after_gw": 15,
      "value": 0.1009
     },
     "trend": "evidence strengthening"
@@ -114,7 +114,7 @@
    },
    "auto": {
     "reviewed_after_gw": 15,
-    "reviewed_at": "2026-12-15T17:18:02.486025Z",
+    "reviewed_at": "2026-12-16T05:17:42.605765Z",
     "value": 5.0,
     "source": "backtest-clean",
     "vs": {
@@ -126,7 +126,7 @@
      "verdict": "no detectable difference"
     },
     "previous": {
-     "reviewed_after_gw": 14,
+     "reviewed_after_gw": 15,
      "value": 5.0
     },
     "trend": "evidence strengthening"
@@ -182,12 +182,12 @@
    },
    "auto": {
     "reviewed_after_gw": 15,
-    "reviewed_at": "2026-12-15T17:18:02.486025Z",
+    "reviewed_at": "2026-12-16T05:17:42.605765Z",
     "value": 0.163,
     "source": "backtest-clean",
     "vs": null,
     "previous": {
-     "reviewed_after_gw": 14,
+     "reviewed_after_gw": 15,
      "value": 0.163
     },
     "trend": "evidence weakening"
@@ -255,7 +255,7 @@
  ],
  "recommendation": {
   "after_gw": 15,
-  "at": "2026-12-15T17:18:02.486025Z",
+  "at": "2026-12-16T05:17:42.605765Z",
   "next": "BL-7",
   "title": "Christmas rotation: European and cup congestion in future fixtures",
   "score": 13.5,
