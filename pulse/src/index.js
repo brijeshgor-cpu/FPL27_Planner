@@ -170,7 +170,7 @@ async function feed(source, url, topic, only) {
     if (FOOTY_T.has(topic) || topic.startsWith("club:")) items = items.filter((x) => !OTHER_SPORT.test(x.link));
     if (only?.startsWith("kw:")) { const re = new RegExp(`\\b${only.slice(3).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"); items = items.filter((x) => re.test(x.title + " " + x.summary)); }
     else if (only?.startsWith("club:")) { const re = new RegExp(`\\b(${CLUB_RE[only.slice(5)]})\\b`, "i"); items = items.filter((x) => re.test(x.title)); }
-    else if (only) { const re = only === "fpl" ? FPL_RE : FILTERS[only]; items = items.filter((x) => re.test(x.title + " " + x.summary)); }
+    else if (only) { const re = only === "fpl" ? FPL_RE : FILTERS[only]; items = items.filter((x) => !(/^(ai|space)$/.test(only) && /\/live\//.test(x.link)) && re.test(x.title + " " + x.summary)); }
     return { source, topic, items };
   } catch (e) { return { source, topic, error: "unreachable", items: [] }; }
 }
@@ -260,7 +260,7 @@ export default {
     if (url.pathname === "/api/news") {
       // Every reload gets the latest: a copy under a minute old is served as is; an older one is refreshed now, and
       // served only if the refresh takes over 3 seconds (the refresh then finishes in the background).
-      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=4");
+      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=5");
       const refresh = async () => { const body = JSON.stringify(await news(url)); await cache.put(key, new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400", "x-at": String(Date.now()) } })); return body; };
       const out = (body) => new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
       const hit = await cache.match(key);
