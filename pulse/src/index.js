@@ -19,7 +19,7 @@ self.addEventListener("fetch", (e) => {
   if (u.origin === location.origin && u.pathname.startsWith("/api/")) return;
   if (u.origin === location.origin || /fonts\\.(googleapis|gstatic)\\.com$/.test(u.hostname)) e.respondWith(caches.match(r).then((m) => m || fetch(r).then((res) => put(C, r, res))));
 });`;
-const MANIFEST = JSON.stringify({ name: "Pulse", short_name: "Pulse", description: "Your news, without the noise.", start_url: "/", scope: "/", display: "standalone",
+const MANIFEST = JSON.stringify({ name: "Pulse", short_name: "Pulse", description: "What matters today.", start_url: "/", scope: "/", display: "standalone",
   background_color: "#FAFAF8", theme_color: "#FAFAF8", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }] });
 // A build id from the page's text, so open pages can tell when a new version is live and reload.
 const BUILD = [...PAGE_SRC].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7).toString(36);
