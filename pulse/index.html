@@ -319,13 +319,18 @@ function sumHTML(x) {
 const sumd = (x) => SUM[x.key]?.full;
 const A = (x, cls, inner, open) => `<article class="${cls}${S.read[x.key] ? " read" : ""}${open ? " open" : ""}${open && sumd(x) ? " sumd" : ""}" data-k="${esc(x.key)}" tabindex="0" aria-expanded="${!!open}">${inner}</article>`;
 const row = (x, label) => { const open = OPEN.has(x.key); return A(x, "row" + (x.img ? "" : " noimg"), `<div><h4>${esc(x.title)}</h4>${x.summary ? `<p class="desc">${esc(x.summary)}</p>` : ""}${meta(x, label)}</div>${x.img ? `<div class="im"${bgi(x)}></div>` : ""}${open ? sumHTML(x) : ""}`, open); };
-const lead = (x, label) => { const open = !OPEN.has("-" + x.key); if (open) getSum(x); return A(x, "lead", `${x.img ? `<div class="im"${bgi(x)}></div>` : ""}<h2>${esc(x.title)}</h2>${x.summary ? `<p class="desc">${esc(x.summary)}</p>` : ""}${open ? sumHTML(x) : ""}${meta(x, label)}`, open); };
+const lead = (x, label) => { const open = OPEN.has(x.key); return A(x, "lead", `${x.img ? `<div class="im"${bgi(x)}></div>` : ""}<h2>${esc(x.title)}</h2>${x.summary ? `<p class="desc">${esc(x.summary)}</p>` : ""}${open ? sumHTML(x) : ""}${meta(x, label)}`, open); };
 const myTopics = () => [...S.topics.map((id) => TM[id]).filter(Boolean), ...S.clubs.map((id) => ({ id: "club:" + id, name: CM[id].name }))];
 
 // The briefing: the 5 biggest stories, then up to 4 per topic you follow, each story once.
+// A story opened before this visit (or this refresh) moves below unread ones. One opened now stays put, so the
+// list never jumps while you read; it moves down next time.
+let sinkAt = Date.now();
+const seen = (x) => (x.cl?.items || [x]).some((y) => S.read[y.key] && S.read[y.key] < sinkAt);
+const unreadFirst = (xs) => [...xs.filter((x) => !seen(x)), ...xs.filter(seen)];
 function briefing() {
-  const l = S.data.list, used = new Set();
-  const top = S.data.clusters.slice(0, 5).map((c) => c.lead);
+  const l = unreadFirst(S.data.list), used = new Set();
+  const top = unreadFirst(S.data.clusters.map((c) => c.lead)).slice(0, 5);
   top.forEach((x) => x.cl.items.forEach((y) => used.add(y.key)));
   const secs = myTopics().map((t) => {
     const xs = l.filter((x) => x.topic === t.id && !used.has(x.key)).slice(0, 4);
@@ -353,11 +358,11 @@ function viewToday() {
     body = lead(b.top[0], true) + b.top.slice(1).map((x) => row(x, true)).join("") +
       b.secs.filter(([, xs]) => xs.length).map(([t, xs]) => `<div class="sec"><h3>${esc(t.name)}</h3><button data-f="${esc(t.id)}">More ›</button></div>${xs.map((x) => row(x)).join("")}`).join("");
   } else if (S.filter === "top") {
-    const cs = S.data.clusters.slice(0, 20).map((c) => c.lead);
+    const cs = unreadFirst(S.data.clusters.slice(0, 30).map((c) => c.lead)).slice(0, 20);
     body = lead(cs[0], true) + cs.slice(1).map((x) => row(x, true)).join("");
   } else {
-    const xs = S.data.list.filter((x) => x.topic === S.filter);
-    const ld = xs.find((x) => x.img && !isVid(x)) || xs[0], rest = xs.filter((x) => x !== ld);
+    const xs = unreadFirst(S.data.list.filter((x) => x.topic === S.filter));
+    const ld = xs.find((x) => x.img && !isVid(x) && !seen(x)) || xs[0], rest = xs.filter((x) => x !== ld);
     body = xs.length ? lead(ld) + rest.slice(0, S.shown).map((x) => row(x)).join("") + (rest.length > S.shown ? `<button class="more" id="more">Show more</button>` : "")
       : `<div class="empty"><h3>Nothing here right now</h3><p>The sources for ${esc(tname(S.filter))} are quiet, or switched off in Settings.</p></div>`;
   }
@@ -424,11 +429,10 @@ function render() {
 }
 
 // ---------- Events ----------
-function toggleStory(k, isLead) {
+function toggleStory(k) {
   const x = S.data?.list.find((y) => y.key === k) || S.saved[k];
   if (!x) return;
-  if (isLead) { OPEN.has("-" + k) ? OPEN.delete("-" + k) : OPEN.add("-" + k); }
-  else if (OPEN.has(k)) OPEN.delete(k);
+  if (OPEN.has(k)) OPEN.delete(k);
   else { OPEN.add(k); getSum(x); S.read[k] ||= Date.now(); store.set("read", S.read); }
   render();
 }
@@ -444,7 +448,7 @@ document.addEventListener("click", (e) => {
   }
   if (t.closest("a.go")) { const k = t.closest("[data-k]")?.dataset.k; if (k) { S.read[k] = Date.now(); store.set("read", S.read); } return; }
   const card = t.closest("article[data-k]");
-  if (card && !t.closest(".sum") && !t.closest("a")) { toggleStory(card.dataset.k, card.classList.contains("lead")); return; }
+  if (card && !t.closest(".sum") && !t.closest("a")) { toggleStory(card.dataset.k); return; }
   const f = t.closest("[data-f]");
   if (f) { S.filter = f.dataset.f; S.shown = 20; render(); if (f.classList.contains("chip")) $(`.chip[data-f="${CSS.escape(S.filter)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" }); else scrollTo({ top: 0, behavior: "smooth" }); return; }
   if (t.closest("#more")) { S.shown += 20; render(); return; }
@@ -480,12 +484,12 @@ document.addEventListener("input", (e) => { if (e.target.id === "name") { S.name
 document.addEventListener("change", (e) => { if (e.target.id === "name") toast(S.name ? `Hello, ${S.name}` : "Name removed"); });
 $("#q").addEventListener("input", (e) => { S.q = e.target.value.trim(); if (route() !== "today") location.hash = "today"; render(); });
 document.addEventListener("keydown", (e) => {
-  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("article[data-k]")) { e.preventDefault(); toggleStory(e.target.dataset.k, e.target.classList.contains("lead")); return; }
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("article[data-k]")) { e.preventDefault(); toggleStory(e.target.dataset.k); return; }
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); if (!$("#sbar").classList.contains("on")) $("#sbtn").click(); else $("#q").focus(); }
   if (e.key === "Escape" && $("#sbar").classList.contains("on")) $("#sbtn").click();
 });
 addEventListener("hashchange", () => { if (route() !== "topics") draft = null; render(); scrollTo(0, 0); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.raw && Date.now() - S.raw.fetched > 10 * 6e4) load(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.raw && Date.now() - S.raw.fetched > 10 * 6e4) { sinkAt = Date.now(); load(); } });
 
 const cut = Date.now() - 5 * 864e5; for (const k in S.read) if (S.read[k] < cut) delete S.read[k]; store.set("read", S.read);
 addEventListener("pagehide", () => store.set("lastVisit", Date.now()));
