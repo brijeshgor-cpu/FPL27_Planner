@@ -511,7 +511,7 @@ function viewBrief() {
   // A story belongs to the edition in which it broke (its first outlet's time).
   const main = S.data.clusters.map((c) => { const ts = c.items.map((y) => y.date).filter((t) => t && t <= Date.now() + 6e5);
     const front = c.items.some((y) => y.front); return { c, x: c.lead, t: ts.length ? Math.min(...ts) : 0, n: c.srcs.size, front, w: c.srcs.size * 2 + (front ? 1 : 0) }; })
-    .filter((m) => m.t && (m.n >= 2 || m.front));
+    .filter((m) => m.t && m.n >= 2);
   const used = new Set();
   const eds = editionsBack(4).map((e) => { const xs = main.filter((m) => m.t >= e.from && m.t < e.to && !used.has(m.c)).sort((a, b) => b.w - a.w || b.t - a.t).slice(0, 5); xs.forEach((m) => used.add(m.c)); return { ...e, xs }; });
   const item = (m, i) => { const x = m.x, open = OPEN.has(x.key), tp = topicOf(x), c = tp.startsWith("club:") ? CM[tp.slice(5)]?.a : tp === "top" ? "var(--acc)" : TM[tp]?.c;
