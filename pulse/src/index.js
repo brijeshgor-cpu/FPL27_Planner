@@ -9,11 +9,14 @@ const SKY = (p) => `https://feeds.skynews.com/feeds/rss/${p}.xml`;
 const IND = (p) => `https://www.independent.co.uk/${p}/rss`;
 const NPR = (n) => `https://feeds.npr.org/${n}/rss.xml`;
 const SKYS = (n) => `https://www.skysports.com/rss/${n}`;
+const SUNF = "https://www.thesun.co.uk/sport/football/feed/", MAILF = "https://www.dailymail.co.uk/sport/football/index.rss";
+const STDF = "https://www.standard.co.uk/sport/football/rss", MIRF = "https://www.mirror.co.uk/sport/football/?service=rss";
 // Only sources that are free to read. No Times, Telegraph, FT, Athletic, Verge (metered), Wired or New Scientist.
 // Each topic is fetched in its own request (the Worker may make 50 outside requests per call).
 const FEEDS = {
   top: [["BBC News", BBC("news")], ["Sky News", SKY("home")], ["The Guardian", GU("uk")], ["The Independent", "https://www.independent.co.uk/rss"]],
-  uk: [["BBC News", BBC("news/uk")], ["Sky News", SKY("uk")], ["The Guardian", GU("uk-news")], ["The Independent", IND("news/uk")], ["Evening Standard", "https://www.standard.co.uk/news/uk/rss"]],
+  uk: [["BBC News", BBC("news/uk")], ["Sky News", SKY("uk")], ["The Guardian", GU("uk-news")], ["The Independent", IND("news/uk")], ["Evening Standard", "https://www.standard.co.uk/news/uk/rss"],
+    ["The Sun", "https://www.thesun.co.uk/news/feed/"]],
   world: [["BBC News", BBC("news/world")], ["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"], ["The Guardian", GU("world")], ["Sky News", SKY("world")],
     ["The Independent", IND("news/world")], ["NPR", NPR(1004)], ["DW", "https://rss.dw.com/rdf/rss-en-world"], ["France 24", "https://www.france24.com/en/rss"],
     ["Euronews", "https://www.euronews.com/rss"], ["CBS News", "https://www.cbsnews.com/latest/rss/world"]],
@@ -29,23 +32,25 @@ const FEEDS = {
   health: [["BBC News", BBC("news/health")], ["The Guardian", GU("society/health")], ["NPR", NPR(1128)], ["Medical Xpress", "https://medicalxpress.com/rss-feed/"], ["The Independent", IND("news/health")]],
   football: [["BBC Sport", BBC("sport/football")], ["The Guardian", GU("football")], ["Sky Sports", SKYS(12040)], ["The Independent", IND("sport/football")],
     ["ESPN", "https://www.espn.com/espn/rss/soccer/news"], ["Evening Standard", "https://www.standard.co.uk/sport/football/rss"], ["FourFourTwo", "https://www.fourfourtwo.com/feeds.xml"],
-    ["Mirror", "https://www.mirror.co.uk/sport/football/?service=rss"]],
+    ["Mirror", "https://www.mirror.co.uk/sport/football/?service=rss"], ["The Sun", SUNF], ["Daily Mail", MAILF]],
   pl: [["BBC Sport", BBC("sport/football/premier-league")], ["The Guardian", GU("football/premierleague")], ["Sky Sports", SKYS(11661)], ["The Independent", IND("sport/football/premier-league")]],
   fpl: [["Fantasy Football Scout", "https://www.fantasyfootballscout.co.uk/feed/"], ["AllAboutFPL", "https://allaboutfpl.com/feed/"],
     // Team news from the Premier League feeds, kept only when it matters for FPL (injuries, team news, bans, pressers).
-    ["BBC Sport", BBC("sport/football/premier-league"), "fpl"], ["Sky Sports", SKYS(11661), "fpl"], ["The Independent", IND("sport/football/premier-league"), "fpl"]],
+    ["BBC Sport", BBC("sport/football/premier-league"), "fpl"], ["Sky Sports", SKYS(11661), "fpl"], ["The Independent", IND("sport/football/premier-league"), "fpl"],
+    ["The Guardian", GU("football/premierleague"), "fpl"], ["Evening Standard", STDF, "fpl"], ["Mirror", MIRF, "fpl"]],
   f1: [["BBC Sport", BBC("sport/formula1")], ["Sky Sports", SKYS(12433)], ["The Guardian", GU("sport/formulaone")], ["ESPN", "https://www.espn.com/espn/rss/f1/news"],
     ["Crash.net", "https://www.crash.net/rss/f1"], ["GPFans", "https://www.gpfans.com/en/rss.xml"]],
   cricket: [["BBC Sport", BBC("sport/cricket")], ["The Guardian", GU("sport/cricket")], ["Sky Sports", SKYS(12123)], ["The Independent", IND("sport/cricket")]],
   tennis: [["BBC Sport", BBC("sport/tennis")], ["The Guardian", GU("sport/tennis")], ["Sky Sports", SKYS(12110)], ["ESPN", "https://www.espn.com/espn/rss/tennis/news"], ["The Independent", IND("sport/tennis")]],
   culture: [["BBC News", BBC("news/entertainment_and_arts")], ["The Guardian", GU("uk/culture")], ["NME", "https://www.nme.com/feed"], ["Variety", "https://variety.com/feed/"]],
   celebrity: [["BBC News", BBC("news/entertainment_and_arts"), "celeb"], ["Sky News", SKY("entertainment")],
-    ["Evening Standard", "https://www.standard.co.uk/showbiz/celebrity-news/rss"], ["Metro", "https://metro.co.uk/entertainment/showbiz/feed/"], ["Mirror", "https://www.mirror.co.uk/3am/celebrity-news/?service=rss"]],
+    ["Evening Standard", "https://www.standard.co.uk/showbiz/celebrity-news/rss"], ["Metro", "https://metro.co.uk/entertainment/showbiz/feed/"], ["Mirror", "https://www.mirror.co.uk/3am/celebrity-news/?service=rss"],
+    ["The Sun", "https://www.thesun.co.uk/tvandshowbiz/feed/"]],
   tvfilm: [["The Guardian", GU("tv-and-radio")], ["The Guardian", GU("film")], ["Variety", "https://variety.com/feed/"], ["Radio Times", "https://www.radiotimes.com/feed/"],
     ["Digital Spy", "https://www.digitalspy.com/rss/tv.xml"], ["Digital Spy", "https://www.digitalspy.com/rss/movies.xml"]],
   transfers: [["BBC Sport", BBC("sport/football"), "transfers"], ["Sky Sports", SKYS(12040), "transfers"],
     ["The Independent", IND("sport/football"), "transfers"], ["Evening Standard", "https://www.standard.co.uk/sport/football/rss", "transfers"],
-    ["ESPN", "https://www.espn.com/espn/rss/soccer/news", "transfers"], ["Mirror", "https://www.mirror.co.uk/sport/football/transfer-news/?service=rss"]],
+    ["ESPN", "https://www.espn.com/espn/rss/soccer/news", "transfers"], ["The Sun", SUNF, "transfers"], ["Mirror", "https://www.mirror.co.uk/sport/football/transfer-news/?service=rss"]],
   money: [["This is Money", "https://www.thisismoney.co.uk/money/index.rss"], ["The Guardian", GU("money")],
     ["The Independent", IND("money")], ["BBC News", BBC("news/business"), "money"]],
   deals: [["HotUKDeals", "https://www.hotukdeals.com/rss/hot"], ["IndyBest", IND("extras/indybest")], ["Mirror", "https://www.mirror.co.uk/money/shopping-deals/?service=rss"]],
@@ -58,6 +63,14 @@ const FPL_RE = /\b(fpl|fantasy|injur\w*|team news|press conference|ruled out|fit
 const CLUBS = { ARS: "arsenal", AVL: "aston-villa", BOU: "afc-bournemouth", BRE: "brentford", BHA: "brighton-and-hove-albion", CHE: "chelsea",
   COV: "coventry-city", CRY: "crystal-palace", EVE: "everton", FUL: "fulham", HUL: "hull-city", IPS: "ipswich-town", LEE: "leeds-united", LIV: "liverpool",
   MCI: "manchester-city", MUN: "manchester-united", NEW: "newcastle-united", NFO: "nottingham-forest", TOT: "tottenham-hotspur", SUN: "sunderland" };
+const CLUB_RE = { ARS: "arsenal|gunners", AVL: "aston villa|villa", BOU: "bournemouth|cherries", BRE: "brentford", BHA: "brighton", CHE: "chelsea",
+  COV: "coventry", CRY: "crystal palace", EVE: "everton|toffees", FUL: "fulham", HUL: "hull city|hull", IPS: "ipswich", LEE: "leeds", LIV: "liverpool|anfield",
+  MCI: "man city|manchester city|guardiola", MUN: "man utd|man united|manchester united|old trafford", NEW: "newcastle|magpies", NFO: "nottingham forest|forest",
+  TOT: "tottenham|spurs", SUN: "sunderland" };
+const CLUB_FEEDS = [["The Guardian", GU("football")], ["Sky Sports", SKYS(12040)], ["The Independent", IND("sport/football")], ["Evening Standard", STDF],
+  ["Mirror", MIRF], ["ESPN", "https://www.espn.com/espn/rss/soccer/news"], ["The Sun", SUNF], ["Daily Mail", MAILF]];
+// Betting promotions and tips aren't news.
+const PROMO = /free bets?|bet builder|betting tips|odds boost|best betting|bookmaker offers?|sign-?up offer|live streams?\b.*\bfree|for free:? live stream|\| (boyle|bet365|paddy power|sky bet|william hill|betfred)/i;
 const PAYWALL_HOSTS = /(thetimes|telegraph|ft\.com|theathletic|nytimes|wsj\.com|economist|bloomberg|thesundaytimes|wired\.com|theverge)/i;
 const PAYWALL_TAGS = /\b(premium|members?|subscriber|subscription|paywall)\b/i;
 
@@ -91,7 +104,7 @@ function parse(xml, source, topic) {
     const date = Date.parse(text(raw(it, "pubDate") || raw(it, "published") || raw(it, "updated") || raw(it, "dc:date"))) || null;
     return { topic, source, title: text(raw(it, "title")), link: link.replace(/#.*$/, "").replace(/\?at_medium.*$/, ""), summary, date, img: image(it), paid: PAYWALL_TAGS.test(cats) };
   }).filter((x) => x.title && /^https:\/\//.test(x.link) && !x.paid && !PAYWALL_HOSTS.test(x.link)
-    && !/bbc\.co\.uk\/(sounds|iplayer|programmes)|\/video\/|\/av\//.test(x.link));
+    && !/bbc\.co\.uk\/(sounds|iplayer|programmes)|\/video\/|\/av\//.test(x.link) && !PROMO.test(x.title));
 }
 
 async function feed(source, url, topic, only) {
@@ -99,7 +112,8 @@ async function feed(source, url, topic, only) {
     const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseNews/1.0)", Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8" }, cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(4000) });
     if (!r.ok) return { source, topic, error: r.status, items: [] };
     let items = parse(await r.text(), source, topic);
-    if (only) { const re = only === "fpl" ? FPL_RE : FILTERS[only]; items = items.filter((x) => re.test(x.title + " " + x.summary)); }
+    if (only?.startsWith("club:")) { const re = new RegExp(`\\b(${CLUB_RE[only.slice(5)]})\\b`, "i"); items = items.filter((x) => re.test(x.title)); }
+    else if (only) { const re = only === "fpl" ? FPL_RE : FILTERS[only]; items = items.filter((x) => re.test(x.title + " " + x.summary)); }
     return { source, topic, items };
   } catch (e) { return { source, topic, error: "unreachable", items: [] }; }
 }
@@ -107,7 +121,7 @@ async function feed(source, url, topic, only) {
 // One topic (t=uk) or one club (c=ARS) per request, so each stays under the subrequest limit and caches for everyone.
 async function news(url) {
   const t = url.searchParams.get("t"), c = url.searchParams.get("c");
-  const jobs = FEEDS[t] ? FEEDS[t].map(([s, u, only]) => feed(s, u, t, only)) : CLUBS[c] ? [feed("BBC Sport", BBC(`sport/football/teams/${CLUBS[c]}`), "club:" + c)] : [];
+  const jobs = FEEDS[t] ? FEEDS[t].map(([s, u, only]) => feed(s, u, t, only)) : CLUBS[c] ? [feed("BBC Sport", BBC(`sport/football/teams/${CLUBS[c]}`), "club:" + c), ...CLUB_FEEDS.map(([s, u]) => feed(s, u, "club:" + c, "club:" + c))] : [];
   const res = await Promise.all(jobs);
   const since = Date.now() - 4 * 864e5;
   return { fetched: Date.now(), items: res.flatMap((r) => r.items).filter((x) => !x.date || x.date >= since), failed: res.filter((r) => r.error).map((r) => r.source) };
@@ -116,12 +130,12 @@ async function news(url) {
 function sources() {
   const m = {};
   for (const [t, l] of Object.entries(FEEDS)) for (const [s, , only] of l) if (t !== "top") (m[s] ||= new Set()).add(t);
-  m["BBC Sport"].add("clubs");
+  for (const [s] of [["BBC Sport"], ...CLUB_FEEDS]) m[s].add("clubs");
   return Object.entries(m).map(([name, ts]) => ({ name, topics: [...ts] })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 // ---------- Summaries: read the article, ask Workers AI for the key facts, cache for a week ----------
-const OK_HOSTS = /(^|\.)(bbc\.co\.uk|bbc\.com|theguardian\.com|sky\.com|skysports\.com|independent\.co\.uk|standard\.co\.uk|aljazeera\.com|npr\.org|dw\.com|france24\.com|euronews\.com|cbsnews\.com|cnbc\.com|cityam\.com|thisismoney\.co\.uk|arstechnica\.com|engadget\.com|techcrunch\.com|9to5mac\.com|electrek\.co|insideevs\.com|cleantechnica\.com|electrive\.com|autocar\.co\.uk|thedrive\.com|carscoops\.com|sciencedaily\.com|phys\.org|nasa\.gov|medicalxpress\.com|espn\.com|fourfourtwo\.com|mirror\.co\.uk|crash\.net|gpfans\.com|nme\.com|variety\.com|fantasyfootballscout\.co\.uk|allaboutfpl\.com|metro\.co\.uk|digitalspy\.com|radiotimes\.com|empireonline\.com|moneysavingexpert\.com|hotukdeals\.com|latestdeals\.co\.uk)$/;
+const OK_HOSTS = /(^|\.)(bbc\.co\.uk|bbc\.com|theguardian\.com|sky\.com|skysports\.com|independent\.co\.uk|standard\.co\.uk|aljazeera\.com|npr\.org|dw\.com|france24\.com|euronews\.com|cbsnews\.com|cnbc\.com|cityam\.com|thisismoney\.co\.uk|arstechnica\.com|engadget\.com|techcrunch\.com|9to5mac\.com|electrek\.co|insideevs\.com|cleantechnica\.com|electrive\.com|autocar\.co\.uk|thedrive\.com|carscoops\.com|sciencedaily\.com|phys\.org|nasa\.gov|medicalxpress\.com|espn\.com|fourfourtwo\.com|mirror\.co\.uk|crash\.net|gpfans\.com|nme\.com|variety\.com|fantasyfootballscout\.co\.uk|allaboutfpl\.com|metro\.co\.uk|thesun\.co\.uk|dailymail\.co\.uk|digitalspy\.com|radiotimes\.com|empireonline\.com|moneysavingexpert\.com|hotukdeals\.com|latestdeals\.co\.uk)$/;
 const JUNK = /cookie|subscribe|newsletter|sign up|sign in|advertis|copyright|all rights reserved|follow us|download the app|privacy|terms of|share this|read more:|^image:|getty images|^related/i;
 async function articleText(u) {
   try {

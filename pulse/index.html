@@ -152,6 +152,8 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 @media (min-width:701px){.savebar{bottom:16px}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 .top .upd{font-style:normal;margin-left:8px;opacity:.6;animation:updp 1.4s ease-in-out infinite}@keyframes updp{50%{opacity:.25}}
+.cov{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.cov h5{margin:0 0 6px;font:600 11px/1.4 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.cov a.go{display:block;padding:7px 0;font-weight:500;color:var(--ink);text-decoration:none;line-height:1.35}.cov a.go span{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -233,8 +235,9 @@ const greet = () => { const h = new Date().getHours(); return h < 5 ? "Good even
 const today = () => new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 // ---------- Data: one request per topic; sources are filtered and stories clustered here ----------
-const STOP = new Set("the a an and or of to in on for at by with from as is are was be after over into its it his her their this that new says say said up out more than how why what who will not no amid about vs v live latest".split(" "));
-const words = (t) => new Set(t.toLowerCase().replace(/[’']s\b/g, "").replace(/[^a-z0-9 ]+/g, " ").split(" ").filter((w) => w.length > 2 && !STOP.has(w)));
+const STOP = new Set("the a an and or of to in on for at by with from as is are was be after over into its it his her their this that new says say said up out more than how why what who will not no amid about vs v live latest has have had been could would should can may just one two first year years week day time man woman people back off get gets make told also but they we you our".split(" "));
+const toks = (t) => t.toLowerCase().replace(/[’']s\b/g, "").replace(/(\d+)-(year|day|point)/g, "$1$2").replace(/[^a-z0-9 ]+/g, " ").split(" ").filter((w) => w.length > 2 && !STOP.has(w));
+const words = (t) => new Set(toks(t));
 const sim = (a, b) => { let n = 0; for (const w of a) if (b.has(w)) n++; return n / Math.min(a.size, b.size || 1); };
 const isVid = (x) => /^(watch|listen)\b/i.test(x.title);
 
@@ -250,12 +253,23 @@ function prepare() {
     seen.set(x.link, { ...x, key: x.link, w: words(x.title) });
   }
   const items = [...seen.values()].sort((a, b) => (b.date || 0) - (a.date || 0));
-  const clusters = [];
-  for (const x of items) {
-    let c = clusters.find((c) => c.w.size >= 3 && x.w.size >= 3 && sim(c.w, x.w) >= 0.5);
-    if (c) c.items.push(x); else clusters.push(c = { w: x.w, items: [x] });
+  // Group the same story from different outlets: near-identical headlines, or a close match on the rarer words of
+  // headline and standfirst (IDF-weighted cosine of 0.3+; tested on a day's 930 stories).
+  const df = new Map(), vec = items.map((x) => { const v = new Map(); for (const w of toks(x.title)) v.set(w, 2); for (const w of toks(x.summary || "")) if (!v.has(w)) v.set(w, 1); for (const w of v.keys()) df.set(w, (df.get(w) || 0) + 1); return v; });
+  const N = items.length || 1;
+  const clusters = [], idx = new Map();
+  items.forEach((x, i) => {
+    let n = 0; const v = new Map(); for (const [w, k] of vec[i]) { const s = k * Math.log(N / df.get(w)); v.set(w, s); n += s * s; } n = Math.sqrt(n) || 1; for (const [w, s] of v) v.set(w, s / n);
+    // Only clusters sharing a word can match, so look them up in the index instead of scanning every cluster.
+    const sc = new Map(); for (const [w, s] of v) for (const d of idx.get(w) || []) sc.set(d, (sc.get(d) || 0) + s * d.v.get(w));
+    let c = null, bs = 0;
+    // One outlet's template headlines ("X injury update: … latest news and return dates") look alike but are different stories.
+    if (x.w.size >= 3) for (const d of sc.keys()) if (d.w.size >= 3 && (!c || d.i < c.i) && sim(d.w, x.w) >= (d.items[0].source === x.source ? 0.8 : 0.5)) c = d;
+    if (!c) for (const [d, s] of sc) if (s > 0.3 && s > bs && !d.items.some((y) => y.source === x.source)) { bs = s; c = d; }
+    if (c) c.items.push(x);
+    else { clusters.push(c = { i: clusters.length, w: x.w, v, items: [x] }); for (const w of v.keys()) (idx.get(w) || idx.set(w, []).get(w)).push(c); }
     x.cl = c;
-  }
+  });
   for (const c of clusters) {
     c.srcs = new Set(c.items.map((x) => x.source));
     c.lead = c.items.find((x) => x.img && !isVid(x)) || c.items.find((x) => !isVid(x)) || c.items[0];
@@ -309,7 +323,13 @@ function getSum(x) {
   fetch("/api/summary?" + q).then((r) => r.json()).then((d) => { SUM[x.key] = d; }).catch(() => { SUM[x.key] = { error: 1 }; }).finally(() => render());
 }
 const goLink = (x) => `<a class="go" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Read the full story at ${esc(x.source)} ›</a>`;
-function sumHTML(x) {
+// Other outlets' angles on the same story, under an opened story.
+function moreHTML(x) {
+  const t = new Set([x.title.toLowerCase()]), xs = (x.cl?.items || []).filter((y) => y !== x && !t.has(y.title.toLowerCase()) && t.add(y.title.toLowerCase())).slice(0, 4);
+  return xs.length ? `<div class="cov"><h5>More coverage</h5>${xs.map((y) => `<a class="go" href="${esc(y.link)}" target="_blank" rel="noopener noreferrer" data-rk="${esc(y.key)}">${esc(y.title)}<span>${esc(y.source)} · ${esc(ago(y.date))}</span></a>`).join("")}</div>` : "";
+}
+function sumHTML(x) { return sumBody(x).replace(/<\/div>$/, moreHTML(x) + "</div>"); }
+function sumBody(x) {
   const d = SUM[x.key];
   if (!d || d.loading) return `<div class="sum" aria-busy="true"><div class="ld" style="width:92%"></div><div class="ld" style="width:78%"></div><div class="ld" style="width:85%"></div></div>`;
   if (d.full && (d.summary || d.points?.length))
@@ -328,13 +348,21 @@ const myTopics = () => [...S.topics.map((id) => TM[id]).filter(Boolean), ...S.cl
 let sinkAt = Date.now();
 const seen = (x) => (x.cl?.items || [x]).some((y) => S.read[y.key] && S.read[y.key] < sinkAt);
 const unreadFirst = (xs) => [...xs.filter((x) => !seen(x)), ...xs.filter(seen)];
+// Within a section: stories more outlets are covering, or on a front page, come first; then the newest. For clubs,
+// the Premier League and FPL, injury and team news counts as important.
+const TEAMNEWS = /\b(injury (update|news|latest|blow|boost|doubt)|injury and team news|team news|ruled out|fitness (update|boost|blow|doubt)|return dates?|suspended|suspension|banned|predicted line-?up|press conference)\b/i;
+const rank = (x, t) => 3 * (x.cl?.srcs?.size || 1) + (x.front || x.cl?.items.some((y) => y.front) ? 3 : 0)
+  + ((t.startsWith("club:") || t === "pl" || t === "fpl") && TEAMNEWS.test(x.title) ? 6 : 0) - Math.min((Date.now() - (x.date || Date.now())) / 36e5, 48) / 6;
 function briefing() {
   const l = unreadFirst(S.data.list), used = new Set();
   const top = unreadFirst(S.data.clusters.map((c) => c.lead)).slice(0, 5);
   top.forEach((x) => x.cl.items.forEach((y) => used.add(y.key)));
   const secs = myTopics().map((t) => {
-    const xs = l.filter((x) => x.topic === t.id && !used.has(x.key)).slice(0, 4);
-    xs.forEach((x) => x.cl.items.forEach((y) => used.add(y.key)));
+    const xs = [];
+    for (const x of unreadFirst(l.filter((x) => x.topic === t.id).sort((a, b) => rank(b, t.id) - rank(a, t.id)))) {
+      if (xs.length === 4) break;
+      if (!used.has(x.key)) { xs.push(x); x.cl.items.forEach((y) => used.add(y.key)); }
+    }
     return [t, xs];
   });
   return { top, secs, all: [...top, ...secs.flatMap(([, xs]) => xs)] };
@@ -446,7 +474,7 @@ document.addEventListener("click", (e) => {
     if (S.saved[k]) { delete S.saved[k]; toast("Removed"); } else if (x) { const { w, cl, ...keep } = x; S.saved[k] = { ...keep, at: Date.now() }; toast("Saved for later"); }
     store.set("saved", S.saved); render(); return;
   }
-  if (t.closest("a.go")) { const k = t.closest("[data-k]")?.dataset.k; if (k) { S.read[k] = Date.now(); store.set("read", S.read); } return; }
+  if (t.closest("a.go")) { const k = t.closest("[data-rk]")?.dataset.rk || t.closest("[data-k]")?.dataset.k; if (k) { S.read[k] = Date.now(); store.set("read", S.read); } return; }
   const card = t.closest("article[data-k]");
   if (card && !t.closest(".sum") && !t.closest("a")) { toggleStory(card.dataset.k); return; }
   const f = t.closest("[data-f]");

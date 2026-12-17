@@ -6,7 +6,7 @@ A personalised daily news briefing at https://pulse-news.fc27-fpl.workers.dev
 - `src/index.js`: the Cloudflare Worker. It serves the page, `/api/news?t=uk` (one topic) or `?c=ARS` (one club), and
   `/api/sources`. Feeds are read server-side (cached 3–5 minutes); paywalled hosts and items tagged premium/members are
   dropped; 4 days are kept. One topic per request, because a Worker may make only 50 outside requests per call.
-- 45 free sources across 20 topics. The FPL topic keeps Premier League stories about injuries, team news, bans and pressers; Transfers, Celebrity and Money filter broader feeds by keyword. A story in two topics shows under the more specific one.
+- 47 free sources across 20 topics. The FPL topic keeps Premier League stories about injuries, team news, bans and pressers; Transfers, Celebrity and Money filter broader feeds by keyword. A story in two topics shows under the more specific one.
 - Settings → Your name personalises the home greeting ("Good morning, Bobby"; morning, afternoon or evening by the clock).
 - No topics are selected on a first visit. Settings → Sources lists every outlet (all on by default); switching one off
   filters it out in the browser.
@@ -33,3 +33,11 @@ one-to-two-sentence summary and 3–5 key details, using only facts in the artic
 - The Worker answers news requests from its edge cache straight away; past 3 minutes it refreshes them in the background. A feed that takes over 4 seconds is skipped for that refresh.
 - The page keeps the last download on the device (`pulse:cache`, 2 days) and shows it immediately, with "Updating…" until fresh stories arrive. With no copy, each topic is drawn as it arrives.
 - Web fonts load without blocking the first paint.
+
+## Story selection
+- Club topics read BBC Sport's club feed plus eight general football feeds, keeping headlines that name the club (`CLUB_RE`).
+- The same story from different outlets is grouped: near-identical headlines, or an IDF-weighted match of 0.3+ on headline and
+  standfirst words. An outlet's own template headlines aren't grouped with each other.
+- Briefing sections rank by outlets covering the story, front-page placement and age; injury and team news gets a boost for
+  clubs, the Premier League and FPL. One story per group per section. Opened stories show "More coverage" from other outlets.
+- Betting promotions and free-stream adverts are dropped (`PROMO`).
