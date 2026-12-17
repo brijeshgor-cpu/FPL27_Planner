@@ -109,7 +109,7 @@ function parse(xml, source, topic) {
 
 async function feed(source, url, topic, only) {
   try {
-    const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseNews/1.0)", Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8" }, cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(4000) });
+    const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseNews/1.0)", Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8" }, cf: { cacheTtl: 60, cacheEverything: true }, signal: AbortSignal.timeout(4000) });
     if (!r.ok) return { source, topic, error: r.status, items: [] };
     let items = parse(await r.text(), source, topic);
     if (only?.startsWith("club:")) { const re = new RegExp(`\\b(${CLUB_RE[only.slice(5)]})\\b`, "i"); items = items.filter((x) => re.test(x.title)); }
@@ -168,14 +168,17 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === "/api/news") {
-      // Stale-while-revalidate: answer from the edge cache at once; past 3 minutes, refresh it in the background.
+      // Every reload gets the latest: a copy under a minute old is served as is; an older one is refreshed now, and
+      // served only if the refresh takes over 3 seconds (the refresh then finishes in the background).
       const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=3");
       const refresh = async () => { const body = JSON.stringify(await news(url)); await cache.put(key, new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400", "x-at": String(Date.now()) } })); return body; };
-      const out = (body) => new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60" } });
+      const out = (body) => new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
       const hit = await cache.match(key);
       if (hit) {
-        if (Date.now() - Number(hit.headers.get("x-at") || 0) > 180e3) ctx.waitUntil(refresh().catch(() => {}));
-        return out(hit.body);
+        if (Date.now() - Number(hit.headers.get("x-at") || 0) < 60e3) return out(hit.body);
+        const stale = await hit.text(), fresh = refresh().catch(() => null);
+        ctx.waitUntil(fresh);
+        return out((await Promise.race([fresh, new Promise((r) => setTimeout(r, 3000))])) || stale);
       }
       return out(await refresh());
     }

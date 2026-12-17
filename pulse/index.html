@@ -151,7 +151,7 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 }
 @media (min-width:701px){.savebar{bottom:16px}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
-.top .upd{font-style:normal;margin-left:8px;opacity:.6;animation:updp 1.4s ease-in-out infinite}@keyframes updp{50%{opacity:.25}}
+.top .upd{display:block;font-size:13px;font-style:normal;margin-top:2px;opacity:.6;animation:updp 1.4s ease-in-out infinite}@keyframes updp{50%{opacity:.25}}.top .upd.done{animation:none}.top button{white-space:nowrap}
 .cov{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.cov h5{margin:0 0 6px;font:600 11px/1.4 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .cov a.go{display:block;padding:7px 0;font-weight:500;color:var(--ink);text-decoration:none;line-height:1.35}.cov a.go span{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--mute)}
 </style>
@@ -299,7 +299,7 @@ async function load() {
   S.loading = true; S.err = ""; S.reqs = reqs; render();
   const got = new Array(reqs.length).fill(null);
   const merge = () => { const ok = got.filter(Boolean); for (const x of got[0]?.items || []) x.front = true; S.raw = { fetched: Math.min(...ok.map((r) => r.fetched)), items: ok.flatMap((r) => r.items) }; };
-  await Promise.all(reqs.map((q, i) => fetch("/api/news?" + q, { signal: AbortSignal.timeout?.(10000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
+  await Promise.all(reqs.map((q, i) => fetch("/api/news?" + q, { cache: "no-store", signal: AbortSignal.timeout?.(10000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
     got[i] = d;
     // Nothing on screen yet: draw as soon as the front page or any topic is in.
     if (d && !showing) { merge(); drawSoon(); }
@@ -375,7 +375,7 @@ function viewToday() {
   if (!S.data.list.length) return `<div class="empty"><h3>No stories</h3><p>Every source for your topics is switched off.</p><a class="link" href="#settings">Turn sources on in Settings ›</a></div>`;
   const b = briefing();
   const left = b.all.filter((x) => !S.read[x.key]).length;
-  const head = `<h1 class="hi">${greet()}${S.name ? ", " + esc(S.name) : ""}</h1><div class="top"><span>${esc(today())} · ${left ? `${left} to catch up, about ${Math.max(1, Math.round(left * 0.2))} min` : "You're up to date"}${S.loading ? `<i class="upd">Updating…</i>` : ""}</span>${left ? `<button id="caught">Mark read</button>` : ""}</div>`;
+  const head = `<h1 class="hi">${greet()}${S.name ? ", " + esc(S.name) : ""}</h1><div class="top"><span>${esc(today())} · ${left ? `${left} to catch up, about ${Math.max(1, Math.round(left * 0.2))} min` : "You're up to date"}${S.loading ? `<i class="upd">Updating…</i>` : S.raw?.fetched ? `<i class="upd done">Updated ${new Date(S.raw.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</i>` : ""}</span>${left ? `<button id="caught">Mark read</button>` : ""}</div>`;
   const chips = `<div class="chips" role="tablist">${[{ id: "all", name: "Briefing" }, { id: "top", name: "Top stories" }, ...myTopics()].map((t) => `<button class="chip${S.filter === t.id ? " on" : ""}" role="tab" aria-selected="${S.filter === t.id}" data-f="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div>`;
   if (S.q) {
     const q = S.q.toLowerCase(), xs = S.data.list.filter((x) => (x.title + " " + x.summary + " " + x.source).toLowerCase().includes(q)).slice(0, 40);
