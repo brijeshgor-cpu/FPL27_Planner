@@ -9,6 +9,12 @@ type = "Text"
 globs = ["**/*.html"]
 fallthrough = true
 
+# App icons, bundled as bytes.
+[[rules]]
+type = "Data"
+globs = ["**/*.png"]
+fallthrough = true
+
 # Workers AI writes the article summaries (free daily allowance; summaries are cached).
 [ai]
 binding = "AI"

@@ -1,6 +1,12 @@
 // Pulse: a personalised daily news dashboard.
 // The Worker serves the page and reads free-to-read RSS/Atom feeds server-side (browsers can't, because of CORS).
 import PAGE_SRC from "../index.html";
+import ICON180 from "../icons/icon-180.png";
+import ICON192 from "../icons/icon-192.png";
+import ICON512 from "../icons/icon-512.png";
+const ICONS = { "/apple-touch-icon.png": ICON180, "/icon-180.png": ICON180, "/icon-192.png": ICON192, "/icon-512.png": ICON512 };
+const MANIFEST = JSON.stringify({ name: "Pulse", short_name: "Pulse", description: "Your news, without the noise.", start_url: "/", scope: "/", display: "standalone",
+  background_color: "#FAFAF8", theme_color: "#FAFAF8", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }] });
 // A build id from the page's text, so open pages can tell when a new version is live and reload.
 const BUILD = [...PAGE_SRC].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7).toString(36);
 const PAGE = PAGE_SRC.replace("__BUILD__", BUILD);
@@ -198,6 +204,8 @@ export default {
       if (!res.error) ctx.waitUntil(cache.put(key, resp.clone()));
       return resp;
     }
+    if (ICONS[url.pathname]) return new Response(ICONS[url.pathname], { headers: { "content-type": "image/png", "cache-control": "public, max-age=604800" } });
+    if (url.pathname === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=86400" } });
     if (url.pathname === "/api/build") return new Response(JSON.stringify({ b: BUILD }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
     if (url.pathname === "/api/sources") return json(sources(), 3600);
     if (url.pathname === "/" || url.pathname === "/index.html")
