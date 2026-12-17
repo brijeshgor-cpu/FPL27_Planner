@@ -61,3 +61,10 @@ Under each edition, "For you" adds the biggest story from up to 3 of your topics
 outlets, or team news for a club (or Premier League/FPL) you follow. Broad topics (UK, World, Politics,
 Business) and topics already in that edition's top 5 are skipped; a story appears once across the page.
 Football topics drop other sports by link path (Sky Sports' football feed carried golf).
+
+## Offline
+`/sw.js` (served by the Worker, cache named by build) keeps the page, icons, manifest and fonts; pages load
+network-first (5 s) and fall back to the cached copy. Stories come from the device copy (`pulse:cache`), used at
+any age when the news service can't be reached, with "Offline · saved HH:MM" in the header. Summaries go to the
+`pulse-sum` cache; after each online load `prefetchSums()` fetches the top 8 grouped stories' and the last 6 saved
+stories' summaries so they read offline. Going back online reloads the news.

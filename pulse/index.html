@@ -190,6 +190,7 @@ body.d-detailed .rv .sf{display:-webkit-box}
 .bfi{margin:6px 0 4px;font-size:13px;color:var(--mute)}
 .bhd{padding-top:14px}.bhd h1{margin:0;font:500 27px/1.15 var(--head);letter-spacing:-.015em}
 .bsub{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:5px;font-size:13px;font-weight:600;color:var(--acc-ink)}
+.upd.off{color:var(--warn,#B7791F)!important;font-weight:600}
 .bsub .upd{margin:0;font:400 12.5px var(--ui);font-style:normal;color:var(--mute);white-space:nowrap}
 .ed{margin-top:22px}.edh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
 .edh h2{margin:0;font:600 21px/1.2 var(--head)}.edh span{font-size:12px;color:var(--mute);white-space:nowrap}
@@ -358,8 +359,8 @@ const CACHE_V = 1;
 function saveCache() {
   try { const cut = Date.now() - 2 * 864e5; localStorage.setItem("pulse:cache", JSON.stringify({ v: CACHE_V, at: S.raw.fetched, reqs: S.reqs, items: S.raw.items.filter((x) => !x.date || x.date >= cut) })); } catch (e) {}
 }
-function readCache(reqs) {
-  try { const c = JSON.parse(localStorage.getItem("pulse:cache") || "null"); return c && c.v === CACHE_V && Date.now() - c.at < 2 * 864e5 && reqs.every((q) => c.reqs.includes(q)) ? c : null; } catch (e) { return null; }
+function readCache(reqs, anyAge) {
+  try { const c = JSON.parse(localStorage.getItem("pulse:cache") || "null"); return c && c.v === CACHE_V && (anyAge || Date.now() - c.at < 2 * 864e5) && reqs.every((q) => anyAge || c.reqs.includes(q)) ? c : null; } catch (e) { return null; }
 }
 let drawT = 0;
 const drawSoon = () => { if (!drawT) drawT = setTimeout(() => { drawT = 0; prepare(); render(); }, 120); };
@@ -378,9 +379,30 @@ async function load() {
     if (d && !showing) { merge(); drawSoon(); }
   })));
   clearTimeout(drawT); drawT = 0;
-  if (!got.some(Boolean)) { if (!S.data) S.err = "Couldn't reach the news service. Check your connection and try again."; }
-  else { merge(); prepare(); saveCache(); }
+  if (!got.some(Boolean)) {
+    // Offline: keep (or fall back to) the copy on this device, however old, and say so.
+    S.offline = true;
+    if (!S.data) { const c = readCache(reqs, true); if (c) { const want = new Set(reqs.map((q) => q.replace(/^t=/, "").replace(/^c=/, "club:"))); S.raw = { fetched: c.at, items: c.items.filter((x) => want.has(x.topic)) }; prepare(); } }
+    if (!S.data) S.err = "You're offline and there's no saved copy yet. Connect once and Pulse keeps the latest stories for next time.";
+  }
+  else { S.offline = false; merge(); prepare(); saveCache(); setTimeout(prefetchSums, 1500); }
   S.loading = false; render();
+}
+
+const updHTML = () => { const t = S.raw?.fetched ? new Date(S.raw.fetched) : null, hm = t ? t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  const when = t && t.toDateString() !== new Date().toDateString() ? t.toLocaleDateString("en-GB", { weekday: "short" }) + " " + hm : hm;
+  return S.offline && t ? `<i class="upd off">Offline · saved ${when}</i>` : S.loading ? `<i class="upd">Updating…</i>` : t ? `<i class="upd done">Updated ${when}</i>` : ""; };
+// Fetch ahead the summaries of the current Briefing's top stories and your saved ones, so they read offline
+// (the service worker keeps every summary fetched). One at a time, at most 12.
+async function prefetchSums() {
+  if (!navigator.onLine || prefetchSums.busy || !S.data) return; prefetchSums.busy = true;
+  const keys = new Set(), xs = [];
+  const add = (x) => { if (x && !keys.has(x.key) && !SUM[x.key]) { keys.add(x.key); xs.push(x); } };
+  for (const c of S.data.clusters.filter((c) => c.srcs.size >= 2).slice(0, 8)) add(c.lead);
+  Object.values(S.saved).slice(-6).forEach(add);
+  for (const x of xs.slice(0, 12)) { const q = new URLSearchParams({ u: x.link, t: x.title, d: x.summary || "" });
+    try { const d = await (await fetch("/api/summary?" + q)).json(); if (!d.error) SUM[x.key] = d; } catch (e) { break; } }
+  prefetchSums.busy = false;
 }
 
 // ---------- Today ----------
@@ -407,7 +429,7 @@ function sumBody(x) {
   if (!d || d.loading) return `<div class="sum" aria-busy="true"><div class="ld" style="width:92%"></div><div class="ld" style="width:78%"></div><div class="ld" style="width:85%"></div></div>`;
   if (d.full && (d.summary || d.points?.length))
     return `<div class="sum">${d.summary ? `<p class="s1">${esc(d.summary)}</p>` : ""}${d.points?.length ? `<ul>${d.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}<div class="f">${goLink(x)}<span>AI summary of the article</span></div></div>`;
-  return `<div class="sum">${x.summary ? `<p class="s1">${esc(x.summary)}</p>` : ""}<div class="f">${goLink(x)}<span>Summary not available for this source</span></div></div>`;
+  return `<div class="sum">${x.summary ? `<p class="s1">${esc(x.summary)}</p>` : ""}<div class="f">${goLink(x)}<span>${d.error === "offline" ? "Summary not saved for offline reading" : "Summary not available for this source"}</span></div></div>`;
 }
 const sumd = (x) => SUM[x.key]?.full;
 const A = (x, cls, inner, open) => `<article class="${cls}${S.read[x.key] ? " read" : ""}${open ? " open" : ""}${open && sumd(x) ? " sumd" : ""}" data-k="${esc(x.key)}" tabindex="0" aria-expanded="${!!open}">${inner}</article>`;
@@ -446,7 +468,7 @@ function viewToday() {
   if (!S.data) return S.err ? `<div class="empty"><h3>No connection</h3><p>${esc(S.err)}</p><button class="btn" id="retry">Try again</button></div>`
     : `<div class="date">${esc(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</div><h1 class="hi">${greet()}${S.name ? ", " + esc(S.name) : ""}.</h1><div class="sk" style="height:18px;width:70%;margin-top:14px"></div><div class="sk" style="height:3px;margin:18px 0 26px"></div>${'<div class="sk" style="height:62px;margin-top:18px"></div>'.repeat(5)}`;
   if (!S.data.list.length) return `<div class="empty"><h3>No stories</h3><p>Every source for your topics is switched off.</p><a class="link" href="#settings">Turn sources on in Settings ›</a></div>`;
-  const upd = S.loading ? `<i class="upd">Updating…</i>` : S.raw?.fetched ? `<i class="upd done">Updated ${new Date(S.raw.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</i>` : "";
+  const upd = updHTML();
   if (S.q) {
     const q = S.q.toLowerCase(), xs = S.data.list.filter((x) => (x.title + " " + x.summary + " " + x.source).toLowerCase().includes(q)).slice(0, 40);
     return `<div class="sec"><h3>${xs.length} result${xs.length === 1 ? "" : "s"} for “${esc(S.q)}”</h3></div>` + (xs.map((x) => row(x, true)).join("") || `<div class="empty">Nothing matches. Try another word.</div>`);
@@ -519,7 +541,7 @@ function editionsBack(n) {
 }
 function viewBrief() {
   if (!S.data || !S.data.list.length || (!S.topics.length && !S.clubs.length)) return viewToday();
-  const upd = S.loading ? `<i class="upd">Updating…</i>` : S.raw?.fetched ? `<i class="upd done">Updated ${new Date(S.raw.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</i>` : "";
+  const upd = updHTML();
   const hm = (t) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   // A story belongs to the edition in which it broke (its first outlet's time).
   const main = S.data.clusters.map((c) => { const ts = c.items.map((y) => y.date).filter((t) => t && t <= Date.now() + 6e5);
@@ -703,6 +725,9 @@ setTimeout(() => store.set("lastVisit", Date.now()), 60e3);
 applyTheme(); applyDens();
 if (!S.topics.length && !S.clubs.length && !location.hash) location.hash = "topics";
 render(); load();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+addEventListener("online", () => { for (const k in SUM) if (SUM[k].error) delete SUM[k]; load(); });
+addEventListener("offline", () => { S.offline = true; render(); });
 }
 </script>
 </body>

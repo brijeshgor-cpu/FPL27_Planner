@@ -5,6 +5,20 @@ import ICON180 from "../icons/icon-180.png";
 import ICON192 from "../icons/icon-192.png";
 import ICON512 from "../icons/icon-512.png";
 const ICONS = { "/apple-touch-icon.png": ICON180, "/icon-180.png": ICON180, "/icon-192.png": ICON192, "/icon-512.png": ICON512 };
+// Offline: the service worker keeps the page, icons and fonts, and every summary you've read (or that was fetched
+// ahead for the Briefing). Stories themselves come from the page's own copy on the device.
+const SW = `const C = "pulse-__B__", SHELL = ["/", "/icon-192.png", "/apple-touch-icon.png", "/manifest.webmanifest"];
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("pulse-") && k !== C && k !== "pulse-sum").map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+const put = (name, req, res) => { if (res && (res.ok || res.type === "opaque")) { const cp = res.clone(); caches.open(name).then((c) => c.put(req, cp)); } return res; };
+self.addEventListener("fetch", (e) => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== "GET") return;
+  if (r.mode === "navigate") { e.respondWith(Promise.race([fetch(r).then((res) => put(C, "/", res)), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => caches.match("/", { cacheName: C }).then((m) => m || caches.match("/")))); return; }
+  if (u.origin === location.origin && u.pathname === "/api/summary") { e.respondWith(fetch(r).then((res) => put("pulse-sum", r, res)).catch(() => caches.match(r, { cacheName: "pulse-sum" }).then((m) => m || Response.json({ error: "offline" })))); return; }
+  if (u.origin === location.origin && u.pathname.startsWith("/api/")) return;
+  if (u.origin === location.origin || /fonts\\.(googleapis|gstatic)\\.com$/.test(u.hostname)) e.respondWith(caches.match(r).then((m) => m || fetch(r).then((res) => put(C, r, res))));
+});`;
 const MANIFEST = JSON.stringify({ name: "Pulse", short_name: "Pulse", description: "Your news, without the noise.", start_url: "/", scope: "/", display: "standalone",
   background_color: "#FAFAF8", theme_color: "#FAFAF8", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }] });
 // A build id from the page's text, so open pages can tell when a new version is live and reload.
@@ -210,6 +224,7 @@ export default {
     }
     if (ICONS[url.pathname]) return new Response(ICONS[url.pathname], { headers: { "content-type": "image/png", "cache-control": "public, max-age=604800" } });
     if (url.pathname === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=86400" } });
+    if (url.pathname === "/sw.js") return new Response(SW.replace("__B__", BUILD), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
     if (url.pathname === "/api/build") return new Response(JSON.stringify({ b: BUILD }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
     if (url.pathname === "/api/sources") return json(sources(), 3600);
     if (url.pathname === "/" || url.pathname === "/index.html")
