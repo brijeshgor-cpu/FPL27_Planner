@@ -209,7 +209,7 @@ body.d-detailed .rv .sf{display:-webkit-box}
 <body>
 <header>
   <div class="wrap hd">
-    <a class="logo" href="#today" aria-label="Pulse home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A45"/><stop offset="1" stop-color="#EE3B2B"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg)"/><path d="M4.7 17.5h4.7l3.1-8.2 4.9 13.4 3.1-7h1.9" fill="none" stroke="#fff" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26.3" cy="15.7" r="1.95" fill="#fff"/></svg>Pulse<span class="tag">Your news,<br> without the noise.</span></a>
+    <a class="logo" href="#briefing" aria-label="Pulse home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A45"/><stop offset="1" stop-color="#EE3B2B"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg)"/><path d="M4.7 17.5h4.7l3.1-8.2 4.9 13.4 3.1-7h1.9" fill="none" stroke="#fff" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26.3" cy="15.7" r="1.95" fill="#fff"/></svg>Pulse<span class="tag">Your news,<br> without the noise.</span></a>
     <nav id="tnav"></nav>
     <button class="ib" id="sbtn" aria-label="Search" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     <a class="ib gear" href="#settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></a>
@@ -283,7 +283,7 @@ const tname = (id) => id.startsWith("club:") ? CM[id.slice(5)]?.name || "Club" :
 
 let S = {
   topics: store.get("topics2", []), clubs: store.get("clubs", []), off: store.get("srcOff", {}),
-  saved: store.get("saved", {}), read: store.get("read", {}), lastVisit: store.get("lastVisit", 0), theme: store.get("theme", "auto"), dens: store.get("dens", "comfortable"), start: store.get("start", "today"), name: store.get("name", ""),
+  saved: store.get("saved", {}), read: store.get("read", {}), lastVisit: store.get("lastVisit", 0), theme: store.get("theme", "auto"), dens: store.get("dens", "comfortable"), start: store.get("start", "briefing") === "latest" ? "latest" : "briefing", name: store.get("name", ""),
   filter: "all", q: "", shown: 20, raw: null, data: null, loading: false, err: "", sources: null,
 };
 S.topics = S.topics.filter((id) => TM[id]);
@@ -444,7 +444,7 @@ function viewToday() {
   }
   // A feed (a topic, a club or all top stories): a way back, its name, then its stories.
   if (S.filter !== "all") {
-    const head = `<div class="fhd"><button class="back" data-f="all" aria-label="Back to Today">${icon("back")}Today</button><h1>${esc(S.filter === "top" ? "Top stories" : tname(S.filter))}</h1></div>`;
+    const head = `<div class="fhd"><button class="back" data-f="all" aria-label="Back to Latest">${icon("back")}Latest</button><h1>${esc(S.filter === "top" ? "Top stories" : tname(S.filter))}</h1></div>`;
     if (S.filter === "top") {
       const cs = unreadFirst(S.data.clusters.slice(0, 30).map((c) => c.lead)).slice(0, 20);
       return head + lead(cs[0], true) + cs.slice(1).map((x) => row(x, true)).join("") + `<div style="height:40px"></div>`;
@@ -555,8 +555,8 @@ function viewSettings() {
   <input class="field" id="name" type="text" autocomplete="given-name" maxlength="30" placeholder="e.g. Bobby" value="${esc(S.name)}" aria-label="Your name">
   <h2 class="sub">Appearance</h2><p class="hint">Auto follows your device.</p>
   <div class="seg" role="radiogroup">${["auto", "light", "dark"].map((t) => `<button role="radio" aria-checked="${S.theme === t}" class="${S.theme === t ? "on" : ""}" data-theme-set="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
-  <h2 class="sub">Open Pulse on</h2><p class="hint">Today shows every story as it lands; Briefing shows only the day's biggest stories.</p>
-  <div class="seg" role="radiogroup">${[["today", "Today"], ["briefing", "Briefing"]].map(([k, n]) => `<button role="radio" aria-checked="${S.start === k}" class="${S.start === k ? "on" : ""}" data-start="${k}">${n}</button>`).join("")}</div>
+  <h2 class="sub">Open Pulse on</h2><p class="hint">Briefing shows only the day's biggest stories; Latest shows every story as it lands.</p>
+  <div class="seg" role="radiogroup">${[["briefing", "Briefing"], ["latest", "Latest"]].map(([k, n]) => `<button role="radio" aria-checked="${S.start === k}" class="${S.start === k ? "on" : ""}" data-start="${k}">${n}</button>`).join("")}</div>
   <h2 class="sub">Layout</h2><p class="hint">Compact fits more stories on screen; Detailed adds each story's first lines.</p>
   <div class="seg" role="radiogroup">${["compact", "comfortable", "detailed"].map((t) => `<button role="radio" aria-checked="${S.dens === t}" class="${S.dens === t ? "on" : ""}" data-dens="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
   <h2 class="sub">Sources</h2><p class="hint">${src ? `${on} of ${src.length} on. Turn off any outlet you don't want in your briefing. All are free to read.` : "Loading sources…"}</p>
@@ -575,8 +575,8 @@ async function loadSources() {
 }
 
 // ---------- Routing ----------
-const ROUTES = { today: ["Today", "home", viewToday], briefing: ["Briefing", "brief", viewBrief], topics: ["Topics", "topics", viewTopics], saved: ["Saved", "saved", viewSaved], settings: ["Settings", "settings", viewSettings] };
-const route = () => { const h = location.hash.slice(1); return ROUTES[h] ? h : "today"; };
+const ROUTES = { briefing: ["Briefing", "brief", viewBrief], latest: ["Latest", "home", viewToday], topics: ["Topics", "topics", viewTopics], saved: ["Saved", "saved", viewSaved], settings: ["Settings", "settings", viewSettings] };
+const route = () => { const h = location.hash.slice(1) === "today" ? "latest" : location.hash.slice(1); return ROUTES[h] ? h : S.start === "latest" ? "latest" : "briefing"; };
 function render() {
   const r = route();
   $("#view").innerHTML = ROUTES[r][2]();
@@ -621,7 +621,7 @@ document.addEventListener("click", (e) => {
     const changed = draft.topics.join() !== S.topics.join() || draft.clubs.join() !== S.clubs.join();
     S.topics = TOPICS.map((x) => x.id).filter((id) => draft.topics.includes(id)); S.clubs = CLUBS.map((c) => c.id).filter((id) => draft.clubs.includes(id));
     store.set("topics2", S.topics); store.set("clubs", S.clubs); draft = null; S.filter = "all";
-    location.hash = "today"; toast("Topics saved"); if (changed) { S.data = null; load(); }
+    location.hash = S.start; toast("Topics saved"); if (changed) { S.data = null; load(); }
     return;
   }
   const ts = t.closest("[data-theme-set]");
@@ -641,12 +641,12 @@ document.addEventListener("click", (e) => {
   if (t.closest("#sbtn")) {
     const bar = $("#sbar"), on = !bar.classList.contains("on");
     bar.classList.toggle("on", on); $("#sbtn").classList.toggle("on", on); $("#sbtn").setAttribute("aria-expanded", on);
-    if (on) { if (route() !== "today") location.hash = "today"; $("#q").focus(); } else { $("#q").value = ""; S.q = ""; render(); }
+    if (on) { if (route() !== "latest") location.hash = "latest"; $("#q").focus(); } else { $("#q").value = ""; S.q = ""; render(); }
   }
 });
 document.addEventListener("input", (e) => { if (e.target.id === "name") { S.name = e.target.value.trim(); store.set("name", S.name); } });
 document.addEventListener("change", (e) => { if (e.target.id === "name") toast(S.name ? `Hello, ${S.name}` : "Name removed"); });
-$("#q").addEventListener("input", (e) => { S.q = e.target.value.trim(); if (route() !== "today") location.hash = "today"; render(); });
+$("#q").addEventListener("input", (e) => { S.q = e.target.value.trim(); if (route() !== "latest") location.hash = "latest"; render(); });
 document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("article[data-k]")) { e.preventDefault(); toggleStory(e.target.dataset.k); return; }
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); if (!$("#sbar").classList.contains("on")) $("#sbtn").click(); else $("#q").focus(); }
@@ -666,7 +666,6 @@ setTimeout(() => store.set("lastVisit", Date.now()), 60e3);
 
 applyTheme(); applyDens();
 if (!S.topics.length && !S.clubs.length && !location.hash) location.hash = "topics";
-if (!location.hash && S.start === "briefing") history.replaceState(null, "", "#briefing");
 render(); load();
 }
 </script>
