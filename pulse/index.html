@@ -49,7 +49,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .ring circle{fill:none;stroke-width:5}
 .brief b{display:block;font-size:15px}
 .brief span{color:var(--mute);font-size:13px}
-.brief button{margin-left:6px;font-size:13px;font-weight:600;color:var(--acc-ink);padding:10px 4px;white-space:nowrap}
+.brief button{margin-left:auto;font-size:13px;font-weight:600;color:var(--acc-ink);padding:10px 4px;white-space:nowrap}
 
 /* Chips */
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 16px;scroll-snap-type:x proximity}
@@ -127,7 +127,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .tile .ck{position:absolute;top:14px;right:14px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
 .tile.on{background:color-mix(in srgb,var(--c) 13%,var(--card));box-shadow:0 0 0 2px var(--c)}
 .tile.on .ck{background:var(--c);border-color:var(--c);color:#fff}
-.tile .ck svg{width:14px;height:14px;stroke-width:3}
+.tile .ck svg.i{width:14px;height:14px;stroke-width:3;color:#fff}
 .clubs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 26px}
 .club{height:44px;padding:0 14px 0 10px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
 .club i{width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
@@ -249,7 +249,7 @@ const TOPICS = [
   ["health", "Health", "#D2417A", "BBC · Guardian"],
   ["football", "Football", "#2C8A3E", "BBC Sport · Guardian · Sky"],
   ["pl", "Premier League", "#5A2D82", "BBC Sport · Guardian · Sky"],
-  ["fpl", "FPL", "#00A39A", "FF Scout · FF Pundit · Reddit"],
+  ["fpl", "FPL", "#00A39A", "FF Scout · AllAboutFPL"],
   ["f1", "Formula 1", "#E1251B", "BBC Sport · Sky · Guardian"],
   ["cricket", "Cricket", "#B07A1F", "BBC Sport · Guardian"],
   ["rugby", "Rugby", "#3E6B48", "BBC Sport · Guardian"],
@@ -316,7 +316,7 @@ function prepare(d) {
   }
   for (const c of clusters) {
     c.srcs = new Set(c.items.map((x) => x.source));
-    c.lead = c.items.find((x) => x.img) || c.items[0];
+    c.lead = c.items.find((x) => x.img && !/^(watch|listen)\b/i.test(x.title)) || c.items.find((x) => !/^(watch|listen)\b/i.test(x.title)) || c.items[0];
     const age = (Date.now() - (Math.max(...c.items.map((x) => x.date || 0)) || Date.now())) / 36e5;
     const topRank = Math.min(...c.items.map((x) => x.topic === "top" ? x.rank ?? 99 : 99));
     c.score = c.srcs.size * 3 + (c.items.some((x) => x.topic === "top") ? 3 : 0) - Math.min(age, 48) / 6 + (topRank < 5 ? 2 : 0);
@@ -359,17 +359,25 @@ function visible() {
   return l;
 }
 
+// The day's briefing: the 5 biggest stories, then up to 4 per topic you follow. This is what "catch up" means.
+function briefing() {
+  const l = S.data?.list || [], used = new Set();
+  const top = S.data.clusters.slice(0, 5).map((c) => c.lead);
+  top.forEach((x) => used.add(x.key));
+  const secs = myTopics().map((t) => { const xs = l.filter((x) => x.topic === t.id && !used.has(x.key) && !(x.cl && x.cl.items.some((y) => used.has(y.key)))).slice(0, 4); xs.forEach((x) => used.add(x.key)); return [t, xs]; });
+  return { top, secs, all: [...top, ...secs.flatMap(([, xs]) => xs)] };
+}
 function hello() {
   const l = S.data?.list || [];
-  const fresh = l.filter((x) => x.date && Date.now() - x.date < 864e5 && x.topic !== "top");
+  const fresh = S.data ? briefing().all : [];
   const unread = fresh.filter((x) => !S.read[x.key]).length;
   const nNew = l.filter(isNew).length;
   const done = fresh.length ? (fresh.length - unread) / fresh.length : 0;
-  const mins = Math.max(1, Math.round(Math.min(unread, 40) * 0.35));
+  const mins = Math.max(1, Math.round(unread * 0.2));
   const C = 2 * Math.PI * 21;
   return `<section class="hello"><div><div class="d">${esc(today())}${S.data ? ` · updated ${new Date(S.data.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}</div><h1>${greet()}.</h1></div>
   ${S.data ? `<div class="brief"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="21" stroke="var(--soft)"/><circle cx="26" cy="26" r="21" stroke="var(--acc)" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - done)}" transform="rotate(-90 26 26)"/></svg>
-    <div><b>${unread ? `${unread} stories to catch up on` : "You're all caught up"}</b><span>${unread ? `About ${mins} min of headlines` : "Nice. Check back later"}${nNew ? ` · ${nNew} new since last visit` : ""}</span></div>${unread ? `<button id="caught">Mark all read</button>` : ""}</div>` : ""}</section>`;
+    <div><b>${unread ? `${unread} of ${fresh.length} left in today's briefing` : "You're all caught up"}</b><span>${unread ? `About ${mins} min` : "Check back later for more"}${nNew ? ` · ${nNew} new since your last visit` : ""}</span></div>${unread ? `<button id="caught">Mark all read</button>` : ""}</div>` : ""}</section>`;
 }
 
 function chips() {
@@ -405,13 +413,9 @@ function feedToday() {
     return lead(ld) + `<div class="sec" style="--c:${t.c}"><span class="tag"></span><h2>More in ${esc(t.name)}</h2><span class="n">${xs.length - 1}</span></div><div class="grid">${xs.filter((x) => x !== ld).slice(0, 30).map(card).join("")}</div>`;
   }
   // All: the day's biggest story, then a short section per topic.
-  const used = new Set();
-  const top = S.data.clusters.slice(0, 5).map((c) => c.lead);
-  top.forEach((x) => used.add(x.key));
+  const { top, secs: bs } = briefing();
   const mobileTop = `<div class="mtop"><div class="sec"><span class="tag"></span><h2>Top stories</h2><button data-f="top">See all</button></div><div class="list">${top.slice(1).map(row).join("")}</div></div>`;
-  const secs = myTopics().map((t) => {
-    const xs = l.filter((x) => x.topic === t.id && !used.has(x.key)).slice(0, 4);
-    xs.forEach((x) => used.add(x.key));
+  const secs = bs.map(([t, xs]) => {
     if (!xs.length) return "";
     return `<div class="sec" style="--c:${t.c}"><span class="tag"></span><h2>${esc(t.name)}</h2><button data-f="${esc(t.id)}">More</button></div><div class="grid">${xs.map(card).join("")}</div>`;
   }).join("");
@@ -475,7 +479,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (e.target.closest("#caught")) {
-    for (const x of S.data.list) if (x.date && Date.now() - x.date < 864e5) S.read[x.key] = S.read[x.key] || Date.now();
+    for (const x of briefing().all) S.read[x.key] = S.read[x.key] || Date.now();
     store.set("read", S.read); render(); toast("All caught up");
     return;
   }

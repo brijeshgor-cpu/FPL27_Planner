@@ -19,12 +19,12 @@ const FEEDS = {
   health: [["BBC News", BBC("news/health")], ["The Guardian", GU("society/health")]],
   football: [["BBC Sport", BBC("sport/football")], ["The Guardian", GU("football")], ["Sky Sports", "https://www.skysports.com/rss/12040"]],
   pl: [["BBC Sport", BBC("sport/football/premier-league")], ["The Guardian", GU("football/premierleague")], ["Sky Sports", "https://www.skysports.com/rss/11661"]],
-  fpl: [["Fantasy Football Scout", "https://www.fantasyfootballscout.co.uk/feed/"], ["Fantasy Football Pundit", "https://www.fantasyfootballpundit.com/feed/"], ["r/FantasyPL", "https://www.reddit.com/r/FantasyPL/top/.rss?t=day"]],
+  fpl: [["Fantasy Football Scout", "https://www.fantasyfootballscout.co.uk/feed/"], ["AllAboutFPL", "https://allaboutfpl.com/feed/"]],
   f1: [["BBC Sport", BBC("sport/formula1")], ["Sky Sports", "https://www.skysports.com/rss/12433"], ["The Guardian", GU("sport/formulaone")]],
   cricket: [["BBC Sport", BBC("sport/cricket")], ["The Guardian", GU("sport/cricket")]],
   rugby: [["BBC Sport", BBC("sport/rugby-union")], ["The Guardian", GU("sport/rugby-union")]],
   tennis: [["BBC Sport", BBC("sport/tennis")], ["The Guardian", GU("sport/tennis")]],
-  culture: [["BBC News", BBC("news/entertainment_and_arts")], ["The Guardian", GU("culture")]],
+  culture: [["BBC News", BBC("news/entertainment_and_arts")], ["The Guardian", GU("uk/culture")]],
 };
 const CLUBS = { ARS: "arsenal", AVL: "aston-villa", BOU: "afc-bournemouth", BRE: "brentford", BHA: "brighton-and-hove-albion", CHE: "chelsea",
   COV: "coventry-city", CRY: "crystal-palace", EVE: "everton", FUL: "fulham", HUL: "hull-city", IPS: "ipswich-town", LEE: "leeds-united", LIV: "liverpool",
@@ -58,7 +58,6 @@ function parse(xml, source, topic) {
     if (!link) { const l = (it.match(/<link[^>]*rel=["']alternate["'][^>]*>/i) || it.match(/<link[^>]*>/i) || [""])[0]; link = attr(l, "href"); }
     const cats = (it.match(/<category[^>]*>[\s\S]*?<\/category>/gi) || []).map(text).join(" ") + " " + (it.match(/<category[^>]*term=["'][^"']+/gi) || []).join(" ");
     let summary = text(raw(it, "description") || raw(it, "summary") || raw(it, "content") || raw(it, "content:encoded"));
-    if (source === "r/FantasyPL") summary = summary.replace(/submitted by .*$/i, "").trim();
     if (summary.length > 260) summary = summary.slice(0, 250).replace(/\s+\S*$/, "") + "…";
     const date = Date.parse(text(raw(it, "pubDate") || raw(it, "published") || raw(it, "updated") || raw(it, "dc:date"))) || null;
     return { topic, source, title: text(raw(it, "title")), link: link.replace(/#.*$/, "").replace(/\?at_medium.*$/, ""), summary, date, img: image(it), paid: PAYWALL_TAGS.test(cats) };
@@ -76,14 +75,14 @@ async function feed(source, url, topic) {
 
 async function news(url) {
   const topics = (url.searchParams.get("t") || "uk,world,football,tech").split(",").filter((t) => FEEDS[t]);
-  if (!topics.includes("top")) topics.unshift("top");
+  if (!topics.includes("top") && !url.searchParams.get("only")) topics.unshift("top");
   const clubs = (url.searchParams.get("c") || "").split(",").filter((c) => CLUBS[c]).slice(0, 6);
   const jobs = [...topics.flatMap((t) => FEEDS[t].map(([s, u]) => feed(s, u, t))),
     ...clubs.map((c) => feed("BBC Sport", BBC(`sport/football/teams/${CLUBS[c]}`), "club:" + c))];
   const res = await Promise.all(jobs);
   const since = Date.now() - 4 * 864e5;
   const items = res.flatMap((r) => r.items).filter((x) => !x.date || x.date >= since);
-  return { fetched: Date.now(), items, failed: res.filter((r) => r.error).map((r) => `${r.source} (${r.topic})`) };
+  return { fetched: Date.now(), items, failed: res.filter((r) => r.error).map((r) => `${r.source} (${r.topic})`), ...(url.searchParams.get("debug") ? { errors: res.filter((r) => r.error).map((r) => [r.source, r.error]) } : {}) };
 }
 
 const json = (o, ttl) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": `public, max-age=${ttl}` } });
