@@ -6,7 +6,7 @@ A personalised daily news briefing at https://pulse-news.fc27-fpl.workers.dev
 - `src/index.js`: the Cloudflare Worker. It serves the page, `/api/news?t=uk` (one topic) or `?c=ARS` (one club), and
   `/api/sources`. Feeds are read server-side (cached 3–5 minutes); paywalled hosts and items tagged premium/members are
   dropped; 4 days are kept. One topic per request, because a Worker may make only 50 outside requests per call.
-- 50 free sources across 21 topics. Education covers schools, colleges and universities: BBC, Guardian, Wonkhe (higher education), the Department for Education on GOV.UK, The Conversation and Sky News (keyword-filtered). The FPL topic keeps Premier League stories about injuries, team news, bans and pressers; Transfers, Celebrity and Money filter broader feeds by keyword. A story in two topics shows under the more specific one.
+- 56 free sources across 22 topics. Gaming: Eurogamer, PlayStation Blog, VGC, The Guardian, and IGN and GamesRadar+ filtered to games (they also cover film and TV). Education covers schools, colleges and universities: BBC, Guardian, Wonkhe (higher education), the Department for Education on GOV.UK, The Conversation and Sky News (keyword-filtered). The FPL topic keeps Premier League stories about injuries, team news, bans and pressers; Transfers, Celebrity and Money filter broader feeds by keyword. A story in two topics shows under the more specific one.
 - Settings → Your name personalises the home greeting ("Good morning, Bobby"; morning, afternoon or evening by the clock).
 - No topics are selected on a first visit. Settings → Sources lists every outlet (all on by default); switching one off
   filters it out in the browser.
