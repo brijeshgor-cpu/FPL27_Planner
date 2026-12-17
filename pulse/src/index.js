@@ -53,10 +53,10 @@ const FEEDS = {
   science: [["BBC News", BBC("news/science_and_environment")], ["The Guardian", GU("science")], ["ScienceDaily", "https://www.sciencedaily.com/rss/all.xml"],
     ["Phys.org", "https://phys.org/rss-feed/"], ["NASA", "https://www.nasa.gov/feed/"], ["The Independent", IND("news/science")]],
   health: [["BBC News", BBC("news/health")], ["The Guardian", GU("society/health")], ["NPR", NPR(1128)], ["Medical Xpress", "https://medicalxpress.com/rss-feed/"], ["The Independent", IND("news/health")]],
-  ai: [["The Guardian", GU("technology/artificialintelligenceai")], ["TechCrunch", "https://techcrunch.com/category/artificial-intelligence/feed/"],
+  ai: [["The Guardian", GU("technology/artificialintelligenceai"), "ai"], ["TechCrunch", "https://techcrunch.com/category/artificial-intelligence/feed/"],
     ["MIT Technology Review", "https://www.technologyreview.com/topic/artificial-intelligence/feed"], ["Ars Technica", "https://arstechnica.com/ai/feed/"],
     ["VentureBeat", "https://venturebeat.com/category/ai/feed/"], ["BBC News", BBC("news/technology"), "ai"]],
-  space: [["NASA", "https://www.nasa.gov/news-release/feed/"], ["Space.com", "https://www.space.com/feeds/all"], ["The Guardian", GU("science/space")],
+  space: [["NASA", "https://www.nasa.gov/news-release/feed/"], ["Space.com", "https://www.space.com/feeds/all"], ["The Guardian", GU("science/space"), "space"],
     ["ESA", "https://www.esa.int/rssfeed/Our_Activities/Space_Science"], ["Universe Today", "https://www.universetoday.com/feed/"],
     ["BBC News", BBC("news/science_and_environment"), "space"], ["Sky at Night", "https://www.skyatnightmagazine.com/feed"]],
   fitness: [["The Guardian", GU("lifeandstyle/health-and-wellbeing")], ["Men's Health", "https://www.menshealth.com/uk/rss/all.xml/"],
@@ -260,7 +260,7 @@ export default {
     if (url.pathname === "/api/news") {
       // Every reload gets the latest: a copy under a minute old is served as is; an older one is refreshed now, and
       // served only if the refresh takes over 3 seconds (the refresh then finishes in the background).
-      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=3");
+      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=4");
       const refresh = async () => { const body = JSON.stringify(await news(url)); await cache.put(key, new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400", "x-at": String(Date.now()) } })); return body; };
       const out = (body) => new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
       const hit = await cache.match(key);
