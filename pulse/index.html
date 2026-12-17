@@ -287,7 +287,7 @@ let S = {
   filter: "all", q: "", shown: 20, raw: null, data: null, loading: false, err: "", sources: null,
 };
 S.topics = S.topics.filter((id) => TM[id]);
-S.deck = "all"; S.showRead = false; S.shown = 40;
+S.deck = "all"; S.showRead = false; S.past = false; S.shown = 40;
 let draft = null;
 
 const toast = (t) => { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 1700); };
@@ -465,7 +465,9 @@ function viewToday() {
   const river = (id) => { const seenCl = new Set(), out = [];
     for (const x of S.data.list) { if (seenCl.has(x.cl) || !inRing(id)(x)) continue; seenCl.add(x.cl); out.push(id === "all" || id === "top" ? x.cl.lead : x); }
     return out.sort((a, b) => latest(b) - latest(a)); };
-  const all = river(ring.id), hidden = S.showRead ? [] : all.filter(seen), xs = all.filter((x) => S.showRead || !seen(x));
+  // Latest is today's stories only (from midnight); earlier ones are one tap away.
+  const mid = new Date(new Date().setHours(0, 0, 0, 0)).getTime(), full = river(ring.id), older = full.filter((x) => latest(x) < mid);
+  const all = S.past ? full : full.filter((x) => latest(x) >= mid), hidden = S.showRead ? [] : all.filter(seen), xs = all.filter((x) => S.showRead || !seen(x));
   const unread = (id) => river(id).slice(0, 12).some((x) => !S.read[x.key]);
   const bub = `<div class="bub" role="tablist">${rings.map((r) => `<button class="${r.id === ring.id ? "on" : ""}${unread(r.id) ? "" : " seen"}" role="tab" aria-selected="${r.id === ring.id}" data-deck="${esc(r.id)}" style="--c:${r.c}"><i>${r.ic}</i><span>${esc(r.short)}</span></button>`).join("")}</div>`;
   const top = `<div class="shd"><span>${greet()}${S.name ? ", " + esc(S.name) : ""}</span>${upd}</div>`;
@@ -484,7 +486,9 @@ function viewToday() {
   }
   const more = xs.length > S.shown ? `<button class="more" id="more">Show more</button>` : "";
   const rd = hidden.length ? `<button class="more" id="showRead">${hidden.length} stor${hidden.length === 1 ? "y" : "ies"} you've opened before ${S.showRead ? "" : "are hidden · Show"}</button>` : S.showRead ? `<button class="more" id="showRead">Hide stories you've opened before</button>` : "";
-  return top + bub + `<div class="river">${html || `<div class="empty"><h3>All read</h3><p>Nothing new here since you last looked.</p></div>`}</div>` + more + rd + `<div style="height:40px"></div>`;
+  const past = older.length ? `<button class="more" id="past">${S.past ? "Show today's stories only" : `Show earlier stories (${older.length})`}</button>` : "";
+  const none = !full.filter((x) => latest(x) >= mid).length && !S.past ? `<div class="empty"><h3>Nothing yet today</h3><p>New stories appear here from midnight.</p></div>` : `<div class="empty"><h3>All read</h3><p>Nothing new here since you last looked.</p></div>`;
+  return top + bub + `<div class="river">${html || none}</div>` + more + rd + past + `<div style="height:40px"></div>`;
 }
 
 // ---------- Briefing ----------
@@ -598,6 +602,7 @@ document.addEventListener("click", (e) => {
   const t = e.target;
   const dk = t.closest("[data-deck]");
   if (dk) { S.deck = dk.dataset.deck; S.shown = 40; render(); $(`[data-deck="${CSS.escape(S.deck)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" }); return; }
+  if (t.closest("#past")) { S.past = !S.past; render(); return; }
   if (t.closest("#showRead")) { S.showRead = !S.showRead; render(); return; }
   const sv = t.closest("[data-save]");
   if (sv) {

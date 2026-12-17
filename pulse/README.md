@@ -56,4 +56,4 @@ one-to-two-sentence summary and 3–5 key details, using only facts in the artic
 The first page (and the first bottom-bar tab), for readers who don't want every minute of news. The day is split into editions (morning
 05–12, afternoon 12–17, evening 17–05), newest first, the last four shown. Each edition lists its 5 biggest
 stories: grouped stories carried by 2+ outlets (required), ranked by outlets × 2 + front page,
-placed in the edition in which they broke. Settings → "Open Pulse on" can switch the start page to Latest (the timeline, formerly Today; `#today` still works).
+placed in the edition in which they broke. Settings → "Open Pulse on" can switch the start page to Latest (the timeline, formerly Today; `#today` still works). Latest shows only stories from midnight today; "Show earlier stories" adds the rest of the last 4 days.
