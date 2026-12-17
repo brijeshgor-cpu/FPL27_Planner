@@ -39,7 +39,21 @@ const FEEDS = {
   cricket: [["BBC Sport", BBC("sport/cricket")], ["The Guardian", GU("sport/cricket")], ["Sky Sports", SKYS(12123)], ["The Independent", IND("sport/cricket")]],
   tennis: [["BBC Sport", BBC("sport/tennis")], ["The Guardian", GU("sport/tennis")], ["Sky Sports", SKYS(12110)], ["ESPN", "https://www.espn.com/espn/rss/tennis/news"], ["The Independent", IND("sport/tennis")]],
   culture: [["BBC News", BBC("news/entertainment_and_arts")], ["The Guardian", GU("uk/culture")], ["NME", "https://www.nme.com/feed"], ["Variety", "https://variety.com/feed/"]],
+  celebrity: [["BBC News", BBC("news/entertainment_and_arts"), "celeb"], ["Sky News", SKY("entertainment")],
+    ["Evening Standard", "https://www.standard.co.uk/showbiz/celebrity-news/rss"], ["Metro", "https://metro.co.uk/entertainment/showbiz/feed/"], ["Mirror", "https://www.mirror.co.uk/3am/celebrity-news/?service=rss"]],
+  tvfilm: [["The Guardian", GU("tv-and-radio")], ["The Guardian", GU("film")], ["Variety", "https://variety.com/feed/"], ["Radio Times", "https://www.radiotimes.com/feed/"],
+    ["Digital Spy", "https://www.digitalspy.com/rss/tv.xml"], ["Digital Spy", "https://www.digitalspy.com/rss/movies.xml"]],
+  transfers: [["BBC Sport", BBC("sport/football"), "transfers"], ["Sky Sports", SKYS(12040), "transfers"],
+    ["The Independent", IND("sport/football"), "transfers"], ["Evening Standard", "https://www.standard.co.uk/sport/football/rss", "transfers"],
+    ["ESPN", "https://www.espn.com/espn/rss/soccer/news", "transfers"], ["Mirror", "https://www.mirror.co.uk/sport/football/transfer-news/?service=rss"]],
+  money: [["This is Money", "https://www.thisismoney.co.uk/money/index.rss"], ["The Guardian", GU("money")],
+    ["The Independent", IND("money")], ["BBC News", BBC("news/business"), "money"]],
+  deals: [["HotUKDeals", "https://www.hotukdeals.com/rss/hot"], ["IndyBest", IND("extras/indybest")], ["Mirror", "https://www.mirror.co.uk/money/shopping-deals/?service=rss"]],
 };
+const TR_RE = /\b(transfers?|sign(s|ed|ing)? for|signing|bids?|loan|fee|swoop|talks|target(s|ed)?|move for|release clause|gossip|january window|contract extension|new contract)\b/i;
+const CELEB_RE = /\b(star|actor|actress|singer|celebrity|celeb|presenter|strictly|i'm a celebrity|love island|royal|prince|princess|wedding|divorce|married|engaged|baby|dies|died|tribute|award)\b/i;
+const MONEY_RE = /\b(savings?|mortgages?|pensions?|energy bills?|bills?|price cap|tax|interest rates?|inflation|wages?|pay|rent|benefits?|isa|bank|households?|consumers?|cost of living|prices?)\b/i;
+const FILTERS = { transfers: TR_RE, celeb: CELEB_RE, money: MONEY_RE };
 const FPL_RE = /\b(fpl|fantasy|injur\w*|team news|press conference|ruled out|fitness|hamstring|knock|suspen\w*|banned|line-?up|starting xi|rotation)\b/i;
 const CLUBS = { ARS: "arsenal", AVL: "aston-villa", BOU: "afc-bournemouth", BRE: "brentford", BHA: "brighton-and-hove-albion", CHE: "chelsea",
   COV: "coventry-city", CRY: "crystal-palace", EVE: "everton", FUL: "fulham", HUL: "hull-city", IPS: "ipswich-town", LEE: "leeds-united", LIV: "liverpool",
@@ -85,7 +99,7 @@ async function feed(source, url, topic, only) {
     const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseNews/1.0)", Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8" }, cf: { cacheTtl: 300, cacheEverything: true } });
     if (!r.ok) return { source, topic, error: r.status, items: [] };
     let items = parse(await r.text(), source, topic);
-    if (only === "fpl") items = items.filter((x) => FPL_RE.test(x.title + " " + x.summary));
+    if (only) { const re = only === "fpl" ? FPL_RE : FILTERS[only]; items = items.filter((x) => re.test(x.title + " " + x.summary)); }
     return { source, topic, items };
   } catch (e) { return { source, topic, error: "unreachable", items: [] }; }
 }
@@ -101,13 +115,13 @@ async function news(url) {
 // Every source, with the topics it covers (Settings → Sources).
 function sources() {
   const m = {};
-  for (const [t, l] of Object.entries(FEEDS)) for (const [s, , only] of l) if (t !== "top") (m[s] ||= new Set()).add(only ? "fpl" : t);
+  for (const [t, l] of Object.entries(FEEDS)) for (const [s, , only] of l) if (t !== "top") (m[s] ||= new Set()).add(t);
   m["BBC Sport"].add("clubs");
   return Object.entries(m).map(([name, ts]) => ({ name, topics: [...ts] })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 // ---------- Summaries: read the article, ask Workers AI for the key facts, cache for a week ----------
-const OK_HOSTS = /(^|\.)(bbc\.co\.uk|bbc\.com|theguardian\.com|sky\.com|skysports\.com|independent\.co\.uk|standard\.co\.uk|aljazeera\.com|npr\.org|dw\.com|france24\.com|euronews\.com|cbsnews\.com|cnbc\.com|cityam\.com|thisismoney\.co\.uk|arstechnica\.com|engadget\.com|techcrunch\.com|9to5mac\.com|electrek\.co|insideevs\.com|cleantechnica\.com|electrive\.com|autocar\.co\.uk|thedrive\.com|carscoops\.com|sciencedaily\.com|phys\.org|nasa\.gov|medicalxpress\.com|espn\.com|fourfourtwo\.com|mirror\.co\.uk|crash\.net|gpfans\.com|nme\.com|variety\.com|fantasyfootballscout\.co\.uk|allaboutfpl\.com)$/;
+const OK_HOSTS = /(^|\.)(bbc\.co\.uk|bbc\.com|theguardian\.com|sky\.com|skysports\.com|independent\.co\.uk|standard\.co\.uk|aljazeera\.com|npr\.org|dw\.com|france24\.com|euronews\.com|cbsnews\.com|cnbc\.com|cityam\.com|thisismoney\.co\.uk|arstechnica\.com|engadget\.com|techcrunch\.com|9to5mac\.com|electrek\.co|insideevs\.com|cleantechnica\.com|electrive\.com|autocar\.co\.uk|thedrive\.com|carscoops\.com|sciencedaily\.com|phys\.org|nasa\.gov|medicalxpress\.com|espn\.com|fourfourtwo\.com|mirror\.co\.uk|crash\.net|gpfans\.com|nme\.com|variety\.com|fantasyfootballscout\.co\.uk|allaboutfpl\.com|metro\.co\.uk|digitalspy\.com|radiotimes\.com|empireonline\.com|moneysavingexpert\.com|hotukdeals\.com|latestdeals\.co\.uk)$/;
 const JUNK = /cookie|subscribe|newsletter|sign up|sign in|advertis|copyright|all rights reserved|follow us|download the app|privacy|terms of|share this|read more:|^image:|getty images|^related/i;
 async function articleText(u) {
   try {
