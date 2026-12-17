@@ -275,8 +275,9 @@ const isVid = (x) => /^(watch|listen)\b/i.test(x.title);
 const SPEC = { top: 0, football: 1, pl: 2, culture: 1, business: 1, fpl: 3, transfers: 3, celebrity: 2, tvfilm: 2, money: 2 };
 const spec = (t) => t.startsWith("club:") ? 4 : SPEC[t] ?? 1;
 function prepare() {
-  const seen = new Map();
+  const seen = new Map(), now = Date.now();
   for (const x of S.raw.items) {
+    if (x.date > now + 6e5) x.date = null; else if (x.date > now) x.date = now; // never show a time later than the clock
     if (S.off[x.source]) continue;
     const prev = seen.get(x.link);
     if (prev) { if (spec(x.topic) > spec(prev.topic)) prev.topic = x.topic; prev.front ||= x.front; continue; }
@@ -436,7 +437,7 @@ function viewToday() {
   const bub = `<div class="bub" role="tablist">${rings.map((r) => `<button class="${r.id === ring.id ? "on" : ""}${unread(r.id) ? "" : " seen"}" role="tab" aria-selected="${r.id === ring.id}" data-deck="${esc(r.id)}" style="--c:${r.c}"><i>${r.ic}</i><span>${esc(r.short)}</span></button>`).join("")}</div>`;
   const top = `<div class="shd"><span>${greet()}${S.name ? ", " + esc(S.name) : ""}</span>${upd}</div>`;
   const now = new Date(), day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const bucket = (t) => !t ? "Earlier" : Date.now() - t < 36e5 ? "Last hour" : t >= day0 ? "Earlier today" : t >= day0 - 864e5 ? "Yesterday" : "Earlier this week";
+  const bucket = (t) => !t ? "Earlier" : Math.abs(Date.now() - t) < 36e5 ? "Last hour" : t >= day0 ? "Earlier today" : t >= day0 - 864e5 ? "Yesterday" : "Earlier this week";
   const hm = (t) => t ? new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
   let last = "", html = "";
   for (const x of xs.slice(0, S.shown)) {

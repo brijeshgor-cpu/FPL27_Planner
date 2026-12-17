@@ -101,7 +101,9 @@ function parse(xml, source, topic) {
     const cats = (it.match(/<category[^>]*>[\s\S]*?<\/category>/gi) || []).map(text).join(" ") + " " + (it.match(/<category[^>]*term=["'][^"']+/gi) || []).join(" ");
     let summary = text(raw(it, "description") || raw(it, "summary") || raw(it, "content") || raw(it, "content:encoded"));
     if (summary.length > 260) summary = summary.slice(0, 250).replace(/\s+\S*$/, "") + "…";
-    const date = Date.parse(text(raw(it, "pubDate") || raw(it, "published") || raw(it, "updated") || raw(it, "dc:date"))) || null;
+    let date = Date.parse(text(raw(it, "pubDate") || raw(it, "published") || raw(it, "updated") || raw(it, "dc:date"))) || null;
+    // Some feeds publish future or wrongly zoned times: over 10 minutes ahead means unknown, a little ahead means now.
+    if (date && date > Date.now() + 6e5) date = null; else if (date > Date.now()) date = Date.now();
     return { topic, source, title: text(raw(it, "title")), link: link.replace(/#.*$/, "").replace(/\?at_medium.*$/, ""), summary, date, img: image(it), paid: PAYWALL_TAGS.test(cats) };
   }).filter((x) => x.title && /^https:\/\//.test(x.link) && !x.paid && !PAYWALL_HOSTS.test(x.link)
     && !/bbc\.co\.uk\/(sounds|iplayer|programmes)|\/video\/|\/av\//.test(x.link) && !PROMO.test(x.title));
