@@ -42,8 +42,11 @@ one-to-two-sentence summary and 3–5 key details, using only facts in the artic
   clubs, the Premier League and FPL. One story per group per section. Opened stories show "More coverage" from other outlets.
 - Betting promotions and free-stream adverts are dropped (`PROMO`).
 
-## Today (design A, "The Brief")
-- A date line, the greeting, a one-line lede ("Five stories you need today, about 3 minutes") and a progress bar of the brief read.
-- Five numbered top stories (unread first); tap one for its summary and other outlets' coverage. Read ones turn grey.
-- "Your feeds": one row per topic or club with its top unread headline and the count new since your last visit; a row opens
-  that feed with a "‹ Today" back link. "More top stories ›" opens the full top-stories list.
+## Today (design B, "Stories")
+- One story at a time. A row of rings (Top stories, then each topic and club you follow; a grey ring means all read) picks the
+  deck; each deck has up to 5 stories, unread first.
+- The card: progress bars, topic and "n of 5", the headline, the AI summary and key points (the feed's description until it
+  loads; the next story's summary is fetched in advance), the source and age, "n more sources" (other outlets' coverage),
+  Save and Read full story. A story counts as read once shown.
+- Tap the right two-thirds of the card for the next story and the left third to go back; swipe left or right; arrow keys on
+  desktop. Past the last story the next deck opens. "All {topic} ›" opens the full list with a "‹ Today" back link.
