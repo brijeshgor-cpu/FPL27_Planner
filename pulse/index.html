@@ -408,7 +408,12 @@ function prepare() {
     c.srcs = new Set(c.items.map((x) => x.source));
     c.lead = c.items.find((x) => x.img && !isVid(x)) || c.items.find((x) => !isVid(x)) || c.items[0];
     const age = (Date.now() - (Math.max(...c.items.map((x) => x.date || 0)) || Date.now())) / 36e5;
-    c.score = c.srcs.size * 3 + (c.items.some((x) => x.front) ? 3 : 0) - Math.min(age, 48) / 6;
+    // Independent outlets: copies of one agency's story (PA, Reuters…) or near-identical text count once.
+    const voices = [];
+    for (const x of c.items) { if (voices.some((v) => v.source === x.source || (x.wire && v.wire === x.wire) || (x.w.size >= 5 && sim(v.w, x.w) >= 0.85)
+      || (x.summary?.length > 60 && v.summary?.slice(0, 80) === x.summary.slice(0, 80)))) continue; voices.push(x); }
+    c.ind = voices.length;
+    c.score = c.ind * 3 + (c.items.some((x) => x.front) ? 3 : 0) - Math.min(age, 48) / 6;
   }
   S.data = { list: items, clusters: clusters.sort((a, b) => b.score - a.score) };
 }
@@ -506,7 +511,7 @@ const unreadFirst = (xs) => [...xs.filter((x) => !seen(x)), ...xs.filter(seen)];
 // Within a section: stories more outlets are covering, or on a front page, come first; then the newest. For clubs,
 // the Premier League and FPL, injury and team news counts as important.
 const TEAMNEWS = /\b(injury (update|news|latest|blow|boost|doubt)|injury and team news|team news|ruled out|fitness (update|boost|blow|doubt)|return dates?|suspended|suspension|banned|predicted line-?up|press conference)\b/i;
-const rank = (x, t) => 3 * (x.cl?.srcs?.size || 1) + (x.front || x.cl?.items.some((y) => y.front) ? 3 : 0)
+const rank = (x, t) => 3 * (x.cl?.ind || x.cl?.srcs?.size || 1) + (x.front || x.cl?.items.some((y) => y.front) ? 3 : 0)
   + ((t.startsWith("club:") || t === "pl" || t === "fpl") && TEAMNEWS.test(x.title) ? 6 : 0) - Math.min((Date.now() - (x.date || Date.now())) / 36e5, 48) / 6;
 function briefing() {
   const l = unreadFirst(S.data.list), used = new Set();
@@ -599,14 +604,18 @@ function editionsBack(n) {
   }
   return out;
 }
+const SOFT = new Set(["celebrity", "tvfilm", "culture", "music", "gaming", "fitness"]);
 function viewBrief() {
   if (!S.data || !S.data.list.length || (!follows())) return viewToday();
   const upd = updHTML();
   const hm = (t) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   // A story belongs to the edition in which it broke (its first outlet's time).
   const main = S.data.clusters.map((c) => { const ts = c.items.map((y) => y.date).filter((t) => t && t <= Date.now() + 6e5);
-    const front = c.items.some((y) => y.front); return { c, x: c.lead, t: ts.length ? Math.min(...ts) : 0, n: c.srcs.size, front, w: c.srcs.size * 2 + (front ? 1 : 0) }; })
-    .filter((m) => m.t && m.n >= 2);
+    // Weight: independent outlets, a front-page lead, and less for soft news (celebrity, TV, music…) so it can't crowd
+    // out the day's main stories just because many outlets ran it.
+    const front = c.items.some((y) => y.front), tp = topicOf(c.lead), soft = SOFT.has(tp);
+    return { c, x: c.lead, t: ts.length ? Math.min(...ts) : 0, n: c.srcs.size, ind: c.ind, front, w: (c.ind * 2 + (front ? (soft ? 1 : 2) : 0)) * (soft ? 0.55 : 1) }; })
+    .filter((m) => m.t && m.ind >= 2);
   const used = new Set(), fyUsed = new Set();
   const BROAD = new Set(["uk", "world", "politics", "business"]);
   // "For you": the biggest story from up to 3 of your topics that missed the top 5: carried by 2+ outlets, or team
@@ -619,7 +628,7 @@ function viewBrief() {
     for (const tp of myTopics()) { const picks = []; if (BROAD.has(tp.id) || inTop.has(tp.id)) continue;
       for (const x of S.data.list) { if (x.topic !== tp.id || used.has(x.cl) || fyUsed.has(x.cl)) continue;
         const t = tOf(x.cl); if (!t || t < e.from || t >= e.to) continue;
-        const tn = (tp.id.startsWith("club:") || tp.id === "pl" || tp.id === "fpl") && TEAMNEWS.test(x.title), n = x.cl.srcs.size;
+        const tn = (tp.id.startsWith("club:") || tp.id === "pl" || tp.id === "fpl") && TEAMNEWS.test(x.title), n = x.cl.ind;
         if (n < 2 && !tn) continue;
         const w = n * 2 + (tn ? 3 : 0) + (x.cl.items.some((y) => y.front) ? 1 : 0);
         picks.push({ x, w, t, tp: tp.id }); }
@@ -695,6 +704,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "1.8", d: "2026-12-17", notes: ["Smarter Briefing: the same agency story (PA, Reuters…) reprinted by several papers now counts as one outlet.", "Celebrity, TV and other lighter news count for less in the top 5, so the day's main stories lead.", "Business and tech stories from music outlets are now labelled Tech or Business, not Music."] },
   { v: "1.7", d: "2026-12-17", notes: ["AI and Space only show stories that are really about them. A Guardian tag had put unrelated stories, like a Trump live blog, under AI. Rolling live blogs are left out of these topics."] },
   { v: "1.6", d: "2026-12-17", notes: ["Pulse News is now one colour at the top left."] },
   { v: "1.5", d: "2026-12-17", notes: ["New tagline, What matters today., so the word news isn't repeated next to Pulse News."] },

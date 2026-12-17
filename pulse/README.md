@@ -55,7 +55,11 @@ one-to-two-sentence summary and 3–5 key details, using only facts in the artic
 ## Briefing
 The first page (and the first bottom-bar tab), for readers who don't want every minute of news. The day is split into editions (morning
 05–12, afternoon 12–17, evening 17–05), newest first, the last four shown. Each edition lists its 5 biggest
-stories: grouped stories carried by 2+ outlets (required), ranked by outlets × 2 + front page,
+stories: grouped stories carried by 2+ independent outlets (required), ranked by independent outlets × 2 + front page
+(+2, or +1 for soft news), with soft-news topics (celebrity, TV & film, culture, music, gaming, fitness) × 0.55. Independent
+outlets (`c.ind`, from v1.8) count one agency's copies (PA, Reuters, AP, AFP, Bloomberg from the feed's byline, `wire`) and
+near-identical headlines (85%+ word overlap) or standfirsts as one. Billboard and Rolling Stone UK are `chk:music` feeds: a
+headline with no music, celebrity or performer words that matches AI, Tech or Business moves there (e.g. "TikTok fined by EU": Tech).
 placed in the edition in which they broke. Settings → "Open Pulse on" can switch the start page to Latest (the timeline, formerly Today; `#today` still works). Latest shows only stories from midnight today; "Show earlier stories" adds the rest of the last 4 days.
 Under each edition, "For you" adds up to 5 stories from your topics that missed the top 5 (each topic's best first, then second stories): 2+
 outlets, or team news for a club (or Premier League/FPL) you follow. Broad topics (UK, World, Politics,

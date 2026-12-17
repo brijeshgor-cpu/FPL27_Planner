@@ -63,7 +63,7 @@ const FEEDS = {
     ["Women's Health", "https://www.womenshealthmag.com/uk/rss/all.xml/"], ["Runner's World", "https://www.runnersworld.com/uk/rss/all.xml/"],
     ["The Independent", IND("life-style/health-and-families")], ["BBC News", BBC("news/health"), "fitness"]],
   music: [["The Guardian", GU("music")], ["NME", "https://www.nme.com/feed"], ["Pitchfork", "https://pitchfork.com/feed/feed-news/rss"],
-    ["Billboard", "https://www.billboard.com/feed/"], ["Rolling Stone UK", "https://www.rollingstone.co.uk/feed"], ["The Independent", IND("arts-entertainment/music")],
+    ["Billboard", "https://www.billboard.com/feed/", "chk:music"], ["Rolling Stone UK", "https://www.rollingstone.co.uk/feed", "chk:music"], ["The Independent", IND("arts-entertainment/music")],
     ["BBC News", BBC("news/entertainment_and_arts"), "music"]],
   // Gaming: consoles (PlayStation, Xbox, Nintendo) and PC.
   gaming: [["The Guardian", GU("games")], ["Eurogamer", "https://www.eurogamer.net/feed"], ["PlayStation Blog", "https://blog.playstation.com/feed/"],
@@ -143,6 +143,9 @@ function image(it) {
   return /^https:\/\//.test(best) ? best : "";
 }
 
+// Agency copy (PA, Reuters, AP, AFP) runs in many papers at once: the app counts each agency's copies as one outlet.
+const WIRE_RE = /\b(PA Media|PA|Press Association|Reuters|Associated Press|AP|AFP|Agence France-Presse|Bloomberg)\b/;
+const WIRE_NAME = (w) => /^(PA|Press)/.test(w) ? "PA" : /^(AP|Assoc)/.test(w) ? "AP" : /^(AFP|Agence)/.test(w) ? "AFP" : w;
 function parse(xml, source, topic) {
   const items = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || [];
   return items.slice(0, 30).map((it) => {
@@ -154,11 +157,16 @@ function parse(xml, source, topic) {
     let date = Date.parse(text(raw(it, "pubDate") || raw(it, "published") || raw(it, "updated") || raw(it, "dc:date"))) || null;
     // Some feeds publish future or wrongly zoned times: over 10 minutes ahead means unknown, a little ahead means now.
     if (date && date > Date.now() + 6e5) date = null; else if (date > Date.now()) date = Date.now();
-    return { topic, source, title: text(raw(it, "title")), link: link.replace(/#.*$/, "").replace(/\?at_medium.*$/, ""), summary, date, img: image(it), paid: PAYWALL_TAGS.test(cats) };
+    const by = text(raw(it, "dc:creator") || raw(it, "author") || "") + " " + summary.slice(0, 60), wm = by.match(WIRE_RE);
+    return { topic, source, wire: wm ? WIRE_NAME(wm[1]) : undefined, title: text(raw(it, "title")), link: link.replace(/#.*$/, "").replace(/\?at_medium.*$/, ""), summary, date, img: image(it), paid: PAYWALL_TAGS.test(cats) };
   }).filter((x) => x.title && /^https:\/\//.test(x.link) && !x.paid && !PAYWALL_HOSTS.test(x.link)
     && !/bbc\.co\.uk\/(sounds|iplayer|programmes)|\/video\/|\/av\//.test(x.link) && !PROMO.test(x.title));
 }
 
+// Trade feeds (Billboard, Rolling Stone) also cover the business around their field. When the headline has none of the
+// topic's words but clearly belongs to AI, Tech or Business, the story moves there (e.g. "TikTok fined by EU": Tech).
+const RETOPIC = [[AI_RE, "ai"], [/\b(tiktok|meta|facebook|instagram|whatsapp|snapchat|twitter|youtube|google|apple|microsoft|amazon|social media|app store|smartphones?|online safety|data protection)\b/i, "tech"],
+  [/\b(fined?|fines|antitrust|competition watchdog|regulators?|mergers?|acquisitions?|acquires|takeover|shares|stock|earnings|profits?|revenue|layoffs|job cuts|ipo|valuation)\b/i, "business"]];
 const FOOTY_T = new Set(["football", "pl", "fpl", "transfers"]);
 const OTHER_SPORT = /\/(golf|cricket|tennis|f1|formula-?1|motorsport|rugby(-union|-league)?|boxing|darts|snooker|nfl|nba|horse-racing|racing|cycling|athletics|mma|ufc)\//i;
 async function feed(source, url, topic, only) {
@@ -170,6 +178,8 @@ async function feed(source, url, topic, only) {
     if (FOOTY_T.has(topic) || topic.startsWith("club:")) items = items.filter((x) => !OTHER_SPORT.test(x.link));
     if (only?.startsWith("kw:")) { const re = new RegExp(`\\b${only.slice(3).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"); items = items.filter((x) => re.test(x.title + " " + x.summary)); }
     else if (only?.startsWith("club:")) { const re = new RegExp(`\\b(${CLUB_RE[only.slice(5)]})\\b`, "i"); items = items.filter((x) => re.test(x.title)); }
+    else if (only?.startsWith("chk:")) { const own = FILTERS[only.slice(4)];
+      for (const x of items) if (!own.test(x.title) && !CELEB_RE.test(x.title) && !/\b(stars|comedians?|actors?|rappers?|bands?)\b/i.test(x.title)) { const t = RETOPIC.find(([re]) => re.test(x.title)); if (t) x.topic = t[1]; } }
     else if (only) { const re = only === "fpl" ? FPL_RE : FILTERS[only]; items = items.filter((x) => !(/^(ai|space)$/.test(only) && /\/live\//.test(x.link)) && re.test(x.title + " " + x.summary)); }
     return { source, topic, items };
   } catch (e) { return { source, topic, error: "unreachable", items: [] }; }
@@ -260,7 +270,7 @@ export default {
     if (url.pathname === "/api/news") {
       // Every reload gets the latest: a copy under a minute old is served as is; an older one is refreshed now, and
       // served only if the refresh takes over 3 seconds (the refresh then finishes in the background).
-      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=5");
+      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=6");
       const refresh = async () => { const body = JSON.stringify(await news(url)); await cache.put(key, new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400", "x-at": String(Date.now()) } })); return body; };
       const out = (body) => new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
       const hit = await cache.match(key);
