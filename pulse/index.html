@@ -161,33 +161,23 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .bub button.seen i{box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 3px var(--bg);color:var(--mute)}
 .bub button span{max-width:62px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bub button.on span{color:var(--ink);font-weight:600}
-.story{position:relative;display:flex;flex-direction:column;height:clamp(440px,calc(100svh - 330px),720px);padding:16px 22px 18px;border-radius:26px;background:var(--soft);cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:pan-y}
-.story.fwd{animation:sin .28s cubic-bezier(.2,.7,.2,1)}.story.bck{animation:sinb .28s cubic-bezier(.2,.7,.2,1)}
-@keyframes sin{from{opacity:0;transform:translateX(24px)}}@keyframes sinb{from{opacity:0;transform:translateX(-24px)}}
-.bars{display:flex;gap:4px}.bars i{flex:1;height:3px;border-radius:2px;background:var(--line)}.bars i.f{background:var(--ink)}
-
-.story .tag{margin-top:16px;display:flex;justify-content:space-between;gap:10px;font:600 11px/1.4 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
-.story .tag span:first-child{display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.story .dot{width:8px;height:8px;border-radius:50%;flex:none}
-.story h2{margin:12px 0 0;font:500 clamp(25px,6.4vw,34px)/1.12 var(--head);letter-spacing:-.012em}
-.sbody{flex:1;min-height:0;overflow-y:auto;margin-top:14px;padding:0 2px 18px 0;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
-.sbody .cov{margin-top:0;padding-top:0;border-top:0}
-.sbody .s1{margin:0;font-size:15.5px;line-height:1.55}
-.sbody ul{margin:12px 0 0;padding:0;list-style:none}.sbody li{position:relative;padding:0 0 9px 16px;font-size:14.5px;color:var(--mute);line-height:1.5}
-.sbody li::before{content:"";position:absolute;left:0;top:9px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
-.sbody .ai{font-size:12px;color:var(--faint);margin-top:4px}
-.sbody .ld{height:12px;border-radius:6px;background:color-mix(in srgb,var(--faint) 25%,transparent);margin:12px 0 0;animation:pl 1s ease-in-out infinite alternate}
-.story .src{margin-top:12px;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
-.story .src span{flex:1}.story .src button{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
-.story .act{margin-top:12px;display:flex;gap:10px}
-.story .act > *{flex:1;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:14.5px;background:var(--bg);color:var(--ink);text-decoration:none}
-.story .act .p{flex:2;background:var(--ink);color:var(--bg)}
-.story .act svg{width:18px;height:18px}.story .act .on svg{fill:currentColor}
-.sfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px 0;font-size:12.5px;color:var(--faint)}
-.sfoot button{font-size:13.5px;font-weight:500;color:var(--mute);padding:6px 0}
-@media (hover:hover){.sfoot span::after{content:" · ← →"}}
 @media (max-width:700px){.bub{margin:0 -16px;padding-inline:16px}}
-@media (min-width:701px){.story{height:clamp(460px,calc(100vh - 300px),640px)}}
+/* Today: timeline (from the River design) */
+.river{margin-top:2px}.river .rgrp:first-child{padding-top:4px}
+.rgrp{padding:20px 0 4px;font:600 11px/1.4 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.rv{display:grid;grid-template-columns:44px 14px minmax(0,1fr);column-gap:8px;cursor:pointer}
+.rv time{font:500 12px/1 "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--mute);padding-top:16px;white-space:nowrap}
+.rv .ln{position:relative}.rv .ln::before{content:"";position:absolute;left:3.5px;top:0;bottom:0;width:1px;background:var(--line)}
+.rv .ln i{position:absolute;left:0;top:17px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 3px var(--bg)}
+.rv .b{padding:11px 0 13px;border-bottom:1px solid var(--line);min-width:0}
+.rv h3{margin:0;font:500 16px/1.35 var(--ui);letter-spacing:-.005em}
+.rv.big h3{font:500 clamp(20px,5vw,23px)/1.2 var(--head);letter-spacing:-.01em}
+.rv.read h3{color:var(--mute)}
+.rv .m{margin-top:5px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute)}.rv .m span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv .m em{flex:none;font-style:normal;font-weight:600;font-size:11px;color:var(--acc-ink);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;padding:1px 7px}
+.rv .m .sv{margin:-8px -6px -8px auto}
+.rv .m .new{flex:none}
+.rv .sum{margin-top:12px}
 .fhd{padding:18px 0 4px}.fhd h1{font:500 clamp(28px,6vw,34px)/1.1 var(--head);margin:8px 0 0;letter-spacing:-.01em}
 .back{display:inline-flex;align-items:center;gap:2px;margin-left:-6px;padding:6px 6px;font-size:14px;color:var(--mute)}.back svg{width:18px;height:18px}
 </style>
@@ -239,6 +229,7 @@ const IC = {
   topics: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
   saved: '<path d="M6 4h12v17l-6-4-6 4z"/>',
   chev: '<path d="m9 6 6 6-6 6"/>',
+  top: '<path d="M4 15l5-5 4 4 7-7"/><path d="M15 7h5v5"/>',
   back: '<path d="m15 6-6 6 6 6"/>',
   settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   check: '<path d="m5 12 4.5 4.5L19 7"/>',
@@ -264,7 +255,7 @@ let S = {
   filter: "all", q: "", shown: 20, raw: null, data: null, loading: false, err: "", sources: null,
 };
 S.topics = S.topics.filter((id) => TM[id]);
-S.pos = {}; S.deck = "top"; S.dir = 0; S.cov = null;
+S.deck = "all"; S.showRead = false; S.shown = 40;
 let draft = null;
 
 const toast = (t) => { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 1700); };
@@ -429,57 +420,35 @@ function viewToday() {
     return head + (xs.length ? lead(ld) + rest.slice(0, S.shown).map((x) => row(x)).join("") + (rest.length > S.shown ? `<button class="more" id="more">Show more</button>` : "")
       : `<div class="empty"><h3>Nothing here right now</h3><p>The sources for ${esc(tname(S.filter))} are quiet, or switched off in Settings.</p></div>`) + `<div style="height:40px"></div>`;
   }
-  // Stories: one story at a time. A row of decks (top stories, then each topic you follow) and a card with the
-  // summary; tap the right side for the next story, the left for the one before, or swipe.
-  const ds = decks(); if (!ds.length) return `<div class="empty"><h3>Nothing new</h3><p>Your sources are quiet right now.</p></div>`;
-  let d = ds.find((x) => x.id === S.deck) || ds[0]; S.deck = d.id;
-  const i = Math.min(S.pos[d.id] ?? 0, d.xs.length - 1), x = d.xs[i], n = x.cl?.srcs?.size || 1;
-  if (!S.read[x.key]) { S.read[x.key] = Date.now(); store.set("read", S.read); }
-  getSum(x); if (d.xs[i + 1]) getSum(d.xs[i + 1]);
-  const sm = SUM[x.key], full = sm?.full && (sm.summary || sm.points?.length);
-  const body = full ? `${sm.summary ? `<p class="s1">${esc(sm.summary)}</p>` : ""}${sm.points?.length ? `<ul>${sm.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}<div class="ai">AI summary of the article</div>`
-    : `${x.summary ? `<p class="s1">${esc(x.summary)}</p>` : ""}${!sm || sm.loading ? `<div class="ld" style="width:90%"></div><div class="ld" style="width:76%"></div><div class="ld" style="width:84%"></div>` : ""}`;
-  const bub = `<div class="bub" role="tablist">${ds.map((t) => { const all = t.xs.every((y) => S.read[y.key]); return `<button class="${t.id === d.id ? "on" : ""}${all ? " seen" : ""}" role="tab" aria-selected="${t.id === d.id}" data-deck="${esc(t.id)}" style="--c:${t.c}"><i>${t.ic}</i><span>${esc(t.short)}</span></button>`; }).join("")}</div>`;
+  // Rings (from the Stories design) pick what the timeline shows: everything you follow, top stories or one topic.
+  const rings = [{ id: "all", short: "All", c: "var(--ink)", ic: icon("home") }, { id: "top", short: "Top", c: "var(--acc)", ic: icon("top") },
+    ...myTopics().map((t) => { const club = t.id.startsWith("club:") && CM[t.id.slice(5)];
+      return { id: t.id, short: t.name.replace(/ News$/, "").replace("Premier League", "Prem"), c: club ? club.a : t.c, ic: club ? `<b style="background:${club.a};color:${club.b}">${t.id.slice(5)}</b>` : icon(t.id) }; })];
+  const ring = rings.find((r) => r.id === S.deck) || rings[0]; S.deck = ring.id;
+  const inRing = (id) => (x) => id === "all" ? x.topic !== "top" || x.cl.srcs.size >= 2 : (id === "top" ? x.cl.items.some((y) => y.front) || x.cl.srcs.size >= 3 : x.topic === id);
+  // One row per story (the same story from several outlets is one row), newest first.
+  const latest = (x) => Math.max(...x.cl.items.map((y) => y.date || 0));
+  const river = (id) => { const seenCl = new Set(), out = [];
+    for (const x of S.data.list) { if (seenCl.has(x.cl) || !inRing(id)(x)) continue; seenCl.add(x.cl); out.push(id === "all" || id === "top" ? x.cl.lead : x); }
+    return out.sort((a, b) => latest(b) - latest(a)); };
+  const all = river(ring.id), hidden = S.showRead ? [] : all.filter(seen), xs = all.filter((x) => S.showRead || !seen(x));
+  const unread = (id) => river(id).slice(0, 12).some((x) => !S.read[x.key]);
+  const bub = `<div class="bub" role="tablist">${rings.map((r) => `<button class="${r.id === ring.id ? "on" : ""}${unread(r.id) ? "" : " seen"}" role="tab" aria-selected="${r.id === ring.id}" data-deck="${esc(r.id)}" style="--c:${r.c}"><i>${r.ic}</i><span>${esc(r.short)}</span></button>`).join("")}</div>`;
   const top = `<div class="shd"><span>${greet()}${S.name ? ", " + esc(S.name) : ""}</span>${upd}</div>`;
-  const card = `<div class="story ${S.dir > 0 ? "fwd" : S.dir < 0 ? "bck" : ""}" data-k="${esc(x.key)}">
-    <div class="bars">${d.xs.map((_, j) => `<i class="${j < i ? "f" : j === i ? "f c" : ""}"></i>`).join("")}</div>
-    <div class="tag"><span><i class="dot" style="background:${d.c}"></i>${esc(d.name)}${d.id === "top" && x.topic !== "top" ? ` · ${esc(tname(x.topic))}` : ""}</span><span>${i + 1} of ${d.xs.length}</span></div>
-    <h2>${esc(x.title)}</h2>
-    <div class="sbody">${S.cov === x.key ? moreHTML(x) : body}</div>
-    <div class="src">${isNew(x) ? '<i class="new"></i>' : ""}<span>${esc(x.source)} · ${esc(ago(x.date))}</span>${n > 1 ? `<button data-cov="${esc(x.key)}">${S.cov === x.key ? "Back to summary" : `${n - 1} more source${n > 2 ? "s" : ""}`}</button>` : ""}</div>
-    <div class="act"><button class="sv2${S.saved[x.key] ? " on" : ""}" data-save="${esc(x.key)}">${icon("saved")}${S.saved[x.key] ? "Saved" : "Save"}</button><a class="go p" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Read full story</a></div>
-  </div>`;
-  const foot = `<div class="sfoot"><button data-f="${esc(d.id)}">All ${esc(d.id === "top" ? "top stories" : d.name)} ›</button><span>Tap right for next · left to go back</span></div>`;
-  S.dir = 0;
-  return top + bub + card + foot;
-}
-// The decks: top stories, then up to 5 stories for each topic you follow (each story once, unread first).
-function decks() {
-  const used = new Set(), out = [];
-  const top = unreadFirst(S.data.clusters.map((c) => c.lead)).slice(0, 5);
-  top.forEach((x) => x.cl.items.forEach((y) => used.add(y.key)));
-  out.push({ id: "top", name: "Top stories", short: "Top", c: "var(--acc)", ic: icon("home"), xs: top });
-  for (const t of myTopics()) {
-    const xs = [];
-    for (const x of unreadFirst(S.data.list.filter((x) => x.topic === t.id).sort((a, b) => rank(b, t.id) - rank(a, t.id)))) {
-      if (xs.length === 5) break;
-      if (!used.has(x.key)) { xs.push(x); x.cl.items.forEach((y) => used.add(y.key)); }
-    }
-    const club = t.id.startsWith("club:") && CM[t.id.slice(5)];
-    out.push({ id: t.id, name: t.name, short: t.name.replace(/ News$/, "").replace("Premier League", "Prem"), c: club ? club.a : t.c,
-      ic: club ? `<b style="background:${club.a};color:${club.b}">${t.id.slice(5)}</b>` : icon(t.id), xs });
+  const now = new Date(), day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const bucket = (t) => !t ? "Earlier" : Date.now() - t < 36e5 ? "Last hour" : t >= day0 ? "Earlier today" : t >= day0 - 864e5 ? "Yesterday" : "Earlier this week";
+  const hm = (t) => t ? new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  let last = "", html = "";
+  for (const x of xs.slice(0, S.shown)) {
+    const t = latest(x), g = bucket(t), n = x.cl.srcs.size, big = n >= 4, open = OPEN.has(x.key);
+    const c = x.topic.startsWith("club:") ? CM[x.topic.slice(5)]?.a : x.topic === "top" ? "var(--acc)" : TM[x.topic]?.c;
+    if (g !== last) { html += `<div class="rgrp"><span>${g}</span></div>`; last = g; }
+    html += A(x, "rv" + (big ? " big" : ""), `<time>${g === "Earlier this week" ? new Date(t).toLocaleDateString("en-GB", { weekday: "short" }) : hm(t)}</time><div class="ln"><i style="background:${c || "var(--faint)"}"></i></div><div class="b"><h3>${esc(x.title)}</h3>
+      <div class="m"><span>${esc(x.source)}${ring.id === "all" || ring.id === "top" ? ` · ${esc(x.topic === "top" ? "Top" : tname(x.topic).replace(/ News$/, ""))}` : ""}</span>${n > 1 ? `<em>${n} sources</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open);
   }
-  return out.filter((d) => d.xs.length);
-}
-// Next or previous story; past the end of a deck, on to the next deck.
-function step(dir) {
-  const ds = decks(), k = ds.findIndex((d) => d.id === S.deck), d = ds[k];
-  if (!d) return;
-  const i = (S.pos[d.id] ?? 0) + dir; S.cov = null; S.dir = dir;
-  if (i < 0) { if (k > 0) { const p = ds[k - 1]; S.deck = p.id; S.pos[p.id] = p.xs.length - 1; } else return; }
-  else if (i >= d.xs.length) { if (k < ds.length - 1) { const nx = ds[k + 1]; S.deck = nx.id; S.pos[nx.id] = 0; } else { toast("You're all caught up"); return; } }
-  else S.pos[d.id] = i;
-  render(); $(".story")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  const more = xs.length > S.shown ? `<button class="more" id="more">Show more</button>` : "";
+  const rd = hidden.length ? `<button class="more" id="showRead">${hidden.length} stor${hidden.length === 1 ? "y" : "ies"} you've opened before ${S.showRead ? "" : "are hidden · Show"}</button>` : S.showRead ? `<button class="more" id="showRead">Hide stories you've opened before</button>` : "";
+  return top + bub + `<div class="river">${html || `<div class="empty"><h3>All read</h3><p>Nothing new here since you last looked.</p></div>`}</div>` + more + rd + `<div style="height:40px"></div>`;
 }
 
 // ---------- Topics ----------
@@ -550,16 +519,11 @@ function toggleStory(k) {
   render();
 }
 const reprep = () => { if (S.raw) prepare(); store.set("srcOff", S.off); render(); };
-let swiped = 0;
 document.addEventListener("click", (e) => {
   const t = e.target;
-  if (Date.now() - swiped < 400) return;
   const dk = t.closest("[data-deck]");
-  if (dk) { S.deck = dk.dataset.deck; S.cov = null; S.dir = 0; render(); dk.scrollIntoView?.({ inline: "center", block: "nearest" }); return; }
-  const cv = t.closest("[data-cov]");
-  if (cv) { S.cov = S.cov === cv.dataset.cov ? null : cv.dataset.cov; render(); return; }
-  const st = t.closest(".story");
-  if (st && !t.closest("a,button,.cov")) { const r = st.getBoundingClientRect(); step(e.clientX < r.left + r.width / 3 ? -1 : 1); return; }
+  if (dk) { S.deck = dk.dataset.deck; S.shown = 40; render(); $(`[data-deck="${CSS.escape(S.deck)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" }); return; }
+  if (t.closest("#showRead")) { S.showRead = !S.showRead; render(); return; }
   const sv = t.closest("[data-save]");
   if (sv) {
     e.preventDefault(); e.stopPropagation();
@@ -604,14 +568,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("input", (e) => { if (e.target.id === "name") { S.name = e.target.value.trim(); store.set("name", S.name); } });
 document.addEventListener("change", (e) => { if (e.target.id === "name") toast(S.name ? `Hello, ${S.name}` : "Name removed"); });
 $("#q").addEventListener("input", (e) => { S.q = e.target.value.trim(); if (route() !== "today") location.hash = "today"; render(); });
-let tx = 0, ty = 0;
-document.addEventListener("touchstart", (e) => { if (e.target.closest?.(".story")) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } else tx = null; }, { passive: true });
-document.addEventListener("touchend", (e) => {
-  if (tx == null) return; const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
-  if (Math.abs(dx) > 50 && Math.abs(dy) < Math.abs(dx) * 0.7) { swiped = Date.now(); step(dx < 0 ? 1 : -1); }
-}, { passive: true });
 document.addEventListener("keydown", (e) => {
-  if (route() === "today" && S.filter === "all" && !S.q && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); return; }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("article[data-k]")) { e.preventDefault(); toggleStory(e.target.dataset.k); return; }
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); if (!$("#sbar").classList.contains("on")) $("#sbtn").click(); else $("#q").focus(); }
   if (e.key === "Escape" && $("#sbar").classList.contains("on")) $("#sbtn").click();
