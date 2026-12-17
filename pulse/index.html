@@ -342,7 +342,7 @@ const row = (x, label) => { const open = OPEN.has(x.key); return A(x, "row" + (x
 const lead = (x, label) => { const open = OPEN.has(x.key); return A(x, "lead", `${x.img ? `<div class="im"${bgi(x)}></div>` : ""}<h2>${esc(x.title)}</h2>${x.summary ? `<p class="desc">${esc(x.summary)}</p>` : ""}${open ? sumHTML(x) : ""}${meta(x, label)}`, open); };
 const myTopics = () => [...S.topics.map((id) => TM[id]).filter(Boolean), ...S.clubs.map((id) => ({ id: "club:" + id, name: CM[id].name }))];
 
-// The briefing: the 5 biggest stories, then up to 4 per topic you follow, each story once.
+// The briefing: the 5 biggest stories, then up to 5 per topic you follow, each story once.
 // A story opened before this visit (or this refresh) moves below unread ones. One opened now stays put, so the
 // list never jumps while you read; it moves down next time.
 let sinkAt = Date.now();
@@ -360,7 +360,7 @@ function briefing() {
   const secs = myTopics().map((t) => {
     const xs = [];
     for (const x of unreadFirst(l.filter((x) => x.topic === t.id).sort((a, b) => rank(b, t.id) - rank(a, t.id)))) {
-      if (xs.length === 4) break;
+      if (xs.length === 5) break;
       if (!used.has(x.key)) { xs.push(x); x.cl.items.forEach((y) => used.add(y.key)); }
     }
     return [t, xs];
