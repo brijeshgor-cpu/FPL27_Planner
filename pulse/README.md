@@ -80,3 +80,8 @@ Two requests per word keep each under Cloudflare's 50-subrequest limit. Very loc
 Settings → About Pulse shows the version and date, and a Version history list. It started at v1.0 on 17 December
 2026. **Every deployed update adds an entry at the top of `VERSIONS` in `index.html`: 0.1 up from the last
 (v1.1, v1.2 … v1.9, v2.0), today's date, and one plain line per change.**
+
+## iPhone and iPad
+Pull down at the top of Briefing or Latest to refresh (`#ptr`); tapping the current tab scrolls to the top; no tap
+highlight or double-tap delay; safe-area padding for landscape notches. From 768px type is larger; from 980px
+(iPad landscape) the header and Briefing widen to 1100px with For you as a sticky side column, Latest to 860px.

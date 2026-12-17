@@ -27,7 +27,15 @@ a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
+/* Touch: no grey flash or double-tap delay, and a light press feedback. */
+a,button,article,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.bf:active,.rv:active,.fy:active{opacity:.65}.bnav a:active,.bub button:active i,.btn:active,.cfb:active{transform:scale(.94)}
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);z-index:25;transform:translate(-50%,0);opacity:0;display:flex;align-items:center;gap:6px;padding:7px 13px 7px 10px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;pointer-events:none;transition:opacity .15s}
+.ptr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.ptr.go svg{transform:rotate(180deg)}.ptr.busy{opacity:1!important}.ptr.busy svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
 
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding-top:env(safe-area-inset-top)}
 .hd{display:flex;align-items:center;gap:6px;height:60px}
@@ -160,10 +168,10 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .toast.on{opacity:1}
 .bnav{display:none}
 @media (max-width:700px){
-  .wrap{padding:0 16px}
+  .wrap{padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
   .hd nav{display:none}
   .row{grid-template-columns:minmax(0,1fr) 80px;gap:14px}.row .im{width:80px}
-  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
   .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--faint);min-height:52px;justify-content:center}
   .bnav a.on{color:var(--ink)}
   body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
@@ -236,7 +244,20 @@ body.d-detailed .rv .sf{display:-webkit-box}
 .rv .sum{margin-top:12px}
 .fhd{padding:18px 0 4px}.fhd h1{font:500 clamp(28px,6vw,34px)/1.1 var(--head);margin:8px 0 0;letter-spacing:-.01em}
 .back{display:inline-flex;align-items:center;gap:2px;margin-left:-6px;padding:6px 6px;font-size:14px;color:var(--mute)}.back svg{width:18px;height:18px}
-</style>
+/* iPad and wide screens: a wider page, Briefing in two columns (top 5 | For you), slightly larger type. */
+@media (min-width:600px){.logo .tag{white-space:nowrap}}
+@media (min-width:768px){
+  .bf h3{font-size:19px}.rv h3{font-size:17.5px}.rv.big h3{font-size:20px}.bf .sf,.rv .sf{font-size:14.5px}.fy h4{font-size:16px}
+  .bhd h1{font-size:32px}.edh h2{font-size:23px}
+}
+@media (min-width:980px){
+  header .wrap{max-width:1100px}
+  body[data-route=briefing] #view{max-width:1100px}
+  body[data-route=latest] #view,body[data-route=saved] #view{max-width:860px}
+  body[data-route=topics] #view{max-width:900px}
+  .edb{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
+  .edb .fyw{margin-top:12px;position:sticky;top:calc(env(safe-area-inset-top) + 84px)}
+}</style>
 </head>
 <body>
 <header>
@@ -251,6 +272,7 @@ body.d-detailed .rv .sf{display:-webkit-box}
 <main class="wrap" id="view"></main>
 <nav class="bnav" id="bnav"></nav>
 <div class="toast" id="toast" role="status"></div>
+<div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span>Pull to refresh</span></div>
 
 <script>
 {
@@ -613,8 +635,8 @@ function viewBrief() {
     return A(x, "bf", `<b class="no">${i + 1}</b><div class="b"><h3>${esc(x.title)}</h3>${x.summary && !open ? `<p class="sf">${esc(x.summary)}</p>` : ""}
       <div class="m"><span><b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tp === "top" ? "Top story" : tname(tp).replace(/ News$/, ""))}</b> · ${esc(x.source)} · ${hm(m.t)}</span>${m.n > 1 ? `<em>${m.n} sources</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open); };
   const body = eds.filter((e) => e.xs.length || e.now).map((e) => `<section class="ed"><div class="edh"><h2>${esc(e.label)}</h2><span>${e.now ? "So far · since " + hm(e.from) : hm(e.from) + "–" + hm(e.to)}</span></div>
-    ${e.xs.length ? e.xs.map(item).join("") : `<p class="hint">Nothing big yet. The main stories will appear here as outlets pick them up.</p>`}
-    ${e.fy.length ? `<div class="fyw"><h5>For you</h5>${e.fy.map(fyRow).join("")}</div>` : ""}</section>`).join("");
+    <div class="edb"><div class="edl">${e.xs.length ? e.xs.map(item).join("") : `<p class="hint">Nothing big yet. The main stories will appear here as outlets pick them up.</p>`}</div>
+    ${e.fy.length ? `<aside class="fyw"><h5>For you</h5>${e.fy.map(fyRow).join("")}</aside>` : ""}</div></section>`).join("");
   return `<div class="bhd"><h1>${greet()}${S.name ? ", " + esc(S.name) : ""}</h1><div class="bsub"><span>Your briefing · ${esc(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</span>${upd}</div></div><p class="bfi">The biggest stories of each part of the day, the ones most outlets are carrying. Tap one for the summary.</p>${body}<div style="height:40px"></div>`;
 }
 
@@ -670,6 +692,12 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "1.3", d: "2026-12-17", notes: [
+    "iPad: a wider page; Briefing shows the top 5 and For you side by side, with larger type.",
+    "Pull down at the top of Briefing or Latest to refresh (handy in the Home Screen app, which has no reload button).",
+    "Tapping the tab you're on scrolls back to the top.",
+    "Snappier taps (no grey flash or delay) with a light press effect; landscape iPhone keeps clear of the notch.",
+  ] },
   { v: "1.2", d: "2026-12-17", notes: [
     "Briefing's For you strip shows up to 5 stories (was 3): one from each of your topics first, then more from the busiest ones.",
   ] },
@@ -697,7 +725,7 @@ async function loadSources() {
 const ROUTES = { briefing: ["Briefing", "brief", viewBrief], latest: ["Latest", "home", viewToday], topics: ["Topics", "topics", viewTopics], saved: ["Saved", "saved", viewSaved], settings: ["Settings", "settings", viewSettings] };
 const route = () => { const h = location.hash.slice(1) === "today" ? "latest" : location.hash.slice(1); return ROUTES[h] ? h : S.start === "latest" ? "latest" : "briefing"; };
 function render() {
-  const r = route();
+  const r = route(); document.body.dataset.route = r;
   const bx = $(".bub")?.scrollLeft || 0;
   $("#view").innerHTML = ROUTES[r][2]();
   // Keep the ring strip where it was; when the selection changes, bring the selected ring into the middle.
@@ -719,6 +747,9 @@ function toggleStory(k) {
 const reprep = () => { if (S.raw) prepare(); store.set("srcOff", S.off); render(); };
 document.addEventListener("click", (e) => {
   const t = e.target;
+  // Tapping the tab you're on scrolls back to the top, as in iPhone apps.
+  const nav = t.closest(".bnav a, #tnav a");
+  if (nav && nav.getAttribute("href") === "#" + route()) { e.preventDefault(); scrollTo({ top: 0, behavior: "smooth" }); return; }
   const dk = t.closest("[data-deck]");
   if (dk) { S.deck = dk.dataset.deck; S.shown = 40; render(); $(`[data-deck="${CSS.escape(S.deck)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" }); return; }
   if (t.closest("#past")) { S.past = !S.past; render(); return; }
@@ -787,6 +818,16 @@ document.addEventListener("submit", (e) => {
   if (draft.custom.length >= 8) { toast("Up to 8 of your own topics"); return; }
   draft.custom.push(k); render(); setTimeout(() => $("#cfIn")?.focus(), 0);
 });
+// Pull down at the top of Briefing or Latest to refresh: the Home Screen app has no reload button.
+{ let y0 = null, d = 0; const ptr = $("#ptr");
+  const reset = () => { y0 = null; d = 0; ptr.style.transform = ""; ptr.style.opacity = ""; ptr.classList.remove("go"); };
+  addEventListener("touchstart", (e) => { y0 = scrollY <= 0 && !S.loading && ["briefing", "latest"].includes(route()) && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener("touchmove", (e) => { if (y0 === null) return; d = e.touches[0].clientY - y0; if (d <= 0 || scrollY > 0) { if (d < -10) reset(); return; }
+    ptr.style.opacity = Math.min(1, d / 50); ptr.style.transform = `translate(-50%, ${Math.min(d, 110) * 0.55}px)`; ptr.classList.toggle("go", d > 75);
+    ptr.querySelector("span").textContent = d > 75 ? "Release to refresh" : "Pull to refresh"; }, { passive: true });
+  addEventListener("touchend", () => { if (y0 !== null && d > 75) { sinkAt = Date.now(); ptr.querySelector("span").textContent = "Refreshing…"; ptr.classList.add("busy"); load().finally(() => { ptr.classList.remove("busy"); reset(); }); return; } reset(); }, { passive: true });
+  addEventListener("touchcancel", reset, { passive: true });
+}
 addEventListener("hashchange", () => { if (route() !== "topics") draft = null; render(); scrollTo(0, 0); });
 // Reload an open page once a new version is live (iPhone keeps tabs open for days).
 const BUILD = "__BUILD__";
