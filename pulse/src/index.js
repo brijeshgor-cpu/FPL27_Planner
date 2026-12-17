@@ -1,6 +1,9 @@
 // Pulse: a personalised daily news dashboard.
 // The Worker serves the page and reads free-to-read RSS/Atom feeds server-side (browsers can't, because of CORS).
-import PAGE from "../index.html";
+import PAGE_SRC from "../index.html";
+// A build id from the page's text, so open pages can tell when a new version is live and reload.
+const BUILD = [...PAGE_SRC].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7).toString(36);
+const PAGE = PAGE_SRC.replace("__BUILD__", BUILD);
 
 const BBC = (p) => `https://feeds.bbci.co.uk/${p}/rss.xml`;
 const GU = (p) => `https://www.theguardian.com/${p}/rss`;
@@ -195,6 +198,7 @@ export default {
       if (!res.error) ctx.waitUntil(cache.put(key, resp.clone()));
       return resp;
     }
+    if (url.pathname === "/api/build") return new Response(JSON.stringify({ b: BUILD }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
     if (url.pathname === "/api/sources") return json(sources(), 3600);
     if (url.pathname === "/" || url.pathname === "/index.html")
       return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });

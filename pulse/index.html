@@ -179,6 +179,7 @@ body.d-detailed .rv .b{padding:13px 0 15px}body.d-detailed .rv h3{font-size:17px
 body.d-detailed .rv .sf{display:-webkit-box}
 .rv.read h3{color:var(--mute)}
 .rv .m{margin-top:5px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute)}.rv .m span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv .m .tp{font-weight:600;color:var(--tc)}
 .rv .m em{flex:none;font-style:normal;font-weight:600;font-size:11px;color:var(--acc-ink);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;padding:1px 7px}
 .rv .m .sv{margin:-8px -6px -8px auto}
 .rv .m .new{flex:none}
@@ -252,6 +253,13 @@ const CLUBS = [["ARS","Arsenal","#EF0107","#fff"],["AVL","Aston Villa","#670E36"
   ["LEE","Leeds","#fff","#1D428A"],["LIV","Liverpool","#C8102E","#00B2A9"],["MCI","Man City","#6CABDD","#fff"],["MUN","Man Utd","#DA291C","#FBE122"],
   ["NEW","Newcastle","#241F20","#fff"],["NFO","Nott'm Forest","#DD0000","#fff"],["TOT","Spurs","#132257","#fff"],["SUN","Sunderland","#EB172B","#fff"]].map(([id, name, a, b]) => ({ id, name, a, b }));
 const CM = Object.fromEntries(CLUBS.map((c) => [c.id, c]));
+// The story's own topic: a followed topic from any outlet in its group, else a guess from the link's section.
+const SECTION = [[/\/sport\/football|\/football\/|\/sport\/premier-league/, "football"], [/politic/, "politics"], [/\/business|\/money\//, "business"],
+  [/\/world|\/us-news|\/australia-news/, "world"], [/\/tech/, "tech"], [/\/science|\/environment/, "science"], [/\/health/, "health"],
+  [/\/sport\/formula1|\/f1\//, "f1"], [/\/sport\/cricket|\/cricket\//, "cricket"], [/\/sport\/tennis|\/tennis\//, "tennis"],
+  [/\/showbiz|\/celebrity|\/tvshowbiz/, "celebrity"], [/\/culture|\/entertainment|\/film\/|\/tv-and-radio/, "culture"], [/\/uk-news|\/news\/uk|\/uk\//, "uk"]];
+const topicOf = (x) => { if (x.topic !== "top") return x.topic; const t = x.cl?.items.find((y) => y.topic !== "top")?.topic; if (t) return t;
+  for (const [re, id] of SECTION) if (re.test(x.link) && TM[id]) return id; return "top"; };
 const tname = (id) => id.startsWith("club:") ? CM[id.slice(5)]?.name || "Club" : TM[id]?.name || "Top stories";
 
 let S = {
@@ -450,10 +458,10 @@ function viewToday() {
   let last = "", html = "";
   for (const x of xs.slice(0, S.shown)) {
     const t = latest(x), g = bucket(t), n = x.cl.srcs.size, big = n >= 4, open = OPEN.has(x.key);
-    const c = x.topic.startsWith("club:") ? CM[x.topic.slice(5)]?.a : x.topic === "top" ? "var(--acc)" : TM[x.topic]?.c;
+    const tp = topicOf(x), c = tp.startsWith("club:") ? CM[tp.slice(5)]?.a : tp === "top" ? "var(--acc)" : TM[tp]?.c;
     if (g !== last) { html += `<div class="rgrp"><span>${g}</span></div>`; last = g; }
     html += A(x, "rv" + (big ? " big" : ""), `<time datetime="${t ? new Date(t).toISOString() : ""}" title="${t ? esc(new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })) : ""}">${when(t, g)}</time><div class="ln"><i style="background:${c || "var(--faint)"}"></i></div><div class="b"><h3>${esc(x.title)}</h3>${x.summary && !open ? `<p class="sf">${esc(x.summary)}</p>` : ""}
-      <div class="m"><span>${esc(x.source)}${ring.id === "all" || ring.id === "top" ? ` · ${esc(x.topic === "top" ? "Top" : tname(x.topic).replace(/ News$/, ""))}` : ""}</span>${n > 1 ? `<em>${n} sources</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open);
+      <div class="m"><span>${ring.id === "all" || ring.id === "top" ? `<b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tp === "top" ? "Top story" : tname(tp).replace(/ News$/, ""))}</b> · ` : ""}${esc(x.source)}</span>${n > 1 ? `<em>${n} sources</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open);
   }
   const more = xs.length > S.shown ? `<button class="more" id="more">Show more</button>` : "";
   const rd = hidden.length ? `<button class="more" id="showRead">${hidden.length} stor${hidden.length === 1 ? "y" : "ies"} you've opened before ${S.showRead ? "" : "are hidden · Show"}</button>` : S.showRead ? `<button class="more" id="showRead">Hide stories you've opened before</button>` : "";
@@ -587,6 +595,11 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && $("#sbar").classList.contains("on")) $("#sbtn").click();
 });
 addEventListener("hashchange", () => { if (route() !== "topics") draft = null; render(); scrollTo(0, 0); });
+// Reload an open page once a new version is live (iPhone keeps tabs open for days).
+const BUILD = "__BUILD__";
+const checkBuild = () => fetch("/api/build", { cache: "no-store" }).then((r) => r.json()).then((j) => { if (j.b && BUILD !== "__" + "BUILD__" && j.b !== BUILD) location.reload(); }).catch(() => {});
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkBuild(); });
+addEventListener("pageshow", (e) => { if (e.persisted) checkBuild(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.raw && Date.now() - S.raw.fetched > 10 * 6e4) { sinkAt = Date.now(); load(); } });
 
 const cut = Date.now() - 5 * 864e5; for (const k in S.read) if (S.read[k] < cut) delete S.read[k]; store.set("read", S.read);
