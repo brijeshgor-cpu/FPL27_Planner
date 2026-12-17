@@ -53,6 +53,11 @@ const FEEDS = {
   science: [["BBC News", BBC("news/science_and_environment")], ["The Guardian", GU("science")], ["ScienceDaily", "https://www.sciencedaily.com/rss/all.xml"],
     ["Phys.org", "https://phys.org/rss-feed/"], ["NASA", "https://www.nasa.gov/feed/"], ["The Independent", IND("news/science")]],
   health: [["BBC News", BBC("news/health")], ["The Guardian", GU("society/health")], ["NPR", NPR(1128)], ["Medical Xpress", "https://medicalxpress.com/rss-feed/"], ["The Independent", IND("news/health")]],
+  // Education: schools, colleges and universities, plus Department for Education announcements.
+  education: [["BBC News", BBC("news/education")], ["The Guardian", GU("education")], ["Sky News", SKY("uk")  , "education"],
+    ["Wonkhe", "https://wonkhe.com/feed/"],
+    ["GOV.UK (DfE)", "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=department-for-education"],
+    ["The Conversation", "https://theconversation.com/uk/education/articles.atom"]],
   football: [["BBC Sport", BBC("sport/football")], ["The Guardian", GU("football")], ["Sky Sports", SKYS(12040)], ["The Independent", IND("sport/football")],
     ["ESPN", "https://www.espn.com/espn/rss/soccer/news"], ["Evening Standard", "https://www.standard.co.uk/sport/football/rss"], ["FourFourTwo", "https://www.fourfourtwo.com/feeds.xml"],
     ["Mirror", "https://www.mirror.co.uk/sport/football/?service=rss"], ["The Sun", SUNF], ["Daily Mail", MAILF]],
@@ -81,7 +86,8 @@ const FEEDS = {
 const TR_RE = /\b(transfers?|sign(s|ed|ing)? for|signing|bids?|loan|fee|swoop|talks|target(s|ed)?|move for|release clause|gossip|january window|contract extension|new contract)\b/i;
 const CELEB_RE = /\b(star|actor|actress|singer|celebrity|celeb|presenter|strictly|i'm a celebrity|love island|royal|prince|princess|wedding|divorce|married|engaged|baby|dies|died|tribute|award)\b/i;
 const MONEY_RE = /\b(savings?|mortgages?|pensions?|energy bills?|bills?|price cap|tax|interest rates?|inflation|wages?|pay|rent|benefits?|isa|bank|households?|consumers?|cost of living|prices?)\b/i;
-const FILTERS = { transfers: TR_RE, celeb: CELEB_RE, money: MONEY_RE };
+const EDU_RE = /\b(schools?|pupils?|teachers?|headteachers?|universit(y|ies)|students?|tuition|ofsted|ofqual|gcses?|a-levels?|exams?|nurser(y|ies)|childcare|education|apprenticeships?|graduates?|send pupils|free school meals)\b/i;
+const FILTERS = { transfers: TR_RE, celeb: CELEB_RE, money: MONEY_RE, education: EDU_RE };
 const FPL_RE = /\b(fpl|fantasy|injur\w*|team news|press conference|ruled out|fitness|hamstring|knock|suspen\w*|banned|line-?up|starting xi|rotation)\b/i;
 const CLUBS = { ARS: "arsenal", AVL: "aston-villa", BOU: "afc-bournemouth", BRE: "brentford", BHA: "brighton-and-hove-albion", CHE: "chelsea",
   COV: "coventry-city", CRY: "crystal-palace", EVE: "everton", FUL: "fulham", HUL: "hull-city", IPS: "ipswich-town", LEE: "leeds-united", LIV: "liverpool",
@@ -164,7 +170,7 @@ function sources() {
 }
 
 // ---------- Summaries: read the article, ask Workers AI for the key facts, cache for a week ----------
-const OK_HOSTS = /(^|\.)(bbc\.co\.uk|bbc\.com|theguardian\.com|sky\.com|skysports\.com|independent\.co\.uk|standard\.co\.uk|aljazeera\.com|npr\.org|dw\.com|france24\.com|euronews\.com|cbsnews\.com|cnbc\.com|cityam\.com|thisismoney\.co\.uk|arstechnica\.com|engadget\.com|techcrunch\.com|9to5mac\.com|electrek\.co|insideevs\.com|cleantechnica\.com|electrive\.com|autocar\.co\.uk|thedrive\.com|carscoops\.com|sciencedaily\.com|phys\.org|nasa\.gov|medicalxpress\.com|espn\.com|fourfourtwo\.com|mirror\.co\.uk|crash\.net|gpfans\.com|nme\.com|variety\.com|fantasyfootballscout\.co\.uk|allaboutfpl\.com|metro\.co\.uk|thesun\.co\.uk|dailymail\.co\.uk|digitalspy\.com|radiotimes\.com|empireonline\.com|moneysavingexpert\.com|hotukdeals\.com|latestdeals\.co\.uk)$/;
+const OK_HOSTS = /(^|\.)(wonkhe\.com|schoolsweek\.co\.uk|feweek\.co\.uk|gov\.uk|theconversation\.com|bbc\.co\.uk|bbc\.com|theguardian\.com|sky\.com|skysports\.com|independent\.co\.uk|standard\.co\.uk|aljazeera\.com|npr\.org|dw\.com|france24\.com|euronews\.com|cbsnews\.com|cnbc\.com|cityam\.com|thisismoney\.co\.uk|arstechnica\.com|engadget\.com|techcrunch\.com|9to5mac\.com|electrek\.co|insideevs\.com|cleantechnica\.com|electrive\.com|autocar\.co\.uk|thedrive\.com|carscoops\.com|sciencedaily\.com|phys\.org|nasa\.gov|medicalxpress\.com|espn\.com|fourfourtwo\.com|mirror\.co\.uk|crash\.net|gpfans\.com|nme\.com|variety\.com|fantasyfootballscout\.co\.uk|allaboutfpl\.com|metro\.co\.uk|thesun\.co\.uk|dailymail\.co\.uk|digitalspy\.com|radiotimes\.com|empireonline\.com|moneysavingexpert\.com|hotukdeals\.com|latestdeals\.co\.uk)$/;
 const JUNK = /cookie|subscribe|newsletter|sign up|sign in|advertis|copyright|all rights reserved|follow us|download the app|privacy|terms of|share this|read more:|^image:|getty images|^related/i;
 async function articleText(u) {
   try {

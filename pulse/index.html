@@ -246,6 +246,7 @@ const IC = {
   tech: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
   ev: '<path d="M5 16h14l-1.5-5a2 2 0 0 0-2-1.5h-7a2 2 0 0 0-2 1.5z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="m12 3-2 4h4l-2 4"/>',
   science: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 14h9"/>',
+  education: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 9v6"/>',
   health: '<path d="M12 20s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6.5-8 11-8 11z"/>',
   football: '<circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/>',
   pl: '<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
@@ -272,7 +273,7 @@ const IC = {
 const icon = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || IC.home}</svg>`;
 
 const TOPICS = [["uk","UK News","#E0483A"],["world","World","#2F6FDE"],["politics","Politics","#7A4BD6"],["business","Business","#0E8F7E"],
-  ["tech","Tech","#5B5BF0"],["ev","EVs & Cars","#14A35B"],["science","Science","#1E9BC0"],["health","Health","#D2417A"],
+  ["tech","Tech","#5B5BF0"],["ev","EVs & Cars","#14A35B"],["science","Science","#1E9BC0"],["health","Health","#D2417A"],["education","Education","#1D4E89"],
   ["football","Football","#2C8A3E"],["pl","Premier League","#5A2D82"],["fpl","FPL","#00A39A"],["f1","Formula 1","#E1251B"],
   ["cricket","Cricket","#B07A1F"],["tennis","Tennis","#8A9A10"],["culture","Culture","#C2410C"],["celebrity","Celebrity","#DB2777"],["tvfilm","TV & Film","#7C3AED"],["transfers","Transfers","#0F766E"],["money","Money","#15803D"],["deals","Deals","#EA580C"]].map(([id, name, c]) => ({ id, name, c }));
 const TM = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
@@ -284,7 +285,7 @@ const CLUBS = [["ARS","Arsenal","#EF0107","#fff"],["AVL","Aston Villa","#670E36"
 const CM = Object.fromEntries(CLUBS.map((c) => [c.id, c]));
 // The story's own topic: a followed topic from any outlet in its group, else a guess from the link's section.
 const SECTION = [[/\/sport\/football|\/football\/|\/sport\/premier-league/, "football"], [/politic/, "politics"], [/\/business|\/money\//, "business"],
-  [/\/world|\/us-news|\/australia-news/, "world"], [/\/tech/, "tech"], [/\/science|\/environment/, "science"], [/\/health/, "health"],
+  [/\/world|\/us-news|\/australia-news/, "world"], [/\/tech/, "tech"], [/\/science|\/environment/, "science"], [/\/health/, "health"], [/\/education|\/universities|\/schools\//, "education"],
   [/\/sport\/formula1|\/f1\//, "f1"], [/\/sport\/cricket|\/cricket\//, "cricket"], [/\/sport\/tennis|\/tennis\//, "tennis"],
   [/\/showbiz|\/celebrity|\/tvshowbiz/, "celebrity"], [/\/culture|\/entertainment|\/film\/|\/tv-and-radio/, "culture"], [/\/uk-news|\/news\/uk|\/uk\//, "uk"]];
 const topicOf = (x) => { if (x.topic !== "top") return x.topic; const t = x.cl?.items.find((y) => y.topic !== "top")?.topic; if (t) return t;
@@ -580,7 +581,7 @@ function viewBrief() {
 }
 
 // ---------- Topics ----------
-const GROUPS = [["News", ["uk", "world", "politics", "business"]], ["Science & tech", ["tech", "ev", "science", "health"]], ["Money & shopping", ["money", "deals"]], ["Sport", ["football", "pl", "fpl", "transfers", "f1", "cricket", "tennis"]], ["Entertainment", ["celebrity", "tvfilm", "culture"]]];
+const GROUPS = [["News", ["uk", "world", "politics", "business", "education"]], ["Science & tech", ["tech", "ev", "science", "health"]], ["Money & shopping", ["money", "deals"]], ["Sport", ["football", "pl", "fpl", "transfers", "f1", "cricket", "tennis"]], ["Entertainment", ["celebrity", "tvfilm", "culture"]]];
 function viewTopics() {
   if (!draft) draft = { topics: [...S.topics], clubs: [...S.clubs] };
   const n = draft.topics.length + draft.clubs.length;
