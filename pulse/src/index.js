@@ -56,20 +56,20 @@ const FEEDS = {
   ai: [["The Guardian", GU("technology/artificialintelligenceai"), "ai"], ["TechCrunch", "https://techcrunch.com/category/artificial-intelligence/feed/"],
     ["MIT Technology Review", "https://www.technologyreview.com/topic/artificial-intelligence/feed"], ["Ars Technica", "https://arstechnica.com/ai/feed/"],
     ["VentureBeat", "https://venturebeat.com/category/ai/feed/"], ["BBC News", BBC("news/technology"), "ai"]],
-  space: [["NASA", "https://www.nasa.gov/news-release/feed/"], ["Space.com", "https://www.space.com/feeds/all"], ["The Guardian", GU("science/space"), "space"],
+  space: [["NASA", "https://www.nasa.gov/news-release/feed/"], ["Space.com", "https://www.space.com/feeds/all", "chk:space"], ["The Guardian", GU("science/space"), "space"],
     ["ESA", "https://www.esa.int/rssfeed/Our_Activities/Space_Science"], ["Universe Today", "https://www.universetoday.com/feed/"],
     ["BBC News", BBC("news/science_and_environment"), "space"], ["Sky at Night", "https://www.skyatnightmagazine.com/feed"]],
-  fitness: [["The Guardian", GU("lifeandstyle/health-and-wellbeing")], ["Men's Health", "https://www.menshealth.com/uk/rss/all.xml/"],
-    ["Women's Health", "https://www.womenshealthmag.com/uk/rss/all.xml/"], ["Runner's World", "https://www.runnersworld.com/uk/rss/all.xml/"],
+  fitness: [["The Guardian", GU("lifeandstyle/health-and-wellbeing")], ["Men's Health", "https://www.menshealth.com/uk/rss/all.xml/", "chk:fitness"],
+    ["Women's Health", "https://www.womenshealthmag.com/uk/rss/all.xml/", "chk:fitness"], ["Runner's World", "https://www.runnersworld.com/uk/rss/all.xml/", "chk:fitness"],
     ["The Independent", IND("life-style/health-and-families")], ["BBC News", BBC("news/health"), "fitness"]],
-  music: [["The Guardian", GU("music")], ["NME", "https://www.nme.com/feed"], ["Pitchfork", "https://pitchfork.com/feed/feed-news/rss"],
+  music: [["The Guardian", GU("music")], ["NME", "https://www.nme.com/feed", "chk:music"], ["Pitchfork", "https://pitchfork.com/feed/feed-news/rss"],
     ["Billboard", "https://www.billboard.com/feed/", "chk:music"], ["Rolling Stone UK", "https://www.rollingstone.co.uk/feed", "chk:music"], ["The Independent", IND("arts-entertainment/music")],
     ["BBC News", BBC("news/entertainment_and_arts"), "music"]],
   // Gaming: consoles (PlayStation, Xbox, Nintendo) and PC.
   gaming: [["The Guardian", GU("games")], ["Eurogamer", "https://www.eurogamer.net/feed"], ["PlayStation Blog", "https://blog.playstation.com/feed/"],
     ["VGC", "https://www.videogameschronicle.com/feed/"], ["IGN", "https://feeds.feedburner.com/ign/all", "games"], ["GamesRadar+", "https://www.gamesradar.com/rss/", "games"]],
   // Education: schools, colleges and universities, plus Department for Education announcements.
-  education: [["BBC News", BBC("news/education")], ["The Guardian", GU("education")], ["Sky News", SKY("uk")  , "education"],
+  education: [["BBC News", BBC("news/education"), "chk:education"], ["The Guardian", GU("education")], ["Sky News", SKY("uk")  , "education"],
     ["Wonkhe", "https://wonkhe.com/feed/"],
     ["GOV.UK (DfE)", "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=department-for-education"],
     ["The Conversation", "https://theconversation.com/uk/education/articles.atom"]],
@@ -106,8 +106,8 @@ const EDU_RE = /\b(schools?|pupils?|teachers?|headteachers?|universit(y|ies)|stu
 const GAME_RE = /\b(games?|gaming|gamers?|playstation|ps5|ps4|psn|xbox|nintendo|switch 2|steam|dlc|console|esports|game pass|gta|fortnite|minecraft|call of duty|fifa|ea sports fc|zelda|mario|pok[eé]mon|halo|elden ring|silksong|cyberpunk|patch|remaster(ed)?|speedrun|trophies|indie)\b/i;
 const AI_RE = /\b(ai|a\.i\.|artificial intelligence|chatgpt|openai|anthropic|claude|gemini|copilot|llms?|chatbots?|machine learning|deepfakes?|nvidia|deepmind)\b/i;
 const SPACE_RE = /\b(space|nasa|esa|spacex|rocket|astronaut|moon|lunar|mars|planet|asteroid|comet|galaxy|telescope|orbit|satellite|meteor|eclipse|aurora|northern lights|solar|star|black hole|iss)\b/i;
-const FIT_RE = /\b(exercise|fitness|workout|gym|running|walking|steps|diet|sleep|wellbeing|well-being|mental health|weight|obesity|strength|yoga|nutrition|healthy)\b/i;
-const MUSIC_RE = /\b(music|album|single|singer|band|rapper|concert|tour|festival|glastonbury|eurovision|brit awards|grammys?|chart|song|gig|orchestra|pop star)\b/i;
+const FIT_RE = /\b(exercises?|fitness|workouts?|gym|running|runners?|marathon|walking|steps|diet|sleep|wellbeing|well-being|mental health|weight|obesity|strength|strong(er|est)?|athlet\w*|muscles?|training|lifting|cardio|stretch\w*|protein|yoga|pilates|nutrition|healthy|body)\b/i;
+const MUSIC_RE = /\b(music|musicians?|albums?|singles?|singers?|bands?|rappers?|rap|concerts?|tours?|festivals?|songs?|playlists?|soundtrack|vinyl|gigs?|setlist|glastonbury|eurovision|brit awards|grammys?|chart|song|gig|orchestra|pop star)\b/i;
 const FILTERS = { ai: AI_RE, space: SPACE_RE, fitness: FIT_RE, music: MUSIC_RE, transfers: TR_RE, celeb: CELEB_RE, money: MONEY_RE, education: EDU_RE, games: GAME_RE };
 const FPL_RE = /\b(fpl|fantasy|injur\w*|team news|press conference|ruled out|fitness|hamstring|knock|suspen\w*|banned|line-?up|starting xi|rotation)\b/i;
 const CLUBS = { ARS: "arsenal", AVL: "aston-villa", BOU: "afc-bournemouth", BRE: "brentford", BHA: "brighton-and-hove-albion", CHE: "chelsea",
@@ -148,7 +148,7 @@ const WIRE_RE = /\b(PA Media|PA|Press Association|Reuters|Associated Press|AP|AF
 const WIRE_NAME = (w) => /^(PA|Press)/.test(w) ? "PA" : /^(AP|Assoc)/.test(w) ? "AP" : /^(AFP|Agence)/.test(w) ? "AFP" : w;
 function parse(xml, source, topic) {
   const items = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || [];
-  return items.slice(0, 30).map((it) => {
+  return items.slice(0, 30).map((it, pos) => {
     let link = text(raw(it, "link"));
     if (!link) { const l = (it.match(/<link[^>]*rel=["']alternate["'][^>]*>/i) || it.match(/<link[^>]*>/i) || [""])[0]; link = attr(l, "href"); }
     const cats = (it.match(/<category[^>]*>[\s\S]*?<\/category>/gi) || []).map(text).join(" ") + " " + (it.match(/<category[^>]*term=["'][^"']+/gi) || []).join(" ");
@@ -158,15 +158,17 @@ function parse(xml, source, topic) {
     // Some feeds publish future or wrongly zoned times: over 10 minutes ahead means unknown, a little ahead means now.
     if (date && date > Date.now() + 6e5) date = null; else if (date > Date.now()) date = Date.now();
     const by = text(raw(it, "dc:creator") || raw(it, "author") || "") + " " + summary.slice(0, 60), wm = by.match(WIRE_RE);
-    return { topic, source, wire: wm ? WIRE_NAME(wm[1]) : undefined, title: text(raw(it, "title")), link: link.replace(/#.*$/, "").replace(/\?at_medium.*$/, ""), summary, date, img: image(it), paid: PAYWALL_TAGS.test(cats) };
+    return { topic, source, pos, wire: wm ? WIRE_NAME(wm[1]) : undefined, title: text(raw(it, "title")), link: link.replace(/#.*$/, "").replace(/\?at_medium.*$/, ""), summary, date, img: image(it), paid: PAYWALL_TAGS.test(cats) };
   }).filter((x) => x.title && /^https:\/\//.test(x.link) && !x.paid && !PAYWALL_HOSTS.test(x.link)
     && !/bbc\.co\.uk\/(sounds|iplayer|programmes)|\/video\/|\/av\//.test(x.link) && !PROMO.test(x.title));
 }
 
-// Trade feeds (Billboard, Rolling Stone) also cover the business around their field. When the headline has none of the
+// Trade and magazine feeds (Billboard, Rolling Stone, NME, Space.com, Men's Health…) also cover the business around their field. When the headline has none of the
 // topic's words but clearly belongs to AI, Tech or Business, the story moves there (e.g. "TikTok fined by EU": Tech).
-const RETOPIC = [[AI_RE, "ai"], [/\b(tiktok|meta|facebook|instagram|whatsapp|snapchat|twitter|youtube|google|apple|microsoft|amazon|social media|app store|smartphones?|online safety|data protection)\b/i, "tech"],
-  [/\b(fined?|fines|antitrust|competition watchdog|regulators?|mergers?|acquisitions?|acquires|takeover|shares|stock|earnings|profits?|revenue|layoffs|job cuts|ipo|valuation)\b/i, "business"]];
+const SCREEN_RE = /\b(movies?|films?|trailer|teaser|box office|netflix|disney\+|disney plus|prime video|apple tv|hbo|marvel|mcu|avengers|star wars|tv series|season \d+|episodes?|sitcom|box set)\b/i;
+const DEALS_RE = /\b(gifts?|gift ideas|deals?|black friday|cyber monday|discounts?|\d+% off|buying guide|recommended by our|expert testers|tried and tested|best buys?)\b/i;
+const RETOPIC = [[AI_RE, "ai"], [SCREEN_RE, "tvfilm"], [/\b(tiktok|meta|facebook|instagram|whatsapp|snapchat|twitter|youtube|google|apple|microsoft|amazon|social media|app store|smartphones?|online safety|data protection)\b/i, "tech"],
+  [/\b(fined?|fines|antitrust|competition watchdog|regulators?|mergers?|acquisitions?|acquires|takeover|shares|stock|earnings|profits?|revenue|layoffs|job cuts|ipo|valuation)\b/i, "business"], [DEALS_RE, "deals"]];
 const FOOTY_T = new Set(["football", "pl", "fpl", "transfers"]);
 const OTHER_SPORT = /\/(golf|cricket|tennis|f1|formula-?1|motorsport|rugby(-union|-league)?|boxing|darts|snooker|nfl|nba|horse-racing|racing|cycling|athletics|mma|ufc)\//i;
 async function feed(source, url, topic, only) {
@@ -270,7 +272,7 @@ export default {
     if (url.pathname === "/api/news") {
       // Every reload gets the latest: a copy under a minute old is served as is; an older one is refreshed now, and
       // served only if the refresh takes over 3 seconds (the refresh then finishes in the background).
-      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=6");
+      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=9");
       const refresh = async () => { const body = JSON.stringify(await news(url)); await cache.put(key, new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400", "x-at": String(Date.now()) } })); return body; };
       const out = (body) => new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
       const hit = await cache.match(key);

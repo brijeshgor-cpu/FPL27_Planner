@@ -138,6 +138,8 @@ h1.pg{font:600 clamp(30px,5vw,40px)/1.1 var(--head);margin:28px 0 6px}
 .savebar .btn{height:44px;padding:0 22px}
 h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .hint{font-size:14px;color:var(--mute);margin:0 0 14px}
+.cks{margin:0 0 8px;font-size:15px}.ckl{list-style:none;margin:0 0 22px;padding:0}.ckl li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35}
+.ckl i{font-style:normal;width:16px;flex:none;color:var(--faint);font-weight:700}.ckl li.ok i{color:#1F8A5B}.ckl span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
 .vh{border:1px solid var(--line);border-radius:14px;padding:0 14px}
 .vh summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:48px;font-weight:500}
 .vh summary::-webkit-details-marker{display:none}.vh summary::after{content:"›";color:var(--mute);font-size:20px;transition:transform .15s}.vh[open] summary::after{transform:rotate(90deg)}
@@ -377,13 +379,58 @@ const isVid = (x) => /^(watch|listen)\b/i.test(x.title);
 // When one story is in two topics, show it under the more specific one (e.g. Transfers over Football).
 const SPEC = { top: 0, football: 1, pl: 2, culture: 1, business: 1, fpl: 3, transfers: 3, celebrity: 2, tvfilm: 2, money: 2, gaming: 2, education: 2, ai: 2, space: 2, fitness: 2, music: 2 };
 const spec = (t) => t.startsWith("q:") ? 5 : t.startsWith("club:") ? 4 : SPEC[t] ?? 1;
+// Second pass: the same event in different words ("Lutnick says Alice Huang will be indicted" / "Jensen Huang's reputed
+// spy mistress will be indicted"). Two groups merge when they share rare names (capitalised words, not a headline's
+// first word), their wording is close (tf-idf cosine), they broke within 24 hours, and neither group's outlets are all
+// in the other (so one outlet's separate pieces stay apart). Rule tested on a day's 1,350 groups (v1.9).
+const NAME_SKIP = new Set("the a an and in on at for of to from with after before how why what who when is are was be by as it its uk us new live latest watch video more says said over into not no up man premier league cup world christmas january confirmed transfer news".split(" "));
+const TEMPLATE = /\b(xi vs|team news|what channel|live|predicted line-?up|transfer news|the latest|quiz|wordle|horoscope)\b/i;
+// Names in a headline: capitalised words; its first word goes in a separate, weaker set (it's capitalised anyway).
+const names = (t) => { const nm = new Set(), f = new Set(), first = (t.match(/[A-Za-z'’-]+/) || [""])[0];
+  for (const m of t.match(/[A-Z][A-Za-z'’-]+/g) || []) { const w = m.replace(/[’']s$/, "").toLowerCase(); if (w.length > 2 && !NAME_SKIP.has(w)) (m === first ? f : nm).add(w); }
+  for (const w of nm) f.delete(w); return { nm, f }; };
+function mergeSame(clusters, now) {
+  const H = 36e5, cs = clusters.filter((c) => c.items.some((x) => x.date && now - x.date < 36 * H) && !TEMPLATE.test(c.items[0].title));
+  const N = cs.length; if (N < 2) return clusters;
+  const ndf = new Map(), tdf = new Map(), byName = new Map();
+  for (const c of cs) {
+    c.nm = new Set(); c.f = new Set(); const tf = new Map();
+    for (const x of c.items) { const n = names(x.title); for (const w of n.nm) c.nm.add(w); for (const w of n.f) c.f.add(w); for (const w of [...toks(x.title), ...toks(x.title), ...toks(x.summary || "")]) tf.set(w, (tf.get(w) || 0) + 1); }
+    c.tf = tf; c.t0 = Math.min(...c.items.map((x) => x.date || now));
+    for (const w of c.nm) c.f.delete(w);
+    for (const w of [...c.nm, ...c.f]) { ndf.set(w, (ndf.get(w) || 0) + 1); (byName.get(w) || byName.set(w, []).get(w)).push(c); }
+    for (const w of tf.keys()) tdf.set(w, (tdf.get(w) || 0) + 1);
+  }
+  for (const c of cs) { let n = 0; const v = new Map(); for (const [w, k] of c.tf) { const s = (1 + Math.log(k)) * Math.log(N / tdf.get(w)); v.set(w, s); n += s * s; }
+    n = Math.sqrt(n) || 1; for (const [w, s] of v) v.set(w, s / n); c.tv = v; }
+  const pairs = [], seenP = new Set();
+  cs.forEach((a, ia) => { a.ix = ia; });
+  // A first word counts only when the other side has it mid-headline (a real name, not "Woman" or "Watch").
+  const has = (c, u) => c.nm.has(u) || c.f.has(u);
+  for (const a of cs) for (const w of [...a.nm, ...a.f]) for (const b of byName.get(w)) {
+    if (b.ix <= a.ix || seenP.has(a.ix * N + b.ix)) continue; seenP.add(a.ix * N + b.ix);
+    let shared = 0, es = 0; for (const u of [...a.nm, ...a.f]) if (has(b, u) && (a.nm.has(u) || b.nm.has(u))) { shared++; es += Math.log(N / ndf.get(u)); }
+    if (shared < 2 || es < 11 || Math.abs(a.t0 - b.t0) > 24 * H) continue;
+    let cos = 0; for (const [u, s] of a.tv) cos += s * (b.tv.get(u) || 0);
+    if (cos >= 0.3 || (cos >= 0.27 && es >= 16)) pairs.push([cos, a, b]);
+  }
+  const root = (c) => { while (c.into) c = c.into; return c; };
+  const sub = (p, q) => { for (const s of p) if (!q.has(s)) return false; return true; };
+  for (const [, a0, b0] of pairs.sort((p, q) => q[0] - p[0])) {
+    const a = root(a0), b = root(b0); if (a === b) continue;
+    const sa = new Set(a.items.map((x) => x.source)), sb = new Set(b.items.map((x) => x.source));
+    if (sub(sa, sb) || sub(sb, sa)) continue;
+    b.into = a; for (const x of b.items) { a.items.push(x); x.cl = a; } b.items = [];
+  }
+  return clusters.filter((c) => !c.into);
+}
 function prepare() {
   const seen = new Map(), now = Date.now();
   for (const x of S.raw.items) {
     if (x.date > now + 6e5) x.date = null; else if (x.date > now) x.date = now; // never show a time later than the clock
     if (S.off[x.source]) continue;
     const prev = seen.get(x.link);
-    if (prev) { if (spec(x.topic) > spec(prev.topic)) prev.topic = x.topic; prev.front ||= x.front; continue; }
+    if (prev) { if (spec(x.topic) > spec(prev.topic)) prev.topic = x.topic; prev.front ||= x.front; if (x.lp != null) prev.lp = x.lp; continue; }
     seen.set(x.link, { ...x, key: x.link, w: words(x.title) });
   }
   const items = [...seen.values()].sort((a, b) => (b.date || 0) - (a.date || 0));
@@ -391,7 +438,7 @@ function prepare() {
   // headline and standfirst (IDF-weighted cosine of 0.3+; tested on a day's 930 stories).
   const df = new Map(), vec = items.map((x) => { const v = new Map(); for (const w of toks(x.title)) v.set(w, 2); for (const w of toks(x.summary || "")) if (!v.has(w)) v.set(w, 1); for (const w of v.keys()) df.set(w, (df.get(w) || 0) + 1); return v; });
   const N = items.length || 1;
-  const clusters = [], idx = new Map();
+  let clusters = []; const idx = new Map();
   items.forEach((x, i) => {
     let n = 0; const v = new Map(); for (const [w, k] of vec[i]) { const s = k * Math.log(N / df.get(w)); v.set(w, s); n += s * s; } n = Math.sqrt(n) || 1; for (const [w, s] of v) v.set(w, s / n);
     // Only clusters sharing a word can match, so look them up in the index instead of scanning every cluster.
@@ -404,6 +451,7 @@ function prepare() {
     else { clusters.push(c = { i: clusters.length, w: x.w, v, items: [x] }); for (const w of v.keys()) (idx.get(w) || idx.set(w, []).get(w)).push(c); }
     x.cl = c;
   });
+  clusters = mergeSame(clusters, now);
   for (const c of clusters) {
     c.srcs = new Set(c.items.map((x) => x.source));
     c.lead = c.items.find((x) => x.img && !isVid(x)) || c.items.find((x) => !isVid(x)) || c.items[0];
@@ -437,7 +485,7 @@ async function load() {
   const showing = !!S.data;
   S.loading = true; S.err = ""; S.reqs = reqs; render();
   const got = new Array(reqs.length).fill(null);
-  const merge = () => { const ok = got.filter(Boolean); for (const x of got[0]?.items || []) x.front = true; S.raw = { fetched: Math.min(...ok.map((r) => r.fetched)), items: ok.flatMap((r) => r.items) }; };
+  const merge = () => { const ok = got.filter(Boolean); for (const x of got[0]?.items || []) { x.front = true; x.lp = x.pos; } S.raw = { fetched: Math.min(...ok.map((r) => r.fetched)), items: ok.flatMap((r) => r.items) }; };
   await Promise.all(reqs.map((q, i) => fetch("/api/news?" + q, { cache: "no-store", signal: AbortSignal.timeout?.(10000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
     got[i] = d;
     // Nothing on screen yet: draw as soon as the front page or any topic is in.
@@ -604,6 +652,30 @@ function editionsBack(n) {
   }
   return out;
 }
+// Briefing check (Settings): of the BBC's and the Guardian's top 5 front-page stories, how many made a Briefing top 5,
+// and why the rest didn't. A quality check you can see; feed order stands in for front-page order (an assumption).
+const LEAD_SRC = new Set(["BBC News", "Sky News"]);
+const CHECK_SKIP = new Set("bbc sky guardian news pm government minister prime britain british england london labour tory tories conservative conservatives".split(" "));
+const nmOf = (x) => { const a = names(x.title), b = names(x.summary || ""); return new Set([...a.nm, ...a.f, ...b.nm].filter((w) => !CHECK_SKIP.has(w))); };
+function briefCheck(main, eds) {
+  const top = new Set(eds.flatMap((e) => e.xs.map((m) => m.c))), fy = new Set(eds.flatMap((e) => e.fy.map((m) => m.x.cl)));
+  const from = eds[eds.length - 1]?.from || 0, seen = new Set(), leads = [];
+  for (const x of S.data.list) if (x.front && x.lp != null && x.lp < 5 && LEAD_SRC.has(x.source) && !seen.has(x.cl)) { seen.add(x.cl); leads.push(x); }
+  // A front-page explainer or side story counts as covered when it names the same people or places as a Briefing story.
+  const topN = [...top].map((c) => ({ c, n: new Set(c.items.flatMap((y) => [...nmOf(y)])) }));
+  S.check = { at: Date.now(), rows: leads.sort((a, b) => a.source.localeCompare(b.source) || a.lp - b.lp).map((x) => { const c = x.cl, m = main.find((y) => y.c === c);
+    const rel = top.has(c) ? null : topN.find((t) => [...nmOf(x)].some((w) => t.n.has(w)));
+    const ok = top.has(c) || !!rel, why = rel ? "same story as: " + rel.c.lead.title : ok ? "" : fy.has(c) ? "in For you" : !m ? (c.ind < 2 ? "only one outlet so far" : "no publish time")
+      : m.t < from ? "broke before the editions shown" : "ranked below its edition's top 5";
+    return { t: x.title, s: x.source, ok, why }; }) };
+}
+function checkHTML() {
+  const k = S.check; if (!k || !k.rows.length) return `<p class="hint">Open Briefing first: the check runs on the stories it has loaded.</p>`;
+  const n = k.rows.filter((r) => r.ok).length;
+  return `<p class="hint">Of the top 5 stories on the BBC News and Sky News front pages, how many your Briefing\'s top 5s cover. Checked ${new Date(k.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.</p>
+  <p class="cks"><b>${n} of ${k.rows.length}</b> front-page stories are in your Briefing</p>
+  <ul class="ckl">${k.rows.map((r) => `<li class="${r.ok ? "ok" : ""}"><i>${r.ok ? "✓" : "–"}</i><div>${esc(r.t)}<span>${esc(r.s)}${r.why ? " · " + esc(r.why) : ""}</span></div></li>`).join("")}</ul>`;
+}
 const SOFT = new Set(["celebrity", "tvfilm", "culture", "music", "gaming", "fitness"]);
 function viewBrief() {
   if (!S.data || !S.data.list.length || (!follows())) return viewToday();
@@ -643,6 +715,7 @@ function viewBrief() {
     return A(x, "fy", `<b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tname(m.tp).replace(/ News$/, ""))}</b><h4>${esc(x.title)}</h4>${open ? sumHTML(x) : ""}`, open); };
   const eds = editionsBack(4).map((e) => { const xs = main.filter((m) => m.t >= e.from && m.t < e.to && !used.has(m.c)).sort((a, b) => b.w - a.w || b.t - a.t).slice(0, 5); xs.forEach((m) => used.add(m.c)); return { ...e, xs }; });
   for (const e of eds) e.fy = forYou(e);
+  briefCheck(main, eds);
   const item = (m, i) => { const x = m.x, open = OPEN.has(x.key), tp = topicOf(x), c = tcolor(tp);
     return A(x, "bf", `<b class="no">${i + 1}</b><div class="b"><h3>${esc(x.title)}</h3>${x.summary && !open ? `<p class="sf">${esc(x.summary)}</p>` : ""}
       <div class="m"><span><b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tp === "top" ? "Top story" : tname(tp).replace(/ News$/, ""))}</b> · ${esc(x.source)} · ${hm(m.t)}</span>${m.n > 1 ? `<em>${m.n} sources</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open); };
@@ -698,12 +771,14 @@ function viewSettings() {
   <h2 class="sub">Topics</h2><a class="link" href="#topics">Edit topics and clubs ›</a>
   <h2 class="sub">Reading data</h2><p class="hint">Saved stories and read marks stay on this device.</p>
   <div class="acts"><button id="clrRead">Clear read history</button><button id="clrSaved">Clear saved</button></div>
+  <h2 class="sub">Briefing check</h2>${checkHTML()}
   <h2 class="sub">About Pulse</h2><p class="hint">Version ${VERSIONS[0].v} · updated ${vdate(VERSIONS[0].d)}</p>
   <details class="vh"><summary>Version history</summary>${VERSIONS.map((x) => `<div class="vr"><div class="vt"><b>v${x.v}</b><span>${vdate(x.d)}</span></div><ul>${x.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}</details>
   <div style="height:60px"></div>`;
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "1.9", d: "2026-12-17", notes: ["The same story told in different words is now grouped (e.g. two headlines on the Lutnick spy case), so it takes one place in Briefing, not two.", "More outlets have their topics checked: TV and film pieces on Space.com and Rolling Stone go to TV & Film, gift guides from fitness magazines go to Deals, and tech stories in Education go to Tech.", "New Briefing check in Settings: how many of the top stories on the BBC News and Sky News front pages your Briefing covers, and why any are missing."] },
   { v: "1.8", d: "2026-12-17", notes: ["Smarter Briefing: the same agency story (PA, Reuters…) reprinted by several papers now counts as one outlet.", "Celebrity, TV and other lighter news count for less in the top 5, so the day's main stories lead.", "Business and tech stories from music outlets are now labelled Tech or Business, not Music."] },
   { v: "1.7", d: "2026-12-17", notes: ["AI and Space only show stories that are really about them. A Guardian tag had put unrelated stories, like a Trump live blog, under AI. Rolling live blogs are left out of these topics."] },
   { v: "1.6", d: "2026-12-17", notes: ["Pulse News is now one colour at the top left."] },
@@ -863,6 +938,8 @@ render(); load();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 addEventListener("online", () => { for (const k in SUM) if (SUM[k].error) delete SUM[k]; load(); });
 addEventListener("offline", () => { S.offline = true; render(); });
+// ?debug: read-only access for checks (clusters, topics).
+if (/[?&]debug\b/.test(location.search)) window.PULSE = { get S() { return S; }, topicOf, words, sim };
 }
 </script>
 </body>

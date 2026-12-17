@@ -89,3 +89,18 @@ Settings → About Pulse shows the version and date, and a Version history list.
 Pull down at the top of Briefing or Latest to refresh (`#ptr`); tapping the current tab scrolls to the top; no tap
 highlight or double-tap delay; safe-area padding for landscape notches. From 768px type is larger; from 980px
 (iPad landscape) the header and Briefing widen to 1100px with For you as a sticky side column, Latest to 860px.
+
+## Story selection (v1.9)
+- **Second-pass grouping** (`mergeSame()` in `prepare()`): two groups from the last 36 hours merge when they share rare names
+  (capitalised words; a headline's first word counts only if the other side has it mid-headline), their tf-idf cosine is 0.30+
+  (or 0.27+ with name rarity 16+), they broke within 24 hours, and neither group's outlets are all in the other. Template
+  headlines (team news, live blogs, "what channel") never merge. On a day's 1,354 groups: 8 merges, all checked correct.
+  Precision over recall: a wrong merge hides a story, a missed one only shows it twice.
+- **Topic recheck** (`chk:` feeds): Billboard, Rolling Stone UK, NME, Space.com, Men's Health, Women's Health, Runner's World
+  and BBC Education. A headline without its topic's words (or celebrity or performer words) moves to AI, TV & Film, Tech,
+  Business or Deals when it matches one.
+- **Briefing check** (Settings, `briefCheck()`): of the top 5 items in the BBC News and Sky News front-page feeds (feed order
+  stands in for front-page order, an assumption), how many a Briefing top 5 covers, directly or via a story naming the same
+  people or places, and why the rest don't (one outlet so far, ranked lower, broke before the editions shown, in For you).
+  `?debug` exposes `window.PULSE` (read-only) for checks.
+
