@@ -41,7 +41,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .hd{display:flex;align-items:center;gap:6px;height:60px}
 .logo{display:flex;align-items:center;gap:9px;font:600 22px/1 var(--head);margin-right:auto}
 .logo svg{width:28px;height:28px}
-.logo .wm{white-space:nowrap}.logo .wm em{font-style:normal;font-weight:500;color:var(--mute)}
+.logo .wm{white-space:nowrap}.logo .wm em{font-style:normal}
 @media (min-width:701px) and (max-width:979px){.logo .tag{display:none}}
 @media (max-width:389px){.logo{font-size:20px;gap:8px}.logo .tag{font-size:10.5px;padding-left:9px}}
 .logo .tag{margin-left:3px;padding-left:11px;border-left:1px solid var(--line);font:500 11.5px/1.3 var(--ui);color:var(--mute);letter-spacing:.01em}
@@ -695,6 +695,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "1.6", d: "2026-12-17", notes: ["Pulse News is now one colour at the top left."] },
   { v: "1.5", d: "2026-12-17", notes: ["New tagline, What matters today., so the word news isn't repeated next to Pulse News."] },
   { v: "1.4", d: "2026-12-17", notes: ["The name at the top left now reads Pulse News."] },
   { v: "1.3", d: "2026-12-17", notes: [
