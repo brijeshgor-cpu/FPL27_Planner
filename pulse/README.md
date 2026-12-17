@@ -75,3 +75,8 @@ own ring, colour and place in Briefing's "For you". The Worker answers `q=WORD` 
 unfiltered feed of the main topics, plus BBC England/London, the Evening Standard, MyLondon and Harrow Times, to
 stories mentioning the word, and adds a Bing News search (its click-tracker links replaced by the real article).
 Two requests per word keep each under Cloudflare's 50-subrequest limit. Very local places get fewer stories.
+
+## Versions
+Settings → About Pulse shows the version and date, and a Version history list. It started at v1.0 on 17 December
+2026. **Every deployed update adds an entry at the top of `VERSIONS` in `index.html`: 0.1 up from the last
+(v1.1, v1.2 … v1.9, v2.0), today's date, and one plain line per change.**

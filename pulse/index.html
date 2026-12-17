@@ -127,6 +127,12 @@ h1.pg{font:600 clamp(30px,5vw,40px)/1.1 var(--head);margin:28px 0 6px}
 .savebar .btn{height:44px;padding:0 22px}
 h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .hint{font-size:14px;color:var(--mute);margin:0 0 14px}
+.vh{border:1px solid var(--line);border-radius:14px;padding:0 14px}
+.vh summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:48px;font-weight:500}
+.vh summary::-webkit-details-marker{display:none}.vh summary::after{content:"›";color:var(--mute);font-size:20px;transition:transform .15s}.vh[open] summary::after{transform:rotate(90deg)}
+.vr{padding:12px 0;border-top:1px solid var(--line)}.vt{display:flex;justify-content:space-between;align-items:baseline}
+.vt b{font:600 16px var(--head)}.vt span{font-size:13px;color:var(--mute)}
+.vr ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute);line-height:1.45}.vr li{margin:3px 0}
 .save{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));display:flex;justify-content:center;margin:28px 0 40px;pointer-events:none}
 .btn{pointer-events:auto;height:50px;padding:0 32px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:500}
 .btn:disabled{background:var(--soft);color:var(--faint);cursor:default}
@@ -649,8 +655,21 @@ function viewSettings() {
   <h2 class="sub">Topics</h2><a class="link" href="#topics">Edit topics and clubs ›</a>
   <h2 class="sub">Reading data</h2><p class="hint">Saved stories and read marks stay on this device.</p>
   <div class="acts"><button id="clrRead">Clear read history</button><button id="clrSaved">Clear saved</button></div>
+  <h2 class="sub">About Pulse</h2><p class="hint">Version ${VERSIONS[0].v} · updated ${vdate(VERSIONS[0].d)}</p>
+  <details class="vh"><summary>Version history</summary>${VERSIONS.map((x) => `<div class="vr"><div class="vt"><b>v${x.v}</b><span>${vdate(x.d)}</span></div><ul>${x.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}</details>
   <div style="height:60px"></div>`;
 }
+// Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
+const VERSIONS = [
+  { v: "1.0", d: "2026-12-17", notes: [
+    "Briefing: the day's biggest stories by morning, afternoon and evening, with a For you strip from your topics.",
+    "Latest: today's stories as they land, with topic rings, topic labels and relative times.",
+    "26 topics and 20 Premier League clubs, plus up to 8 of your own (any word, e.g. Apple, Harrow, India).",
+    "AI summaries of articles; 70+ free-to-read sources, chosen in Settings.",
+    "Works offline, installs to the Home Screen with its own icon, light and dark modes.",
+  ] },
+];
+const vdate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 async function loadSources() {
   if (S.sources || loadSources.busy) return;
   loadSources.busy = true;
