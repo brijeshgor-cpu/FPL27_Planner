@@ -153,25 +153,30 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 /* Today: stories */
 .shd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 0 0;font:500 20px/1.2 var(--head)}
 .shd .upd{display:inline;margin:0;font:400 12.5px var(--ui);font-style:normal;color:var(--mute)}
-.bub{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:14px 20px 16px}.bub::-webkit-scrollbar{display:none}
-.bub button{flex:none;width:62px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;color:var(--mute)}
-.bub button i{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--card,var(--bg));box-shadow:0 0 0 2.5px var(--c),inset 0 0 0 3px var(--bg);color:var(--ink);font-style:normal}
-.bub button i svg{width:22px;height:22px}
-.bub button i b{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--ui);letter-spacing:.02em}
-.bub button.seen i{box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 3px var(--bg);color:var(--mute)}
-.bub button span{max-width:62px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bub{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:10px 20px 12px}.bub::-webkit-scrollbar{display:none}
+.bub button{flex:none;width:50px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--mute)}
+.bub button i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card,var(--bg));box-shadow:0 0 0 2.5px var(--c),inset 0 0 0 2.5px var(--bg);color:var(--ink);font-style:normal}
+.bub button i svg{width:17px;height:17px}
+.bub button i b{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;font:700 8.5px var(--ui);letter-spacing:.01em}
+.bub button.seen i{box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 2.5px var(--bg);color:var(--mute)}
+.bub button span{max-width:50px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bub button.on span{color:var(--ink);font-weight:600}
 @media (max-width:700px){.bub{margin:0 -16px;padding-inline:16px}}
 /* Today: timeline (from the River design) */
 .river{margin-top:2px}.river .rgrp:first-child{padding-top:4px}
 .rgrp{padding:20px 0 4px;font:600 11px/1.4 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-.rv{display:grid;grid-template-columns:44px 14px minmax(0,1fr);column-gap:8px;cursor:pointer}
-.rv time{font:500 12px/1 "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--mute);padding-top:16px;white-space:nowrap}
+.rv{display:grid;grid-template-columns:50px 14px minmax(0,1fr);column-gap:8px;cursor:pointer}
+.rv time{font:500 11px/1 "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--mute);padding-top:15px;white-space:nowrap}
 .rv .ln{position:relative}.rv .ln::before{content:"";position:absolute;left:3.5px;top:0;bottom:0;width:1px;background:var(--line)}
 .rv .ln i{position:absolute;left:0;top:17px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 3px var(--bg)}
 .rv .b{padding:11px 0 13px;border-bottom:1px solid var(--line);min-width:0}
-.rv h3{margin:0;font:500 16px/1.35 var(--ui);letter-spacing:-.005em}
-.rv.big h3{font:500 clamp(20px,5vw,23px)/1.2 var(--head);letter-spacing:-.01em}
+.rv h3{margin:0;font:500 16px/1.3 var(--head);letter-spacing:-.005em}
+.rv.big h3{font-size:18px;line-height:1.25}
+.rv .sf{display:none;margin:4px 0 0;font-size:13.5px;line-height:1.4;color:var(--mute);-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.d-compact .rv .b{padding:8px 0 9px}body.d-compact .rv h3{font-size:15px}body.d-compact .rv.big h3{font-size:16px}
+body.d-compact .rv time{padding-top:12px}body.d-compact .rv .ln i{top:13px}body.d-compact .rv .m{margin-top:3px;font-size:12px}
+body.d-detailed .rv .b{padding:13px 0 15px}body.d-detailed .rv h3{font-size:17px}body.d-detailed .rv.big h3{font-size:19.5px}
+body.d-detailed .rv .sf{display:-webkit-box}
 .rv.read h3{color:var(--mute)}
 .rv .m{margin-top:5px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute)}.rv .m span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rv .m em{flex:none;font-style:normal;font-weight:600;font-size:11px;color:var(--acc-ink);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;padding:1px 7px}
@@ -251,7 +256,7 @@ const tname = (id) => id.startsWith("club:") ? CM[id.slice(5)]?.name || "Club" :
 
 let S = {
   topics: store.get("topics2", []), clubs: store.get("clubs", []), off: store.get("srcOff", {}),
-  saved: store.get("saved", {}), read: store.get("read", {}), lastVisit: store.get("lastVisit", 0), theme: store.get("theme", "auto"), name: store.get("name", ""),
+  saved: store.get("saved", {}), read: store.get("read", {}), lastVisit: store.get("lastVisit", 0), theme: store.get("theme", "auto"), dens: store.get("dens", "comfortable"), name: store.get("name", ""),
   filter: "all", q: "", shown: 20, raw: null, data: null, loading: false, err: "", sources: null,
 };
 S.topics = S.topics.filter((id) => TM[id]);
@@ -259,6 +264,7 @@ S.deck = "all"; S.showRead = false; S.shown = 40;
 let draft = null;
 
 const toast = (t) => { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 1700); };
+const applyDens = () => { document.body.classList.remove("d-compact", "d-detailed"); if (S.dens !== "comfortable") document.body.classList.add("d-" + S.dens); };
 const applyTheme = () => { const r = document.documentElement; S.theme === "auto" ? r.removeAttribute("data-theme") : (r.dataset.theme = S.theme); };
 const ago = (t) => { if (!t) return ""; const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); return m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"; };
 const greet = () => { const h = new Date().getHours(); return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
@@ -428,7 +434,7 @@ function viewToday() {
   const ring = rings.find((r) => r.id === S.deck) || rings[0]; S.deck = ring.id;
   const inRing = (id) => (x) => id === "all" ? x.topic !== "top" || x.cl.srcs.size >= 2 : (id === "top" ? x.cl.items.some((y) => y.front) || x.cl.srcs.size >= 3 : x.topic === id);
   // One row per story (the same story from several outlets is one row), newest first.
-  const latest = (x) => Math.max(...x.cl.items.map((y) => y.date || 0));
+  const latest = (x) => Math.max(...x.cl.items.map((y) => y.date && y.date <= Date.now() + 6e5 ? y.date : 0));
   const river = (id) => { const seenCl = new Set(), out = [];
     for (const x of S.data.list) { if (seenCl.has(x.cl) || !inRing(id)(x)) continue; seenCl.add(x.cl); out.push(id === "all" || id === "top" ? x.cl.lead : x); }
     return out.sort((a, b) => latest(b) - latest(a)); };
@@ -439,12 +445,14 @@ function viewToday() {
   const now = new Date(), day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const bucket = (t) => !t ? "Earlier" : Math.abs(Date.now() - t) < 36e5 ? "Last hour" : t >= day0 ? "Earlier today" : t >= day0 - 864e5 ? "Yesterday" : "Earlier this week";
   const hm = (t) => t ? new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  // Today: how long ago ("12m ago", "3h ago"); yesterday: the clock time; earlier: the day.
+  const when = (t, g) => !t ? "" : g === "Last hour" || g === "Earlier today" ? ago(t) + " ago" : g === "Yesterday" ? hm(t) : new Date(t).toLocaleDateString("en-GB", { weekday: "short" });
   let last = "", html = "";
   for (const x of xs.slice(0, S.shown)) {
     const t = latest(x), g = bucket(t), n = x.cl.srcs.size, big = n >= 4, open = OPEN.has(x.key);
     const c = x.topic.startsWith("club:") ? CM[x.topic.slice(5)]?.a : x.topic === "top" ? "var(--acc)" : TM[x.topic]?.c;
     if (g !== last) { html += `<div class="rgrp"><span>${g}</span></div>`; last = g; }
-    html += A(x, "rv" + (big ? " big" : ""), `<time>${g === "Earlier this week" ? new Date(t).toLocaleDateString("en-GB", { weekday: "short" }) : hm(t)}</time><div class="ln"><i style="background:${c || "var(--faint)"}"></i></div><div class="b"><h3>${esc(x.title)}</h3>
+    html += A(x, "rv" + (big ? " big" : ""), `<time datetime="${t ? new Date(t).toISOString() : ""}" title="${t ? esc(new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })) : ""}">${when(t, g)}</time><div class="ln"><i style="background:${c || "var(--faint)"}"></i></div><div class="b"><h3>${esc(x.title)}</h3>${x.summary && !open ? `<p class="sf">${esc(x.summary)}</p>` : ""}
       <div class="m"><span>${esc(x.source)}${ring.id === "all" || ring.id === "top" ? ` · ${esc(x.topic === "top" ? "Top" : tname(x.topic).replace(/ News$/, ""))}` : ""}</span>${n > 1 ? `<em>${n} sources</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open);
   }
   const more = xs.length > S.shown ? `<button class="more" id="more">Show more</button>` : "";
@@ -485,6 +493,8 @@ function viewSettings() {
   <input class="field" id="name" type="text" autocomplete="given-name" maxlength="30" placeholder="e.g. Bobby" value="${esc(S.name)}" aria-label="Your name">
   <h2 class="sub">Appearance</h2><p class="hint">Auto follows your device.</p>
   <div class="seg" role="radiogroup">${["auto", "light", "dark"].map((t) => `<button role="radio" aria-checked="${S.theme === t}" class="${S.theme === t ? "on" : ""}" data-theme-set="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
+  <h2 class="sub">Layout</h2><p class="hint">Compact fits more stories on screen; Detailed adds each story's first lines.</p>
+  <div class="seg" role="radiogroup">${["compact", "comfortable", "detailed"].map((t) => `<button role="radio" aria-checked="${S.dens === t}" class="${S.dens === t ? "on" : ""}" data-dens="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
   <h2 class="sub">Sources</h2><p class="hint">${src ? `${on} of ${src.length} on. Turn off any outlet you don't want in your briefing. All are free to read.` : "Loading sources…"}</p>
   ${src ? `<div class="acts"><button id="srcAll">Turn all on</button><button id="srcNone">Turn all off</button></div>
   <div class="set">${src.map((s) => `<button class="sw" role="switch" aria-checked="${!S.off[s.name]}" data-src="${esc(s.name)}"><div>${esc(s.name)}<small>${esc(cover(s))}</small></div><span class="tog"></span></button>`).join("")}</div>` : ""}
@@ -551,6 +561,8 @@ document.addEventListener("click", (e) => {
     return;
   }
   const ts = t.closest("[data-theme-set]");
+  const dn = t.closest("[data-dens]");
+  if (dn) { S.dens = dn.dataset.dens; store.set("dens", S.dens); applyDens(); render(); return; }
   if (ts) { S.theme = ts.dataset.themeSet; store.set("theme", S.theme); applyTheme(); render(); return; }
   const sw = t.closest("[data-src]");
   if (sw) { const n = sw.dataset.src; if (S.off[n]) delete S.off[n]; else S.off[n] = 1; reprep(); return; }
@@ -581,7 +593,7 @@ const cut = Date.now() - 5 * 864e5; for (const k in S.read) if (S.read[k] < cut)
 addEventListener("pagehide", () => store.set("lastVisit", Date.now()));
 setTimeout(() => store.set("lastVisit", Date.now()), 60e3);
 
-applyTheme();
+applyTheme(); applyDens();
 if (!S.topics.length && !S.clubs.length && !location.hash) location.hash = "topics";
 render(); load();
 }
