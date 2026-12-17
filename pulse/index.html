@@ -198,6 +198,12 @@ body.d-detailed .rv .sf{display:-webkit-box}
 .bf .m{margin-top:6px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute)}.bf .m span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bf .m em{flex:none;font-style:normal;font-weight:600;font-size:11px;color:var(--acc-ink);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;padding:1px 7px}
 .bf .m .sv{margin:-8px -6px -8px auto}.bf .sum{margin-top:12px}
+.fyw{margin-top:12px;padding:10px 14px 4px;border-radius:14px;background:var(--soft)}
+.fyw h5{margin:0 0 2px;font:600 11px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.fy{padding:8px 0;cursor:pointer}.fy+.fy{border-top:1px solid var(--line)}
+.fy .tp{display:block;font:600 11.5px var(--ui);color:var(--tc);margin-bottom:2px}
+.fy h4{margin:0;font:500 15px/1.3 var(--head);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fy.read h4{color:var(--mute)}.fy.open h4{-webkit-line-clamp:unset}.fy .sum{margin-top:10px}
 .rv .m em{flex:none;font-style:normal;font-weight:600;font-size:11px;color:var(--acc-ink);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:999px;padding:1px 7px}
 .rv .m .sv{margin:-8px -6px -8px auto}
 .rv .m .new{flex:none}
@@ -516,13 +522,35 @@ function viewBrief() {
   const main = S.data.clusters.map((c) => { const ts = c.items.map((y) => y.date).filter((t) => t && t <= Date.now() + 6e5);
     const front = c.items.some((y) => y.front); return { c, x: c.lead, t: ts.length ? Math.min(...ts) : 0, n: c.srcs.size, front, w: c.srcs.size * 2 + (front ? 1 : 0) }; })
     .filter((m) => m.t && m.n >= 2);
-  const used = new Set();
+  const used = new Set(), fyUsed = new Set();
+  const BROAD = new Set(["uk", "world", "politics", "business"]);
+  // "For you": the biggest story from up to 3 of your topics that missed the top 5: carried by 2+ outlets, or team
+  // news for a club (or Premier League/FPL) you follow.
+  const tOf = (c) => { const ts = c.items.map((y) => y.date).filter((t) => t && t <= Date.now() + 6e5); return ts.length ? Math.min(...ts) : 0; };
+  const forYou = (e) => { const best = [];
+    // Broad news topics feed the top 5 already; For you is for the rest (clubs, FPL, tech, EVs, celebrity…), and skips
+    // a topic the edition's top 5 already covers.
+    const inTop = new Set(e.xs.map((m) => topicOf(m.x)));
+    for (const tp of myTopics()) { let pick = null; if (BROAD.has(tp.id) || inTop.has(tp.id)) continue;
+      for (const x of S.data.list) { if (x.topic !== tp.id || used.has(x.cl) || fyUsed.has(x.cl)) continue;
+        const t = tOf(x.cl); if (!t || t < e.from || t >= e.to) continue;
+        const tn = (tp.id.startsWith("club:") || tp.id === "pl" || tp.id === "fpl") && TEAMNEWS.test(x.title), n = x.cl.srcs.size;
+        if (n < 2 && !tn) continue;
+        const w = n * 2 + (tn ? 3 : 0) + (x.cl.items.some((y) => y.front) ? 1 : 0);
+        if (!pick || w > pick.w || (w === pick.w && t > pick.t)) pick = { x, w, t, tp: tp.id }; }
+      if (pick) best.push(pick); }
+    const out = []; for (const m of best.sort((a, b) => b.w - a.w)) { if (out.length === 3 || fyUsed.has(m.x.cl)) continue; fyUsed.add(m.x.cl); out.push(m); }
+    return out; };
+  const fyRow = (m) => { const x = m.x, open = OPEN.has(x.key), c = m.tp.startsWith("club:") ? CM[m.tp.slice(5)]?.a : TM[m.tp]?.c;
+    return A(x, "fy", `<b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tname(m.tp).replace(/ News$/, ""))}</b><h4>${esc(x.title)}</h4>${open ? sumHTML(x) : ""}`, open); };
   const eds = editionsBack(4).map((e) => { const xs = main.filter((m) => m.t >= e.from && m.t < e.to && !used.has(m.c)).sort((a, b) => b.w - a.w || b.t - a.t).slice(0, 5); xs.forEach((m) => used.add(m.c)); return { ...e, xs }; });
+  for (const e of eds) e.fy = forYou(e);
   const item = (m, i) => { const x = m.x, open = OPEN.has(x.key), tp = topicOf(x), c = tp.startsWith("club:") ? CM[tp.slice(5)]?.a : tp === "top" ? "var(--acc)" : TM[tp]?.c;
     return A(x, "bf", `<b class="no">${i + 1}</b><div class="b"><h3>${esc(x.title)}</h3>${x.summary && !open ? `<p class="sf">${esc(x.summary)}</p>` : ""}
       <div class="m"><span><b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tp === "top" ? "Top story" : tname(tp).replace(/ News$/, ""))}</b> · ${esc(x.source)} · ${hm(m.t)}</span>${m.n > 1 ? `<em>${m.n} sources</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open); };
   const body = eds.filter((e) => e.xs.length || e.now).map((e) => `<section class="ed"><div class="edh"><h2>${esc(e.label)}</h2><span>${e.now ? "So far · since " + hm(e.from) : hm(e.from) + "–" + hm(e.to)}</span></div>
-    ${e.xs.length ? e.xs.map(item).join("") : `<p class="hint">Nothing big yet. The main stories will appear here as outlets pick them up.</p>`}</section>`).join("");
+    ${e.xs.length ? e.xs.map(item).join("") : `<p class="hint">Nothing big yet. The main stories will appear here as outlets pick them up.</p>`}
+    ${e.fy.length ? `<div class="fyw"><h5>For you</h5>${e.fy.map(fyRow).join("")}</div>` : ""}</section>`).join("");
   return `<div class="shd"><span>Your briefing</span>${upd}</div><p class="bfi">The biggest stories of each part of the day, the ones most outlets are carrying. Tap one for the summary.</p>${body}<div style="height:40px"></div>`;
 }
 

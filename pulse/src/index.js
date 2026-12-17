@@ -118,11 +118,15 @@ function parse(xml, source, topic) {
     && !/bbc\.co\.uk\/(sounds|iplayer|programmes)|\/video\/|\/av\//.test(x.link) && !PROMO.test(x.title));
 }
 
+const FOOTY_T = new Set(["football", "pl", "fpl", "transfers"]);
+const OTHER_SPORT = /\/(golf|cricket|tennis|f1|formula-?1|motorsport|rugby(-union|-league)?|boxing|darts|snooker|nfl|nba|horse-racing|racing|cycling|athletics|mma|ufc)\//i;
 async function feed(source, url, topic, only) {
   try {
     const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseNews/1.0)", Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8" }, cf: { cacheTtl: 60, cacheEverything: true }, signal: AbortSignal.timeout(4000) });
     if (!r.ok) return { source, topic, error: r.status, items: [] };
     let items = parse(await r.text(), source, topic);
+    // General sports feeds (Sky Sports' among them) slip other sports into football; their links give them away.
+    if (FOOTY_T.has(topic) || topic.startsWith("club:")) items = items.filter((x) => !OTHER_SPORT.test(x.link));
     if (only?.startsWith("club:")) { const re = new RegExp(`\\b(${CLUB_RE[only.slice(5)]})\\b`, "i"); items = items.filter((x) => re.test(x.title)); }
     else if (only) { const re = only === "fpl" ? FPL_RE : FILTERS[only]; items = items.filter((x) => re.test(x.title + " " + x.summary)); }
     return { source, topic, items };
