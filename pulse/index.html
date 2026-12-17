@@ -76,20 +76,30 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 
 h1.pg{font:600 clamp(30px,5vw,40px)/1.1 var(--head);margin:28px 0 6px}
 .lede{color:var(--mute);margin:0 0 22px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.tile{position:relative;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:18px;min-height:110px;background:var(--bg)}
-.tile svg.i{color:var(--c)}
-.tile b{font-weight:500}
-.tile .ck{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center}
-.tile.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 8%,var(--bg))}
+.grp{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 8px;font-size:13px;font-weight:500;color:var(--mute)}
+.grp button{font-size:13px;color:var(--acc-ink);padding:6px 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.tile{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 10px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);text-align:left;font-size:15px;transition:background .12s,border-color .12s}
+.tile .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c);flex:none}
+.tile .ic svg.i{width:19px;height:19px}
+.tile span.nm{flex:1;line-height:1.2;font-size:14.5px;overflow-wrap:break-word}
+.tile .ck{width:18px;height:18px;border-radius:50%;display:none;place-items:center;flex:none}
+.tile.on .ck{display:grid}
+.tile .ck svg.i{width:12px;height:12px;stroke-width:3;color:#fff}
+.tile.on{border-color:color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 7%,var(--bg))}
+.tile.on .ic{background:var(--c);color:#fff}
 .tile.on .ck{background:var(--c);border-color:var(--c)}
-.tile .ck svg.i{width:13px;height:13px;stroke-width:3;color:#fff}
+.tile:hover{border-color:color-mix(in srgb,var(--c) 40%,var(--line))}
+.tile.kit .ic{background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);box-shadow:inset 0 0 0 1px var(--line);border-radius:50%;width:26px;height:26px;margin:0 4px}
+.tile.kit.on{--c:var(--ink)}
+.tile.kit.on .ck svg.i{color:var(--bg)}
+.tile.kit.on .ic{background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
+.tile:disabled{opacity:.4;cursor:default}
+.savebar{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;margin:26px 0 30px;padding:10px 10px 10px 18px;border-radius:16px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line)}
+.savebar span{flex:1;font-size:14px;color:var(--mute)}
+.savebar .btn{height:44px;padding:0 22px}
 h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .hint{font-size:14px;color:var(--mute);margin:0 0 14px}
-.clubs{display:flex;flex-wrap:wrap;gap:8px}
-.club{height:40px;padding:0 14px 0 10px;border-radius:999px;border:1px solid var(--line);display:flex;align-items:center;gap:8px;font-size:14px}
-.club i{width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);box-shadow:0 0 0 1px var(--line)}
-.club.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .save{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));display:flex;justify-content:center;margin:28px 0 40px;pointer-events:none}
 .btn{pointer-events:auto;height:50px;padding:0 32px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:500}
 .btn:disabled{background:var(--soft);color:var(--faint);cursor:default}
@@ -126,7 +136,7 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
   body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
   .hd .gear{display:none}
 }
-@media (min-width:701px){.save{bottom:20px}}
+@media (min-width:701px){.savebar{bottom:16px}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
 </head>
@@ -178,7 +188,7 @@ const IC = {
 const icon = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || IC.home}</svg>`;
 
 const TOPICS = [["uk","UK News","#E0483A"],["world","World","#2F6FDE"],["politics","Politics","#7A4BD6"],["business","Business","#0E8F7E"],
-  ["tech","Technology","#5B5BF0"],["ev","EVs & Cars","#14A35B"],["science","Science","#1E9BC0"],["health","Health","#D2417A"],
+  ["tech","Tech","#5B5BF0"],["ev","EVs & Cars","#14A35B"],["science","Science","#1E9BC0"],["health","Health","#D2417A"],
   ["football","Football","#2C8A3E"],["pl","Premier League","#5A2D82"],["fpl","FPL","#00A39A"],["f1","Formula 1","#E1251B"],
   ["cricket","Cricket","#B07A1F"],["rugby","Rugby","#3E6B48"],["tennis","Tennis","#8A9A10"],["culture","Culture","#C2410C"]].map(([id, name, c]) => ({ id, name, c }));
 const TM = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
@@ -301,14 +311,20 @@ function viewToday() {
 }
 
 // ---------- Topics ----------
+const GROUPS = [["News", ["uk", "world", "politics", "business"]], ["Science & tech", ["tech", "ev", "science", "health"]], ["Sport", ["football", "pl", "fpl", "f1", "cricket", "rugby", "tennis"]], ["Entertainment", ["culture"]]];
 function viewTopics() {
   if (!draft) draft = { topics: [...S.topics], clubs: [...S.clubs] };
   const n = draft.topics.length + draft.clubs.length;
-  return `<h1 class="pg">Topics</h1><p class="lede">Choose what goes into your daily briefing.</p>
-  <div class="tiles">${TOPICS.map((t) => { const on = draft.topics.includes(t.id); return `<button class="tile${on ? " on" : ""}" data-tp="${t.id}" style="--c:${t.c}" aria-pressed="${on}">${icon(t.id)}<b>${esc(t.name)}</b><span class="ck">${on ? icon("check") : ""}</span></button>`; }).join("")}</div>
-  <h2 class="sub">Premier League clubs</h2><p class="hint">Follow up to 6 for club news.</p>
-  <div class="clubs">${CLUBS.map((c) => `<button class="club${draft.clubs.includes(c.id) ? " on" : ""}" data-club="${c.id}" aria-pressed="${draft.clubs.includes(c.id)}" style="--a:${c.a};--b:${c.b}"><i></i>${esc(c.name)}</button>`).join("")}</div>
-  <div class="save"><button class="btn" id="saveTopics" ${n ? "" : "disabled"}>${n ? `Save ${n} topic${n === 1 ? "" : "s"}` : "Pick at least one"}</button></div>`;
+  const ck = (on) => `<span class="ck">${on ? icon("check") : ""}</span>`;
+  const tile = (t) => { const on = draft.topics.includes(t.id); return `<button class="tile${on ? " on" : ""}" data-tp="${t.id}" style="--c:${t.c}" aria-pressed="${on}"><span class="ic">${icon(t.id)}</span><span class="nm">${esc(t.name)}</span>${ck(on)}</button>`; };
+  const full = draft.clubs.length >= 6;
+  const club = (c) => { const on = draft.clubs.includes(c.id); return `<button class="tile kit${on ? " on" : ""}" data-club="${c.id}" aria-pressed="${on}" style="--a:${c.a};--b:${c.b}"${full && !on ? " disabled" : ""}><span class="ic"></span><span class="nm">${esc(c.name)}</span>${ck(on)}</button>`; };
+  const names = [...draft.topics.map((id) => TM[id].name), ...draft.clubs.map((id) => CM[id].name)];
+  return `<h1 class="pg">Topics</h1><p class="lede" style="margin-bottom:6px">Choose what goes into your daily briefing.</p>
+  ${GROUPS.map(([g, ids]) => `<div class="grp"><span>${g}</span></div><div class="tiles">${ids.map((id) => tile(TM[id])).join("")}</div>`).join("")}
+  <div class="grp"><span>Premier League clubs · ${draft.clubs.length}/6</span>${draft.clubs.length ? `<button id="clrClubs">Clear</button>` : ""}</div>
+  <div class="tiles">${CLUBS.map(club).join("")}</div>
+  <div class="savebar"><span>${n ? esc(names.length > 2 ? names.slice(0, 2).join(", ") + ` +${names.length - 2}` : names.join(", ")) : "Nothing selected"}</span><button class="btn" id="saveTopics" ${n ? "" : "disabled"}>${n ? "Save" : "Pick one"}</button></div>`;
 }
 
 // ---------- Saved ----------
@@ -373,6 +389,7 @@ document.addEventListener("click", (e) => {
   if (tp) { const id = tp.dataset.tp, i = draft.topics.indexOf(id); i >= 0 ? draft.topics.splice(i, 1) : draft.topics.push(id); render(); return; }
   const cb = t.closest("[data-club]");
   if (cb) { const id = cb.dataset.club, i = draft.clubs.indexOf(id); if (i >= 0) draft.clubs.splice(i, 1); else if (draft.clubs.length < 6) draft.clubs.push(id); else toast("Up to 6 clubs"); render(); return; }
+  if (t.closest("#clrClubs")) { draft.clubs = []; render(); return; }
   if (t.closest("#saveTopics")) {
     const changed = draft.topics.join() !== S.topics.join() || draft.clubs.join() !== S.clubs.join();
     S.topics = TOPICS.map((x) => x.id).filter((id) => draft.topics.includes(id)); S.clubs = CLUBS.map((c) => c.id).filter((id) => draft.clubs.includes(id));
