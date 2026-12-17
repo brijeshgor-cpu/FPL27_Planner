@@ -29,6 +29,9 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .hd{display:flex;align-items:center;gap:6px;height:60px}
 .logo{display:flex;align-items:center;gap:9px;font:600 22px/1 var(--head);margin-right:auto}
 .logo svg{width:28px;height:28px}
+.logo .tag{margin-left:3px;padding-left:11px;border-left:1px solid var(--line);font:500 11.5px/1.3 var(--ui);color:var(--mute);letter-spacing:.01em}
+@media (min-width:600px){.logo .tag{font-size:12.5px}.logo .tag br{display:none}}
+@media (max-width:330px){.logo .tag{display:none}}
 .hd nav{display:flex;gap:2px;margin-right:8px}
 .hd nav a{padding:8px 12px;border-radius:999px;font-size:15px;color:var(--mute)}
 .hd nav a.on{color:var(--ink);font-weight:500}
@@ -191,7 +194,7 @@ body.d-detailed .rv .sf{display:-webkit-box}
 <body>
 <header>
   <div class="wrap hd">
-    <a class="logo" href="#today" aria-label="Pulse home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#FF5A36"/><path d="M5 17h5l3-7 5 13 3-6h6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Pulse</a>
+    <a class="logo" href="#today" aria-label="Pulse home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#FF5A36"/><path d="M5 17h5l3-7 5 13 3-6h6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Pulse<span class="tag">The news you need.<br> Nothing more.</span></a>
     <nav id="tnav"></nav>
     <button class="ib" id="sbtn" aria-label="Search" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     <a class="ib gear" href="#settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></a>
