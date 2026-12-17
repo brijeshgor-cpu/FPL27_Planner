@@ -8,3 +8,7 @@ workers_dev = true
 type = "Text"
 globs = ["**/*.html"]
 fallthrough = true
+
+# Workers AI writes the article summaries (free daily allowance; summaries are cached).
+[ai]
+binding = "AI"

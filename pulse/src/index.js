@@ -37,8 +37,6 @@ const FEEDS = {
   f1: [["BBC Sport", BBC("sport/formula1")], ["Sky Sports", SKYS(12433)], ["The Guardian", GU("sport/formulaone")], ["ESPN", "https://www.espn.com/espn/rss/f1/news"],
     ["Crash.net", "https://www.crash.net/rss/f1"], ["GPFans", "https://www.gpfans.com/en/rss.xml"]],
   cricket: [["BBC Sport", BBC("sport/cricket")], ["The Guardian", GU("sport/cricket")], ["Sky Sports", SKYS(12123)], ["The Independent", IND("sport/cricket")]],
-  rugby: [["BBC Sport", BBC("sport/rugby-union")], ["The Guardian", GU("sport/rugby-union")], ["Sky Sports", SKYS(12321)], ["The Ruck", "https://www.ruck.co.uk/feed/"],
-    ["Rugby World", "https://www.rugbyworld.com/feed"], ["ESPN", "https://www.espn.com/espn/rss/rugby/news"]],
   tennis: [["BBC Sport", BBC("sport/tennis")], ["The Guardian", GU("sport/tennis")], ["Sky Sports", SKYS(12110)], ["ESPN", "https://www.espn.com/espn/rss/tennis/news"], ["The Independent", IND("sport/tennis")]],
   culture: [["BBC News", BBC("news/entertainment_and_arts")], ["The Guardian", GU("uk/culture")], ["NME", "https://www.nme.com/feed"], ["Variety", "https://variety.com/feed/"]],
 };
@@ -108,6 +106,34 @@ function sources() {
   return Object.entries(m).map(([name, ts]) => ({ name, topics: [...ts] })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+// ---------- Summaries: read the article, ask Workers AI for the key facts, cache for a week ----------
+const OK_HOSTS = /(^|\.)(bbc\.co\.uk|bbc\.com|theguardian\.com|sky\.com|skysports\.com|independent\.co\.uk|standard\.co\.uk|aljazeera\.com|npr\.org|dw\.com|france24\.com|euronews\.com|cbsnews\.com|cnbc\.com|cityam\.com|thisismoney\.co\.uk|arstechnica\.com|engadget\.com|techcrunch\.com|9to5mac\.com|electrek\.co|insideevs\.com|cleantechnica\.com|electrive\.com|autocar\.co\.uk|thedrive\.com|carscoops\.com|sciencedaily\.com|phys\.org|nasa\.gov|medicalxpress\.com|espn\.com|fourfourtwo\.com|mirror\.co\.uk|crash\.net|gpfans\.com|nme\.com|variety\.com|fantasyfootballscout\.co\.uk|allaboutfpl\.com)$/;
+const JUNK = /cookie|subscribe|newsletter|sign up|sign in|advertis|copyright|all rights reserved|follow us|download the app|privacy|terms of|share this|read more:|^image:|getty images|^related/i;
+async function articleText(u) {
+  try {
+    const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseNews/1.0)", Accept: "text/html" }, cf: { cacheTtl: 3600, cacheEverything: true } });
+    if (!r.ok) return "";
+    let h = (await r.text()).replace(/<(script|style|noscript|svg|figure|nav|footer|aside)[\s\S]*?<\/\1>/gi, " ");
+    const art = h.match(/<article[\s\S]*<\/article>/i); if (art && art[0].length > 2000) h = art[0];
+    const ps = (h.match(/<p[\s>][\s\S]*?<\/p>/gi) || []).map(text).filter((t) => t.length > 50 && !JUNK.test(t));
+    return [...new Set(ps)].join("\n").slice(0, 7000);
+  } catch (e) { return ""; }
+}
+async function summarise(env, u, title, desc) {
+  let body = await articleText(u);
+  // No AI on a one-line description: the model fills gaps with guesses. Show the source's own words instead.
+  if (body.length < 600) return { summary: "", points: [], full: false };
+  const prompt = `Headline: ${title}\n\nArticle:\n${body}`;
+  const out = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { temperature: 0.2, max_tokens: 420, messages: [
+    { role: "system", content: "You summarise news articles for a busy reader in British English. Use only facts stated in the article: never add, guess or give opinions. Reply in exactly this format:\nSUMMARY: one or two plain sentences giving the core of the story.\n- key detail (who, what, numbers, dates, quotes in brief, what happens next)\n- key detail\nGive 3 to 5 key details, each one short line. If the article is short, give fewer. No other text." },
+    { role: "user", content: prompt } ] });
+  const t = String(out?.response || "");
+  const summary = (t.match(/SUMMARY:\s*(.+)/i) || [])[1]?.trim() || "";
+  const points = t.split("\n").map((l) => l.trim()).filter((l) => /^[-•*]\s+/.test(l)).map((l) => l.replace(/^[-•*]\s+/, "")).slice(0, 5);
+  if (!summary && !points.length) return { error: "no summary" };
+  return { summary, points, full: true, model: "Llama 3.3 70B (Workers AI)" };
+}
+
 const json = (o, ttl) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": `public, max-age=${ttl}` } });
 
 export default {
@@ -118,6 +144,17 @@ export default {
       const hit = await cache.match(key); if (hit) return hit;
       const resp = json(await news(url), 180);
       ctx.waitUntil(cache.put(key, resp.clone()));
+      return resp;
+    }
+    if (url.pathname === "/api/summary") {
+      const u = url.searchParams.get("u") || "";
+      let host = ""; try { host = new URL(u).hostname; } catch (e) {}
+      if (!/^https:\/\//.test(u) || !OK_HOSTS.test(host)) return json({ error: "source not allowed" }, 60);
+      const cache = caches.default, key = new Request("https://pulse-cache/summary/v2?u=" + encodeURIComponent(u));
+      const hit = await cache.match(key); if (hit) return hit;
+      let res; try { res = await summarise(env, u, (url.searchParams.get("t") || "").slice(0, 300), (url.searchParams.get("d") || "").slice(0, 600)); } catch (e) { res = { error: "summary failed" }; }
+      const resp = json(res, res.error ? 60 : res.full ? 7 * 86400 : 3600);
+      if (!res.error) ctx.waitUntil(cache.put(key, resp.clone()));
       return resp;
     }
     if (url.pathname === "/api/sources") return json(sources(), 3600);

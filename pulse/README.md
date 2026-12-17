@@ -6,7 +6,7 @@ A personalised daily news briefing at https://pulse-news.fc27-fpl.workers.dev
 - `src/index.js`: the Cloudflare Worker. It serves the page, `/api/news?t=uk` (one topic) or `?c=ARS` (one club), and
   `/api/sources`. Feeds are read server-side (cached 3–5 minutes); paywalled hosts and items tagged premium/members are
   dropped; 4 days are kept. One topic per request, because a Worker may make only 50 outside requests per call.
-- 42 free sources across 16 topics. The FPL topic adds Premier League stories about injuries, team news, bans and pressers.
+- 40 free sources across 15 topics. The FPL topic adds Premier League stories about injuries, team news, bans and pressers.
 - Settings → Your name personalises the home greeting ("Good morning, Bobby"; morning, afternoon or evening by the clock).
 - No topics are selected on a first visit. Settings → Sources lists every outlet (all on by default); switching one off
   filters it out in the browser.
@@ -17,3 +17,14 @@ Deploy from this folder:
     CLOUDFLARE_API_TOKEN=proxy-injected CLOUDFLARE_ACCOUNT_ID=32d4d4bcdb3511c48210e711f67006e0 npx -y wrangler@4.20.0 deploy
 
 Add a source: append `[name, url]` to the topic in `FEEDS` (`src/index.js`), and it appears in Settings → Sources automatically.
+
+## Summaries
+
+Tapping a story opens its key points in place (the lead story opens by itself). `/api/summary?u=…` reads the article
+page with an honest user agent, keeps its paragraphs, and asks Workers AI (Llama 3.3 70B, free daily allowance) for a
+one-to-two-sentence summary and 3–5 key details, using only facts in the article. Summaries are cached for a week.
+
+- Only hosts in `OK_HOSTS` are fetched, so the endpoint can't be used as an open proxy.
+- If the article can't be read (the site refuses, or there's under 600 characters of text), no AI is used: the
+  source's own description is shown with the link. The model invented details when given only a one-line description.
+- About 29 of 36 sources allow it; Sky News, 9to5Mac, Autocar, France 24, InsideEVs, This is Money and electrive don't.

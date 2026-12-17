@@ -72,6 +72,19 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .sv:hover{color:var(--ink)}
 .sv.on{color:var(--acc)}.sv.on svg{fill:currentColor}
 .sv svg{width:18px;height:18px}
+.row,.lead{cursor:pointer}
+.row .sum{grid-column:1/-1}
+.row.open p.desc,.lead.sumd p.desc{display:none}
+.open.read h4{color:var(--ink)}
+.sum{margin:2px 0 4px;padding:14px 16px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.55;cursor:default}
+.sum .s1{margin:0 0 8px;color:var(--ink);font-weight:500}
+.sum ul{margin:0 0 10px;padding-left:18px;color:var(--ink)}
+.sum li{margin:4px 0}
+.sum li::marker{color:var(--acc)}
+.sum .f{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--faint)}
+.sum .go{color:var(--acc-ink);font-weight:500;font-size:14px;padding:6px 0}
+.sum .ld{height:12px;border-radius:6px;background:color-mix(in srgb,var(--faint) 25%,transparent);margin:8px 0;animation:pl 1s ease-in-out infinite alternate}
+.lead .sum{margin:4px 0 14px}
 .more{display:block;width:100%;padding:16px 0;color:var(--mute);font-size:14px;text-align:left}
 
 h1.pg{font:600 clamp(30px,5vw,40px)/1.1 var(--head);margin:28px 0 6px}
@@ -176,7 +189,6 @@ const IC = {
   fpl: '<path d="M3 20h18"/><path d="M6 16l4-5 3 3 5-7"/><path d="M15 7h3v3"/>',
   f1: '<path d="M4 4v17"/><path d="M4 4h14l-3 4 3 4H4"/>',
   cricket: '<path d="m4 20 3-3M7 17 18 6l2 2L9 19z"/><circle cx="18.5" cy="17.5" r="2"/>',
-  rugby: '<ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-35 12 12)"/><path d="m9 15 6-6"/>',
   tennis: '<circle cx="12" cy="12" r="9"/><path d="M5.5 5.5c3.5 3 3.5 10 0 13M18.5 5.5c-3.5 3-3.5 10 0 13"/>',
   culture: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/>',
   home: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
@@ -190,7 +202,7 @@ const icon = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[
 const TOPICS = [["uk","UK News","#E0483A"],["world","World","#2F6FDE"],["politics","Politics","#7A4BD6"],["business","Business","#0E8F7E"],
   ["tech","Tech","#5B5BF0"],["ev","EVs & Cars","#14A35B"],["science","Science","#1E9BC0"],["health","Health","#D2417A"],
   ["football","Football","#2C8A3E"],["pl","Premier League","#5A2D82"],["fpl","FPL","#00A39A"],["f1","Formula 1","#E1251B"],
-  ["cricket","Cricket","#B07A1F"],["rugby","Rugby","#3E6B48"],["tennis","Tennis","#8A9A10"],["culture","Culture","#C2410C"]].map(([id, name, c]) => ({ id, name, c }));
+  ["cricket","Cricket","#B07A1F"],["tennis","Tennis","#8A9A10"],["culture","Culture","#C2410C"]].map(([id, name, c]) => ({ id, name, c }));
 const TM = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
 const CLUBS = [["ARS","Arsenal","#EF0107","#fff"],["AVL","Aston Villa","#670E36","#95BFE5"],["BOU","Bournemouth","#DA291C","#000"],["BRE","Brentford","#E30613","#fff"],
   ["BHA","Brighton","#0057B8","#fff"],["CHE","Chelsea","#034694","#fff"],["COV","Coventry City","#59CBE8","#fff"],["CRY","Crystal Palace","#1B458F","#C4122E"],
@@ -205,6 +217,7 @@ let S = {
   saved: store.get("saved", {}), read: store.get("read", {}), lastVisit: store.get("lastVisit", 0), theme: store.get("theme", "auto"), name: store.get("name", ""),
   filter: "all", q: "", shown: 20, raw: null, data: null, loading: false, err: "", sources: null,
 };
+S.topics = S.topics.filter((id) => TM[id]);
 let draft = null;
 
 const toast = (t) => { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 1700); };
@@ -263,9 +276,26 @@ async function load() {
 const isNew = (x) => S.lastVisit && x.date && x.date > S.lastVisit && !S.read[x.key];
 const bgi = (x) => x.img ? ` style="background-image:url('${esc(x.img).replace(/[()]/g, "")}')"` : "";
 const meta = (x, label) => `<div class="meta">${isNew(x) ? '<i class="new" title="New since your last visit"></i>' : ""}<span><b>${esc(x.source)}</b></span><span>${esc(ago(x.date))}</span>${label && x.topic !== "top" ? `<span>${esc(tname(x.topic))}</span>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>`;
-const A = (x, cls, inner) => `<a class="${cls}${S.read[x.key] ? " read" : ""}" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer" data-open="${esc(x.key)}">${inner}</a>`;
-const row = (x, label) => A(x, "row" + (x.img ? "" : " noimg"), `<div><h4>${esc(x.title)}</h4>${x.summary ? `<p>${esc(x.summary)}</p>` : ""}${meta(x, label)}</div>${x.img ? `<div class="im"${bgi(x)}></div>` : ""}`);
-const lead = (x, label) => A(x, "lead", `${x.img ? `<div class="im"${bgi(x)}></div>` : ""}<h2>${esc(x.title)}</h2>${x.summary ? `<p>${esc(x.summary)}</p>` : ""}${meta(x, label)}`);
+// Summaries: tap a story to open its key points in place; the full article is one tap further.
+const SUM = {}, OPEN = new Set();
+function getSum(x) {
+  if (SUM[x.key]) return;
+  SUM[x.key] = { loading: true };
+  const q = new URLSearchParams({ u: x.link, t: x.title, d: x.summary || "" });
+  fetch("/api/summary?" + q).then((r) => r.json()).then((d) => { SUM[x.key] = d; }).catch(() => { SUM[x.key] = { error: 1 }; }).finally(() => render());
+}
+const goLink = (x) => `<a class="go" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Read the full story at ${esc(x.source)} ›</a>`;
+function sumHTML(x) {
+  const d = SUM[x.key];
+  if (!d || d.loading) return `<div class="sum" aria-busy="true"><div class="ld" style="width:92%"></div><div class="ld" style="width:78%"></div><div class="ld" style="width:85%"></div></div>`;
+  if (d.full && (d.summary || d.points?.length))
+    return `<div class="sum">${d.summary ? `<p class="s1">${esc(d.summary)}</p>` : ""}${d.points?.length ? `<ul>${d.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}<div class="f">${goLink(x)}<span>AI summary of the article</span></div></div>`;
+  return `<div class="sum">${x.summary ? `<p class="s1">${esc(x.summary)}</p>` : ""}<div class="f">${goLink(x)}<span>Summary not available for this source</span></div></div>`;
+}
+const sumd = (x) => SUM[x.key]?.full;
+const A = (x, cls, inner, open) => `<article class="${cls}${S.read[x.key] ? " read" : ""}${open ? " open" : ""}${open && sumd(x) ? " sumd" : ""}" data-k="${esc(x.key)}" tabindex="0" aria-expanded="${!!open}">${inner}</article>`;
+const row = (x, label) => { const open = OPEN.has(x.key); return A(x, "row" + (x.img ? "" : " noimg"), `<div><h4>${esc(x.title)}</h4>${x.summary ? `<p class="desc">${esc(x.summary)}</p>` : ""}${meta(x, label)}</div>${x.img ? `<div class="im"${bgi(x)}></div>` : ""}${open ? sumHTML(x) : ""}`, open); };
+const lead = (x, label) => { const open = !OPEN.has("-" + x.key); if (open) getSum(x); return A(x, "lead", `${x.img ? `<div class="im"${bgi(x)}></div>` : ""}<h2>${esc(x.title)}</h2>${x.summary ? `<p class="desc">${esc(x.summary)}</p>` : ""}${open ? sumHTML(x) : ""}${meta(x, label)}`, open); };
 const myTopics = () => [...S.topics.map((id) => TM[id]).filter(Boolean), ...S.clubs.map((id) => ({ id: "club:" + id, name: CM[id].name }))];
 
 // The briefing: the 5 biggest stories, then up to 4 per topic you follow, each story once.
@@ -311,7 +341,7 @@ function viewToday() {
 }
 
 // ---------- Topics ----------
-const GROUPS = [["News", ["uk", "world", "politics", "business"]], ["Science & tech", ["tech", "ev", "science", "health"]], ["Sport", ["football", "pl", "fpl", "f1", "cricket", "rugby", "tennis"]], ["Entertainment", ["culture"]]];
+const GROUPS = [["News", ["uk", "world", "politics", "business"]], ["Science & tech", ["tech", "ev", "science", "health"]], ["Sport", ["football", "pl", "fpl", "f1", "cricket", "tennis"]], ["Entertainment", ["culture"]]];
 function viewTopics() {
   if (!draft) draft = { topics: [...S.topics], clubs: [...S.clubs] };
   const n = draft.topics.length + draft.clubs.length;
@@ -370,6 +400,14 @@ function render() {
 }
 
 // ---------- Events ----------
+function toggleStory(k, isLead) {
+  const x = S.data?.list.find((y) => y.key === k) || S.saved[k];
+  if (!x) return;
+  if (isLead) { OPEN.has("-" + k) ? OPEN.delete("-" + k) : OPEN.add("-" + k); }
+  else if (OPEN.has(k)) OPEN.delete(k);
+  else { OPEN.add(k); getSum(x); S.read[k] ||= Date.now(); store.set("read", S.read); }
+  render();
+}
 const reprep = () => { if (S.raw) prepare(); store.set("srcOff", S.off); render(); };
 document.addEventListener("click", (e) => {
   const t = e.target;
@@ -380,8 +418,9 @@ document.addEventListener("click", (e) => {
     if (S.saved[k]) { delete S.saved[k]; toast("Removed"); } else if (x) { const { w, cl, ...keep } = x; S.saved[k] = { ...keep, at: Date.now() }; toast("Saved for later"); }
     store.set("saved", S.saved); render(); return;
   }
-  const op = t.closest("[data-open]");
-  if (op) { S.read[op.dataset.open] = Date.now(); store.set("read", S.read); setTimeout(render, 300); return; }
+  if (t.closest("a.go")) { const k = t.closest("[data-k]")?.dataset.k; if (k) { S.read[k] = Date.now(); store.set("read", S.read); } return; }
+  const card = t.closest("article[data-k]");
+  if (card && !t.closest(".sum") && !t.closest("a")) { toggleStory(card.dataset.k, card.classList.contains("lead")); return; }
   const f = t.closest("[data-f]");
   if (f) { S.filter = f.dataset.f; S.shown = 20; render(); if (f.classList.contains("chip")) $(`.chip[data-f="${CSS.escape(S.filter)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" }); else scrollTo({ top: 0, behavior: "smooth" }); return; }
   if (t.closest("#more")) { S.shown += 20; render(); return; }
@@ -417,6 +456,7 @@ document.addEventListener("input", (e) => { if (e.target.id === "name") { S.name
 document.addEventListener("change", (e) => { if (e.target.id === "name") toast(S.name ? `Hello, ${S.name}` : "Name removed"); });
 $("#q").addEventListener("input", (e) => { S.q = e.target.value.trim(); if (route() !== "today") location.hash = "today"; render(); });
 document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("article[data-k]")) { e.preventDefault(); toggleStory(e.target.dataset.k, e.target.classList.contains("lead")); return; }
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); if (!$("#sbar").classList.contains("on")) $("#sbtn").click(); else $("#q").focus(); }
   if (e.key === "Escape" && $("#sbar").classList.contains("on")) $("#sbtn").click();
 });
