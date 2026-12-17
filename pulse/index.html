@@ -591,15 +591,19 @@ function viewBrief() {
     // Broad news topics feed the top 5 already; For you is for the rest (clubs, FPL, tech, EVs, celebrity…), and skips
     // a topic the edition's top 5 already covers.
     const inTop = new Set(e.xs.map((m) => topicOf(m.x)));
-    for (const tp of myTopics()) { let pick = null; if (BROAD.has(tp.id) || inTop.has(tp.id)) continue;
+    for (const tp of myTopics()) { const picks = []; if (BROAD.has(tp.id) || inTop.has(tp.id)) continue;
       for (const x of S.data.list) { if (x.topic !== tp.id || used.has(x.cl) || fyUsed.has(x.cl)) continue;
         const t = tOf(x.cl); if (!t || t < e.from || t >= e.to) continue;
         const tn = (tp.id.startsWith("club:") || tp.id === "pl" || tp.id === "fpl") && TEAMNEWS.test(x.title), n = x.cl.srcs.size;
         if (n < 2 && !tn) continue;
         const w = n * 2 + (tn ? 3 : 0) + (x.cl.items.some((y) => y.front) ? 1 : 0);
-        if (!pick || w > pick.w || (w === pick.w && t > pick.t)) pick = { x, w, t, tp: tp.id }; }
-      if (pick) best.push(pick); }
-    const out = []; for (const m of best.sort((a, b) => b.w - a.w)) { if (out.length === 3 || fyUsed.has(m.x.cl)) continue; fyUsed.add(m.x.cl); out.push(m); }
+        picks.push({ x, w, t, tp: tp.id }); }
+      if (picks.length) best.push(picks.sort((a, b) => b.w - a.w || b.t - a.t)); }
+    // Up to 5: each topic's best story first (strongest first), then second stories, and so on, so one topic
+    // only fills several places when few of your topics have news.
+    const out = [];
+    for (let round = 0; out.length < 5 && best.some((ps) => ps[round]); round++)
+      for (const m of best.map((ps) => ps[round]).filter(Boolean).sort((a, b) => b.w - a.w)) { if (out.length === 5 || fyUsed.has(m.x.cl)) continue; fyUsed.add(m.x.cl); out.push(m); }
     return out; };
   const fyRow = (m) => { const x = m.x, open = OPEN.has(x.key), c = tcolor(m.tp);
     return A(x, "fy", `<b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tname(m.tp).replace(/ News$/, ""))}</b><h4>${esc(x.title)}</h4>${open ? sumHTML(x) : ""}`, open); };
@@ -666,6 +670,9 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "1.2", d: "2026-12-17", notes: [
+    "Briefing's For you strip shows up to 5 stories (was 3): one from each of your topics first, then more from the busiest ones.",
+  ] },
   { v: "1.1", d: "2026-12-17", notes: [
     "The selected topic ring in Latest is filled with its colour, with a halo and its name in colour, so it's easy to spot.",
     "Choosing a ring scrolls it to the middle of the strip; topic names have a little more room.",

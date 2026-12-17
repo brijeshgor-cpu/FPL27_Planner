@@ -57,7 +57,7 @@ The first page (and the first bottom-bar tab), for readers who don't want every 
 05–12, afternoon 12–17, evening 17–05), newest first, the last four shown. Each edition lists its 5 biggest
 stories: grouped stories carried by 2+ outlets (required), ranked by outlets × 2 + front page,
 placed in the edition in which they broke. Settings → "Open Pulse on" can switch the start page to Latest (the timeline, formerly Today; `#today` still works). Latest shows only stories from midnight today; "Show earlier stories" adds the rest of the last 4 days.
-Under each edition, "For you" adds the biggest story from up to 3 of your topics that missed the top 5: 2+
+Under each edition, "For you" adds up to 5 stories from your topics that missed the top 5 (each topic's best first, then second stories): 2+
 outlets, or team news for a club (or Premier League/FPL) you follow. Broad topics (UK, World, Politics,
 Business) and topics already in that edition's top 5 are skipped; a story appears once across the page.
 Football topics drop other sports by link path (Sky Sports' football feed carried golf).
