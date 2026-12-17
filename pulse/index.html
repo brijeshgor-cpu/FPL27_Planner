@@ -178,13 +178,18 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .shd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 0 0;font:500 20px/1.2 var(--head)}
 .shd .upd{display:inline;margin:0;font:400 12.5px var(--ui);font-style:normal;color:var(--mute)}
 .bub{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:10px 20px 12px}.bub::-webkit-scrollbar{display:none}
-.bub button{flex:none;width:50px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--mute)}
+.bub button{flex:none;width:56px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--mute)}
 .bub button i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card,var(--bg));box-shadow:0 0 0 2.5px var(--c),inset 0 0 0 2.5px var(--bg);color:var(--ink);font-style:normal}
 .bub button i svg{width:17px;height:17px}
 .bub button i b{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;font:700 8.5px var(--ui);letter-spacing:.01em}
 .bub button.seen i{box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 2.5px var(--bg);color:var(--mute)}
-.bub button span{max-width:50px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bub button.on span{color:var(--ink);font-weight:600}
+.bub button span{max-width:56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The selected ring: filled with its colour, a halo, and its name in colour, so it stands out in a scrolled strip. */
+.bub button.on{--hi:color-mix(in srgb,var(--c) 62%,var(--ink))}
+.bub button.on i{background:var(--c);color:var(--on,#fff);box-shadow:0 0 0 2.5px var(--bg),0 0 0 5px var(--hi)}
+.bub button.on i b{box-shadow:0 0 0 2px #fff}
+.bub button.on span{color:var(--hi);font-weight:700;max-width:60px}
+.bub button:not(.on) i{opacity:.92}
 @media (max-width:700px){.bub{margin:0 -16px;padding-inline:16px}}
 /* Today: timeline (from the River design) */
 .river{margin-top:2px}.river .rgrp:first-child{padding-top:4px}
@@ -516,7 +521,7 @@ function viewToday() {
       : `<div class="empty"><h3>Nothing here right now</h3><p>The sources for ${esc(tname(S.filter))} are quiet, or switched off in Settings.</p></div>`) + `<div style="height:40px"></div>`;
   }
   // Rings (from the Stories design) pick what the timeline shows: everything you follow, top stories or one topic.
-  const rings = [{ id: "all", short: "All", c: "var(--ink)", ic: icon("home") }, { id: "top", short: "Top", c: "var(--acc)", ic: icon("top") },
+  const rings = [{ id: "all", short: "All", c: "var(--ink)", on: "var(--bg)", ic: icon("home") }, { id: "top", short: "Top", c: "var(--acc)", ic: icon("top") },
     ...myTopics().map((t) => { const club = t.id.startsWith("club:") && CM[t.id.slice(5)];
       return { id: t.id, short: t.name.replace(/ News$/, "").replace("Premier League", "Prem").replace(" & Astronomy", "").replace(" & Wellbeing", ""), c: club ? club.a : t.c, ic: club ? `<b style="background:${club.a};color:${club.b}">${t.id.slice(5)}</b>` : t.id.startsWith("q:") ? `<b class="qb" style="background:${t.c}">${esc(t.name.slice(0, 2))}</b>` : icon(t.id) }; })];
   const ring = rings.find((r) => r.id === S.deck) || rings[0]; S.deck = ring.id;
@@ -530,7 +535,7 @@ function viewToday() {
   const mid = new Date(new Date().setHours(0, 0, 0, 0)).getTime(), full = river(ring.id), older = full.filter((x) => latest(x) < mid);
   const all = S.past ? full : full.filter((x) => latest(x) >= mid), hidden = S.showRead ? [] : all.filter(seen), xs = all.filter((x) => S.showRead || !seen(x));
   const unread = (id) => river(id).slice(0, 12).some((x) => !S.read[x.key]);
-  const bub = `<div class="bub" role="tablist">${rings.map((r) => `<button class="${r.id === ring.id ? "on" : ""}${unread(r.id) ? "" : " seen"}" role="tab" aria-selected="${r.id === ring.id}" data-deck="${esc(r.id)}" style="--c:${r.c}"><i>${r.ic}</i><span>${esc(r.short)}</span></button>`).join("")}</div>`;
+  const bub = `<div class="bub" role="tablist">${rings.map((r) => `<button class="${r.id === ring.id ? "on" : ""}${unread(r.id) ? "" : " seen"}" role="tab" aria-selected="${r.id === ring.id}" data-deck="${esc(r.id)}" style="--c:${r.c}${r.on ? ";--on:" + r.on : ""}"><i>${r.ic}</i><span>${esc(r.short)}</span></button>`).join("")}</div>`;
   const top = `<div class="shd"><span>Latest</span>${upd}</div>`;
   const now = new Date(), day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const bucket = (t) => !t ? "Earlier" : Math.abs(Date.now() - t) < 36e5 ? "Last hour" : t >= day0 ? "Earlier today" : t >= day0 - 864e5 ? "Yesterday" : "Earlier this week";
@@ -661,6 +666,10 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "1.1", d: "2026-12-17", notes: [
+    "The selected topic ring in Latest is filled with its colour, with a halo and its name in colour, so it's easy to spot.",
+    "Choosing a ring scrolls it to the middle of the strip; topic names have a little more room.",
+  ] },
   { v: "1.0", d: "2026-12-17", notes: [
     "Briefing: the day's biggest stories by morning, afternoon and evening, with a For you strip from your topics.",
     "Latest: today's stories as they land, with topic rings, topic labels and relative times.",
@@ -682,7 +691,11 @@ const ROUTES = { briefing: ["Briefing", "brief", viewBrief], latest: ["Latest", 
 const route = () => { const h = location.hash.slice(1) === "today" ? "latest" : location.hash.slice(1); return ROUTES[h] ? h : S.start === "latest" ? "latest" : "briefing"; };
 function render() {
   const r = route();
+  const bx = $(".bub")?.scrollLeft || 0;
   $("#view").innerHTML = ROUTES[r][2]();
+  // Keep the ring strip where it was; when the selection changes, bring the selected ring into the middle.
+  const bub = $(".bub"), on = bub?.querySelector(".on");
+  if (bub) { bub.scrollLeft = bx; if (on && render.deck !== S.deck) { const x = on.offsetLeft - (bub.clientWidth - on.offsetWidth) / 2; bub.scrollTo({ left: Math.max(0, x), behavior: render.deck ? "smooth" : "auto" }); } render.deck = S.deck; }
   $("#bnav").innerHTML = Object.entries(ROUTES).map(([k, [n, ic]]) => `<a href="#${k}" class="${k === r ? "on" : ""}"${k === r ? ' aria-current="page"' : ""}>${icon(ic)}<span>${n}</span></a>`).join("");
   $("#tnav").innerHTML = Object.entries(ROUTES).filter(([k]) => k !== "settings").map(([k, [n]]) => `<a href="#${k}" class="${k === r ? "on" : ""}">${n}</a>`).join("");
   if (r === "settings") loadSources();
