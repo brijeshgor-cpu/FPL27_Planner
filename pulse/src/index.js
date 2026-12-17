@@ -53,6 +53,18 @@ const FEEDS = {
   science: [["BBC News", BBC("news/science_and_environment")], ["The Guardian", GU("science")], ["ScienceDaily", "https://www.sciencedaily.com/rss/all.xml"],
     ["Phys.org", "https://phys.org/rss-feed/"], ["NASA", "https://www.nasa.gov/feed/"], ["The Independent", IND("news/science")]],
   health: [["BBC News", BBC("news/health")], ["The Guardian", GU("society/health")], ["NPR", NPR(1128)], ["Medical Xpress", "https://medicalxpress.com/rss-feed/"], ["The Independent", IND("news/health")]],
+  ai: [["The Guardian", GU("technology/artificialintelligenceai")], ["TechCrunch", "https://techcrunch.com/category/artificial-intelligence/feed/"],
+    ["MIT Technology Review", "https://www.technologyreview.com/topic/artificial-intelligence/feed"], ["Ars Technica", "https://arstechnica.com/ai/feed/"],
+    ["VentureBeat", "https://venturebeat.com/category/ai/feed/"], ["BBC News", BBC("news/technology"), "ai"]],
+  space: [["NASA", "https://www.nasa.gov/news-release/feed/"], ["Space.com", "https://www.space.com/feeds/all"], ["The Guardian", GU("science/space")],
+    ["ESA", "https://www.esa.int/rssfeed/Our_Activities/Space_Science"], ["Universe Today", "https://www.universetoday.com/feed/"],
+    ["BBC News", BBC("news/science_and_environment"), "space"], ["Sky at Night", "https://www.skyatnightmagazine.com/feed"]],
+  fitness: [["The Guardian", GU("lifeandstyle/health-and-wellbeing")], ["Men's Health", "https://www.menshealth.com/uk/rss/all.xml/"],
+    ["Women's Health", "https://www.womenshealthmag.com/uk/rss/all.xml/"], ["Runner's World", "https://www.runnersworld.com/uk/rss/all.xml/"],
+    ["The Independent", IND("life-style/health-and-families")], ["BBC News", BBC("news/health"), "fitness"]],
+  music: [["The Guardian", GU("music")], ["NME", "https://www.nme.com/feed"], ["Pitchfork", "https://pitchfork.com/feed/feed-news/rss"],
+    ["Billboard", "https://www.billboard.com/feed/"], ["Rolling Stone UK", "https://www.rollingstone.co.uk/feed"], ["The Independent", IND("arts-entertainment/music")],
+    ["BBC News", BBC("news/entertainment_and_arts"), "music"]],
   // Gaming: consoles (PlayStation, Xbox, Nintendo) and PC.
   gaming: [["The Guardian", GU("games")], ["Eurogamer", "https://www.eurogamer.net/feed"], ["PlayStation Blog", "https://blog.playstation.com/feed/"],
     ["VGC", "https://www.videogameschronicle.com/feed/"], ["IGN", "https://feeds.feedburner.com/ign/all", "games"], ["GamesRadar+", "https://www.gamesradar.com/rss/", "games"]],
@@ -92,7 +104,11 @@ const MONEY_RE = /\b(savings?|mortgages?|pensions?|energy bills?|bills?|price ca
 const EDU_RE = /\b(schools?|pupils?|teachers?|headteachers?|universit(y|ies)|students?|tuition|ofsted|ofqual|gcses?|a-levels?|exams?|nurser(y|ies)|childcare|education|apprenticeships?|graduates?|send pupils|free school meals)\b/i;
 // IGN and GamesRadar+ also cover film and TV: keep only stories about games.
 const GAME_RE = /\b(games?|gaming|gamers?|playstation|ps5|ps4|psn|xbox|nintendo|switch 2|steam|dlc|console|esports|game pass|gta|fortnite|minecraft|call of duty|fifa|ea sports fc|zelda|mario|pok[eé]mon|halo|elden ring|silksong|cyberpunk|patch|remaster(ed)?|speedrun|trophies|indie)\b/i;
-const FILTERS = { transfers: TR_RE, celeb: CELEB_RE, money: MONEY_RE, education: EDU_RE, games: GAME_RE };
+const AI_RE = /\b(ai|a\.i\.|artificial intelligence|chatgpt|openai|anthropic|claude|gemini|copilot|llms?|chatbots?|machine learning|deepfakes?|nvidia|deepmind)\b/i;
+const SPACE_RE = /\b(space|nasa|esa|spacex|rocket|astronaut|moon|lunar|mars|planet|asteroid|comet|galaxy|telescope|orbit|satellite|meteor|eclipse|aurora|northern lights|solar|star|black hole|iss)\b/i;
+const FIT_RE = /\b(exercise|fitness|workout|gym|running|walking|steps|diet|sleep|wellbeing|well-being|mental health|weight|obesity|strength|yoga|nutrition|healthy)\b/i;
+const MUSIC_RE = /\b(music|album|single|singer|band|rapper|concert|tour|festival|glastonbury|eurovision|brit awards|grammys?|chart|song|gig|orchestra|pop star)\b/i;
+const FILTERS = { ai: AI_RE, space: SPACE_RE, fitness: FIT_RE, music: MUSIC_RE, transfers: TR_RE, celeb: CELEB_RE, money: MONEY_RE, education: EDU_RE, games: GAME_RE };
 const FPL_RE = /\b(fpl|fantasy|injur\w*|team news|press conference|ruled out|fitness|hamstring|knock|suspen\w*|banned|line-?up|starting xi|rotation)\b/i;
 const CLUBS = { ARS: "arsenal", AVL: "aston-villa", BOU: "afc-bournemouth", BRE: "brentford", BHA: "brighton-and-hove-albion", CHE: "chelsea",
   COV: "coventry-city", CRY: "crystal-palace", EVE: "everton", FUL: "fulham", HUL: "hull-city", IPS: "ipswich-town", LEE: "leeds-united", LIV: "liverpool",
@@ -152,15 +168,48 @@ async function feed(source, url, topic, only) {
     let items = parse(await r.text(), source, topic);
     // General sports feeds (Sky Sports' among them) slip other sports into football; their links give them away.
     if (FOOTY_T.has(topic) || topic.startsWith("club:")) items = items.filter((x) => !OTHER_SPORT.test(x.link));
-    if (only?.startsWith("club:")) { const re = new RegExp(`\\b(${CLUB_RE[only.slice(5)]})\\b`, "i"); items = items.filter((x) => re.test(x.title)); }
+    if (only?.startsWith("kw:")) { const re = new RegExp(`\\b${only.slice(3).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"); items = items.filter((x) => re.test(x.title + " " + x.summary)); }
+    else if (only?.startsWith("club:")) { const re = new RegExp(`\\b(${CLUB_RE[only.slice(5)]})\\b`, "i"); items = items.filter((x) => re.test(x.title)); }
     else if (only) { const re = only === "fpl" ? FPL_RE : FILTERS[only]; items = items.filter((x) => re.test(x.title + " " + x.summary)); }
     return { source, topic, items };
   } catch (e) { return { source, topic, error: "unreachable", items: [] }; }
 }
 
 // One topic (t=uk) or one club (c=ARS) per request, so each stays under the subrequest limit and caches for everyone.
+// Your own topics (q=Apple): Pulse's own main feeds filtered to the word, plus a Bing News search for the rest.
+const KW_TOPICS = ["top", "uk", "world", "politics", "business", "tech", "science", "health", "education", "football", "culture", "celebrity", "money", "ai", "music", "gaming"];
+// The first 3 unfiltered feeds of each main topic, plus London and local papers for place names (Harrow…).
+const KW_LOCAL = [["BBC News", BBC("news/england")], ["BBC News", BBC("news/england/london")], ["Evening Standard", "https://www.standard.co.uk/news/rss"],
+  ["MyLondon", "https://www.mylondon.news/news/?service=rss"], ["Harrow Times", "https://www.harrowtimes.co.uk/news/rss/"]];
+// Every unfiltered feed of the main topics, in two halves (each request stays under the 50-subrequest limit):
+// p=1 is Bing + local + the first half, p=2 the second half.
+const KW_ALL = [...new Map([...KW_LOCAL, ...KW_TOPICS.flatMap((t) => FEEDS[t].filter((f) => !f[2]))].map((f) => [f[1], f])).values()];
+const KW_PART = [KW_ALL.slice(0, 40), KW_ALL.slice(40, 84)];
+async function search(q, part) {
+  const topic = "q:" + q, kw = "kw:" + q;
+  return Promise.all([...(part === 2 ? [] : [searchBing(q, topic)]), ...KW_PART[part === 2 ? 1 : 0].map(([s, u]) => feed(s, u, topic, kw))]);
+}
+async function searchBing(q, topic) {
+  try {
+    const r = await fetch(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&mkt=en-GB&setlang=en-GB`, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseNews/1.0)" }, cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return { source: "Bing News", topic, error: r.status, items: [] };
+    // Bing wraps each link in a click-tracker (http://www.bing.com/news/apiclick.aspx?…&url=…): use the real one.
+    const src = new Map();
+    const xml = (await r.text()).replace(/<item[\s>][\s\S]*?<\/item>/gi, (it) => {
+      let link = decode(raw(it, "link")); try { const u = new URL(link); if (u.searchParams.get("url")) link = u.searchParams.get("url"); } catch (e) {}
+      src.set(link.replace(/#.*$/, ""), text(raw(it, "News:Source")));
+      return it.replace(/<link>[\s\S]*?<\/link>/i, `<link>${link.replace(/&/g, "&amp;")}</link>`);
+    });
+    const host = (l) => { try { return new URL(l).hostname.replace(/^www\./, ""); } catch (e) { return "News"; } };
+    const items = parse(xml, "Bing News", topic).map((x) => ({ ...x, source: (src.get(x.link) || host(x.link)).replace(/ on MSN$/, "") }))
+      .filter((x) => !PAYWALL_HOSTS.test(x.link) && !PROMO.test(x.title));
+    return { source: "Bing News", topic, items };
+  } catch (e) { return { source: "Bing News", topic, error: "unreachable", items: [] }; }
+}
 async function news(url) {
-  const t = url.searchParams.get("t"), c = url.searchParams.get("c");
+  const t = url.searchParams.get("t"), c = url.searchParams.get("c"), q = (url.searchParams.get("q") || "").trim().slice(0, 40);
+  if (q) { const res = await search(q, Number(url.searchParams.get("p")) || 1), since = Date.now() - 4 * 864e5;
+    return { fetched: Date.now(), items: res.flatMap((r) => r.items).filter((x) => !x.date || x.date >= since), failed: res.filter((r) => r.error && r.source === "Bing News").map((r) => r.source) }; }
   const jobs = FEEDS[t] ? FEEDS[t].map(([s, u, only]) => feed(s, u, t, only)) : CLUBS[c] ? [feed("BBC Sport", BBC(`sport/football/teams/${CLUBS[c]}`), "club:" + c), ...CLUB_FEEDS.map(([s, u]) => feed(s, u, "club:" + c, "club:" + c))] : [];
   const res = await Promise.all(jobs);
   const since = Date.now() - 4 * 864e5;
@@ -175,7 +224,8 @@ function sources() {
 }
 
 // ---------- Summaries: read the article, ask Workers AI for the key facts, cache for a week ----------
-const OK_HOSTS = /(^|\.)(eurogamer\.net|playstation\.com|videogameschronicle\.com|ign\.com|gamesradar\.com|purexbox\.com|nintendolife\.com|theverge\.com|wonkhe\.com|schoolsweek\.co\.uk|feweek\.co\.uk|gov\.uk|theconversation\.com|bbc\.co\.uk|bbc\.com|theguardian\.com|sky\.com|skysports\.com|independent\.co\.uk|standard\.co\.uk|aljazeera\.com|npr\.org|dw\.com|france24\.com|euronews\.com|cbsnews\.com|cnbc\.com|cityam\.com|thisismoney\.co\.uk|arstechnica\.com|engadget\.com|techcrunch\.com|9to5mac\.com|electrek\.co|insideevs\.com|cleantechnica\.com|electrive\.com|autocar\.co\.uk|thedrive\.com|carscoops\.com|sciencedaily\.com|phys\.org|nasa\.gov|medicalxpress\.com|espn\.com|fourfourtwo\.com|mirror\.co\.uk|crash\.net|gpfans\.com|nme\.com|variety\.com|fantasyfootballscout\.co\.uk|allaboutfpl\.com|metro\.co\.uk|thesun\.co\.uk|dailymail\.co\.uk|digitalspy\.com|radiotimes\.com|empireonline\.com|moneysavingexpert\.com|hotukdeals\.com|latestdeals\.co\.uk)$/;
+export const KW_COUNT = () => KW_ALL.length;
+const OK_HOSTS = /(^|\.)(mylondon\.news|harrowtimes\.co\.uk|techcrunch\.com|technologyreview\.com|venturebeat\.com|nasa\.gov|space\.com|esa\.int|universetoday\.com|skyatnightmagazine\.com|menshealth\.com|womenshealthmag\.com|runnersworld\.com|nme\.com|pitchfork\.com|billboard\.com|rollingstone\.co\.uk|eurogamer\.net|playstation\.com|videogameschronicle\.com|ign\.com|gamesradar\.com|purexbox\.com|nintendolife\.com|theverge\.com|wonkhe\.com|schoolsweek\.co\.uk|feweek\.co\.uk|gov\.uk|theconversation\.com|bbc\.co\.uk|bbc\.com|theguardian\.com|sky\.com|skysports\.com|independent\.co\.uk|standard\.co\.uk|aljazeera\.com|npr\.org|dw\.com|france24\.com|euronews\.com|cbsnews\.com|cnbc\.com|cityam\.com|thisismoney\.co\.uk|arstechnica\.com|engadget\.com|techcrunch\.com|9to5mac\.com|electrek\.co|insideevs\.com|cleantechnica\.com|electrive\.com|autocar\.co\.uk|thedrive\.com|carscoops\.com|sciencedaily\.com|phys\.org|nasa\.gov|medicalxpress\.com|espn\.com|fourfourtwo\.com|mirror\.co\.uk|crash\.net|gpfans\.com|nme\.com|variety\.com|fantasyfootballscout\.co\.uk|allaboutfpl\.com|metro\.co\.uk|thesun\.co\.uk|dailymail\.co\.uk|digitalspy\.com|radiotimes\.com|empireonline\.com|moneysavingexpert\.com|hotukdeals\.com|latestdeals\.co\.uk)$/;
 const JUNK = /cookie|subscribe|newsletter|sign up|sign in|advertis|copyright|all rights reserved|follow us|download the app|privacy|terms of|share this|read more:|^image:|getty images|^related/i;
 async function articleText(u) {
   try {

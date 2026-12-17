@@ -6,7 +6,7 @@ A personalised daily news briefing at https://pulse-news.fc27-fpl.workers.dev
 - `src/index.js`: the Cloudflare Worker. It serves the page, `/api/news?t=uk` (one topic) or `?c=ARS` (one club), and
   `/api/sources`. Feeds are read server-side (cached 3–5 minutes); paywalled hosts and items tagged premium/members are
   dropped; 4 days are kept. One topic per request, because a Worker may make only 50 outside requests per call.
-- 56 free sources across 22 topics. Gaming: Eurogamer, PlayStation Blog, VGC, The Guardian, and IGN and GamesRadar+ filtered to games (they also cover film and TV). Education covers schools, colleges and universities: BBC, Guardian, Wonkhe (higher education), the Department for Education on GOV.UK, The Conversation and Sky News (keyword-filtered). The FPL topic keeps Premier League stories about injuries, team news, bans and pressers; Transfers, Celebrity and Money filter broader feeds by keyword. A story in two topics shows under the more specific one.
+- 70+ free sources across 26 topics (new: AI, Space & Astronomy, Fitness & Wellbeing, Music; broad feeds such as BBC Technology are keyword-filtered for them). Gaming: Eurogamer, PlayStation Blog, VGC, The Guardian, and IGN and GamesRadar+ filtered to games (they also cover film and TV). Education covers schools, colleges and universities: BBC, Guardian, Wonkhe (higher education), the Department for Education on GOV.UK, The Conversation and Sky News (keyword-filtered). The FPL topic keeps Premier League stories about injuries, team news, bans and pressers; Transfers, Celebrity and Money filter broader feeds by keyword. A story in two topics shows under the more specific one.
 - Settings → Your name personalises the home greeting ("Good morning, Bobby"; morning, afternoon or evening by the clock).
 - No topics are selected on a first visit. Settings → Sources lists every outlet (all on by default); switching one off
   filters it out in the browser.
@@ -68,3 +68,10 @@ network-first (5 s) and fall back to the cached copy. Stories come from the devi
 any age when the news service can't be reached, with "Offline · saved HH:MM" in the header. Summaries go to the
 `pulse-sum` cache; after each online load `prefetchSums()` fetches the top 8 grouped stories' and the last 6 saved
 stories' summaries so they read offline. Going back online reloads the news.
+
+## Your own topics
+Topics → "Your own topics" (up to 8): type any word (Apple, Harrow, India) and Pulse follows it like a topic, with its
+own ring, colour and place in Briefing's "For you". The Worker answers `q=WORD` (and `q=WORD&p=2`) by filtering every
+unfiltered feed of the main topics, plus BBC England/London, the Evening Standard, MyLondon and Harrow Times, to
+stories mentioning the word, and adds a Bing News search (its click-tracker links replaced by the real article).
+Two requests per word keep each under Cloudflare's 50-subrequest limit. Very local places get fewer stories.

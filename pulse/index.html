@@ -94,6 +94,17 @@ h1.pg{font:600 clamp(30px,5vw,40px)/1.1 var(--head);margin:28px 0 6px}
 .lede{color:var(--mute);margin:0 0 22px}
 .grp{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 8px;font-size:13px;font-weight:500;color:var(--mute)}
 .grp button{font-size:13px;color:var(--acc-ink);padding:6px 0}
+.cf{display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.cf:focus-within{border-color:var(--ink)}
+.cfi{display:grid;color:var(--mute)}.cfi svg{width:18px;height:18px}
+.cf input{flex:1;min-width:0;height:100%;border:0;background:none;font:16px var(--ui);color:var(--ink);outline:none}
+.cfb{height:36px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;font-size:14px}
+.cfh{margin:8px 2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 4px 0 12px;border-radius:999px;background:color-mix(in srgb,var(--c) 12%,var(--bg));font-size:14.5px;font-weight:500}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip button{width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1;color:var(--mute)}
+.bub button i b.qb{color:#fff;font-size:11px;text-transform:capitalize}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
 .tile{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 10px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);text-align:left;font-size:15px;transition:background .12s,border-color .12s}
 .tile .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c);flex:none}
@@ -248,6 +259,11 @@ const IC = {
   science: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 14h9"/>',
   education: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 9v6"/>',
   gaming: '<path d="M7 8h10a5 5 0 0 1 4.6 7l-.6 1.4a2.5 2.5 0 0 1-4.3.5L15 15H9l-1.7 1.9a2.5 2.5 0 0 1-4.3-.5L2.4 15A5 5 0 0 1 7 8z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="16" cy="11" r=".6"/><circle cx="17.5" cy="13" r=".6"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  ai: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
+  space: '<path d="M5 19c2-6 6-11 14-14-1 8-6 12-12 14"/><path d="M9 15l-3-3M13.5 8.5a1.5 1.5 0 1 0 2 2"/><path d="M4 20l2-2"/>',
+  fitness: '<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   health: '<path d="M12 20s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6.5-8 11-8 11z"/>',
   football: '<circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/>',
   pl: '<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
@@ -274,9 +290,9 @@ const IC = {
 const icon = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || IC.home}</svg>`;
 
 const TOPICS = [["uk","UK News","#E0483A"],["world","World","#2F6FDE"],["politics","Politics","#7A4BD6"],["business","Business","#0E8F7E"],
-  ["tech","Tech","#5B5BF0"],["ev","EVs & Cars","#14A35B"],["science","Science","#1E9BC0"],["health","Health","#D2417A"],["education","Education","#1D4E89"],
+  ["tech","Tech","#5B5BF0"],["ai","AI","#7C5CFC"],["space","Space & Astronomy","#3B4CCA"],["ev","EVs & Cars","#14A35B"],["science","Science","#1E9BC0"],["health","Health","#D2417A"],["fitness","Fitness & Wellbeing","#E0722B"],["education","Education","#1D4E89"],
   ["football","Football","#2C8A3E"],["pl","Premier League","#5A2D82"],["fpl","FPL","#00A39A"],["f1","Formula 1","#E1251B"],
-  ["cricket","Cricket","#B07A1F"],["tennis","Tennis","#8A9A10"],["culture","Culture","#C2410C"],["celebrity","Celebrity","#DB2777"],["tvfilm","TV & Film","#7C3AED"],["gaming","Gaming","#C026D3"],["transfers","Transfers","#0F766E"],["money","Money","#15803D"],["deals","Deals","#EA580C"]].map(([id, name, c]) => ({ id, name, c }));
+  ["cricket","Cricket","#B07A1F"],["tennis","Tennis","#8A9A10"],["culture","Culture","#C2410C"],["celebrity","Celebrity","#DB2777"],["tvfilm","TV & Film","#7C3AED"],["gaming","Gaming","#C026D3"],["music","Music","#E11D48"],["transfers","Transfers","#0F766E"],["money","Money","#15803D"],["deals","Deals","#EA580C"]].map(([id, name, c]) => ({ id, name, c }));
 const TM = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
 const CLUBS = [["ARS","Arsenal","#EF0107","#fff"],["AVL","Aston Villa","#670E36","#95BFE5"],["BOU","Bournemouth","#DA291C","#000"],["BRE","Brentford","#E30613","#fff"],
   ["BHA","Brighton","#0057B8","#fff"],["CHE","Chelsea","#034694","#fff"],["COV","Coventry City","#59CBE8","#fff"],["CRY","Crystal Palace","#1B458F","#C4122E"],
@@ -291,10 +307,16 @@ const SECTION = [[/\/sport\/football|\/football\/|\/sport\/premier-league/, "foo
   [/\/showbiz|\/celebrity|\/tvshowbiz/, "celebrity"], [/\/culture|\/entertainment|\/film\/|\/tv-and-radio/, "culture"], [/\/uk-news|\/news\/uk|\/uk\//, "uk"]];
 const topicOf = (x) => { if (x.topic !== "top") return x.topic; const t = x.cl?.items.find((y) => y.topic !== "top")?.topic; if (t) return t;
   for (const [re, id] of SECTION) if (re.test(x.link) && TM[id]) return id; return "top"; };
-const tname = (id) => id.startsWith("club:") ? CM[id.slice(5)]?.name || "Club" : TM[id]?.name || "Top stories";
+// Your own topics ("q:Apple"): a keyword search across the sources, each with a colour from its name.
+const follows = () => S.topics.length + S.clubs.length + S.custom.length;
+const CPAL = ["#0EA5E9", "#F97316", "#10B981", "#E11D48", "#8B5CF6", "#CA8A04", "#0D9488", "#DB2777", "#4F46E5", "#65A30D"];
+const qcol = (name) => CPAL[[...name.toLowerCase()].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 0) % CPAL.length];
+const tcolor = (id) => id.startsWith("club:") ? CM[id.slice(5)]?.a : id.startsWith("q:") ? qcol(id.slice(2)) : id === "top" ? "var(--acc)" : TM[id]?.c;
+const reqTopic = (q) => q.startsWith("q=") ? "q:" + decodeURIComponent(q.slice(2).replace(/&p=2$/, "")) : q.replace(/^t=/, "").replace(/^c=/, "club:");
+const tname = (id) => id.startsWith("q:") ? id.slice(2) : id.startsWith("club:") ? CM[id.slice(5)]?.name || "Club" : TM[id]?.name || "Top stories";
 
 let S = {
-  topics: store.get("topics2", []), clubs: store.get("clubs", []), off: store.get("srcOff", {}),
+  topics: store.get("topics2", []), clubs: store.get("clubs", []), custom: store.get("custom", []), off: store.get("srcOff", {}),
   saved: store.get("saved", {}), read: store.get("read", {}), lastVisit: store.get("lastVisit", 0), theme: store.get("theme", "auto"), dens: store.get("dens", "comfortable"), start: store.get("start", "briefing") === "latest" ? "latest" : "briefing", name: store.get("name", ""),
   filter: "all", q: "", shown: 20, raw: null, data: null, loading: false, err: "", sources: null,
 };
@@ -317,8 +339,8 @@ const sim = (a, b) => { let n = 0; for (const w of a) if (b.has(w)) n++; return 
 const isVid = (x) => /^(watch|listen)\b/i.test(x.title);
 
 // When one story is in two topics, show it under the more specific one (e.g. Transfers over Football).
-const SPEC = { top: 0, football: 1, pl: 2, culture: 1, business: 1, fpl: 3, transfers: 3, celebrity: 2, tvfilm: 2, money: 2, gaming: 2, education: 2 };
-const spec = (t) => t.startsWith("club:") ? 4 : SPEC[t] ?? 1;
+const SPEC = { top: 0, football: 1, pl: 2, culture: 1, business: 1, fpl: 3, transfers: 3, celebrity: 2, tvfilm: 2, money: 2, gaming: 2, education: 2, ai: 2, space: 2, fitness: 2, music: 2 };
+const spec = (t) => t.startsWith("q:") ? 5 : t.startsWith("club:") ? 4 : SPEC[t] ?? 1;
 function prepare() {
   const seen = new Map(), now = Date.now();
   for (const x of S.raw.items) {
@@ -368,9 +390,9 @@ let drawT = 0;
 const drawSoon = () => { if (!drawT) drawT = setTimeout(() => { drawT = 0; prepare(); render(); }, 120); };
 async function load() {
   if (S.loading) return;
-  if (!S.topics.length && !S.clubs.length) { S.raw = S.data = null; render(); return; }
-  const reqs = ["t=top", ...S.topics.map((t) => "t=" + t), ...S.clubs.map((c) => "c=" + c)];
-  if (!S.raw) { const c = readCache(reqs); if (c) { const want = new Set(reqs.map((q) => q.replace(/^t=/, "").replace(/^c=/, "club:"))); S.raw = { fetched: c.at, items: c.items.filter((x) => want.has(x.topic)) }; prepare(); } }
+  if (!follows()) { S.raw = S.data = null; render(); return; }
+  const reqs = ["t=top", ...S.topics.map((t) => "t=" + t), ...S.clubs.map((c) => "c=" + c), ...S.custom.flatMap((k) => ["q=" + encodeURIComponent(k), "q=" + encodeURIComponent(k) + "&p=2"])];
+  if (!S.raw) { const c = readCache(reqs); if (c) { const want = new Set(reqs.map(reqTopic)); S.raw = { fetched: c.at, items: c.items.filter((x) => want.has(x.topic)) }; prepare(); } }
   const showing = !!S.data;
   S.loading = true; S.err = ""; S.reqs = reqs; render();
   const got = new Array(reqs.length).fill(null);
@@ -384,7 +406,7 @@ async function load() {
   if (!got.some(Boolean)) {
     // Offline: keep (or fall back to) the copy on this device, however old, and say so.
     S.offline = true;
-    if (!S.data) { const c = readCache(reqs, true); if (c) { const want = new Set(reqs.map((q) => q.replace(/^t=/, "").replace(/^c=/, "club:"))); S.raw = { fetched: c.at, items: c.items.filter((x) => want.has(x.topic)) }; prepare(); } }
+    if (!S.data) { const c = readCache(reqs, true); if (c) { const want = new Set(reqs.map(reqTopic)); S.raw = { fetched: c.at, items: c.items.filter((x) => want.has(x.topic)) }; prepare(); } }
     if (!S.data) S.err = "You're offline and there's no saved copy yet. Connect once and Pulse keeps the latest stories for next time.";
   }
   else { S.offline = false; merge(); prepare(); saveCache(); setTimeout(prefetchSums, 1500); }
@@ -437,7 +459,7 @@ const sumd = (x) => SUM[x.key]?.full;
 const A = (x, cls, inner, open) => `<article class="${cls}${S.read[x.key] ? " read" : ""}${open ? " open" : ""}${open && sumd(x) ? " sumd" : ""}" data-k="${esc(x.key)}" tabindex="0" aria-expanded="${!!open}">${inner}</article>`;
 const row = (x, label) => { const open = OPEN.has(x.key); return A(x, "row" + (x.img ? "" : " noimg"), `<div><h4>${esc(x.title)}</h4>${x.summary ? `<p class="desc">${esc(x.summary)}</p>` : ""}${meta(x, label)}</div>${x.img ? `<div class="im"${bgi(x)}></div>` : ""}${open ? sumHTML(x) : ""}`, open); };
 const lead = (x, label) => { const open = OPEN.has(x.key); return A(x, "lead", `${x.img ? `<div class="im"${bgi(x)}></div>` : ""}<h2>${esc(x.title)}</h2>${x.summary ? `<p class="desc">${esc(x.summary)}</p>` : ""}${open ? sumHTML(x) : ""}${meta(x, label)}`, open); };
-const myTopics = () => [...S.topics.map((id) => TM[id]).filter(Boolean), ...S.clubs.map((id) => ({ id: "club:" + id, name: CM[id].name }))];
+const myTopics = () => [...S.topics.map((id) => TM[id]).filter(Boolean), ...S.clubs.map((id) => ({ id: "club:" + id, name: CM[id].name })), ...S.custom.map((k) => ({ id: "q:" + k, name: k, c: qcol(k) }))];
 
 // The briefing: the 5 biggest stories, then up to 5 per topic you follow, each story once.
 // A story opened before this visit (or this refresh) moves below unread ones. One opened now stays put, so the
@@ -466,7 +488,7 @@ function briefing() {
 }
 
 function viewToday() {
-  if (!S.topics.length && !S.clubs.length) return `<div class="empty"><h3>Choose what you follow</h3><p>Pick a few topics and Pulse builds your daily briefing.</p><a class="btn" style="display:inline-grid;place-items:center" href="#topics">Choose topics</a></div>`;
+  if (!follows()) return `<div class="empty"><h3>Choose what you follow</h3><p>Pick a few topics and Pulse builds your daily briefing.</p><a class="btn" style="display:inline-grid;place-items:center" href="#topics">Choose topics</a></div>`;
   if (!S.data) return S.err ? `<div class="empty"><h3>No connection</h3><p>${esc(S.err)}</p><button class="btn" id="retry">Try again</button></div>`
     : `<div class="date">${esc(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</div><h1 class="hi">${greet()}${S.name ? ", " + esc(S.name) : ""}.</h1><div class="sk" style="height:18px;width:70%;margin-top:14px"></div><div class="sk" style="height:3px;margin:18px 0 26px"></div>${'<div class="sk" style="height:62px;margin-top:18px"></div>'.repeat(5)}`;
   if (!S.data.list.length) return `<div class="empty"><h3>No stories</h3><p>Every source for your topics is switched off.</p><a class="link" href="#settings">Turn sources on in Settings ›</a></div>`;
@@ -490,7 +512,7 @@ function viewToday() {
   // Rings (from the Stories design) pick what the timeline shows: everything you follow, top stories or one topic.
   const rings = [{ id: "all", short: "All", c: "var(--ink)", ic: icon("home") }, { id: "top", short: "Top", c: "var(--acc)", ic: icon("top") },
     ...myTopics().map((t) => { const club = t.id.startsWith("club:") && CM[t.id.slice(5)];
-      return { id: t.id, short: t.name.replace(/ News$/, "").replace("Premier League", "Prem"), c: club ? club.a : t.c, ic: club ? `<b style="background:${club.a};color:${club.b}">${t.id.slice(5)}</b>` : icon(t.id) }; })];
+      return { id: t.id, short: t.name.replace(/ News$/, "").replace("Premier League", "Prem").replace(" & Astronomy", "").replace(" & Wellbeing", ""), c: club ? club.a : t.c, ic: club ? `<b style="background:${club.a};color:${club.b}">${t.id.slice(5)}</b>` : t.id.startsWith("q:") ? `<b class="qb" style="background:${t.c}">${esc(t.name.slice(0, 2))}</b>` : icon(t.id) }; })];
   const ring = rings.find((r) => r.id === S.deck) || rings[0]; S.deck = ring.id;
   const inRing = (id) => (x) => id === "all" ? x.topic !== "top" || x.cl.srcs.size >= 2 : (id === "top" ? x.cl.items.some((y) => y.front) || x.cl.srcs.size >= 3 : x.topic === id);
   // One row per story (the same story from several outlets is one row), newest first.
@@ -512,7 +534,7 @@ function viewToday() {
   let last = "", html = "";
   for (const x of xs.slice(0, S.shown)) {
     const t = latest(x), g = bucket(t), n = x.cl.srcs.size, big = n >= 4, open = OPEN.has(x.key);
-    const tp = topicOf(x), c = tp.startsWith("club:") ? CM[tp.slice(5)]?.a : tp === "top" ? "var(--acc)" : TM[tp]?.c;
+    const tp = topicOf(x), c = tcolor(tp);
     if (g !== last) { html += `<div class="rgrp"><span>${g}</span></div>`; last = g; }
     html += A(x, "rv" + (big ? " big" : ""), `<time datetime="${t ? new Date(t).toISOString() : ""}" title="${t ? esc(new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })) : ""}">${when(t, g)}</time><div class="ln"><i style="background:${c || "var(--faint)"}"></i></div><div class="b"><h3>${esc(x.title)}</h3>${x.summary && !open ? `<p class="sf">${esc(x.summary)}</p>` : ""}
       <div class="m"><span>${ring.id === "all" || ring.id === "top" ? `<b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tp === "top" ? "Top story" : tname(tp).replace(/ News$/, ""))}</b> · ` : ""}${esc(x.source)}</span>${n > 1 ? `<em>${n} sources</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open);
@@ -542,7 +564,7 @@ function editionsBack(n) {
   return out;
 }
 function viewBrief() {
-  if (!S.data || !S.data.list.length || (!S.topics.length && !S.clubs.length)) return viewToday();
+  if (!S.data || !S.data.list.length || (!follows())) return viewToday();
   const upd = updHTML();
   const hm = (t) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   // A story belongs to the edition in which it broke (its first outlet's time).
@@ -568,11 +590,11 @@ function viewBrief() {
       if (pick) best.push(pick); }
     const out = []; for (const m of best.sort((a, b) => b.w - a.w)) { if (out.length === 3 || fyUsed.has(m.x.cl)) continue; fyUsed.add(m.x.cl); out.push(m); }
     return out; };
-  const fyRow = (m) => { const x = m.x, open = OPEN.has(x.key), c = m.tp.startsWith("club:") ? CM[m.tp.slice(5)]?.a : TM[m.tp]?.c;
+  const fyRow = (m) => { const x = m.x, open = OPEN.has(x.key), c = tcolor(m.tp);
     return A(x, "fy", `<b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tname(m.tp).replace(/ News$/, ""))}</b><h4>${esc(x.title)}</h4>${open ? sumHTML(x) : ""}`, open); };
   const eds = editionsBack(4).map((e) => { const xs = main.filter((m) => m.t >= e.from && m.t < e.to && !used.has(m.c)).sort((a, b) => b.w - a.w || b.t - a.t).slice(0, 5); xs.forEach((m) => used.add(m.c)); return { ...e, xs }; });
   for (const e of eds) e.fy = forYou(e);
-  const item = (m, i) => { const x = m.x, open = OPEN.has(x.key), tp = topicOf(x), c = tp.startsWith("club:") ? CM[tp.slice(5)]?.a : tp === "top" ? "var(--acc)" : TM[tp]?.c;
+  const item = (m, i) => { const x = m.x, open = OPEN.has(x.key), tp = topicOf(x), c = tcolor(tp);
     return A(x, "bf", `<b class="no">${i + 1}</b><div class="b"><h3>${esc(x.title)}</h3>${x.summary && !open ? `<p class="sf">${esc(x.summary)}</p>` : ""}
       <div class="m"><span><b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tp === "top" ? "Top story" : tname(tp).replace(/ News$/, ""))}</b> · ${esc(x.source)} · ${hm(m.t)}</span>${m.n > 1 ? `<em>${m.n} sources</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open); };
   const body = eds.filter((e) => e.xs.length || e.now).map((e) => `<section class="ed"><div class="edh"><h2>${esc(e.label)}</h2><span>${e.now ? "So far · since " + hm(e.from) : hm(e.from) + "–" + hm(e.to)}</span></div>
@@ -582,16 +604,19 @@ function viewBrief() {
 }
 
 // ---------- Topics ----------
-const GROUPS = [["News", ["uk", "world", "politics", "business", "education"]], ["Science & tech", ["tech", "ev", "science", "health"]], ["Money & shopping", ["money", "deals"]], ["Sport", ["football", "pl", "fpl", "transfers", "f1", "cricket", "tennis"]], ["Entertainment", ["celebrity", "tvfilm", "gaming", "culture"]]];
+const GROUPS = [["News", ["uk", "world", "politics", "business", "education"]], ["Science & tech", ["tech", "ai", "ev", "science", "space"]], ["Health & lifestyle", ["health", "fitness"]], ["Money & shopping", ["money", "deals"]], ["Sport", ["football", "pl", "fpl", "transfers", "f1", "cricket", "tennis"]], ["Entertainment", ["celebrity", "tvfilm", "music", "gaming", "culture"]]];
 function viewTopics() {
-  if (!draft) draft = { topics: [...S.topics], clubs: [...S.clubs] };
-  const n = draft.topics.length + draft.clubs.length;
+  if (!draft) draft = { topics: [...S.topics], clubs: [...S.clubs], custom: [...S.custom] };
+  const n = draft.topics.length + draft.clubs.length + draft.custom.length;
   const ck = (on) => `<span class="ck">${on ? icon("check") : ""}</span>`;
   const tile = (t) => { const on = draft.topics.includes(t.id); return `<button class="tile${on ? " on" : ""}" data-tp="${t.id}" style="--c:${t.c}" aria-pressed="${on}"><span class="ic">${icon(t.id)}</span><span class="nm">${esc(t.name)}</span>${ck(on)}</button>`; };
   const full = draft.clubs.length >= 6;
   const club = (c) => { const on = draft.clubs.includes(c.id); return `<button class="tile kit${on ? " on" : ""}" data-club="${c.id}" aria-pressed="${on}" style="--a:${c.a};--b:${c.b}"${full && !on ? " disabled" : ""}><span class="ic"></span><span class="nm">${esc(c.name)}</span>${ck(on)}</button>`; };
-  const names = [...draft.topics.map((id) => TM[id].name), ...draft.clubs.map((id) => CM[id].name)];
-  return `<h1 class="pg">Topics</h1><p class="lede" style="margin-bottom:6px">Choose what goes into your daily briefing.</p>
+  const names = [...draft.custom, ...draft.topics.map((id) => TM[id].name), ...draft.clubs.map((id) => CM[id].name)];
+  const own = `<div class="grp"><span>Your own topics · ${draft.custom.length}/8</span></div>
+  <form class="cf" id="cfForm" autocomplete="off"><span class="cfi">${icon("search")}</span><input id="cfIn" type="text" maxlength="40" enterkeyhint="done" placeholder="Add a topic, e.g. Apple" aria-label="Add your own topic"${draft.custom.length >= 8 ? " disabled" : ""}><button class="cfb" type="submit" aria-label="Add topic">Add</button></form>
+  ${draft.custom.length ? `<div class="chips">${draft.custom.map((k) => `<span class="chip" style="--c:${qcol(k)}"><i></i>${esc(k)}<button data-cdel="${esc(k)}" aria-label="Remove ${esc(k)}">×</button></span>`).join("")}</div>` : `<p class="hint cfh">Follow a company, place, person or team. Pulse finds stories that mention it.</p>`}`;
+  return `<h1 class="pg">Topics</h1><p class="lede" style="margin-bottom:6px">Choose what goes into your daily briefing.</p>${own}
   ${GROUPS.map(([g, ids]) => `<div class="grp"><span>${g}</span></div><div class="tiles">${ids.map((id) => tile(TM[id])).join("")}</div>`).join("")}
   <div class="grp"><span>Premier League clubs · ${draft.clubs.length}/6</span>${draft.clubs.length ? `<button id="clrClubs">Clear</button>` : ""}</div>
   <div class="tiles">${CLUBS.map(club).join("")}</div>
@@ -676,9 +701,12 @@ document.addEventListener("click", (e) => {
   if (tp) { const id = tp.dataset.tp, i = draft.topics.indexOf(id); i >= 0 ? draft.topics.splice(i, 1) : draft.topics.push(id); render(); return; }
   const cb = t.closest("[data-club]");
   if (cb) { const id = cb.dataset.club, i = draft.clubs.indexOf(id); if (i >= 0) draft.clubs.splice(i, 1); else if (draft.clubs.length < 6) draft.clubs.push(id); else toast("Up to 6 clubs"); render(); return; }
+  const cd = t.closest("[data-cdel]");
+  if (cd) { draft.custom = draft.custom.filter((k) => k !== cd.dataset.cdel); render(); return; }
   if (t.closest("#clrClubs")) { draft.clubs = []; render(); return; }
   if (t.closest("#saveTopics")) {
-    const changed = draft.topics.join() !== S.topics.join() || draft.clubs.join() !== S.clubs.join();
+    const changed = draft.topics.join() !== S.topics.join() || draft.clubs.join() !== S.clubs.join() || draft.custom.join("|") !== S.custom.join("|");
+    S.custom = [...draft.custom]; store.set("custom", S.custom);
     S.topics = TOPICS.map((x) => x.id).filter((id) => draft.topics.includes(id)); S.clubs = CLUBS.map((c) => c.id).filter((id) => draft.clubs.includes(id));
     store.set("topics2", S.topics); store.set("clubs", S.clubs); draft = null; S.filter = "all";
     location.hash = S.start; toast("Topics saved"); if (changed) { S.data = null; load(); }
@@ -712,6 +740,14 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); if (!$("#sbar").classList.contains("on")) $("#sbtn").click(); else $("#q").focus(); }
   if (e.key === "Escape" && $("#sbar").classList.contains("on")) $("#sbtn").click();
 });
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "cfForm") return; e.preventDefault();
+  const k = $("#cfIn").value.replace(/[^\p{L}\p{N} &'.+-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 40);
+  if (k.length < 2) { toast("Type at least 2 letters"); return; }
+  if (draft.custom.some((x) => x.toLowerCase() === k.toLowerCase())) { toast("Already following " + k); return; }
+  if (draft.custom.length >= 8) { toast("Up to 8 of your own topics"); return; }
+  draft.custom.push(k); render(); setTimeout(() => $("#cfIn")?.focus(), 0);
+});
 addEventListener("hashchange", () => { if (route() !== "topics") draft = null; render(); scrollTo(0, 0); });
 // Reload an open page once a new version is live (iPhone keeps tabs open for days).
 const BUILD = "__BUILD__";
@@ -725,7 +761,7 @@ addEventListener("pagehide", () => store.set("lastVisit", Date.now()));
 setTimeout(() => store.set("lastVisit", Date.now()), 60e3);
 
 applyTheme(); applyDens();
-if (!S.topics.length && !S.clubs.length && !location.hash) location.hash = "topics";
+if (!follows() && !location.hash) location.hash = "topics";
 render(); load();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 addEventListener("online", () => { for (const k in SUM) if (SUM[k].error) delete SUM[k]; load(); });
