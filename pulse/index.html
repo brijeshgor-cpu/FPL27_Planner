@@ -38,6 +38,10 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .sbar.on{display:block}
 .sbar input{width:100%;height:44px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font:16px var(--ui);padding:0 14px;outline:none}
 
+.hi{font:600 clamp(28px,6vw,36px)/1.1 var(--head);margin:22px 0 0;letter-spacing:-.01em}
+.hi+.top{padding-top:4px}
+.field{width:100%;max-width:360px;height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:16px var(--ui);padding:0 14px}
+.field:focus{outline:2px solid var(--acc);outline-offset:0;border-color:transparent}
 .top{padding:16px 0 2px;font-size:14px;color:var(--mute);display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:44px}
 .top button{color:var(--acc-ink);font-weight:500;font-size:14px;padding:6px 0}
 .top .sep::before{content:"·";margin-right:6px}
@@ -188,7 +192,7 @@ const tname = (id) => id.startsWith("club:") ? CM[id.slice(5)]?.name || "Club" :
 
 let S = {
   topics: store.get("topics2", []), clubs: store.get("clubs", []), off: store.get("srcOff", {}),
-  saved: store.get("saved", {}), read: store.get("read", {}), lastVisit: store.get("lastVisit", 0), theme: store.get("theme", "auto"),
+  saved: store.get("saved", {}), read: store.get("read", {}), lastVisit: store.get("lastVisit", 0), theme: store.get("theme", "auto"), name: store.get("name", ""),
   filter: "all", q: "", shown: 20, raw: null, data: null, loading: false, err: "", sources: null,
 };
 let draft = null;
@@ -196,6 +200,7 @@ let draft = null;
 const toast = (t) => { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 1700); };
 const applyTheme = () => { const r = document.documentElement; S.theme === "auto" ? r.removeAttribute("data-theme") : (r.dataset.theme = S.theme); };
 const ago = (t) => { if (!t) return ""; const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); return m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"; };
+const greet = () => { const h = new Date().getHours(); return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
 const today = () => new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 // ---------- Data: one request per topic; sources are filtered and stories clustered here ----------
@@ -273,7 +278,7 @@ function viewToday() {
   if (!S.data.list.length) return `<div class="empty"><h3>No stories</h3><p>Every source for your topics is switched off.</p><a class="link" href="#settings">Turn sources on in Settings ›</a></div>`;
   const b = briefing();
   const left = b.all.filter((x) => !S.read[x.key]).length;
-  const head = `<div class="top"><span>${esc(today())} · ${left ? `${left} to catch up, about ${Math.max(1, Math.round(left * 0.2))} min` : "You're up to date"}</span>${left ? `<button id="caught">Mark read</button>` : ""}</div>`;
+  const head = `<h1 class="hi">${greet()}${S.name ? ", " + esc(S.name) : ""}</h1><div class="top"><span>${esc(today())} · ${left ? `${left} to catch up, about ${Math.max(1, Math.round(left * 0.2))} min` : "You're up to date"}</span>${left ? `<button id="caught">Mark read</button>` : ""}</div>`;
   const chips = `<div class="chips" role="tablist">${[{ id: "all", name: "Briefing" }, { id: "top", name: "Top stories" }, ...myTopics()].map((t) => `<button class="chip${S.filter === t.id ? " on" : ""}" role="tab" aria-selected="${S.filter === t.id}" data-f="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div>`;
   if (S.q) {
     const q = S.q.toLowerCase(), xs = S.data.list.filter((x) => (x.title + " " + x.summary + " " + x.source).toLowerCase().includes(q)).slice(0, 40);
@@ -318,6 +323,8 @@ function viewSettings() {
   const on = src ? src.filter((s) => !S.off[s.name]).length : 0;
   const cover = (s) => s.topics.map((t) => t === "clubs" ? "Clubs" : TM[t]?.name).filter(Boolean).join(", ");
   return `<h1 class="pg">Settings</h1>
+  <h2 class="sub">Your name</h2><p class="hint">Used to greet you on the home page. Kept on this device only.</p>
+  <input class="field" id="name" type="text" autocomplete="given-name" maxlength="30" placeholder="e.g. Bobby" value="${esc(S.name)}" aria-label="Your name">
   <h2 class="sub">Appearance</h2><p class="hint">Auto follows your device.</p>
   <div class="seg" role="radiogroup">${["auto", "light", "dark"].map((t) => `<button role="radio" aria-checked="${S.theme === t}" class="${S.theme === t ? "on" : ""}" data-theme-set="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
   <h2 class="sub">Sources</h2><p class="hint">${src ? `${on} of ${src.length} on. Turn off any outlet you don't want in your briefing. All are free to read.` : "Loading sources…"}</p>
@@ -389,6 +396,8 @@ document.addEventListener("click", (e) => {
     if (on) { if (route() !== "today") location.hash = "today"; $("#q").focus(); } else { $("#q").value = ""; S.q = ""; render(); }
   }
 });
+document.addEventListener("input", (e) => { if (e.target.id === "name") { S.name = e.target.value.trim(); store.set("name", S.name); } });
+document.addEventListener("change", (e) => { if (e.target.id === "name") toast(S.name ? `Hello, ${S.name}` : "Name removed"); });
 $("#q").addEventListener("input", (e) => { S.q = e.target.value.trim(); if (route() !== "today") location.hash = "today"; render(); });
 document.addEventListener("keydown", (e) => {
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); if (!$("#sbar").classList.contains("on")) $("#sbtn").click(); else $("#q").focus(); }

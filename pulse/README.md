@@ -7,6 +7,7 @@ A personalised daily news briefing at https://pulse-news.fc27-fpl.workers.dev
   `/api/sources`. Feeds are read server-side (cached 3–5 minutes); paywalled hosts and items tagged premium/members are
   dropped; 4 days are kept. One topic per request, because a Worker may make only 50 outside requests per call.
 - 42 free sources across 16 topics. The FPL topic adds Premier League stories about injuries, team news, bans and pressers.
+- Settings → Your name personalises the home greeting ("Good morning, Bobby"; morning, afternoon or evening by the clock).
 - No topics are selected on a first visit. Settings → Sources lists every outlet (all on by default); switching one off
   filters it out in the browser.
 - Top stories: stories are clustered by headline overlap across outlets; more outlets + appearing in the home feeds = bigger.
