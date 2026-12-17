@@ -28,3 +28,8 @@ one-to-two-sentence summary and 3–5 key details, using only facts in the artic
 - If the article can't be read (the site refuses, or there's under 600 characters of text), no AI is used: the
   source's own description is shown with the link. The model invented details when given only a one-line description.
 - About 29 of 36 sources allow it; Sky News, 9to5Mac, Autocar, France 24, InsideEVs, This is Money and electrive don't.
+
+## Speed
+- The Worker answers news requests from its edge cache straight away; past 3 minutes it refreshes them in the background. A feed that takes over 4 seconds is skipped for that refresh.
+- The page keeps the last download on the device (`pulse:cache`, 2 days) and shows it immediately, with "Updating…" until fresh stories arrive. With no copy, each topic is drawn as it arrives.
+- Web fonts load without blocking the first paint.

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E0F12" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23FF5A36'/%3E%3Cpath d='M5 17h5l3-7 5 13 3-6h6' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#FAFAF8,#0E0F12);--ink:light-dark(#141518,#ECECEE);--mute:light-dark(#6B6E75,#93969E);--faint:light-dark(#A3A5AA,#5E616A);
@@ -151,6 +151,7 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 }
 @media (min-width:701px){.savebar{bottom:16px}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+.top .upd{font-style:normal;margin-left:8px;opacity:.6;animation:updp 1.4s ease-in-out infinite}@keyframes updp{50%{opacity:.25}}
 </style>
 </head>
 <body>
@@ -264,19 +265,34 @@ function prepare() {
   S.data = { list: items, clusters: clusters.sort((a, b) => b.score - a.score) };
 }
 
+// Today opens from the last download kept on this device, then swaps in fresh stories. Without one, each topic
+// is drawn as it arrives, so the slowest source never holds up the page.
+const CACHE_V = 1;
+function saveCache() {
+  try { const cut = Date.now() - 2 * 864e5; localStorage.setItem("pulse:cache", JSON.stringify({ v: CACHE_V, at: S.raw.fetched, reqs: S.reqs, items: S.raw.items.filter((x) => !x.date || x.date >= cut) })); } catch (e) {}
+}
+function readCache(reqs) {
+  try { const c = JSON.parse(localStorage.getItem("pulse:cache") || "null"); return c && c.v === CACHE_V && Date.now() - c.at < 2 * 864e5 && reqs.every((q) => c.reqs.includes(q)) ? c : null; } catch (e) { return null; }
+}
+let drawT = 0;
+const drawSoon = () => { if (!drawT) drawT = setTimeout(() => { drawT = 0; prepare(); render(); }, 120); };
 async function load() {
   if (S.loading) return;
   if (!S.topics.length && !S.clubs.length) { S.raw = S.data = null; render(); return; }
-  S.loading = true; S.err = ""; render();
   const reqs = ["t=top", ...S.topics.map((t) => "t=" + t), ...S.clubs.map((c) => "c=" + c)];
-  const res = await Promise.all(reqs.map((q) => fetch("/api/news?" + q).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
-  const ok = res.filter(Boolean);
-  if (!ok.length) S.err = "Couldn't reach the news service. Check your connection and try again.";
-  else {
-    for (const x of res[0]?.items || []) x.front = true;
-    S.raw = { fetched: Math.min(...ok.map((r) => r.fetched)), items: ok.flatMap((r) => r.items) };
-    prepare();
-  }
+  if (!S.raw) { const c = readCache(reqs); if (c) { const want = new Set(reqs.map((q) => q.replace(/^t=/, "").replace(/^c=/, "club:"))); S.raw = { fetched: c.at, items: c.items.filter((x) => want.has(x.topic)) }; prepare(); } }
+  const showing = !!S.data;
+  S.loading = true; S.err = ""; S.reqs = reqs; render();
+  const got = new Array(reqs.length).fill(null);
+  const merge = () => { const ok = got.filter(Boolean); for (const x of got[0]?.items || []) x.front = true; S.raw = { fetched: Math.min(...ok.map((r) => r.fetched)), items: ok.flatMap((r) => r.items) }; };
+  await Promise.all(reqs.map((q, i) => fetch("/api/news?" + q, { signal: AbortSignal.timeout?.(10000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
+    got[i] = d;
+    // Nothing on screen yet: draw as soon as the front page or any topic is in.
+    if (d && !showing) { merge(); drawSoon(); }
+  })));
+  clearTimeout(drawT); drawT = 0;
+  if (!got.some(Boolean)) { if (!S.data) S.err = "Couldn't reach the news service. Check your connection and try again."; }
+  else { merge(); prepare(); saveCache(); }
   S.loading = false; render();
 }
 
@@ -326,7 +342,7 @@ function viewToday() {
   if (!S.data.list.length) return `<div class="empty"><h3>No stories</h3><p>Every source for your topics is switched off.</p><a class="link" href="#settings">Turn sources on in Settings ›</a></div>`;
   const b = briefing();
   const left = b.all.filter((x) => !S.read[x.key]).length;
-  const head = `<h1 class="hi">${greet()}${S.name ? ", " + esc(S.name) : ""}</h1><div class="top"><span>${esc(today())} · ${left ? `${left} to catch up, about ${Math.max(1, Math.round(left * 0.2))} min` : "You're up to date"}</span>${left ? `<button id="caught">Mark read</button>` : ""}</div>`;
+  const head = `<h1 class="hi">${greet()}${S.name ? ", " + esc(S.name) : ""}</h1><div class="top"><span>${esc(today())} · ${left ? `${left} to catch up, about ${Math.max(1, Math.round(left * 0.2))} min` : "You're up to date"}${S.loading ? `<i class="upd">Updating…</i>` : ""}</span>${left ? `<button id="caught">Mark read</button>` : ""}</div>`;
   const chips = `<div class="chips" role="tablist">${[{ id: "all", name: "Briefing" }, { id: "top", name: "Top stories" }, ...myTopics()].map((t) => `<button class="chip${S.filter === t.id ? " on" : ""}" role="tab" aria-selected="${S.filter === t.id}" data-f="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div>`;
   if (S.q) {
     const q = S.q.toLowerCase(), xs = S.data.list.filter((x) => (x.title + " " + x.summary + " " + x.source).toLowerCase().includes(q)).slice(0, 40);

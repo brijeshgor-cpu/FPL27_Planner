@@ -96,7 +96,7 @@ function parse(xml, source, topic) {
 
 async function feed(source, url, topic, only) {
   try {
-    const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseNews/1.0)", Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8" }, cf: { cacheTtl: 300, cacheEverything: true } });
+    const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseNews/1.0)", Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8" }, cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(4000) });
     if (!r.ok) return { source, topic, error: r.status, items: [] };
     let items = parse(await r.text(), source, topic);
     if (only) { const re = only === "fpl" ? FPL_RE : FILTERS[only]; items = items.filter((x) => re.test(x.title + " " + x.summary)); }
@@ -154,11 +154,16 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === "/api/news") {
-      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=2");
-      const hit = await cache.match(key); if (hit) return hit;
-      const resp = json(await news(url), 180);
-      ctx.waitUntil(cache.put(key, resp.clone()));
-      return resp;
+      // Stale-while-revalidate: answer from the edge cache at once; past 3 minutes, refresh it in the background.
+      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=3");
+      const refresh = async () => { const body = JSON.stringify(await news(url)); await cache.put(key, new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400", "x-at": String(Date.now()) } })); return body; };
+      const out = (body) => new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60" } });
+      const hit = await cache.match(key);
+      if (hit) {
+        if (Date.now() - Number(hit.headers.get("x-at") || 0) > 180e3) ctx.waitUntil(refresh().catch(() => {}));
+        return out(hit.body);
+      }
+      return out(await refresh());
     }
     if (url.pathname === "/api/summary") {
       const u = url.searchParams.get("u") || "";
