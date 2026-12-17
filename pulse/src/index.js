@@ -6,26 +6,43 @@ const BBC = (p) => `https://feeds.bbci.co.uk/${p}/rss.xml`;
 const GU = (p) => `https://www.theguardian.com/${p}/rss`;
 const SKY = (p) => `https://feeds.skynews.com/feeds/rss/${p}.xml`;
 
-// Only sources that are free to read. No Times, Telegraph, FT, Athletic, Verge (metered) or Wired.
+const IND = (p) => `https://www.independent.co.uk/${p}/rss`;
+const NPR = (n) => `https://feeds.npr.org/${n}/rss.xml`;
+const SKYS = (n) => `https://www.skysports.com/rss/${n}`;
+// Only sources that are free to read. No Times, Telegraph, FT, Athletic, Verge (metered), Wired or New Scientist.
+// Each topic is fetched in its own request (the Worker may make 50 outside requests per call).
 const FEEDS = {
-  top: [["BBC News", BBC("news")], ["Sky News", SKY("home")], ["The Guardian", GU("uk")]],
-  uk: [["BBC News", BBC("news/uk")], ["Sky News", SKY("uk")], ["The Guardian", GU("uk-news")]],
-  world: [["BBC News", BBC("news/world")], ["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"], ["The Guardian", GU("world")], ["Sky News", SKY("world")]],
-  politics: [["BBC News", BBC("news/politics")], ["Sky News", SKY("politics")], ["The Guardian", GU("politics")]],
-  business: [["BBC News", BBC("news/business")], ["The Guardian", GU("uk/business")], ["Sky News", SKY("business")]],
-  tech: [["BBC News", BBC("news/technology")], ["Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"], ["Engadget", "https://www.engadget.com/rss.xml"], ["The Guardian", GU("uk/technology")]],
-  ev: [["Electrek", "https://electrek.co/feed/"], ["InsideEVs", "https://insideevs.com/rss/news/all/"], ["CleanTechnica", "https://cleantechnica.com/feed/"]],
-  science: [["BBC News", BBC("news/science_and_environment")], ["The Guardian", GU("science")]],
-  health: [["BBC News", BBC("news/health")], ["The Guardian", GU("society/health")]],
-  football: [["BBC Sport", BBC("sport/football")], ["The Guardian", GU("football")], ["Sky Sports", "https://www.skysports.com/rss/12040"]],
-  pl: [["BBC Sport", BBC("sport/football/premier-league")], ["The Guardian", GU("football/premierleague")], ["Sky Sports", "https://www.skysports.com/rss/11661"]],
-  fpl: [["Fantasy Football Scout", "https://www.fantasyfootballscout.co.uk/feed/"], ["AllAboutFPL", "https://allaboutfpl.com/feed/"]],
-  f1: [["BBC Sport", BBC("sport/formula1")], ["Sky Sports", "https://www.skysports.com/rss/12433"], ["The Guardian", GU("sport/formulaone")]],
-  cricket: [["BBC Sport", BBC("sport/cricket")], ["The Guardian", GU("sport/cricket")]],
-  rugby: [["BBC Sport", BBC("sport/rugby-union")], ["The Guardian", GU("sport/rugby-union")]],
-  tennis: [["BBC Sport", BBC("sport/tennis")], ["The Guardian", GU("sport/tennis")]],
-  culture: [["BBC News", BBC("news/entertainment_and_arts")], ["The Guardian", GU("uk/culture")]],
+  top: [["BBC News", BBC("news")], ["Sky News", SKY("home")], ["The Guardian", GU("uk")], ["The Independent", "https://www.independent.co.uk/rss"]],
+  uk: [["BBC News", BBC("news/uk")], ["Sky News", SKY("uk")], ["The Guardian", GU("uk-news")], ["The Independent", IND("news/uk")], ["Evening Standard", "https://www.standard.co.uk/news/uk/rss"]],
+  world: [["BBC News", BBC("news/world")], ["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"], ["The Guardian", GU("world")], ["Sky News", SKY("world")],
+    ["The Independent", IND("news/world")], ["NPR", NPR(1004)], ["DW", "https://rss.dw.com/rdf/rss-en-world"], ["France 24", "https://www.france24.com/en/rss"],
+    ["Euronews", "https://www.euronews.com/rss"], ["CBS News", "https://www.cbsnews.com/latest/rss/world"]],
+  politics: [["BBC News", BBC("news/politics")], ["Sky News", SKY("politics")], ["The Guardian", GU("politics")], ["The Independent", IND("news/uk/politics")], ["NPR", NPR(1014)]],
+  business: [["BBC News", BBC("news/business")], ["The Guardian", GU("uk/business")], ["Sky News", SKY("business")], ["The Independent", IND("news/business")],
+    ["CNBC", "https://www.cnbc.com/id/10001147/device/rss/rss.html"], ["City AM", "https://www.cityam.com/feed/"], ["This is Money", "https://www.thisismoney.co.uk/money/index.rss"]],
+  tech: [["BBC News", BBC("news/technology")], ["Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"], ["Engadget", "https://www.engadget.com/rss.xml"],
+    ["The Guardian", GU("uk/technology")], ["TechCrunch", "https://techcrunch.com/feed/"], ["9to5Mac", "https://9to5mac.com/feed/"], ["NPR", NPR(1019)]],
+  ev: [["Electrek", "https://electrek.co/feed/"], ["InsideEVs", "https://insideevs.com/rss/news/all/"], ["CleanTechnica", "https://cleantechnica.com/feed/"],
+    ["electrive", "https://www.electrive.com/feed/"], ["Autocar", "https://www.autocar.co.uk/rss"], ["The Drive", "https://www.thedrive.com/feed"], ["Carscoops", "https://www.carscoops.com/feed/"]],
+  science: [["BBC News", BBC("news/science_and_environment")], ["The Guardian", GU("science")], ["ScienceDaily", "https://www.sciencedaily.com/rss/all.xml"],
+    ["Phys.org", "https://phys.org/rss-feed/"], ["NASA", "https://www.nasa.gov/feed/"], ["The Independent", IND("news/science")]],
+  health: [["BBC News", BBC("news/health")], ["The Guardian", GU("society/health")], ["NPR", NPR(1128)], ["Medical Xpress", "https://medicalxpress.com/rss-feed/"], ["The Independent", IND("news/health")]],
+  football: [["BBC Sport", BBC("sport/football")], ["The Guardian", GU("football")], ["Sky Sports", SKYS(12040)], ["The Independent", IND("sport/football")],
+    ["ESPN", "https://www.espn.com/espn/rss/soccer/news"], ["Evening Standard", "https://www.standard.co.uk/sport/football/rss"], ["FourFourTwo", "https://www.fourfourtwo.com/feeds.xml"],
+    ["Mirror", "https://www.mirror.co.uk/sport/football/?service=rss"]],
+  pl: [["BBC Sport", BBC("sport/football/premier-league")], ["The Guardian", GU("football/premierleague")], ["Sky Sports", SKYS(11661)], ["The Independent", IND("sport/football/premier-league")]],
+  fpl: [["Fantasy Football Scout", "https://www.fantasyfootballscout.co.uk/feed/"], ["AllAboutFPL", "https://allaboutfpl.com/feed/"],
+    // Team news from the Premier League feeds, kept only when it matters for FPL (injuries, team news, bans, pressers).
+    ["BBC Sport", BBC("sport/football/premier-league"), "fpl"], ["Sky Sports", SKYS(11661), "fpl"], ["The Independent", IND("sport/football/premier-league"), "fpl"]],
+  f1: [["BBC Sport", BBC("sport/formula1")], ["Sky Sports", SKYS(12433)], ["The Guardian", GU("sport/formulaone")], ["ESPN", "https://www.espn.com/espn/rss/f1/news"],
+    ["Crash.net", "https://www.crash.net/rss/f1"], ["GPFans", "https://www.gpfans.com/en/rss.xml"]],
+  cricket: [["BBC Sport", BBC("sport/cricket")], ["The Guardian", GU("sport/cricket")], ["Sky Sports", SKYS(12123)], ["The Independent", IND("sport/cricket")]],
+  rugby: [["BBC Sport", BBC("sport/rugby-union")], ["The Guardian", GU("sport/rugby-union")], ["Sky Sports", SKYS(12321)], ["The Ruck", "https://www.ruck.co.uk/feed/"],
+    ["Rugby World", "https://www.rugbyworld.com/feed"], ["ESPN", "https://www.espn.com/espn/rss/rugby/news"]],
+  tennis: [["BBC Sport", BBC("sport/tennis")], ["The Guardian", GU("sport/tennis")], ["Sky Sports", SKYS(12110)], ["ESPN", "https://www.espn.com/espn/rss/tennis/news"], ["The Independent", IND("sport/tennis")]],
+  culture: [["BBC News", BBC("news/entertainment_and_arts")], ["The Guardian", GU("uk/culture")], ["NME", "https://www.nme.com/feed"], ["Variety", "https://variety.com/feed/"]],
 };
+const FPL_RE = /\b(fpl|fantasy|injur\w*|team news|press conference|ruled out|fitness|hamstring|knock|suspen\w*|banned|line-?up|starting xi|rotation)\b/i;
 const CLUBS = { ARS: "arsenal", AVL: "aston-villa", BOU: "afc-bournemouth", BRE: "brentford", BHA: "brighton-and-hove-albion", CHE: "chelsea",
   COV: "coventry-city", CRY: "crystal-palace", EVE: "everton", FUL: "fulham", HUL: "hull-city", IPS: "ipswich-town", LEE: "leeds-united", LIV: "liverpool",
   MCI: "manchester-city", MUN: "manchester-united", NEW: "newcastle-united", NFO: "nottingham-forest", TOT: "tottenham-hotspur", SUN: "sunderland" };
@@ -65,24 +82,30 @@ function parse(xml, source, topic) {
     && !/bbc\.co\.uk\/(sounds|iplayer|programmes)|\/video\/|\/av\//.test(x.link));
 }
 
-async function feed(source, url, topic) {
+async function feed(source, url, topic, only) {
   try {
     const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseNews/1.0)", Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8" }, cf: { cacheTtl: 300, cacheEverything: true } });
     if (!r.ok) return { source, topic, error: r.status, items: [] };
-    return { source, topic, items: parse(await r.text(), source, topic) };
+    let items = parse(await r.text(), source, topic);
+    if (only === "fpl") items = items.filter((x) => FPL_RE.test(x.title + " " + x.summary));
+    return { source, topic, items };
   } catch (e) { return { source, topic, error: "unreachable", items: [] }; }
 }
 
+// One topic (t=uk) or one club (c=ARS) per request, so each stays under the subrequest limit and caches for everyone.
 async function news(url) {
-  const topics = (url.searchParams.get("t") || "uk,world,football,tech").split(",").filter((t) => FEEDS[t]);
-  if (!topics.includes("top") && !url.searchParams.get("only")) topics.unshift("top");
-  const clubs = (url.searchParams.get("c") || "").split(",").filter((c) => CLUBS[c]).slice(0, 6);
-  const jobs = [...topics.flatMap((t) => FEEDS[t].map(([s, u]) => feed(s, u, t))),
-    ...clubs.map((c) => feed("BBC Sport", BBC(`sport/football/teams/${CLUBS[c]}`), "club:" + c))];
+  const t = url.searchParams.get("t"), c = url.searchParams.get("c");
+  const jobs = FEEDS[t] ? FEEDS[t].map(([s, u, only]) => feed(s, u, t, only)) : CLUBS[c] ? [feed("BBC Sport", BBC(`sport/football/teams/${CLUBS[c]}`), "club:" + c)] : [];
   const res = await Promise.all(jobs);
   const since = Date.now() - 4 * 864e5;
-  const items = res.flatMap((r) => r.items).filter((x) => !x.date || x.date >= since);
-  return { fetched: Date.now(), items, failed: res.filter((r) => r.error).map((r) => `${r.source} (${r.topic})`), ...(url.searchParams.get("debug") ? { errors: res.filter((r) => r.error).map((r) => [r.source, r.error]) } : {}) };
+  return { fetched: Date.now(), items: res.flatMap((r) => r.items).filter((x) => !x.date || x.date >= since), failed: res.filter((r) => r.error).map((r) => r.source) };
+}
+// Every source, with the topics it covers (Settings → Sources).
+function sources() {
+  const m = {};
+  for (const [t, l] of Object.entries(FEEDS)) for (const [s, , only] of l) if (t !== "top") (m[s] ||= new Set()).add(only ? "fpl" : t);
+  m["BBC Sport"].add("clubs");
+  return Object.entries(m).map(([name, ts]) => ({ name, topics: [...ts] })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 const json = (o, ttl) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": `public, max-age=${ttl}` } });
@@ -91,12 +114,13 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === "/api/news") {
-      const cache = caches.default, key = new Request(url.toString());
+      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=2");
       const hit = await cache.match(key); if (hit) return hit;
       const resp = json(await news(url), 180);
       ctx.waitUntil(cache.put(key, resp.clone()));
       return resp;
     }
+    if (url.pathname === "/api/sources") return json(sources(), 3600);
     if (url.pathname === "/" || url.pathname === "/index.html")
       return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
     return new Response("Not found", { status: 404 });
