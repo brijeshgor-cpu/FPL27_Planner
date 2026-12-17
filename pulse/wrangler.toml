@@ -1,0 +1,10 @@
+name = "pulse-news"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+# The page is bundled into the Worker as text.
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
