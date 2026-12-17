@@ -45,14 +45,10 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .top{padding:16px 0 2px;font-size:14px;color:var(--mute);display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:44px}
 .top button{color:var(--acc-ink);font-weight:500;font-size:14px;padding:6px 0}
 .top .sep::before{content:"·";margin-right:6px}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 0 6px;margin:0 -20px;padding-inline:20px}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;height:36px;padding:0 14px;border-radius:999px;font-size:14px;color:var(--mute);border:1px solid var(--line);white-space:nowrap}
-.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 .lead{display:block;padding:18px 0 22px;border-bottom:1px solid var(--line)}
 .lead .im{aspect-ratio:16/9;border-radius:14px;background:var(--soft) center/cover no-repeat;margin-bottom:16px}
-.lead h2{font:600 clamp(26px,4.4vw,34px)/1.12 var(--head);margin:0 0 10px;letter-spacing:-.01em}
+.lead h2{font:500 clamp(26px,4.4vw,34px)/1.12 var(--head);margin:0 0 10px;letter-spacing:-.01em}
 .lead p{margin:0 0 12px;color:var(--mute)}
 .sec{display:flex;align-items:baseline;justify-content:space-between;margin:34px 0 2px}
 .sec h3{font:600 22px/1.2 var(--head);margin:0}
@@ -61,7 +57,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .row{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
 .row.noimg{grid-template-columns:minmax(0,1fr)}
 .row .im{width:92px;aspect-ratio:1;border-radius:10px;background:var(--soft) center/cover no-repeat}
-.row h4{font:600 18px/1.28 var(--head);margin:0 0 5px}
+.row h4{font:500 18px/1.28 var(--head);margin:0 0 5px}
 .row p{margin:0 0 6px;font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--faint);flex-wrap:wrap}
 .meta b{font-weight:500;color:var(--mute)}
@@ -140,7 +136,7 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .toast.on{opacity:1}
 .bnav{display:none}
 @media (max-width:700px){
-  .wrap{padding:0 16px}.chips{margin:0 -16px;padding-inline:16px}
+  .wrap{padding:0 16px}
   .hd nav{display:none}
   .row{grid-template-columns:minmax(0,1fr) 80px;gap:14px}.row .im{width:80px}
   .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
@@ -154,6 +150,32 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .top .upd{display:block;font-size:13px;font-style:normal;margin-top:2px;opacity:.6;animation:updp 1.4s ease-in-out infinite}@keyframes updp{50%{opacity:.25}}.top .upd.done{animation:none}.top button{white-space:nowrap}
 .cov{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.cov h5{margin:0 0 6px;font:600 11px/1.4 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .cov a.go{display:block;padding:7px 0;font-weight:500;color:var(--ink);text-decoration:none;line-height:1.35}.cov a.go span{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--mute)}
+/* Today: the brief */
+.date{margin:26px 0 0;font:600 11px/1.4 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.date+.hi{margin-top:6px;font-weight:500}
+.lede{margin:10px 0 0;color:var(--mute);font-size:15px;max-width:34em}
+.prog{margin:16px 0 0;height:3px;background:var(--line);border-radius:2px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);border-radius:2px;transition:width .4s}
+.top2{display:flex;justify-content:space-between;align-items:center;min-height:36px;font-size:13px;color:var(--mute)}.top2 .upd{display:inline;margin:0;font-size:13px;font-style:normal}
+.top2 button{color:var(--acc-ink);font-weight:500;font-size:13px;padding:6px 0;margin-left:auto}
+.brief{list-style:none;margin:0;padding:0}
+.bi{display:grid;grid-template-columns:34px minmax(0,1fr);padding:16px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.bi .n{font:500 13px/1 "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--acc-ink);padding-top:6px}
+.bi h3{font:500 clamp(19px,4.6vw,22px)/1.22 var(--head);margin:0;letter-spacing:-.005em}
+.bi.done h3,.bi.done .n{color:var(--faint)}
+.bi .bm{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--mute)}.bi .bm span{flex:1}
+.bi .bm .sv{margin:-8px -6px -8px 0}
+.bi .sum{margin-top:12px}
+.morelink{display:block;padding:14px 0 0;font-size:14px;font-weight:500;color:var(--mute)}.morelink:hover{color:var(--ink)}
+.feeds{margin:30px 0 0}.feeds h4{margin:0 0 4px;font:600 11px/1.4 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.fr{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink)}
+.fr .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.fr b{font-weight:600;font-size:15px;width:84px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr span{flex:1;min-width:0;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr em{font-style:normal;font:600 12px/1 var(--ui);background:var(--soft);border-radius:999px;padding:4px 8px}
+.fr svg{width:16px;height:16px;color:var(--faint);flex:none}
+.fr:hover span{color:var(--ink)}
+.fhd{padding:18px 0 4px}.fhd h1{font:500 clamp(28px,6vw,34px)/1.1 var(--head);margin:8px 0 0;letter-spacing:-.01em}
+.back{display:inline-flex;align-items:center;gap:2px;margin-left:-6px;padding:6px 6px;font-size:14px;color:var(--mute)}.back svg{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -202,6 +224,8 @@ const IC = {
   home: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   topics: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
   saved: '<path d="M6 4h12v17l-6-4-6 4z"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
+  back: '<path d="m15 6-6 6 6 6"/>',
   settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   check: '<path d="m5 12 4.5 4.5L19 7"/>',
 };
@@ -371,30 +395,46 @@ function briefing() {
 function viewToday() {
   if (!S.topics.length && !S.clubs.length) return `<div class="empty"><h3>Choose what you follow</h3><p>Pick a few topics and Pulse builds your daily briefing.</p><a class="btn" style="display:inline-grid;place-items:center" href="#topics">Choose topics</a></div>`;
   if (!S.data) return S.err ? `<div class="empty"><h3>No connection</h3><p>${esc(S.err)}</p><button class="btn" id="retry">Try again</button></div>`
-    : `<div class="top">${esc(today())}</div><div class="sk" style="aspect-ratio:16/9;margin:24px 0 16px"></div><div class="sk" style="height:28px;width:80%"></div>${'<div class="sk" style="height:84px;margin-top:22px"></div>'.repeat(4)}`;
+    : `<div class="date">${esc(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</div><h1 class="hi">${greet()}${S.name ? ", " + esc(S.name) : ""}.</h1><div class="sk" style="height:18px;width:70%;margin-top:14px"></div><div class="sk" style="height:3px;margin:18px 0 26px"></div>${'<div class="sk" style="height:62px;margin-top:18px"></div>'.repeat(5)}`;
   if (!S.data.list.length) return `<div class="empty"><h3>No stories</h3><p>Every source for your topics is switched off.</p><a class="link" href="#settings">Turn sources on in Settings ›</a></div>`;
-  const b = briefing();
-  const left = b.all.filter((x) => !S.read[x.key]).length;
-  const head = `<h1 class="hi">${greet()}${S.name ? ", " + esc(S.name) : ""}</h1><div class="top"><span>${esc(today())} · ${left ? `${left} to catch up, about ${Math.max(1, Math.round(left * 0.2))} min` : "You're up to date"}${S.loading ? `<i class="upd">Updating…</i>` : S.raw?.fetched ? `<i class="upd done">Updated ${new Date(S.raw.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</i>` : ""}</span>${left ? `<button id="caught">Mark read</button>` : ""}</div>`;
-  const chips = `<div class="chips" role="tablist">${[{ id: "all", name: "Briefing" }, { id: "top", name: "Top stories" }, ...myTopics()].map((t) => `<button class="chip${S.filter === t.id ? " on" : ""}" role="tab" aria-selected="${S.filter === t.id}" data-f="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div>`;
+  const upd = S.loading ? `<i class="upd">Updating…</i>` : S.raw?.fetched ? `<i class="upd done">Updated ${new Date(S.raw.fetched).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</i>` : "";
   if (S.q) {
     const q = S.q.toLowerCase(), xs = S.data.list.filter((x) => (x.title + " " + x.summary + " " + x.source).toLowerCase().includes(q)).slice(0, 40);
     return `<div class="sec"><h3>${xs.length} result${xs.length === 1 ? "" : "s"} for “${esc(S.q)}”</h3></div>` + (xs.map((x) => row(x, true)).join("") || `<div class="empty">Nothing matches. Try another word.</div>`);
   }
-  let body;
-  if (S.filter === "all") {
-    body = lead(b.top[0], true) + b.top.slice(1).map((x) => row(x, true)).join("") +
-      b.secs.filter(([, xs]) => xs.length).map(([t, xs]) => `<div class="sec"><h3>${esc(t.name)}</h3><button data-f="${esc(t.id)}">More ›</button></div>${xs.map((x) => row(x)).join("")}`).join("");
-  } else if (S.filter === "top") {
-    const cs = unreadFirst(S.data.clusters.slice(0, 30).map((c) => c.lead)).slice(0, 20);
-    body = lead(cs[0], true) + cs.slice(1).map((x) => row(x, true)).join("");
-  } else {
+  // A feed (a topic, a club or all top stories): a way back, its name, then its stories.
+  if (S.filter !== "all") {
+    const head = `<div class="fhd"><button class="back" data-f="all" aria-label="Back to Today">${icon("back")}Today</button><h1>${esc(S.filter === "top" ? "Top stories" : tname(S.filter))}</h1></div>`;
+    if (S.filter === "top") {
+      const cs = unreadFirst(S.data.clusters.slice(0, 30).map((c) => c.lead)).slice(0, 20);
+      return head + lead(cs[0], true) + cs.slice(1).map((x) => row(x, true)).join("") + `<div style="height:40px"></div>`;
+    }
     const xs = unreadFirst(S.data.list.filter((x) => x.topic === S.filter));
     const ld = xs.find((x) => x.img && !isVid(x) && !seen(x)) || xs[0], rest = xs.filter((x) => x !== ld);
-    body = xs.length ? lead(ld) + rest.slice(0, S.shown).map((x) => row(x)).join("") + (rest.length > S.shown ? `<button class="more" id="more">Show more</button>` : "")
-      : `<div class="empty"><h3>Nothing here right now</h3><p>The sources for ${esc(tname(S.filter))} are quiet, or switched off in Settings.</p></div>`;
+    return head + (xs.length ? lead(ld) + rest.slice(0, S.shown).map((x) => row(x)).join("") + (rest.length > S.shown ? `<button class="more" id="more">Show more</button>` : "")
+      : `<div class="empty"><h3>Nothing here right now</h3><p>The sources for ${esc(tname(S.filter))} are quiet, or switched off in Settings.</p></div>`) + `<div style="height:40px"></div>`;
   }
-  return head + chips + body + `<div style="height:40px"></div>`;
+  // The brief: five numbered stories, a progress bar, then one row per feed.
+  const top = unreadFirst(S.data.clusters.map((c) => c.lead)).slice(0, 5);
+  const done = top.filter((x) => S.read[x.key]).length, left = top.length - done;
+  const lede = !left ? "You're through today's brief. Your feeds are below." : left === top.length ? `${["", "One story", "Two stories", "Three stories", "Four stories", "Five stories"][left]} you need today, about ${Math.max(1, Math.round(left * 0.6))} minute${left > 1 ? "s" : ""}. Then your feeds.` : `${left} of ${top.length} left, about ${Math.max(1, Math.round(left * 0.6))} minute${left > 1 ? "s" : ""}.`;
+  const head = `<div class="date">${esc(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</div>
+    <h1 class="hi">${greet()}${S.name ? ", " + esc(S.name) : ""}.</h1><p class="lede">${lede}</p>
+    <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${top.length}" aria-valuenow="${done}"><i style="width:${(done / (top.length || 1)) * 100}%"></i></div>
+    <div class="top2">${upd}${left ? `<button id="caught">Mark read</button>` : ""}</div>`;
+  const nsrc = (x) => x.cl?.srcs?.size || 1;
+  const brief = `<div class="brief">${top.map((x, i) => { const open = OPEN.has(x.key); return A(x, "bi" + (S.read[x.key] ? " done" : ""), `<span class="n">${String(i + 1).padStart(2, "0")}</span><div><h3>${esc(x.title)}</h3>
+    <div class="bm">${isNew(x) ? '<i class="new" title="New since your last visit"></i>' : ""}<span>${esc(x.source)} · ${esc(ago(x.date))}${nsrc(x) > 1 ? ` · ${nsrc(x)} sources` : ""}</span><button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open); }).join("")}</div>
+    <button class="morelink" data-f="top">More top stories ›</button>`;
+  // The count is stories new since your last visit (none on a first visit), not everything in the feed.
+  const fresh = S.lastVisit || Infinity;
+  const feeds = `<div class="feeds"><h4>Your feeds</h4>${myTopics().map((t) => {
+    const xs = S.data.list.filter((x) => x.topic === t.id), un = xs.filter((x) => !S.read[x.key]);
+    const n = un.filter((x) => (x.date || 0) > fresh).length, pv = un.sort((a, b) => rank(b, t.id) - rank(a, t.id))[0];
+    const c = t.id.startsWith("club:") ? CM[t.id.slice(5)].a : t.c;
+    return `<button class="fr" data-f="${esc(t.id)}"><i class="dot" style="background:${c}"></i><b>${esc(t.name.replace(/ News$/, ""))}</b><span>${pv ? esc(pv.title) : "All read"}</span>${n ? `<em>${n > 99 ? "99+" : n}</em>` : ""}${icon("chev")}</button>`;
+  }).join("")}</div>`;
+  return head + brief + feeds + `<div style="height:40px"></div>`;
 }
 
 // ---------- Topics ----------

@@ -41,3 +41,9 @@ one-to-two-sentence summary and 3–5 key details, using only facts in the artic
 - Briefing sections rank by outlets covering the story, front-page placement and age; injury and team news gets a boost for
   clubs, the Premier League and FPL. One story per group per section. Opened stories show "More coverage" from other outlets.
 - Betting promotions and free-stream adverts are dropped (`PROMO`).
+
+## Today (design A, "The Brief")
+- A date line, the greeting, a one-line lede ("Five stories you need today, about 3 minutes") and a progress bar of the brief read.
+- Five numbered top stories (unread first); tap one for its summary and other outlets' coverage. Read ones turn grey.
+- "Your feeds": one row per topic or club with its top unread headline and the count new since your last visit; a row opens
+  that feed with a "‹ Today" back link. "More top stories ›" opens the full top-stories list.
