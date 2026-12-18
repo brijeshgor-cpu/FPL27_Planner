@@ -3,6 +3,12 @@ main = "src/index.js"
 compatibility_date = "2025-06-01"
 workers_dev = true
 
+# Custom domain (bought on Cloudflare, 2026-12-18). The workers.dev address keeps working too.
+routes = [
+  { pattern = "pulsenewstoday.uk", custom_domain = true },
+  { pattern = "www.pulsenewstoday.uk", custom_domain = true }
+]
+
 # The page is bundled into the Worker as text.
 [[rules]]
 type = "Text"

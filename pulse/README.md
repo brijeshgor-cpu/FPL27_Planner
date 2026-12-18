@@ -122,3 +122,6 @@ The caught-up outline (`.seen`: all of a topic's latest 12 stories opened) stays
 - **Evergreen guides** (`EVERGREEN`: release dates, how/where to watch, best-of lists, gift guides…) stay in Latest, out of Briefing and For you.
 - **Early mornings:** before 9am, the story at the top of the BBC News or Sky News front page joins the open edition with one outlet, marked "Leading on …".
 - Pins are only written once every feed has loaded (a half-loaded set could pin a story to the wrong edition).
+
+## Address
+- **https://pulsenewstoday.uk** (and www.), a Workers custom domain set in `wrangler.toml` `routes`. The old https://pulse-news.fc27-fpl.workers.dev still works.
