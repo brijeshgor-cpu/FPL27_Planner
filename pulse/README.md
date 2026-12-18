@@ -115,3 +115,10 @@ The caught-up outline (`.seen`: all of a topic's latest 12 stories opened) stays
 ## Briefing stays put (v2.8)
 - **Pins:** each story shown in a Briefing edition is pinned on the device (`pulse:pin`: every outlet link → [edition start, time shown], kept 2 days). It stays in that edition even if an earlier outlet joins later or its outlets drop below 2. The top 5 still re-rank; a pinned story pushed out of them is listed after them.
 - **Same wording, different story:** in the first grouping pass, two headlines that both name people or places but share none (letters only, first 5 characters, so Iran/Iranian match) need 0.7 headline overlap instead of 0.5. Fixed "death toll rises to…" in India being grouped with US measles. On a day's 1,330 stories it split 8 wrong groups and lost no right ones.
+
+## Briefing quality (v2.9)
+- **Opinion** (`isOp`: `/commentisfree/`, `/opinion/`, `/voices/`, `/comment/` links or "Opinion:" headlines) doesn't count as an independent outlet and doesn't lead a story.
+- **Live blogs** (`isLive`) don't lead when the group has a news report; otherwise the row is marked "Live".
+- **Evergreen guides** (`EVERGREEN`: release dates, how/where to watch, best-of lists, gift guides…) stay in Latest, out of Briefing and For you.
+- **Early mornings:** before 9am, the story at the top of the BBC News or Sky News front page joins the open edition with one outlet, marked "Leading on …".
+- Pins are only written once every feed has loaded (a half-loaded set could pin a story to the wrong edition).
