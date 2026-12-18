@@ -727,6 +727,70 @@
    "source": "live"
   },
   {
+   "calib": true,
+   "captured_at": "2026-12-18T05:20:19.897Z",
+   "deadline": "2026-12-19T11:00:00Z",
+   "errors": 0,
+   "gw": 16,
+   "missing_paths": 0,
+   "model": "baseline-v1",
+   "notes": 2,
+   "odds": true,
+   "odds_fetched": "2026-12-17T11:07:14.349Z",
+   "outcome_final": false,
+   "plan_source": "engine",
+   "players": 683,
+   "source": "live"
+  },
+  {
+   "calib": true,
+   "captured_at": "2026-12-18T05:20:19.897Z",
+   "deadline": "2026-12-19T11:00:00Z",
+   "errors": 0,
+   "gw": 16,
+   "missing_paths": 0,
+   "model": "exp-a-v0.1",
+   "notes": 2,
+   "odds": true,
+   "odds_fetched": "2026-12-17T11:07:14.349Z",
+   "outcome_final": false,
+   "plan_source": "engine",
+   "players": 683,
+   "source": "live"
+  },
+  {
+   "calib": true,
+   "captured_at": "2026-12-18T05:20:19.897Z",
+   "deadline": "2026-12-19T11:00:00Z",
+   "errors": 0,
+   "gw": 16,
+   "missing_paths": 0,
+   "model": "exp-m-v0.1",
+   "notes": 2,
+   "odds": true,
+   "odds_fetched": "2026-12-17T11:07:14.349Z",
+   "outcome_final": false,
+   "plan_source": "engine",
+   "players": 683,
+   "source": "live"
+  },
+  {
+   "calib": true,
+   "captured_at": "2026-12-18T05:20:19.897Z",
+   "deadline": "2026-12-19T11:00:00Z",
+   "errors": 0,
+   "gw": 16,
+   "missing_paths": 0,
+   "model": "exp-s-v0.2",
+   "notes": 2,
+   "odds": true,
+   "odds_fetched": "2026-12-17T11:07:14.349Z",
+   "outcome_final": false,
+   "plan_source": "engine",
+   "players": 683,
+   "source": "live"
+  },
+  {
    "calib": false,
    "captured_at": "2026-09-18T14:30:00.000Z",
    "deadline": "2026-09-18T17:30:00Z",
@@ -4087,9 +4151,15 @@
    "source": "backtest-fdrflat"
   }
  ],
- "generated_at": "2026-12-17T17:20:13.460786Z",
+ "generated_at": "2026-12-18T05:20:45.476693Z",
  "level": 0.9,
- "pending": [],
+ "pending": [
+  {
+   "gw": 16,
+   "source": "live",
+   "why": "gameweek not final yet"
+  }
+ ],
  "pool": "model-free: every player with a fixture who started at least one of the 4 finished gameweeks before the deadline (same players for every model)",
  "practical_thresholds": {
   "status": "Proposed; owner to set",
