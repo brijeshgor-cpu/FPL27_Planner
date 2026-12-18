@@ -1603,6 +1603,34 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
 .sr-box.full #rcFull { display: none; }
 body.rc-lock { overflow: hidden; }
 @media (max-width: 700px) { .sr-row { font-size: .72rem; gap: 4px; } .sr-nm { width: 34%; } .sr-bar { height: 12px; max-width: calc(100% - 64px); } .sr-gw { font-size: 1.25rem; } }
+
+/* Odds → GW at a glance (owner, GW16): three ranked columns for the open gameweek */
+.ogb .ogb-seg { display: none; margin-bottom: 10px; }
+.ogb-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ogb-col h3 { font-size: 14px; margin: 0 0 8px; }
+.ogb-col ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.ogb-col li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(64px, auto); align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; background: var(--surface-2, rgba(127,127,127,.08)); font-size: 13px; }
+.ogb-tm { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ogb-tm img { flex: none; }
+.ogb-v { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ogb-v b { font-size: 15px; }
+.ogb-d { font-size: 10px; opacity: .85; }
+.ogb-o { display: inline-flex; gap: 6px; justify-content: flex-end; font-weight: 600; font-size: 12px; }
+.ogb-op { display: inline-flex; align-items: center; gap: 3px; }
+.ogb-col li.b5 { background: #1E5E3F; color: #fff; }
+.ogb-col li.b4 { background: #7FCB8E; color: #0E2A1C; }
+.ogb-col li.b3 { background: var(--surface-2, rgba(127,127,127,.12)); }
+.ogb-col li.b2 { background: #E0565B; color: #fff; }
+.ogb-col li.b1 { background: #7A1F27; color: #fff; }
+.ogb-col li.b0 { opacity: .55; }
+.ogb-col li.b5 .note, .ogb-col li.b2 .note, .ogb-col li.b1 .note { color: inherit; }
+@media (max-width: 700px) {
+  .ogb .ogb-seg { display: flex; }
+  .ogb-cols { grid-template-columns: 1fr; }
+  .ogb[data-col="g"] .ogb-col:not([data-k="g"]), .ogb[data-col="c"] .ogb-col:not([data-k="c"]), .ogb[data-col="f"] .ogb-col:not([data-k="f"]) { display: none; }
+  .ogb-col h3 { display: none; }
+}
+.ogb-k { flex: none; width: 22px; height: 22px; display: inline-block; }
 </style>
 
 <header class="bar">
@@ -9314,6 +9342,44 @@ body.rc-lock { overflow: hidden; }
       <p class="note">Expected goals and clean sheet chances come from a Poisson fit to the margin-free result and over/under 2.5 prices. Players are the model's best 1-gameweek xP from each team, with a 60%+ start chance and passing the buy checks (fit, regular starter, 45+ minutes last match) unless you already own them. ${unc}</p>
       <p class="note">Avoid for goals: ${lowG.map((x) => `${esc(T[x.team].short)} ${x.lam.toFixed(2)}`).join(", ")}. Avoid for clean sheets: ${lowC.map((x) => `${esc(T[x.team].short)} ${pct(Math.min(1, x.cs))}`).join(", ")}.</p></div>`;
   }
+  // ---------- Odds tab: GW board (owner, GW16): three ranked columns for the open gameweek ----------
+  // Projected goals and clean sheet % from the margin-free odds (oddsTargets), and Fixtures by team-strength difficulty
+  // for this gameweek (fxValue). Changes are against the previous odds download this device saw (store "ogPrev:{gw}").
+  function ogBoardHTML(rows, j) {
+    const teams = oddsTargets(rows); if (teams.length < 6) return "";
+    const by = {}; teams.forEach((x) => (by[x.team] = x));
+    let S = store.get("ogPrev:" + gwNext, null);
+    const now = {}; teams.forEach((x) => (now[x.team] = [+x.lam.toFixed(2), +Math.min(1, x.cs).toFixed(3)]));
+    if (!S || S.f !== j.fetched) { S = { f: j.fetched, v: now, p: S ? S.v : null, pf: S ? S.f : null }; store.set("ogPrev:" + gwNext, S); }
+    const prev = S.p || {};
+    const opp = (x) => x.fx.map((f) => { const c = T[f.opp]?.code; return `<span class="ogb-op" title="${f.home ? "v" : "at"} ${esc(T[f.opp]?.name)}">${c != null ? `<img src="kit/${c}.png" alt="" width="18" height="18" loading="lazy" onerror="this.remove()">` : ""}${f.home ? esc(T[f.opp]?.short) : esc(T[f.opp]?.short).toLowerCase()}</span>`; }).join("");
+    const chg = (d, dp, unit) => (prev && d != null && Math.abs(d) >= (unit ? 0.005 : 0.0005) ? `<small class="ogb-d ${d > 0 ? "up" : "dn"}">${d > 0 ? "↑" : "↓"}${unit ? Math.abs(d).toFixed(2) : (Math.abs(d) * 100).toFixed(1) + "%"}</small>` : "");
+    const band = (v, cuts) => (v >= cuts[0] ? "b5" : v >= cuts[1] ? "b4" : v >= cuts[2] ? "b3" : v >= cuts[3] ? "b2" : "b1");
+    const mine = {}; baseSquad().forEach((p) => { const t = E[p[0]]?.team; mine[t] = (mine[t] || 0) + 1; });
+    const tm = (t) => { const c = T[t]?.code; return `<span class="ogb-tm"><i class="ogb-k">${c != null ? `<img src="kit/${c}.png" alt="" width="22" height="22" loading="lazy" onerror="this.remove()">` : ""}</i><b>${esc(T[t]?.short)}</b>${mine[t] ? `<span class="pill acc" title="Players you own">${mine[t]}</span>` : ""}</span>`; };
+    const blanks = D.teams.filter((t) => !by[t.id]).map((t) => t.id);
+    const blankRows = blanks.map((t) => `<li class="b0">${tm(t)}<span class="ogb-v">No match</span></li>`).join("");
+    const goals = [...teams].sort((a, b) => b.lam - a.lam).map((x) => { const p = prev[x.team];
+      return `<li class="${band(x.lam, [2.0, 1.7, 1.2, 1.0])}">${tm(x.team)}<span class="ogb-v"><b>${x.lam.toFixed(2)}</b>${chg(p ? x.lam - p[0] : null, 2, true)}</span><span class="ogb-o">${opp(x)}</span></li>`; }).join("") + blankRows;
+    const sheets = [...teams].sort((a, b) => b.cs - a.cs).map((x) => { const p = prev[x.team], cs = Math.min(1, x.cs);
+      return `<li class="${band(cs, [0.4, 0.3, 0.2, 0.12])}">${tm(x.team)}<span class="ogb-v"><b>${Math.round(cs * 100)}%</b>${chg(p ? cs - p[1] : null, 3, false)}</span><span class="ogb-o">${opp(x)}</span></li>`; }).join("") + blankRows;
+    const fxd = teams.map((x) => { const l = (teamFx[x.team][gwNext] || []).map((f) => fxValue(x.team, f, gwNext, "overall", true)); return { x, v: l.length ? l.reduce((a, b) => a + b, 0) / l.length : 10 }; }).sort((a, b) => a.v - b.v);
+    const fixtures = fxd.map(({ x, v }) => `<li class="${band(-v, [-3.5, -4.5, -6, -7.2])}">${tm(x.team)}<span class="ogb-v"><b>${v.toFixed(1)}</b>${x.fx.length > 1 ? `<small class="ogb-d up">${x.fx.length} games</small>` : ""}</span><span class="ogb-o">${opp(x)}</span></li>`).join("") + blankRows;
+    const col = store.get("ogbCol", "g");
+    const when = (t) => new Date(t).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    return `<div class="panel ogb" data-col="${col}"><div class="panel-head"><h2>GW${gwNext} at a glance</h2><span class="note">Every team ranked for goals, clean sheets and fixture difficulty</span></div>
+      <div class="seg ogb-seg">${[["g", "Projected goals"], ["c", "Clean sheet %"], ["f", "Fixtures"]].map(([k, n]) => `<button class="${col === k ? "on" : ""}" data-ogb="${k}">${n}</button>`).join("")}</div>
+      <div class="ogb-cols">
+        <div class="ogb-col" data-k="g"><h3>Projected goals</h3><ol>${goals}</ol></div>
+        <div class="ogb-col" data-k="c"><h3>Clean sheet %</h3><ol>${sheets}</ol></div>
+        <div class="ogb-col" data-k="f"><h3>Fixtures <small class="note">difficulty, lower is easier</small></h3><ol>${fixtures}</ol></div>
+      </div>
+      <p class="note">Projected goals and clean sheet chances come from the bookmaker odds with the margin removed (odds from ${when(j.fetched)} UK time). Fixtures is this gameweek's difficulty from team strength on a 1–10 scale, the same as Fixtures' default. Opponents in capitals are at home, lower case away; a double gameweek lists both. Arrows show the change since the previous odds refresh this device saw${S.pf ? ` (${when(S.pf)})` : "; they appear from the next refresh"}. Darker green is a better target, red one to avoid. Projection.</p></div>`;
+  }
+  function wireOgBoard() {
+    const b = $(".ogb"); if (!b) return;
+    b.querySelectorAll("[data-ogb]").forEach((x) => x.addEventListener("click", () => { store.set("ogbCol", x.dataset.ogb); b.dataset.col = x.dataset.ogb; b.querySelectorAll("[data-ogb]").forEach((y) => y.classList.toggle("on", y === x)); }));
+  }
   function drawOdds(j) {
     const fx = D.fixtures.filter((f) => f[1] === gwNext).sort((a, b) => String(a[6]).localeCompare(String(b[6])));
     const ev = j.events.map((e) => ({ ...e, h: oddsTeamId(e.home), a: oddsTeamId(e.away) }));
@@ -9338,6 +9404,7 @@ body.rc-lock { overflow: hidden; }
     <section class="view">
       <div class="panel-head"><h2>GW${gwNext} bookmaker odds</h2><span class="note">Chances implied by UK bookmaker prices, bookmaker margin removed</span></div>
       <div class="odds-stamp"><span><span class="k">Odds last refreshed</span> <strong>${uk(j.fetched)}</strong> <span class="note">UK time</span></span>${nextTxt ? `<span class="note">${nextTxt}</span>` : ""}${j.stale ? `<span class="note down">The last refresh attempt failed, so these are the most recent odds available.</span>` : ""}</div>
+      ${got.length ? ogBoardHTML(rows, j) : ""}
       <div id="oddsIns">${got.length ? `<div class="panel"><p class="note">Working out this gameweek's targets…</p></div>` : ""}</div>
       ${got.length ? `<div class="kpis">
         <div class="kpi"><span class="k">Biggest favourite</span><span class="v">${Math.round(fav.p * 100)}%</span><span class="s">${esc(T[fav.team]?.name)} to win</span></div>
@@ -9369,6 +9436,7 @@ body.rc-lock { overflow: hidden; }
       </details>
       <p class="note">Result chances come straight from bookmaker prices (average of ${got.length ? Math.round(got.reduce((a, r) => a + r.o.books, 0) / got.length) : 0} UK bookmakers per match). Clean sheet and to-score chances are worked out from the same prices plus the over/under 2.5 goals line, using a standard goals model. Numbered badges mark teams you own players from. Odds refresh every day at about 11am UK time, and 3 days and 1 day before each gameweek deadline.</p>
     </section>`;
+    wireOgBoard();
     if (got.length) {
       if (FA.odds === undefined || !FA.odds) FA.odds = j;
       const TO = teamOdds();

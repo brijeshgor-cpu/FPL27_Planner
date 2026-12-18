@@ -1595,3 +1595,31 @@ li.late .ts-due, .ts-latet { color: var(--bad); }
 .sr-box.full #rcFull { display: none; }
 body.rc-lock { overflow: hidden; }
 @media (max-width: 700px) { .sr-row { font-size: .72rem; gap: 4px; } .sr-nm { width: 34%; } .sr-bar { height: 12px; max-width: calc(100% - 64px); } .sr-gw { font-size: 1.25rem; } }
+
+/* Odds → GW at a glance (owner, GW16): three ranked columns for the open gameweek */
+.ogb .ogb-seg { display: none; margin-bottom: 10px; }
+.ogb-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ogb-col h3 { font-size: 14px; margin: 0 0 8px; }
+.ogb-col ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.ogb-col li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(64px, auto); align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; background: var(--surface-2, rgba(127,127,127,.08)); font-size: 13px; }
+.ogb-tm { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ogb-tm img { flex: none; }
+.ogb-v { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ogb-v b { font-size: 15px; }
+.ogb-d { font-size: 10px; opacity: .85; }
+.ogb-o { display: inline-flex; gap: 6px; justify-content: flex-end; font-weight: 600; font-size: 12px; }
+.ogb-op { display: inline-flex; align-items: center; gap: 3px; }
+.ogb-col li.b5 { background: #1E5E3F; color: #fff; }
+.ogb-col li.b4 { background: #7FCB8E; color: #0E2A1C; }
+.ogb-col li.b3 { background: var(--surface-2, rgba(127,127,127,.12)); }
+.ogb-col li.b2 { background: #E0565B; color: #fff; }
+.ogb-col li.b1 { background: #7A1F27; color: #fff; }
+.ogb-col li.b0 { opacity: .55; }
+.ogb-col li.b5 .note, .ogb-col li.b2 .note, .ogb-col li.b1 .note { color: inherit; }
+@media (max-width: 700px) {
+  .ogb .ogb-seg { display: flex; }
+  .ogb-cols { grid-template-columns: 1fr; }
+  .ogb[data-col="g"] .ogb-col:not([data-k="g"]), .ogb[data-col="c"] .ogb-col:not([data-k="c"]), .ogb[data-col="f"] .ogb-col:not([data-k="f"]) { display: none; }
+  .ogb-col h3 { display: none; }
+}
+.ogb-k { flex: none; width: 22px; height: 22px; display: inline-block; }
