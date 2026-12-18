@@ -567,7 +567,7 @@ async function prefetchSums() {
 // ---------- Today ----------
 const isNew = (x) => S.lastVisit && x.date && x.date > S.lastVisit && !S.read[x.key];
 const bgi = (x) => x.img ? ` style="background-image:url('${esc(x.img).replace(/[()]/g, "")}')"` : "";
-const meta = (x, label) => `<div class="meta">${isNew(x) ? '<i class="new" title="New since your last visit"></i>' : ""}<span><b>${esc(x.source)}</b></span><span>${esc(ago(x.date))}</span>${label && x.topic !== "top" ? `<span>${esc(tname(x.topic))}</span>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>`;
+const meta = (x, label) => `<div class="meta">${isNew(x) ? '<i class="new" title="New since your last visit"></i>' : ""}<span><b>${esc(x.source)}</b></span><span>${x.date && x.est ? "~" : ""}${esc(ago(x.date))}</span>${label && x.topic !== "top" ? `<span>${esc(tname(x.topic))}</span>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>`;
 // Summaries: tap a story to open its key points in place; the full article is one tap further.
 const SUM = {}, OPEN = new Set();
 function getSum(x) {
@@ -682,7 +682,7 @@ function viewToday() {
     const t = latest(x), g = bucket(t), n = x.cl.srcs.size, big = n >= 4, open = OPEN.has(x.key);
     const tp = topicOf(x), c = tcolor(tp);
     if (g !== last) { html += `<div class="rgrp"><span>${g}</span></div>`; last = g; }
-    html += A(x, "rv" + (big ? " big" : ""), `<time datetime="${t ? new Date(t).toISOString() : ""}" title="${t ? esc(new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })) : ""}">${when(t, g)}</time><div class="ln"><i style="background:${c || "var(--faint)"}"></i></div><div class="b"><h3>${esc(x.title)}</h3>${x.summary && !open ? `<p class="sf">${esc(x.summary)}</p>` : ""}
+    html += A(x, "rv" + (big ? " big" : ""), `<time datetime="${t ? new Date(t).toISOString() : ""}" title="${t ? esc(new Date(t).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })) : ""}">${t && x.est ? "~" : ""}${when(t, g)}</time><div class="ln"><i style="background:${c || "var(--faint)"}"></i></div><div class="b"><h3>${esc(x.title)}</h3>${x.summary && !open ? `<p class="sf">${esc(x.summary)}</p>` : ""}
       <div class="m"><span>${ring.id === "all" || ring.id === "top" ? `<b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tp === "top" ? "Top story" : tname(tp).replace(/ News$/, ""))}</b> · ` : ""}${esc(x.source)}</span>${n > 1 ? `<em>${n} sources</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open);
   }
   const more = xs.length > S.shown ? `<button class="more" id="more">Show more</button>` : "";
@@ -866,6 +866,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "3.7", d: "2026-12-18", notes: ["Shop deal round-ups (\"e-bike at $1,999 low\", \"$30 off at Best Buy\") no longer appear in your topics. They stay in Deals if you follow it, except US-only ones, which are dropped everywhere.", "Stories whose source gives no publish time (ESPN's, for one) now show the time Pulse first spotted them, marked ~, so they appear in the right place in Latest instead of at the bottom."] },
   { v: "3.6", d: "2026-12-18", notes: ["Pulse checks for news every time you open it or switch back to it (it used to wait until your stories were 10 minutes old).", "Fixed: \"Updated\" could show an earlier time after opening, because a slow source wasn't asked again. Pulse now keeps asking until every topic is up to date."] },
   { v: "3.5", d: "2026-12-18", notes: ["Faster opening: Pulse now shows your stories within about a second, even when a news source is slow to respond. If a source is still catching up, the latest stories from it are swapped in quietly a few seconds later."] },
   { v: "3.4", d: "2026-12-18", notes: ["New tagline: The day at a glance.", "The preview picture shown when you share the link (WhatsApp, Messages) carries the new tagline too."] },

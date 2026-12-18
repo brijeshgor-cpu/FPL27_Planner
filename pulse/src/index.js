@@ -171,6 +171,15 @@ const SCREEN_RE = /\b(movies?|films?|trailer|teaser|box office|netflix|disney\+|
 const DEALS_RE = /\b(gifts?|gift ideas|deals?|black friday|cyber monday|discounts?|\d+% off|buying guide|recommended by our|expert testers|tried and tested|best buys?)\b/i;
 const RETOPIC = [[AI_RE, "ai"], [SCREEN_RE, "tvfilm"], [/\b(tiktok|meta|facebook|instagram|whatsapp|snapchat|twitter|youtube|google|apple|microsoft|amazon|social media|app store|smartphones?|online safety|data protection)\b/i, "tech"],
   [/\b(fined?|fines|antitrust|competition watchdog|regulators?|mergers?|acquisitions?|acquires|takeover|shares|stock|earnings|profits?|revenue|layoffs|job cuts|ipo|valuation)\b/i, "business"], [DEALS_RE, "deals"]];
+// Deal round-ups (v3.7): shop price-drop lists ("e-bike at $1,999 low", "Deals: …", "$30 off at Best Buy") aren't news.
+// Only the Deals topic keeps them, and never US-only ones (dollar prices, US shops). Markets news ("Bitcoin hits new
+// $60,000 low") and offers like "up to $7,500 off a new EV" with no shop or sale word are left alone.
+const DP = "[$£€]\\d[\\d,.]*k?";
+const ROUNDUP = [new RegExp(`\\b(?:at|new) (?:all-time )?${DP} (?:all-time )?lows?\\b`, "i"), /\b(?:lowest price ever|all-time low|green deals|doorbusters)\b/i, /^deals?\s*[:|]/i, new RegExp(`${DP} (?:exclusive )?savings\\b`, "i"), new RegExp(`\\bdrops to ${DP}(?: shipped)?\\b`, "i")];
+const D_OFF = new RegExp(`(?:\\b\\d{1,2}% off|${DP} off(?![-\\w]))`, "i"), D_SHOP = /\b(sale|deals?|amazon|walmart|best buy|target|currys|argos|john lewis|prime day|discounts?|savings|price)\b/i;
+const D_FIN = /\b(bitcoin|crypto|pound|sterling|dollar|euro|yen|shares?|stocks?|markets?|ftse|nasdaq|dow|oil|gold|bonds?|interest rates?|inflation|prices|petrol|diesel|energy bills?|house)\b/i;
+const isRoundup = (t) => !D_FIN.test(t) && (ROUNDUP.some((r) => r.test(t)) || (D_OFF.test(t) && D_SHOP.test(t)));
+const usOnly = (t) => (/\$\d/.test(t) && !/£/.test(t)) || /\b(walmart|best buy|costco)\b/i.test(t);
 const FOOTY_T = new Set(["football", "pl", "fpl", "transfers"]);
 const OTHER_SPORT = /\/(golf|cricket|tennis|f1|formula-?1|motorsport|rugby(-union|-league)?|boxing|darts|snooker|nfl|nba|horse-racing|racing|cycling|athletics|mma|ufc)\//i;
 async function feed(source, url, topic, only) {
@@ -180,6 +189,7 @@ async function feed(source, url, topic, only) {
     let items = parse(await r.text(), source, topic);
     // General sports feeds (Sky Sports' among them) slip other sports into football; their links give them away.
     if (FOOTY_T.has(topic) || topic.startsWith("club:")) items = items.filter((x) => !OTHER_SPORT.test(x.link));
+    items = items.filter((x) => !isRoundup(x.title) || (topic === "deals" && !usOnly(x.title)));
     if (only?.startsWith("kw:")) { const re = new RegExp(`\\b${only.slice(3).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"); items = items.filter((x) => re.test(x.title + " " + x.summary)); }
     else if (only?.startsWith("club:")) { const re = new RegExp(`\\b(${CLUB_RE[only.slice(5)]})\\b`, "i"); items = items.filter((x) => re.test(x.title)); }
     else if (only?.startsWith("chk:")) { const own = FILTERS[only.slice(4)];
@@ -292,10 +302,18 @@ export class Memory extends DurableObject {
       if (!r) this.sql.exec("INSERT OR REPLACE INTO items (link, seen, date, sig, data) VALUES (?, ?, ?, ?, ?)", x.link, now, x.date || null, s, JSON.stringify(keep));
       else if (r.sig !== s) this.sql.exec("UPDATE items SET sig = ?, date = ?, data = ? WHERE link = ?", s, x.date || null, JSON.stringify(keep), x.link);
     }
-    const out = items.slice();
-    for (const r of rows) if (!live.has(r.link)) { const x = JSON.parse(r.data); if ((x.date || r.seen) > now - H24) out.push({ ...x, mem: 1 }); }
+    // Undated stories (ESPN's feed has none) take the time memory first saw them, marked est, but only once memory has
+    // run 2 hours for this feed: anything there at the start could be any age, so it stays undated (v3.7).
+    let born = this.sql.exec("SELECT at FROM snap WHERE id = 2").toArray()[0]?.at;
+    if (!born) { born = now; this.sql.exec("INSERT OR REPLACE INTO snap (id, at, body) VALUES (2, ?, '')", now); }
+    const est = (link) => { const r = mem.get(link), t = r ? r.seen : now; return t > born + (this.env?.MEM_TEST ? 6e4 : 2 * 36e5) ? t : null; };
+    const out = items.map((x) => { if (x.date) return x; const t = est(x.link); return t ? { ...x, date: t, est: 1 } : x; });
+    for (const r of rows) if (!live.has(r.link)) { const x = JSON.parse(r.data); if ((x.date || r.seen) > now - H24 && (!isRoundup(x.title) || (x.topic === "deals" && !usOnly(x.title)))) { const t = !x.date && est(r.link); out.push(t ? { ...x, date: t, est: 1, mem: 1 } : { ...x, mem: 1 }); } }
     // Tidy up now and then: anything first seen over 2 days ago.
-    if (Math.random() < 0.03) this.sql.exec("DELETE FROM items WHERE seen < ?", now - 2 * H24);
+    if (Math.random() < 0.03) {
+      this.sql.exec("DELETE FROM items WHERE seen < ? AND date IS NOT NULL", now - 2 * H24);
+      for (const r of this.sql.exec("SELECT link FROM items WHERE seen < ? AND date IS NULL", now - 2 * H24).toArray()) if (!live.has(r.link)) this.sql.exec("DELETE FROM items WHERE link = ?", r.link);
+    }
     if (head) this.sql.exec("INSERT OR REPLACE INTO snap (id, at, body) VALUES (1, ?, ?)", now, JSON.stringify({ ...head, items: out, mem: out.length - items.length }));
     return out;
   }

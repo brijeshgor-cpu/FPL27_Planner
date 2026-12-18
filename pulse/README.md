@@ -146,3 +146,14 @@ so a cold open took 3–4 seconds to fill. Now (`QUICK_LIVE` in `src/index.js`):
 - the page asks again 3.5 s later for any topic that came back stale and swaps in the fresh copy quietly.
 Measured on the live site after a quiet spell (8 topics, 3 clubs): every topic on screen in 1.0–1.2 s, was 3.3–4.3 s.
 Rollback: `QUICK_LIVE = false` and deploy.
+
+## Feed quality (v3.7)
+- **Deal round-ups** (`isRoundup()` in `src/index.js`): shop price-drop lists ("at $1,999 low", "Deals: …", "$30 off at
+  Best Buy", "drops to $1,599 shipped", "% off" with a shop or sale word) are removed from every topic except Deals, and
+  US-only ones (dollar prices, US shops) from Deals too. Markets, prices and rebate news ("Bitcoin hits new $60,000 low",
+  "Petrol prices drop to £1.30", "up to $7,500 off a new EV") are left alone. Applied to remembered stories too.
+  On the day's ~2,000 stories it matched 8, all genuine deals.
+- **Undated stories** (ESPN's feed has no dates): story memory gives them the time it first saw them, marked `est`
+  and shown with "~" ("~12m ago"). Only once memory has run 2 hours for that feed (anything there at the start could
+  be any age), and undated stories still in the feed are never tidied away, so they can't come back looking new.
+- Checked: timestamps are each outlet's publication time; identical times are scheduled posts (e.g. 19:00:00).
