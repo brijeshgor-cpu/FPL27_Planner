@@ -168,7 +168,7 @@ function parse(xml, source, topic) {
 
 // Trade and magazine feeds (Billboard, Rolling Stone, NME, Space.com, Men's Health…) also cover the business around their field. When the headline has none of the
 // topic's words but clearly belongs to AI, Tech or Business, the story moves there (e.g. "TikTok fined by EU": Tech).
-const SCREEN_RE = /\b(movies?|films?|trailer|teaser|box office|netflix|disney\+|disney plus|prime video|apple tv|hbo|marvel|mcu|avengers|star wars|tv series|season \d+|episodes?|sitcom|box set)\b/i;
+const SCREEN_RE = /\b(movies?|films?|trailer|teaser|box office|netflix|disney\+|disney plus|prime video|apple tv|hbo|marvel|mcu|avengers|star wars|tv series|tv shows?|season \d+|episodes?|sitcom|box set|where to watch|how to watch|watch [^,.:;]{2,40} online|paramount\+|peacock|hulu|showtime|crime drama|drama series|spin-?off series)(?!\w)/i;
 const DEALS_RE = /\b(gifts?|gift ideas|deals?|black friday|cyber monday|discounts?|\d+% off|buying guide|recommended by our|expert testers|tried and tested|best buys?)\b/i;
 const RETOPIC = [[AI_RE, "ai"], [SCREEN_RE, "tvfilm"], [/\b(tiktok|meta|facebook|instagram|whatsapp|snapchat|twitter|youtube|google|apple|microsoft|amazon|social media|app store|smartphones?|online safety|data protection)\b/i, "tech"],
   [/\b(fined?|fines|antitrust|competition watchdog|regulators?|mergers?|acquisitions?|acquires|takeover|shares|stock|earnings|profits?|revenue|layoffs|job cuts|ipo|valuation)\b/i, "business"], [DEALS_RE, "deals"]];
@@ -183,6 +183,9 @@ const isRoundup = (t) => !D_FIN.test(t) && (ROUNDUP.some((r) => r.test(t)) || (D
 const usOnly = (t) => (/\$\d/.test(t) && !/£/.test(t)) || /\b(walmart|best buy|costco)\b/i.test(t);
 const FOOTY_T = new Set(["football", "pl", "fpl", "transfers"]);
 const OTHER_SPORT = /\/(golf|cricket|tennis|f1|formula-?1|motorsport|rugby(-union|-league)?|boxing|darts|snooker|nfl|nba|horse-racing|racing|cycling|athletics|mma|ufc)\//i;
+// A trade feed's story keeps its topic when the headline has the topic's words or a person in it; otherwise it moves (tests/run.cjs).
+const chkTopic = (title, topic, own) => { if (own.test(title) || CELEB_RE.test(title) || /\b(stars|comedians?|actors?|rappers?|bands?)\b/i.test(title)) return topic;
+  const t = RETOPIC.find(([re]) => re.test(title)); return t ? t[1] : topic; };
 async function feed(source, url, topic, only) {
   try {
     const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseNews/1.0)", Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8" }, cf: { cacheTtl: 60, cacheEverything: true }, signal: AbortSignal.timeout(4000) });
@@ -194,7 +197,7 @@ async function feed(source, url, topic, only) {
     if (only?.startsWith("kw:")) { const re = new RegExp(`\\b${only.slice(3).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"); items = items.filter((x) => re.test(x.title + " " + x.summary)); }
     else if (only?.startsWith("club:")) { const re = new RegExp(`\\b(${CLUB_RE[only.slice(5)]})\\b`, "i"); items = items.filter((x) => re.test(x.title)); }
     else if (only?.startsWith("chk:")) { const own = FILTERS[only.slice(4)];
-      for (const x of items) if (!own.test(x.title) && !CELEB_RE.test(x.title) && !/\b(stars|comedians?|actors?|rappers?|bands?)\b/i.test(x.title)) { const t = RETOPIC.find(([re]) => re.test(x.title)); if (t) x.topic = t[1]; } }
+      for (const x of items) x.topic = chkTopic(x.title, x.topic, own); }
     else if (only) { const re = only === "fpl" ? FPL_RE : FILTERS[only]; items = items.filter((x) => !(/^(ai|space)$/.test(only) && /\/live\//.test(x.link)) && re.test(x.title + " " + x.summary)); }
     return { source, topic, items };
   } catch (e) { return { source, topic, error: "unreachable", items: [] }; }

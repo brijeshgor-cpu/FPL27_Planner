@@ -174,3 +174,15 @@ Rollback: `QUICK_LIVE = false` and deploy.
 - **Weekly source check:** `python3 pulse/scripts/check_sources.py` lists failed sources (only if they fail twice, a
   minute apart), sources with no stories and topics with nothing new in 24 hours; exit code 1 if anything's wrong.
 - A topic whose request failed is asked again with the slow ones (a new topic no longer comes up empty).
+
+## Engine checks (v3.9)
+- `node tests/run.cjs`: regression tests. `tests/cases.json` holds every inconsistency found and fixed (stories that must
+  or must not be grouped, guides and previews, deal round-ups, the topic of trade-feed stories), built from real headlines;
+  `tests/fixtures/DAY.json.gz` keeps that day's stories, because grouping depends on the whole day's mix. Server rules are
+  tested by running `src/index.js` itself with its imports stubbed.
+- `node scripts/audit_engine.cjs [--save]`: captures the live feeds, replays them through `index.html` and lists likely
+  splits, wrong merges, non-news leading Briefing and repeats across editions. Findings are candidates for a person to judge;
+  each real one is fixed and becomes a case. `--save` keeps the day as a fixture.
+- `scripts/deploy.sh [--test]`: runs the tests, then deploys (the test copy with `--test`). It stops if a test fails.
+- Rejected (v3.9): measuring the time between two groups from their closest stories instead of their oldest. It joined a
+  week of TV listings to an FPL story and a Britney Spears piece to Justin Timberlake's; the tests now guard against it.

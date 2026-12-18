@@ -422,7 +422,7 @@ const names = (t) => { const nm = new Set(), f = new Set(), first = (t.match(/[A
   for (const m of t.match(/[A-Z][A-Za-z'’-]+/g) || []) { const w = m.replace(/[’']s$/, "").toLowerCase(); if (w.length > 2 && !NAME_SKIP.has(w)) (m === first ? f : nm).add(w); }
   for (const w of nm) f.delete(w); return { nm, f }; };
 function mergeSame(clusters, now) {
-  const H = 36e5, cs = clusters.filter((c) => c.items.some((x) => x.date && now - x.date < 36 * H) && !TEMPLATE.test(c.items[0].title));
+  const H = 36e5, cs = clusters.filter((c) => c.items.some((x) => x.date && now - x.date < 36 * H) && !TEMPLATE.test(c.items[0].title) && !c.items.every(isPrev));
   const N = cs.length; if (N < 2) return clusters;
   const ndf = new Map(), tdf = new Map(), byName = new Map();
   for (const c of cs) {
@@ -874,6 +874,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "3.9", d: "2026-12-18", notes: ["TV and streaming stories from music sites (like Billboard's 'Where to watch Frisco King') are now under TV & Film, not Music.", "Fixed a related story sometimes being shown twice when two outlets wrote about it differently.", "Behind the scenes: a nightly check for stories split in two, wrongly joined or out of place, with every fix kept as a permanent test so it can't come back."] },
   { v: "3.8", d: "2026-12-18", notes: ["Briefing: one event covered in several updates (like the Glasgow carnival ride accident) is now one story, not two or three, and the same event no longer appears in two parts of the day.", "Match previews (TV guides, team news, predicted line-ups) no longer count as top news.", "Fixed sources that had stopped working, and added more sources for Tennis, Education and Fitness.", "A topic you've just added no longer comes up empty when its sources are slow the first time."] },
   { v: "3.7", d: "2026-12-18", notes: ["Shop deal round-ups (\"e-bike at $1,999 low\", \"$30 off at Best Buy\") no longer appear in your topics. They stay in Deals if you follow it, except US-only ones, which are dropped everywhere.", "Stories whose source gives no publish time (ESPN's, for one) now show the time Pulse first spotted them, marked ~, so they appear in the right place in Latest instead of at the bottom."] },
   { v: "3.6", d: "2026-12-18", notes: ["Pulse checks for news every time you open it or switch back to it (it used to wait until your stories were 10 minutes old).", "Fixed: \"Updated\" could show an earlier time after opening, because a slow source wasn't asked again. Pulse now keeps asking until every topic is up to date."] },
@@ -1107,7 +1108,7 @@ document.addEventListener("toggle", (e) => { const k = e.target.dataset?.keep; i
 addEventListener("online", () => { for (const k in SUM) if (SUM[k].error) delete SUM[k]; load(); });
 addEventListener("offline", () => { S.offline = true; render(); });
 // ?debug: read-only access for checks (clusters, topics).
-if (/[?&]debug\b/.test(location.search)) window.PULSE = { get S() { return S; }, topicOf, words, sim };
+if (/[?&]debug\b/.test(location.search)) window.PULSE = { get S() { return S; }, topicOf, words, sim, prepare, isPrev, isOp, isLive, names };
 }
 </script>
 </body>
