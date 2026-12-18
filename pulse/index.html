@@ -286,7 +286,7 @@ body.d-detailed .rv .sf{display:-webkit-box}
 <body>
 <header>
   <div class="wrap hd">
-    <a class="logo" href="#briefing" aria-label="Pulse home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A45"/><stop offset="1" stop-color="#EE3B2B"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg)"/><path d="M4.7 17.5h4.7l3.1-8.2 4.9 13.4 3.1-7h1.9" fill="none" stroke="#fff" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26.3" cy="15.7" r="1.95" fill="#fff"/></svg><span class="wm">Pulse <em>News</em></span><span class="tag">What matters<br> today.</span></a>
+    <a class="logo" href="#briefing" aria-label="Pulse home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A45"/><stop offset="1" stop-color="#EE3B2B"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg)"/><path d="M4.7 17.5h4.7l3.1-8.2 4.9 13.4 3.1-7h1.9" fill="none" stroke="#fff" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26.3" cy="15.7" r="1.95" fill="#fff"/></svg><span class="wm">Pulse <em>News</em></span><span class="tag">The day<br> at a glance.</span></a>
     <nav id="tnav"></nav>
     <button class="ib" id="sbtn" aria-label="Search" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     <a class="ib gear" href="#settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></a>
@@ -854,6 +854,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "3.4", d: "2026-12-18", notes: ["New tagline: The day at a glance."] },
   { v: "3.3", d: "2026-12-18", notes: ["Small phones: the Settings page now fits the screen (it was zooming out slightly), and the save buttons on stories keep their full size so they're easier to tap.", "Android: pulling down to refresh now only refreshes the news, instead of Chrome also reloading the whole page.", "iPhone and iPad are unchanged."] },
   { v: "3.2", d: "2026-12-18", notes: ["Story memory: Pulse now remembers every story from the last 24 hours on its server. Stories no longer drop out of Latest when a source's feed moves on, and a story keeps its full count of outlets all day, so Briefing is steadier and fairer."] },
   { v: "3.1", d: "2026-12-18", notes: ["Briefing is back to a clean top 5 in each part of the day, with no \"more from earlier\" row. A story pushed out by bigger news drops out (it's still in Latest); stories still never move or vanish because of a source's feed or an earlier outlet turning up."] },
