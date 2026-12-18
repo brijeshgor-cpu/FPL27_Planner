@@ -104,3 +104,10 @@ highlight or double-tap delay; safe-area padding for landscape notches. From 768
   people or places, and why the rest don't (one outlet so far, ranked lower, broke before the editions shown, in For you).
   `?debug` exposes `window.PULSE` (read-only) for checks.
 
+
+## Quiet topics (v2.0)
+In Latest, a followed topic with no story in the last 24 hours folds into one "+N Quiet" ring at the end of the bar
+(`qset`, `S.quietIds`, kept in `store "quiet"` so a reload doesn't flicker). It's decided only once loading has finished;
+the selected ring never folds away. Tapping Quiet shows the quiet topics after it, faded (`.dim`, no caught-up outline);
+a quiet topic's page says "Nothing on X today" with Show earlier stories. Closing Quiet while one is selected returns to All.
+The caught-up outline (`.seen`: all of a topic's latest 12 stories opened) stays for active topics.

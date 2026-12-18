@@ -203,6 +203,9 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .bub button.on i b{box-shadow:0 0 0 2px #fff}
 .bub button.on span{color:var(--hi);font-weight:700;max-width:60px}
 .bub button:not(.on) i{opacity:.92}
+.bub button.qr i{background:none;box-shadow:none;border:2px dashed var(--faint);color:var(--mute);font:600 13px var(--ui)}
+.bub button.qr.open i{border-style:solid;border-color:var(--ink);color:var(--ink);opacity:1}.bub button.qr.open span{color:var(--ink);font-weight:700}
+.bub button.dim:not(.on){opacity:.45}
 @media (max-width:700px){.bub{margin:0 -16px;padding-inline:16px}}
 /* Today: timeline (from the River design) */
 .river{margin-top:2px}.river .rgrp:first-child{padding-top:4px}
@@ -613,7 +616,14 @@ function viewToday() {
   const mid = new Date(new Date().setHours(0, 0, 0, 0)).getTime(), full = river(ring.id), older = full.filter((x) => latest(x) < mid);
   const all = S.past ? full : full.filter((x) => latest(x) >= mid), hidden = S.showRead ? [] : all.filter(seen), xs = all.filter((x) => S.showRead || !seen(x));
   const unread = (id) => river(id).slice(0, 12).some((x) => !S.read[x.key]);
-  const bub = `<div class="bub" role="tablist">${rings.map((r) => `<button class="${r.id === ring.id ? "on" : ""}${unread(r.id) ? "" : " seen"}" role="tab" aria-selected="${r.id === ring.id}" data-deck="${esc(r.id)}" style="--c:${r.c}${r.on ? ";--on:" + r.on : ""}"><i>${r.ic}</i><span>${esc(r.short)}</span></button>`).join("")}</div>`;
+  // Quiet topics (v2.0): a followed topic with no story in the last 24 hours folds into one "+N Quiet" ring at the end of
+  // the bar. Decided only once loading has finished (until then the last decision, kept on this device, stands); the
+  // ring you've selected never folds away. Quiet topics are shown faded, without the caught-up outline.
+  if (!S.loading) { S.quietIds = rings.filter((r) => r.id !== "all" && r.id !== "top" && !river(r.id).some((x) => Date.now() - latest(x) < 864e5)).map((r) => r.id); store.set("quiet", S.quietIds); }
+  const qset = new Set(S.quietIds || store.get("quiet", [])), quiet = rings.filter((r) => qset.has(r.id));
+  if (qset.has(ring.id)) S.quietOpen = true;
+  const ringBtn = (r, cls) => `<button class="${r.id === ring.id ? "on" : ""}${cls}" role="tab" aria-selected="${r.id === ring.id}" data-deck="${esc(r.id)}" style="--c:${r.c}${r.on ? ";--on:" + r.on : ""}"><i>${r.ic}</i><span>${esc(r.short)}</span></button>`;
+  const bub = `<div class="bub" role="tablist">${rings.filter((r) => !qset.has(r.id)).map((r) => ringBtn(r, unread(r.id) ? "" : " seen")).join("")}${quiet.length ? `<button class="qr${S.quietOpen ? " open" : ""}" data-quiet aria-expanded="${!!S.quietOpen}" aria-label="${quiet.length} quiet topic${quiet.length === 1 ? "" : "s"}: no stories in the last 24 hours"><i>+${quiet.length}</i><span>Quiet</span></button>${S.quietOpen ? quiet.map((r) => ringBtn(r, " dim")).join("") : ""}` : ""}</div>`;
   const top = `<div class="shd"><span>Latest</span>${upd}</div>`;
   const now = new Date(), day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const bucket = (t) => !t ? "Earlier" : Math.abs(Date.now() - t) < 36e5 ? "Last hour" : t >= day0 ? "Earlier today" : t >= day0 - 864e5 ? "Yesterday" : "Earlier this week";
@@ -631,7 +641,9 @@ function viewToday() {
   const more = xs.length > S.shown ? `<button class="more" id="more">Show more</button>` : "";
   const rd = hidden.length ? `<button class="more" id="showRead">${hidden.length} stor${hidden.length === 1 ? "y" : "ies"} you've opened before ${S.showRead ? "" : "are hidden · Show"}</button>` : S.showRead ? `<button class="more" id="showRead">Hide stories you've opened before</button>` : "";
   const past = older.length ? `<button class="more" id="past">${S.past ? "Show today's stories only" : `Show earlier stories (${older.length})`}</button>` : "";
-  const none = !full.filter((x) => latest(x) >= mid).length && !S.past ? `<div class="empty"><h3>Nothing yet today</h3><p>New stories appear here from midnight.</p></div>` : `<div class="empty"><h3>All read</h3><p>Nothing new here since you last looked.</p></div>`;
+  const qn = tname(ring.id).replace(/ News$/, "");
+  const none = qset.has(ring.id) && !S.past ? `<div class="empty"><h3>Nothing on ${esc(qn)} today</h3><p>No stories in the last 24 hours. ${esc(qn)} will move back into your bar as soon as there's news.</p></div>`
+    : !full.filter((x) => latest(x) >= mid).length && !S.past ? `<div class="empty"><h3>Nothing yet today</h3><p>New stories appear here from midnight.</p></div>` : `<div class="empty"><h3>All read</h3><p>Nothing new here since you last looked.</p></div>`;
   return top + bub + `<div class="river">${html || none}</div>` + more + rd + past + `<div style="height:40px"></div>`;
 }
 
@@ -778,6 +790,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "2.0", d: "2026-12-18", notes: ["Tidier topic bar in Latest: topics with no news in the last 24 hours fold into one Quiet ring at the end. Tap it to see them; each comes back to the bar as soon as there's news."] },
   { v: "1.9", d: "2026-12-17", notes: ["The same story told in different words is now grouped (e.g. two headlines on the Lutnick spy case), so it takes one place in Briefing, not two.", "More outlets have their topics checked: TV and film pieces on Space.com and Rolling Stone go to TV & Film, gift guides from fitness magazines go to Deals, and tech stories in Education go to Tech.", "New Briefing check in Settings: how many of the top stories on the BBC News and Sky News front pages your Briefing covers, and why any are missing."] },
   { v: "1.8", d: "2026-12-17", notes: ["Smarter Briefing: the same agency story (PA, Reuters…) reprinted by several papers now counts as one outlet.", "Celebrity, TV and other lighter news count for less in the top 5, so the day's main stories lead.", "Business and tech stories from music outlets are now labelled Tech or Business, not Music."] },
   { v: "1.7", d: "2026-12-17", notes: ["AI and Space only show stories that are really about them. A Guardian tag had put unrelated stories, like a Trump live blog, under AI. Rolling live blogs are left out of these topics."] },
@@ -842,6 +855,8 @@ document.addEventListener("click", (e) => {
   // Tapping the tab you're on scrolls back to the top, as in iPhone apps.
   const nav = t.closest(".bnav a, #tnav a");
   if (nav && nav.getAttribute("href") === "#" + route()) { e.preventDefault(); scrollTo({ top: 0, behavior: "smooth" }); return; }
+  if (t.closest("[data-quiet]")) { S.quietOpen = !S.quietOpen; if (!S.quietOpen && (S.quietIds || []).includes(S.deck)) S.deck = "all";
+    render(); if (S.quietOpen) [...document.querySelectorAll(".bub button")].pop()?.scrollIntoView({ inline: "end", block: "nearest" }); return; }
   const dk = t.closest("[data-deck]");
   if (dk) { S.deck = dk.dataset.deck; S.shown = 40; render(); $(`[data-deck="${CSS.escape(S.deck)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" }); return; }
   if (t.closest("#past")) { S.past = !S.past; render(); return; }
