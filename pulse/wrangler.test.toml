@@ -1,0 +1,33 @@
+name = "pulse-news-test"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+
+# The page is bundled into the Worker as text.
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+# App icons, bundled as bytes.
+[[rules]]
+type = "Data"
+globs = ["**/*.png", "**/*.jpg"]
+fallthrough = true
+
+# Story memory (v3.2): one small SQLite store per feed request (Durable Objects, free plan).
+[[durable_objects.bindings]]
+name = "MEM"
+class_name = "Memory"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Memory"]
+
+# Workers AI writes the article summaries (free daily allowance; summaries are cached).
+[ai]
+binding = "AI"
+
+[vars]
+MEM_TEST = "1"

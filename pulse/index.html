@@ -516,7 +516,7 @@ async function load() {
   const showing = !!S.data;
   S.loading = true; S.err = ""; S.reqs = reqs; render();
   const got = new Array(reqs.length).fill(null);
-  const merge = () => { const ok = got.filter(Boolean); for (const x of got[0]?.items || []) { x.front = true; x.lp = x.pos; } S.raw = { fetched: Math.min(...ok.map((r) => r.fetched)), items: ok.flatMap((r) => r.items) }; };
+  const merge = () => { const ok = got.filter(Boolean); for (const x of got[0]?.items || []) if (!x.mem) { x.front = true; x.lp = x.pos; } S.raw = { fetched: Math.min(...ok.map((r) => r.fetched)), items: ok.flatMap((r) => r.items) }; };
   await Promise.all(reqs.map((q, i) => fetch("/api/news?" + q, { cache: "no-store", signal: AbortSignal.timeout?.(10000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
     got[i] = d;
     // Nothing on screen yet: draw as soon as the front page or any topic is in.
@@ -851,6 +851,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "3.2", d: "2026-12-18", notes: ["Story memory: Pulse now remembers every story from the last 24 hours on its server. Stories no longer drop out of Latest when a source's feed moves on, and a story keeps its full count of outlets all day, so Briefing is steadier and fairer."] },
   { v: "3.1", d: "2026-12-18", notes: ["Briefing is back to a clean top 5 in each part of the day, with no \"more from earlier\" row. A story pushed out by bigger news drops out (it's still in Latest); stories still never move or vanish because of a source's feed or an earlier outlet turning up."] },
   { v: "3.0", d: "2026-12-18", notes: ["Briefing shows exactly 5 stories in each part of the day. Stories you saw earlier that bigger ones have since pushed out fold away under them (\"2 more from earlier\"), so nothing disappears and the top 5 stays clean."] },
   { v: "2.9", d: "2026-12-18", notes: ["Opinion and comment pieces no longer count as an outlet confirming a story, and don't headline it.", "A story is headlined by a news report rather than a live blog when there is one; live blogs are marked Live.", "Fuller early mornings: before 9am the story leading the BBC News or Sky News front page joins This morning, marked \"Leading on BBC News\".", "Guides such as release dates, how to watch and best-of lists stay in Latest but no longer take places in Briefing."] },

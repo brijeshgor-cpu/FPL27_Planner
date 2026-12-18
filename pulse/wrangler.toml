@@ -21,6 +21,15 @@ type = "Data"
 globs = ["**/*.png", "**/*.jpg"]
 fallthrough = true
 
+# Story memory (v3.2): one small SQLite store per feed request (Durable Objects, free plan).
+[[durable_objects.bindings]]
+name = "MEM"
+class_name = "Memory"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Memory"]
+
 # Workers AI writes the article summaries (free daily allowance; summaries are cached).
 [ai]
 binding = "AI"

@@ -1,5 +1,6 @@
 // Pulse: a personalised daily news dashboard.
 // The Worker serves the page and reads free-to-read RSS/Atom feeds server-side (browsers can't, because of CORS).
+import { DurableObject } from "cloudflare:workers";
 import PAGE_SRC from "../index.html";
 import ICON180 from "../icons/icon-180.png";
 import ICON192 from "../icons/icon-192.png";
@@ -265,6 +266,49 @@ async function summarise(env, u, title, desc) {
   return { summary, points, full: true, model: "Llama 3.3 70B (Workers AI)" };
 }
 
+// ---------- Story memory (v3.2): the last 24 hours of every feed request, kept on the server ----------
+// Feeds only list their latest 20–50 stories, so on a busy day a morning story falls off them by the afternoon: it
+// vanished from Latest and its outlet count dropped. Each request kind (t=uk, c=ARS, q=harrow) has its own small
+// SQLite store (a Durable Object). Every refresh adds the stories it hasn't seen, updates edited headlines, and returns
+// the live feed plus anything from the last 24 hours that has since dropped off it (marked mem: 1, so it never counts
+// as on a front page). Only new or edited stories are written. Rollback: MEMORY_LIVE = false and deploy.
+const MEMORY_LIVE = true;
+const H24 = 864e5;
+export class Memory extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.sql = ctx.storage.sql;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS items (link TEXT PRIMARY KEY, seen INTEGER, date INTEGER, sig TEXT, data TEXT)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS items_seen ON items(seen)");
+  }
+  merge(items, now) {
+    const sig = (x) => [x.title, x.summary, x.img || "", x.topic].join("\u0001");
+    const rows = this.sql.exec("SELECT link, seen, sig, data FROM items WHERE seen > ?", now - 2 * H24).toArray();
+    const mem = new Map(rows.map((r) => [r.link, r])), live = new Set();
+    for (const x of items) {
+      live.add(x.link); const r = mem.get(x.link), s = sig(x), { pos, ...keep } = x;
+      if (!r) this.sql.exec("INSERT OR REPLACE INTO items (link, seen, date, sig, data) VALUES (?, ?, ?, ?, ?)", x.link, now, x.date || null, s, JSON.stringify(keep));
+      else if (r.sig !== s) this.sql.exec("UPDATE items SET sig = ?, date = ?, data = ? WHERE link = ?", s, x.date || null, JSON.stringify(keep), x.link);
+    }
+    const out = items.slice();
+    for (const r of rows) if (!live.has(r.link)) { const x = JSON.parse(r.data); if ((x.date || r.seen) > now - H24) out.push({ ...x, mem: 1 }); }
+    // Tidy up now and then: anything first seen over 2 days ago.
+    if (Math.random() < 0.03) this.sql.exec("DELETE FROM items WHERE seen < ?", now - 2 * H24);
+    return out;
+  }
+}
+const memKey = (url) => { const t = url.searchParams.get("t"), c = url.searchParams.get("c"), q = (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 40);
+  return t ? "t:" + t : c ? "c:" + c : q ? "q:" + q + ":" + (Number(url.searchParams.get("p")) || 1) : ""; };
+async function remember(env, url, body) {
+  const k = memKey(url);
+  if (!MEMORY_LIVE || !env.MEM || !k || !body?.items) return body;
+  try {
+    const stub = env.MEM.get(env.MEM.idFromName(k));
+    const items = await Promise.race([stub.merge(body.items, Date.now()), new Promise((r) => setTimeout(() => r(null), 1500))]);
+    if (Array.isArray(items)) return { ...body, items, mem: items.length - body.items.length };
+  } catch (e) {}
+  return body;
+}
+
 const json = (o, ttl) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": `public, max-age=${ttl}` } });
 
 export default {
@@ -273,8 +317,10 @@ export default {
     if (url.pathname === "/api/news") {
       // Every reload gets the latest: a copy under a minute old is served as is; an older one is refreshed now, and
       // served only if the refresh takes over 3 seconds (the refresh then finishes in the background).
-      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=9");
-      const refresh = async () => { const body = JSON.stringify(await news(url)); await cache.put(key, new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400", "x-at": String(Date.now()) } })); return body; };
+      const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "v=10");
+      // Test copy only (MEM_TEST set in wrangler.test.toml): &drop=N removes the feed's first N stories, as if they had fallen off it.
+      const live = async () => { const b = await news(url), n = env.MEM_TEST ? Number(url.searchParams.get("drop")) || 0 : 0; if (n) b.items = b.items.slice(n); return b; };
+      const refresh = async () => { const body = JSON.stringify(await remember(env, url, await live())); await cache.put(key, new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400", "x-at": String(Date.now()) } })); return body; };
       const out = (body) => new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
       const hit = await cache.match(key);
       if (hit) {

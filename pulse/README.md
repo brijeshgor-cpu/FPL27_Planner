@@ -127,3 +127,10 @@ The caught-up outline (`.seen`: all of a topic's latest 12 stories opened) stays
 - **https://pulsenewstoday.uk** (and www.), a Workers custom domain set in `wrangler.toml` `routes`. The old https://pulse-news.fc27-fpl.workers.dev still works.
 - **Link preview:** Open Graph and Twitter tags in `index.html` point to `/og.jpg` (1200×630, `icons/og.jpg`, served by the Worker), so pasting the address in WhatsApp, iMessage, Facebook or X shows a tappable preview card.
 - **Exactly 5 (v3.1):** each edition shows its top 5 and nothing else. Pins keep a seen story in its edition and in the running even with one outlet left, but one that bigger news pushes to 6th drops out (it stays in Latest). v3.0's "N more from earlier" fold was removed at the owner's request (clutter).
+
+## Story memory (v3.2)
+- Feeds list only their latest 20–50 stories, so a morning story used to fall off by the afternoon: gone from Latest, and its outlet count dropped.
+- The Worker now keeps the last 24 hours per request kind (`t=uk`, `c=ARS`, `q=harrow:1`) in a SQLite-backed Durable Object (`Memory`, binding `MEM`, free plan). Each refresh writes only new or edited stories, and returns the live feed plus remembered stories that have dropped off it (`mem: 1`; never marked as front page). Stories first seen over 2 days ago are deleted.
+- Speed: no measurable difference (fresh refresh 0.19–0.31 s vs 0.26–0.34 s before). Response field `mem` = stories restored.
+- Rollback: `MEMORY_LIVE = false` in `src/index.js`, then deploy.
+- Testing: `wrangler deploy -c wrangler.test.toml` makes a separate `pulse-news-test` copy with `MEM_TEST`, where `&drop=N` removes a feed's first N stories to check they come back. Delete it afterwards (`wrangler delete -c wrangler.test.toml`).
