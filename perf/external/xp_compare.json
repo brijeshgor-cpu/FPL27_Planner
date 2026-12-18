@@ -9,72 +9,88 @@
         "Verbruggen": {
           "fc27": 4.81,
           "solio": 3.7,
-          "ffh": 4.1
+          "ffh": 4.1,
+          "actual": 2
         },
         "De Cuyper": {
           "fc27": 4.26,
           "solio": 5.2,
-          "ffh": 4.2
+          "ffh": 4.2,
+          "actual": 2
         },
         "Van Hecke": {
           "fc27": 3.52,
           "solio": 4.7,
-          "ffh": 4.1
+          "ffh": 4.1,
+          "actual": 0,
+          "played": false
         },
         "Virgil": {
           "fc27": 3.67,
           "solio": 4.5,
-          "ffh": 4.4
+          "ffh": 4.4,
+          "actual": 0,
+          "played": false
         },
         "Barnes": {
           "fc27": 5.48,
           "solio": 5.5,
-          "ffh": 4.5
+          "ffh": 4.5,
+          "actual": 3
         },
         "Gibbs-White": {
           "fc27": 4.0,
           "solio": 4.9,
-          "ffh": 4.4
+          "ffh": 4.4,
+          "actual": 2
         },
         "Wirtz": {
           "fc27": 4.5,
           "solio": 4.7,
-          "ffh": 4.7
+          "ffh": 4.7,
+          "actual": 3
         },
         "Groß": {
           "fc27": 4.64,
           "solio": 4.8,
-          "ffh": 4.5
+          "ffh": 4.5,
+          "actual": 10
         },
         "Haaland": {
           "fc27": 5.69,
           "solio": 6.7,
-          "ffh": 6.7
+          "ffh": 6.7,
+          "actual": 6
         },
         "N.Jackson": {
           "fc27": 3.91,
           "solio": 4.8,
-          "ffh": 3.7
+          "ffh": 3.7,
+          "actual": 20
         },
         "Calvert-Lewin": {
           "fc27": 3.75,
           "solio": 4.0,
-          "ffh": 3.6
+          "ffh": 3.6,
+          "actual": 2
         },
         "Muharemović": {
           "fc27": 3.3,
           "solio": 3.7,
-          "ffh": 3.6
+          "ffh": 3.6,
+          "actual": 8
         },
         "Hill": {
           "fc27": 3.52,
           "solio": 3.7,
-          "ffh": 3.5
+          "ffh": 3.5,
+          "actual": 8
         },
         "Tavernier": {
           "fc27": 3.2,
           "solio": 3.4,
-          "ffh": 2.8
+          "ffh": 2.8,
+          "actual": 2
         },
         "Palmer": {
           "fc27": 0.1,
@@ -94,7 +110,24 @@
         "Haaland",
         "N.Jackson",
         "Calvert-Lewin"
-      ]
+      ],
+      "scored": {
+        "at": "2026-12-18",
+        "players": 12,
+        "note": "12 who played (Van Hecke and Virgil 0 minutes, Palmer not scored: name is ambiguous and he was projected 0). Single points, captain not doubled.",
+        "mae": {
+          "fc27": 3.74,
+          "solio": 3.76,
+          "ffh": 3.64,
+          "blend_fc27_ffh": 3.67
+        },
+        "bias": {
+          "fc27": -1.41,
+          "solio": -1.07,
+          "ffh": -1.47
+        },
+        "verdict": "Too small to separate them: one gameweek, 12 players; N.Jackson's 20 dominates."
+      }
     }
   }
 }

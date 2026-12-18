@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-09",
+  "updated": "2026-12-18",
   "deadlines": [
     {
       "gw": 15,
@@ -598,7 +598,7 @@
           "what": "First score once GW15 is final",
           "who": "Claude",
           "due": "2026-12-16",
-          "done": false
+          "done": true
         },
         {
           "what": "Running verdict after 4 gameweeks",
@@ -607,7 +607,13 @@
           "done": false
         }
       ],
-      "results": [],
+      "results": [
+        {
+          "date": "2026-12-18",
+          "label": "Fact",
+          "text": "GW15 (12 of your players who played): average miss FC27 3.74, Solio 3.76, FFH 3.64, FC27+FFH blend 3.67. All three projected too low (−1.1 to −1.5), mostly N.Jackson's 20. Van Hecke and Virgil (0 minutes) were left out. Far too small to pick a winner yet."
+        }
+      ],
       "decisions": [
         {
           "date": "2026-12-08",
@@ -616,7 +622,7 @@
           "text": "Leave the live model as it is; compare it with Solio and FFH each gameweek."
         }
       ],
-      "next": "Score GW15 once it's final."
+      "next": "Score GW16 once it's final; running verdict after 4 gameweeks."
     },
     {
       "id": "r14-suspension",
