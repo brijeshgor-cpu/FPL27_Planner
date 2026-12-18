@@ -96,15 +96,20 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .sum li{margin:4px 0}
 .sum li::marker{color:var(--acc)}
 .sum .f{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--faint)}
-.sum .go{color:var(--acc-ink);font-weight:500;font-size:14px;padding:6px 0}
+.sum .go{display:inline-block;color:var(--acc-ink);font-weight:500;font-size:14px;padding:8px 14px;border-radius:999px;background:color-mix(in srgb,var(--acc) 11%,transparent);text-decoration:none}
 .sum .ld{height:12px;border-radius:6px;background:color-mix(in srgb,var(--faint) 25%,transparent);margin:8px 0;animation:pl 1s ease-in-out infinite alternate}
 .lead .sum{margin:4px 0 14px}
-.more{display:block;width:100%;padding:16px 0;color:var(--mute);font-size:14px;text-align:left}
+.more{display:block;width:fit-content;max-width:100%;margin:14px auto;padding:10px 18px;color:var(--ink);font-size:14px;font-weight:500;text-align:center;border:1px solid var(--line);border-radius:999px;background:var(--card,var(--bg))}
+.rm{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;animation:rmf .15s}
+.rm .pn{width:100%;max-width:480px;background:var(--card,var(--bg));border-radius:18px 18px 0 0;padding:8px 16px calc(14px + env(safe-area-inset-bottom));animation:rmu .2s ease-out}
+.rm h4{margin:10px 4px 6px;font-size:13px;font-weight:500;color:var(--mute);text-align:center}
+.rm button{display:block;width:100%;padding:14px 4px;font-size:16px;color:var(--ink);text-align:center;border-top:1px solid var(--line)}.rm button:disabled{color:var(--faint)}.rm button.x{font-weight:600}
+@keyframes rmf{from{opacity:0}}@keyframes rmu{from{transform:translateY(40px)}}
 
 h1.pg{font:600 clamp(30px,5vw,40px)/1.1 var(--head);margin:28px 0 6px}
 .lede{color:var(--mute);margin:0 0 22px}
 .grp{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 8px;font-size:13px;font-weight:500;color:var(--mute)}
-.grp button{font-size:13px;color:var(--acc-ink);padding:6px 0}
+.grp button{font-size:13px;font-weight:500;color:var(--ink);padding:5px 12px;border:1px solid var(--line);border-radius:999px}
 .cf{display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 .cf:focus-within{border-color:var(--ink)}
 .cfi{display:grid;color:var(--mute)}.cfi svg{width:18px;height:18px}
@@ -166,7 +171,7 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px}
 .seg button{height:38px;padding:0 18px;border-radius:999px;font-size:14px;color:var(--mute)}
 .seg button.on{background:var(--ink);color:var(--bg)}
-.link{color:var(--acc-ink);font-size:15px;padding:12px 0;display:block}
+.link{display:inline-block;margin-top:6px;color:var(--ink);font-size:15px;font-weight:500;padding:10px 18px;border:1px solid var(--line);border-radius:999px;text-decoration:none}
 
 .empty{text-align:center;padding:60px 10px;color:var(--mute)}
 .empty h3{font:600 22px var(--head);color:var(--ink);margin:0 0 6px}
@@ -193,7 +198,7 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 /* Today: stories */
 .shd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 0 0;font:500 20px/1.2 var(--head)}
 .shd .upd{display:inline;margin:0;font:400 12.5px var(--ui);font-style:normal;color:var(--mute)}
-.bub{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:10px 20px 12px}.bub::-webkit-scrollbar{display:none}
+.bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:10px 20px 12px}.bub::-webkit-scrollbar{display:none}
 .bub button{flex:none;width:56px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--mute)}
 .bub button i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card,var(--bg));box-shadow:0 0 0 2.5px var(--c),inset 0 0 0 2.5px var(--bg);color:var(--ink);font-style:normal}
 .bub button i svg{width:17px;height:17px}
@@ -536,7 +541,7 @@ function getSum(x) {
   const q = new URLSearchParams({ u: x.link, t: x.title, d: x.summary || "" });
   fetch("/api/summary?" + q).then((r) => r.json()).then((d) => { SUM[x.key] = d; }).catch(() => { SUM[x.key] = { error: 1 }; }).finally(() => render());
 }
-const goLink = (x) => `<a class="go" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Read the full story at ${esc(x.source)} ›</a>`;
+const goLink = (x) => `<a class="go" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Read at ${esc(x.source)} ›</a>`;
 // Other outlets' angles on the same story, under an opened story.
 function moreHTML(x) {
   const t = new Set([x.title.toLowerCase()]), xs = (x.cl?.items || []).filter((y) => y !== x && !t.has(y.title.toLowerCase()) && t.add(y.title.toLowerCase())).slice(0, 4);
@@ -586,7 +591,7 @@ function viewToday() {
   if (!follows()) return `<div class="empty"><h3>Choose what you follow</h3><p>Pick a few topics and Pulse builds your daily briefing.</p><a class="btn" style="display:inline-grid;place-items:center" href="#topics">Choose topics</a></div>`;
   if (!S.data) return S.err ? `<div class="empty"><h3>No connection</h3><p>${esc(S.err)}</p><button class="btn" id="retry">Try again</button></div>`
     : `<div class="date">${esc(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</div><h1 class="hi">${greet()}${S.name ? ", " + esc(S.name) : ""}.</h1><div class="sk" style="height:18px;width:70%;margin-top:14px"></div><div class="sk" style="height:3px;margin:18px 0 26px"></div>${'<div class="sk" style="height:62px;margin-top:18px"></div>'.repeat(5)}`;
-  if (!S.data.list.length) return `<div class="empty"><h3>No stories</h3><p>Every source for your topics is switched off.</p><a class="link" href="#settings">Turn sources on in Settings ›</a></div>`;
+  if (!S.data.list.length) return `<div class="empty"><h3>No stories</h3><p>Every source for your topics is switched off.</p><a class="link" href="#settings">Turn sources on in Settings</a></div>`;
   const upd = updHTML();
   if (S.q) {
     const q = S.q.toLowerCase(), xs = S.data.list.filter((x) => (x.title + " " + x.summary + " " + x.source).toLowerCase().includes(q)).slice(0, 40);
@@ -608,6 +613,10 @@ function viewToday() {
   const rings = [{ id: "all", short: "All", c: "var(--ink)", on: "var(--bg)", ic: icon("home") }, { id: "top", short: "Top", c: "var(--acc)", ic: icon("top") },
     ...myTopics().map((t) => { const club = t.id.startsWith("club:") && CM[t.id.slice(5)];
       return { id: t.id, short: t.name.replace(/ News$/, "").replace("Premier League", "Prem").replace(" & Astronomy", "").replace(" & Wellbeing", ""), c: club ? club.a : t.c, ic: club ? `<b style="background:${club.a};color:${club.b}">${t.id.slice(5)}</b>` : t.id.startsWith("q:") ? `<b class="qb" style="background:${t.c}">${esc(t.name.slice(0, 2))}</b>` : icon(t.id) }; })];
+  // Your own ring order (v2.3): press and hold a ring to move it. Rings not in the saved order keep their place at the end.
+  const ord = store.get("ringOrder", []);
+  if (ord.length) { const pos = (id) => { const i = ord.indexOf(id); return i < 0 ? 1e3 : i; }; rings.splice(2, rings.length, ...rings.slice(2).sort((a, b) => pos(a.id) - pos(b.id))); }
+  S.ringIds = rings.slice(2).map((r) => r.id); S.ringName = Object.fromEntries(rings.map((r) => [r.id, r.short]));
   const ring = rings.find((r) => r.id === S.deck) || rings[0]; S.deck = ring.id;
   const inRing = (id) => (x) => id === "all" ? x.topic !== "top" || x.cl.srcs.size >= 2 : (id === "top" ? x.cl.items.some((y) => y.front) || x.cl.srcs.size >= 3 : x.topic === id);
   // One row per story (the same story from several outlets is one row), newest first.
@@ -642,7 +651,7 @@ function viewToday() {
       <div class="m"><span>${ring.id === "all" || ring.id === "top" ? `<b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tp === "top" ? "Top story" : tname(tp).replace(/ News$/, ""))}</b> · ` : ""}${esc(x.source)}</span>${n > 1 ? `<em>${n} sources</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open);
   }
   const more = xs.length > S.shown ? `<button class="more" id="more">Show more</button>` : "";
-  const rd = hidden.length ? `<button class="more" id="showRead">${hidden.length} stor${hidden.length === 1 ? "y" : "ies"} you've opened before ${S.showRead ? "" : "are hidden · Show"}</button>` : S.showRead ? `<button class="more" id="showRead">Hide stories you've opened before</button>` : "";
+  const rd = hidden.length ? `<button class="more" id="showRead">Show ${hidden.length} stor${hidden.length === 1 ? "y" : "ies"} you've opened</button>` : S.showRead ? `<button class="more" id="showRead">Hide stories you've opened before</button>` : "";
   const past = older.length ? `<button class="more" id="past">${S.past ? "Show today's stories only" : `Show earlier stories (${older.length})`}</button>` : "";
   const qn = tname(ring.id).replace(/ News$/, "");
   const none = qset.has(ring.id) && !S.past ? `<div class="empty"><h3>Nothing on ${esc(qn)} today</h3><p>No stories in the last 24 hours. ${esc(qn)} will move back into your bar as soon as there's news.</p></div>`
@@ -799,6 +808,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "2.3", d: "2026-12-18", notes: ["Put your topics in your own order: in Latest, press and hold a topic ring to move it to the front, left, right or to the end. Your order is kept on this device.", "No more text links: Show more, Show earlier stories, Read at… and similar are now buttons."] },
   { v: "2.2", d: "2026-12-18", notes: ["Settings → Topics opens a full list you can switch on and off, instead of a link to another page.", "Fold-away sections in Settings now open with a downward arrow, and Settings' actions are proper buttons rather than text links."] },
   { v: "2.1", d: "2026-12-18", notes: ["Settings is shorter: the list of sources and the Briefing check now fold away, so About Pulse and the version history are easy to reach."] },
   { v: "2.0", d: "2026-12-18", notes: ["Tidier topic bar in Latest: topics with no news in the last 24 hours fold into one Quiet ring at the end. Tap it to see them; each comes back to the bar as soon as there's news."] },
@@ -860,6 +870,33 @@ function toggleStory(k) {
   else { OPEN.add(k); getSum(x); S.read[k] ||= Date.now(); store.set("read", S.read); }
   render();
 }
+// Press and hold (or right-click) a topic ring in Latest to move it (v2.3).
+function ringMenu(id) {
+  const ids = S.ringIds || [], vis = ids.filter((x) => !(S.quietIds || []).includes(x)), i = vis.indexOf(id), ord = store.get("ringOrder", []);
+  const el = document.createElement("div"); el.className = "rm";
+  el.innerHTML = `<div class="pn" role="dialog" aria-label="Move ${esc(S.ringName[id] || "")}"><h4>Move ${esc(S.ringName[id] || "")}</h4>
+    <button data-mv="front"${i === 0 ? " disabled" : ""}>Move to front</button><button data-mv="left"${i <= 0 ? " disabled" : ""}>Move left</button>
+    <button data-mv="right"${i < 0 || i === vis.length - 1 ? " disabled" : ""}>Move right</button><button data-mv="end"${i === vis.length - 1 ? " disabled" : ""}>Move to end</button>
+    ${ord.length ? `<button data-mv="reset">Reset to the usual order</button>` : ""}<button class="x" data-mv="">Cancel</button></div>`;
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mv]"); if (!b && e.target !== el) return; e.stopPropagation(); el.remove(); const mv = b?.dataset.mv; if (!mv) return;
+    let o = ids.slice(); const swap = (n) => { const j = o.indexOf(n); o[o.indexOf(id)] = n; o[j] = id; };
+    if (mv === "reset") o = [];
+    else if (mv === "front") o = [id, ...o.filter((x) => x !== id)];
+    else if (mv === "end") o = [...o.filter((x) => x !== id), id];
+    else swap(vis[i + (mv === "left" ? -1 : 1)]);
+    store.set("ringOrder", o); render(); $(`[data-deck="${CSS.escape(id)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" });
+  });
+  document.body.append(el); el.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+}
+{ let tm = 0, x0 = 0, y0 = 0; const stop = () => clearTimeout(tm);
+  const ringOf = (e) => { const b = e.target.closest?.(".bub [data-deck]"); return b && !["all", "top"].includes(b.dataset.deck) ? b : null; };
+  document.addEventListener("pointerdown", (e) => { const b = ringOf(e); stop(); if (!b || e.button > 0) return; x0 = e.clientX; y0 = e.clientY;
+    tm = setTimeout(() => { ringMenu.skip = true; setTimeout(() => (ringMenu.skip = false), 800); ringMenu(b.dataset.deck); }, 480); });
+  document.addEventListener("pointermove", (e) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
+  ["pointerup", "pointercancel", "scroll"].forEach((n) => document.addEventListener(n, stop, true));
+  document.addEventListener("contextmenu", (e) => { const b = ringOf(e); if (!b) return; e.preventDefault(); stop(); if (!document.querySelector(".rm")) ringMenu(b.dataset.deck); });
+}
 const reprep = () => { if (S.raw) prepare(); store.set("srcOff", S.off); render(); };
 document.addEventListener("click", (e) => {
   const t = e.target;
@@ -868,6 +905,7 @@ document.addEventListener("click", (e) => {
   if (nav && nav.getAttribute("href") === "#" + route()) { e.preventDefault(); scrollTo({ top: 0, behavior: "smooth" }); return; }
   if (t.closest("[data-quiet]")) { S.quietOpen = !S.quietOpen; if (!S.quietOpen && (S.quietIds || []).includes(S.deck)) S.deck = "all";
     render(); if (S.quietOpen) [...document.querySelectorAll(".bub button")].pop()?.scrollIntoView({ inline: "end", block: "nearest" }); return; }
+  if (ringMenu.skip) { ringMenu.skip = false; if (t.closest("[data-deck]")) return; }
   const dk = t.closest("[data-deck]");
   if (dk) { S.deck = dk.dataset.deck; S.shown = 40; render(); $(`[data-deck="${CSS.escape(S.deck)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" }); return; }
   if (t.closest("#past")) { S.past = !S.past; render(); return; }
