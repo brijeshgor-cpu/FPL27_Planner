@@ -444,7 +444,7 @@ function prepare() {
     if (S.off[x.source]) continue;
     const prev = seen.get(x.link);
     if (prev) { if (spec(x.topic) > spec(prev.topic)) prev.topic = x.topic; prev.front ||= x.front; if (x.lp != null) prev.lp = x.lp; continue; }
-    seen.set(x.link, { ...x, key: x.link, w: words(x.title) });
+    const nn = names(x.title); seen.set(x.link, { ...x, key: x.link, w: words(x.title), nm: nn.nm, nf: new Set([...nn.nm, ...nn.f]) });
   }
   const items = [...seen.values()].sort((a, b) => (b.date || 0) - (a.date || 0));
   // Group the same story from different outlets: near-identical headlines, or a close match on the rarer words of
@@ -457,11 +457,15 @@ function prepare() {
     // Only clusters sharing a word can match, so look them up in the index instead of scanning every cluster.
     const sc = new Map(); for (const [w, s] of v) for (const d of idx.get(w) || []) sc.set(d, (sc.get(d) || 0) + s * d.v.get(w));
     let c = null, bs = 0;
+    // Same wording, different people or places ("death toll rises to…" in India vs Pennsylvania) is a different story (v2.8):
+    // when both headlines name someone or somewhere and share none of it, their headlines must match much more closely.
+    const stem = (set) => new Set([...set].map((u) => u.replace(/[^a-z0-9]/g, "").slice(0, 5)).filter(Boolean));
+    const clash = (d) => { if (!(x.nm.size || d.nm.size) || !x.nf.size || !d.nf.size) return false; const a = stem(x.nf), b = stem(d.nf); return ![...a].some((u) => b.has(u)); };
     // One outlet's template headlines ("X injury update: … latest news and return dates") look alike but are different stories.
-    if (x.w.size >= 3) for (const d of sc.keys()) if (d.w.size >= 3 && (!c || d.i < c.i) && sim(d.w, x.w) >= (d.items[0].source === x.source ? 0.8 : 0.5)) c = d;
+    if (x.w.size >= 3) for (const d of sc.keys()) if (d.w.size >= 3 && (!c || d.i < c.i) && sim(d.w, x.w) >= (d.items[0].source === x.source ? 0.8 : clash(d) ? 0.7 : 0.5)) c = d;
     if (!c) for (const [d, s] of sc) if (s > 0.3 && s > bs && !d.items.some((y) => y.source === x.source)) { bs = s; c = d; }
-    if (c) c.items.push(x);
-    else { clusters.push(c = { i: clusters.length, w: x.w, v, items: [x] }); for (const w of v.keys()) (idx.get(w) || idx.set(w, []).get(w)).push(c); }
+    if (c) { c.items.push(x); for (const u of x.nf) c.nf.add(u); for (const u of x.nm) c.nm.add(u); }
+    else { clusters.push(c = { i: clusters.length, w: x.w, v, items: [x], nf: new Set(x.nf), nm: new Set(x.nm) }); for (const w of v.keys()) (idx.get(w) || idx.set(w, []).get(w)).push(c); }
     x.cl = c;
   });
   clusters = mergeSame(clusters, now);
@@ -703,6 +707,11 @@ function checkHTML() {
   <ul class="ckl">${k.rows.map((r) => `<li class="${r.ok ? "ok" : ""}"><i>${r.ok ? "✓" : "–"}</i><div>${esc(r.t)}<span>${esc(r.s)}${r.why ? " · " + esc(r.why) : ""}</span></div></li>`).join("")}</ul></details>`;
 }
 const SOFT = new Set(["celebrity", "tvfilm", "culture", "music", "gaming", "fitness"]);
+// Briefing pins (v2.8): every outlet link of a story shown in an edition → [edition start, time shown], kept 2 days.
+const PIN = (() => { const m = store.get("pin", {}), old = Date.now() - 2 * 864e5; for (const k in m) if (m[k][0] < old) delete m[k]; return m; })();
+const pinOf = (c) => { for (const x of c.items) if (PIN[x.link]) return PIN[x.link]; return null; };
+const pinSet = (c, from, t) => { for (const x of c.items) PIN[x.link] ||= [from, t]; };
+const pinSave = () => { clearTimeout(pinSave.t); pinSave.t = setTimeout(() => store.set("pin", PIN), 500); };
 function viewBrief() {
   if (!S.data || !S.data.list.length || (!follows())) return viewToday();
   const upd = updHTML();
@@ -713,7 +722,7 @@ function viewBrief() {
     // out the day's main stories just because many outlets ran it.
     const front = c.items.some((y) => y.front), tp = topicOf(c.lead), soft = SOFT.has(tp);
     return { c, x: c.lead, t: ts.length ? Math.min(...ts) : 0, n: c.srcs.size, ind: c.ind, front, w: (c.ind * 2 + (front ? (soft ? 1 : 2) : 0)) * (soft ? 0.55 : 1) }; })
-    .filter((m) => m.t && m.ind >= 2);
+    .filter((m) => m.t && (m.ind >= 2 || pinOf(m.c)));
   const used = new Set(), fyUsed = new Set();
   const BROAD = new Set(["uk", "world", "politics", "business"]);
   // "For you": the biggest story from up to 3 of your topics that missed the top 5: carried by 2+ outlets, or team
@@ -739,7 +748,14 @@ function viewBrief() {
     return out; };
   const fyRow = (m) => { const x = m.x, open = OPEN.has(x.key), c = tcolor(m.tp);
     return A(x, "fy", `<b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tname(m.tp).replace(/ News$/, ""))}</b><h4>${esc(x.title)}</h4>${open ? sumHTML(x) : ""}`, open); };
-  const eds = editionsBack(4).map((e) => { const xs = main.filter((m) => m.t >= e.from && m.t < e.to && !used.has(m.c)).sort((a, b) => b.w - a.w || b.t - a.t).slice(0, 5); xs.forEach((m) => used.add(m.c)); return { ...e, xs }; });
+  // A story stays in the part of the day where you first saw it (v2.8), even if an earlier outlet turns up later or
+  // an outlet's feed moves on: the top 5 still re-rank, and a story you've seen that drops out of them is kept below.
+  const eds = editionsBack(4).map((e) => {
+    const cand = main.filter((m) => !used.has(m.c) && (pinOf(m.c) ? pinOf(m.c)[0] === e.from : m.ind >= 2 && m.t >= e.from && m.t < e.to))
+      .map((m) => pinOf(m.c) ? { ...m, t: pinOf(m.c)[1], pin: true } : m).sort((a, b) => b.w - a.w || b.t - a.t);
+    const top = cand.slice(0, 5), xs = [...top, ...cand.slice(5).filter((m) => m.pin)];
+    xs.forEach((m) => { used.add(m.c); pinSet(m.c, e.from, m.t); }); return { ...e, xs }; });
+  pinSave();
   for (const e of eds) e.fy = forYou(e);
   briefCheck(main, eds);
   const item = (m, i) => { const x = m.x, open = OPEN.has(x.key), tp = topicOf(x), c = tcolor(tp);
@@ -814,6 +830,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "2.8", d: "2026-12-18", notes: ["Briefing no longer loses stories: once you've seen a story in a part of the day, it stays there, even if an earlier outlet turns up later or a source's feed moves on.", "Fixed: two different stories with the same wording (e.g. \"death toll rises to…\" in India and in the US) could be grouped together, knocking the real story out of Briefing."] },
   { v: "2.7", d: "2026-12-18", notes: ["New users now start on Topics, with a welcome that asks their name. After they tap Save, Pulse opens on Briefing and greets them by name. The name can be changed in Settings."] },
   { v: "2.6", d: "2026-12-18", notes: ["Topics page: Select all and Unselect all buttons at the top. They change the topics only, not your clubs or your own topics.", "Premier League clubs now fold away under one row with a downward arrow; tap it to pick clubs."] },
   { v: "2.5", d: "2026-12-18", notes: ["The app is now called Pulse News on your Home Screen. If you added it before, remove it and add it again to see the new name."] },

@@ -111,3 +111,7 @@ In Latest, a followed topic with no story in the last 24 hours folds into one "+
 the selected ring never folds away. Tapping Quiet shows the quiet topics after it, faded (`.dim`, no caught-up outline);
 a quiet topic's page says "Nothing on X today" with Show earlier stories. Closing Quiet while one is selected returns to All.
 The caught-up outline (`.seen`: all of a topic's latest 12 stories opened) stays for active topics.
+
+## Briefing stays put (v2.8)
+- **Pins:** each story shown in a Briefing edition is pinned on the device (`pulse:pin`: every outlet link → [edition start, time shown], kept 2 days). It stays in that edition even if an earlier outlet joins later or its outlets drop below 2. The top 5 still re-rank; a pinned story pushed out of them is listed after them.
+- **Same wording, different story:** in the first grouping pass, two headlines that both name people or places but share none (letters only, first 5 characters, so Iran/Iranian match) need 0.7 headline overlap instead of 0.5. Fixed "death toll rises to…" in India being grouped with US measles. On a day's 1,330 stories it split 8 wrong groups and lost no right ones.
