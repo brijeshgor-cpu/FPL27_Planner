@@ -149,7 +149,7 @@
       parts.forEach((b) => {
         let keep;
         if (i === 0 && b === c && c.matches(".panel-head")) keep = true;
-        else if (b.matches("p.fresh, p.empty, .err")) keep = true;
+        else if (b.matches("p.fresh, p.empty, .err, p.tbl-desc")) keep = true;
         else if (b.matches("p.note, p.lede")) keep = prevKept;
         else if (injected.has(b.id)) keep = true;
         else if (S.show) keep = hit(b, S.show);
@@ -175,7 +175,77 @@
     });
     (S.hideIn || []).forEach(([scope, re]) => { const sc = sec.querySelector(scope); if (!sc) return;
       sc.querySelectorAll("h2, h3").forEach((h) => { if (!re.test(h.textContent.trim())) return; const pnl = h.closest(".panel"); if (pnl && pnl !== sc && sc.contains(pnl)) pnl.classList.add("nv-off"); }); });
+    tblDesc(sec);
+    sec.querySelectorAll(":scope > p.tbl-desc").forEach((p) => p.classList.toggle("nv-off", !p.nextElementSibling || p.nextElementSibling.classList.contains("nv-off")));
     compactRows(sec);
+  }
+  // ---------- Table descriptions (owner, GW16): every table says what one row is, where the numbers come from, the period
+  // and how to read the key columns, in a visible line under its heading (not a tooltip: phones have no hover and compact
+  // rows hide the headers). h: heading RegExp (panel-head h2/h3 or a details summary); s: a table selector when the table
+  // has no heading of its own. l: the label(s) for what drives the numbers.
+  const TBL_DESC = [
+    // Gameweek → Planner
+    { h: /^Squad$/, l: ["Fact"], d: () => `One row per player in the squad you're planning with (your FPL team plus any moves you've added). Price, sale price and price change are FPL's; Starts, Mins, xG, xA and xGI are season totals from FPL's Opta data; FPL xPts is FPL's own expected points for GW${gwNext}.` },
+    { h: /^Players to target/, l: ["Fact", "Projection"], d: () => `The strongest players you don't own, by position, ranked by the model's projected points over the next 5 gameweeks (Proj). xG, xA, xGI, saves and defensive contributions are per 90 minutes this season; Next 5 shows the fixtures coloured by FPL difficulty (green easy, red hard); Why gives the reason he stands out.` },
+    // Players
+    { h: /^On form now$/, l: ["Fact", "Projection"], d: () => `Players you don't own who started 2+ of their club's last 3 gameweeks and averaged 5+ points. Last 3 and Returns are their points and goals/assists in those games; xGI is the expected goals + assists behind them, to show whether the form is backed; Next 3 is fixture difficulty; xP 5 GWs is the model's projection; League own is how many in your league have him; Verdict is the buy call.` },
+    { s: "#osTable table.os-tbl, #osTable > .tbl-wrap table", l: ["Fact"], d: () => `One row per player (or club, with Teams), summed over the gameweeks, venue and fixture filters you've set, from FPL's Opta match data. Switch Total, Per app, Per start or Per 90 to compare players with different minutes; tap a column header to sort and a row to open the player.` },
+    { h: /^Goals vs expected goals/, l: ["Fact"], d: () => `Midfielders and forwards with ${minMins()}+ minutes this season. Goals is what they scored; xG is what their chances were worth (Opta's expected goals, penalties included); Gap is goals minus xG. A big positive gap tends to cool off; a big negative gap often turns into goals. Ownership shows who in FPL and in your league has them.` },
+    // Fixtures
+    { h: /^Your players' fixtures/, l: ["Fact"], d: () => `One row per player in your squad. Each cell is his club's opponent that gameweek (H home, A away), coloured by FPL's difficulty rating from 1 (easiest, green) to 5 (hardest, red); Avg FDR is the average over the range.` },
+    { h: /^Rotation$/, l: ["Fact"], d: () => `One row per club you pick above. Each cell is that gameweek's opponent, coloured by FPL difficulty (1 easy, 5 hard); the highlighted cell is the easier fixture of the two that week, the one to start if you own a player from each club. Avg FDR is the average over the range.` },
+    { s: "#teamCompare table", l: ["Fact"], d: () => `The two clubs side by side this season, from FPL results and its Opta data: results, goals, expected goals for and against, clean sheets and defensive actions, then the next gameweek's odds and fixtures.` },
+    { h: /^Clean sheet chances, next 5/, l: ["Projection"], d: () => `Each cell is that club's chance of keeping a clean sheet in the gameweek. GW${gwNext} uses the bookmakers' odds (margin removed); later weeks blend the club's recent expected goals against with the opponent's recent expected goals for, adjusted for home and away. Avg is the average over the 5 weeks; best defensive run first.` },
+    { h: /^Market projected goals/, l: ["Projection"], d: () => `One row per player with anytime-goalscorer odds for GW${gwNext}, from the bookmakers with their margin removed. prGOALS: his expected goals in the match. 1+: his chance to score if he starts. Share: his part of his team's expected goals. Start: the model's chance he starts. With minutes: the market chance combined with that start chance. Model: FC27's own chance to score, for comparison.` },
+    { h: /^Full result odds/, l: ["Projection"], d: () => `One row per GW${gwNext} match from the latest bookmaker odds, margin removed: the chance of a home win, draw or away win, each side's clean sheet chance and each side's chance to score.` },
+    // League
+    { h: /: standings$/, l: ["Fact"], d: () => `One row per manager in the league, from FPL. GW${gwCur} is their latest gameweek score and Total their season total; vs You is the gap to you; Captain is their armband, Chips the chips used this half, Hits the points spent on extra transfers and Bench pts the points left on their bench. On phones the last column switches between these.` },
+    { h: /^Who can make big moves/, l: ["Fact", "Estimate"], d: () => `One row per manager: how much they can change before the next deadline. Free transfers are estimated from their public history (FPL hides moves until the deadline); Bank, Value and Hits are from FPL; Chips left are the chips still to play this half; Watch flags 3+ free transfers, £5m+ in the bank, or a Bench Boost or Wildcard still in hand.` },
+    { h: /^Players your rivals rely on/, l: ["Projection"], d: () => `One row per player the managers around you start and you don't. Started by: which of them start him. GW${gwNext} xP: the model's projection. Their EO: their average multiplier for him (a captain counts double). Swing: the points that group gains on you on average if he scores his projection. Buy check: whether he passes the site's buy safety check (fit, a regular starter, 45+ minutes last match).` },
+    { h: /^Head to head$/, l: ["Fact"], d: () => `You against the rival you pick, from FPL: league position, points, average and best and worst gameweeks, overall rank, squad value and bank, transfers and points lost to hits. Difference is your number minus theirs (green where you're ahead).` },
+    { h: /^Chips$/, s0: ".h2h", l: ["Fact"], d: () => `Each FPL chip for you and the rival: the gameweek it was played, or still available this half.` },
+    { h: /^Your players: top-10 ownership/, l: ["Fact", "Projection"], d: () => `One row per player in your squad after your planned transfers: how many of the league's top 10 own him, and the model's projected points for GW${gwNext}. Low ownership on a strong projection is an edge; high ownership is cover.` },
+    { h: /^Players they have that you don't/, l: ["Fact", "Projection"], d: () => `Players owned by 2 or more of the league's top 10 that you don't have (tick the box to include those only one owns). Owned by: how many of the 10. GW${gwNext}: his fixture. Proj: the model's projected points. FPL xP: FPL's own expected points.` },
+    { h: /^What the top 10 bought and sold/, l: ["Fact"], d: () => `The transfers the league's top 10 made for the gameweek, from FPL: the most bought and sold players first, then one row per manager with their moves in and out and any hit taken.` },
+    // Season
+    { s: "table.ins-tbl", l: ["Fact"], d: () => `One row per finished gameweek, from FPL: the player most captained across all of FPL and what he scored, the gameweek's top scorer, how many managers in your league owned and captained them, and what you did.` },
+    { h: /^Season by season$/, l: ["Fact"], d: () => `One row per season for the manager you choose: their finish among today's league members (FPL keeps no past league tables, so earlier seasons are rebuilt and former members are missing), their points, the gap to that season's winner and their overall rank.` },
+    { h: /^Past winners$/, l: ["Fact"], d: () => `One row per season: the league winner among today's members, their points and winning margin, the runner-up, how many managers played that season, and where you finished.` },
+    { h: /^All-time table$/, l: ["Fact"], d: () => `One row per manager across every season they've played: titles, top-3 and top-6 (paid) finishes, best finish, and average finish as a share of the league (lower is better), so different league sizes compare fairly.` },
+    { h: /^Chip plan/, l: ["Projection"], d: () => `One row per chip you still have; each cell is the points the model expects that chip to add in that gameweek. Bench Boost: your bench's projected points. Triple Captain: your best captain's projection. Free Hit: the best one-week squad you could afford minus your best XI. Wildcard: the best 5-week squad minus yours, less 2 a week. The ticked week is the best plan (one chip a week).` },
+    { h: /^Penalty and set-piece takers/, l: ["Fact"], d: () => `One row per club, from FPL's set-piece order: the first- and second-choice penalty takers, and who takes corners and indirect free kicks, and direct free kicks. A first-choice penalty taker earns extra expected points the model adds.` },
+    // Model
+    { h: /^Settings tuned on past gameweeks/, l: ["Backtest"], d: () => `One row per setting the model learns: its old value, the value that predicted best when every past start was replayed using only earlier matches, and what it does. Re-run after each finished gameweek.` },
+    { h: /^How the start calls did/, l: ["Fact"], d: () => `One row per kind of start call (from news, FPL's flag or the model) and band of predicted chance: how many calls, the average chance given, how often those players actually started, and the gap between the two (Off by). Close to zero means the calls are well calibrated.` },
+    { h: /^Model improvement backlog/, l: ["Fact"], d: () => `One row per proposed improvement to the model: its priority, where it stands, its score for impact, confidence, frequency and complexity (I · C · F · X, each 1–5), and the latest evidence for or against it.` },
+    { h: /^Model comparison$/, l: ["Backtest"], d: () => `One row per accuracy measure, for each model making the same predictions with only the data available before each deadline. Lower is better for errors; the last columns are the differences between models with a 90% interval.` },
+    { h: /^Nested intervals/, l: ["Backtest"], d: () => `The same differences between models, with intervals that resample gameweeks and then clubs within each gameweek, so a club-wide shock (a red card, a thrashing) widens them. If an interval excludes zero, the difference is real.` },
+    { h: /^Bias and sample by position/, l: ["Backtest"], d: () => `For each model and position: how many players were scored (n) and the bias, projected minus actual points (above zero means the model projects too high).` },
+    { h: /^Gameweek by gameweek$/, l: ["Backtest"], d: () => `One row per gameweek in the test: how many players were scored and each model's error, bias and ranking accuracy (or, for decisions, the points each model's choices scored that week).` },
+    { h: /^Paired differences$/, l: ["Backtest"], d: () => `One row per pair of models deciding on the same squad: the points per gameweek one gains over the other for the line-up, the armband and transfers, with a 90% interval and the weeks won and lost.` },
+    { h: /^Risk and uncertainty$/, l: ["Backtest"], d: () => `One row per model: how much its results swing from week to week (SD), its worst line-up week, its worst transfer and its worst regret (points behind the best choice it could have made).` },
+    { h: /^Mini-league chances$/, l: ["Simulated"], d: () => `One row per model: your chances of winning the league, finishing top 3 and top 6 (the paid places), and your average finish, from 8,000 simulated seasons to GW38.` },
+    { h: /^Registered models$/, l: ["Fact"], d: () => `One row per frozen model version: whether it's live, in shadow or experimental, what it changes, how many prediction snapshots it has and its build hash.` },
+  ];
+  function tblDesc(sec) {
+    const labH = (l) => `<span class="lab ${{ Fact: "lab-fact", Projection: "lab-proj" }[l] || "lab-asm"}">${l}</span>`;
+    const put = (at, t) => { const nx = at.nextElementSibling; if (nx && nx.classList.contains("tbl-desc")) return;
+      let txt; try { txt = t.d(); } catch { return; }
+      at.insertAdjacentHTML("afterend", html(t, txt)); };
+    const html = (t, txt) => `<p class="tbl-desc">${(t.l || []).map(labH).join(" ")} ${esc(txt)}</p>`;
+    TBL_DESC.forEach((t) => {
+      if (t.h) sec.querySelectorAll(".panel-head h2, .panel-head h3, details > summary").forEach((h) => {
+        if (!t.h.test(h.textContent.trim())) return;
+        const at = h.matches("summary") ? h : h.closest(".panel-head");
+        const box = at.parentElement; if (!box || !box.querySelector("table")) return;
+        if (t.s0 && !box.parentElement?.querySelector(t.s0)) return;
+        put(at, t);
+      });
+      else sec.querySelectorAll(t.s).forEach((tb) => { const w = tb.closest(".tbl-wrap") || tb, pv = w.previousElementSibling;
+        if (pv && pv.classList.contains("tbl-desc")) return;
+        let txt; try { txt = t.d(); } catch { return; }
+        w.insertAdjacentHTML("beforebegin", html(t, txt)); });
+    });
   }
   // Phones: big tables become two-line rows (name; team, position, price, next 3 fixtures; the sorted value and a
   // start-chance dot). A table opts in with class "cmpct" and data-cl (the value's label); each row carries

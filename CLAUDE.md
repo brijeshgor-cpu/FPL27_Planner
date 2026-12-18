@@ -213,6 +213,11 @@ bench order, transfers or chip before the deadline?*
     the GW engine's advice and FPL's Pick Team, manual ticks in `store "chk:{gw}"`), the live mini-league table
     (`homeLiveHTML(lp)`: live points summed from `leaguePicksFor(gwCur)` × `event_points`, before automatic subs
     and hits, because FPL's league table lags) or the plan view. The countdown turns red under 3 hours.
+  - **Table descriptions (owner, GW16):** every table gets a visible `.tbl-desc` line under its heading (not a tooltip: phones
+    have no hover and compact rows hide the headers): what one row is, where the numbers come from, the period, the key columns
+    and a Fact/Projection/Estimate/Backtest label. They live in `TBL_DESC` in `02-nav-home-live.js` (`h`: heading RegExp, or `s`:
+    a table selector when the table has no heading), added by `tblDesc()` from `applyNav()`. A new table gets an entry (or its own
+    description line under the heading).
   - **One card style:** every `.insights > li` is a card (good/warn/bad/info), the decision in bold (`.t`), evidence (`.d`),
     label and `.unc`/`.xs-unc` "Main uncertainty" line. Use that markup for new advice.
   - **Key numbers on cards (GW15):** GW engine items take `kn: [[value, label], …]` (captain, transfers, chips), drawn as

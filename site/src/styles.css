@@ -1623,3 +1623,8 @@ body.rc-lock { overflow: hidden; }
   .ogb-col h3 { display: none; }
 }
 .ogb-k { flex: none; width: 22px; height: 22px; display: inline-block; }
+
+/* Table descriptions (owner, GW16): one visible line under each table's heading */
+.tbl-desc { margin: 2px 0 10px; font-size: .8rem; line-height: 1.45; color: var(--muted); max-width: 72em; }
+.tbl-desc .lab { margin-right: 2px; }
+details > summary + .tbl-desc { margin-top: 8px; }
