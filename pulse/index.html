@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pulse</title>
+<title>Pulse News</title>
 <meta name="description" content="Pulse: a calm, personalised daily news briefing from free-to-read sources.">
 <meta name="theme-color" content="#FAFAF8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E0F12" media="(prefers-color-scheme: dark)">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pulse"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pulse News"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -804,6 +804,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "2.5", d: "2026-12-18", notes: ["The app is now called Pulse News on your Home Screen. If you added it before, remove it and add it again to see the new name."] },
   { v: "2.4", d: "2026-12-18", notes: ["Drag to reorder topics in Latest: press and hold a topic ring until it lifts, then slide it where you want it and let go. No menu.", "Settings → Your topics has a Reset topic order button once you've moved one."] },
   { v: "2.3", d: "2026-12-18", notes: ["Put your topics in your own order: in Latest, press and hold a topic ring for a menu to move it (replaced by dragging in 2.4). Your order is kept on this device.", "No more text links: Show more, Show earlier stories, Read at… and similar are now buttons."] },
   { v: "2.2", d: "2026-12-18", notes: ["Settings → Topics opens a full list you can switch on and off, instead of a link to another page.", "Fold-away sections in Settings now open with a downward arrow, and Settings' actions are proper buttons rather than text links."] },
