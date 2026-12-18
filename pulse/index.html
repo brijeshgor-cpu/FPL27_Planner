@@ -530,9 +530,11 @@ async function load() {
     if (d && !showing) { merge(); drawSoon(); }
   })));
   clearTimeout(drawT); drawT = 0;
-  if (old.length && got.some(Boolean)) {
+  // Ask again for topics still catching up, up to 3 times (v3.6: once wasn't always enough, and "Updated" stayed old).
+  for (const wait of [3000, 3000, 4000]) {
+    if (!old.length || !got.some(Boolean)) break;
     merge(); prepare(); render();
-    await new Promise((r) => setTimeout(r, 3500));
+    await new Promise((r) => setTimeout(r, wait));
     const again = old.splice(0);
     await Promise.all(again.map((i) => get(reqs[i], i).then((d) => { if (d) got[i] = d; })));
   }
@@ -543,7 +545,7 @@ async function load() {
     if (!S.data) S.err = "You're offline and there's no saved copy yet. Connect once and Pulse keeps the latest stories for next time.";
   }
   else { S.offline = false; merge(); prepare(); saveCache(); setTimeout(prefetchSums, 1500); }
-  S.loading = false; render();
+  S.loadAt = Date.now(); S.loading = false; render();
 }
 
 const updHTML = () => { const t = S.raw?.fetched ? new Date(S.raw.fetched) : null, hm = t ? t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
@@ -864,6 +866,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "3.6", d: "2026-12-18", notes: ["Pulse checks for news every time you open it or switch back to it (it used to wait until your stories were 10 minutes old).", "Fixed: \"Updated\" could show an earlier time after opening, because a slow source wasn't asked again. Pulse now keeps asking until every topic is up to date."] },
   { v: "3.5", d: "2026-12-18", notes: ["Faster opening: Pulse now shows your stories within about a second, even when a news source is slow to respond. If a source is still catching up, the latest stories from it are swapped in quietly a few seconds later."] },
   { v: "3.4", d: "2026-12-18", notes: ["New tagline: The day at a glance.", "The preview picture shown when you share the link (WhatsApp, Messages) carries the new tagline too."] },
   { v: "3.3", d: "2026-12-18", notes: ["Small phones: the Settings page now fits the screen (it was zooming out slightly), and the save buttons on stories keep their full size so they're easier to tap.", "Android: pulling down to refresh now only refreshes the news, instead of Chrome also reloading the whole page.", "iPhone and iPad are unchanged."] },
@@ -1077,7 +1080,10 @@ const BUILD = "__BUILD__";
 const checkBuild = () => fetch("/api/build", { cache: "no-store" }).then((r) => r.json()).then((j) => { if (j.b && BUILD !== "__" + "BUILD__" && j.b !== BUILD) location.reload(); }).catch(() => {});
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkBuild(); });
 addEventListener("pageshow", (e) => { if (e.persisted) checkBuild(); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.raw && Date.now() - S.raw.fetched > 10 * 6e4) { sinkAt = Date.now(); load(); } });
+// Opening the app again (it's usually resumed, not restarted) checks for news if the last check was over a minute ago.
+const resume = () => { if (S.raw && Date.now() - (S.loadAt || 0) > 6e4) { sinkAt = Date.now(); load(); } };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") resume(); });
+addEventListener("pageshow", (e) => { if (e.persisted) resume(); });
 
 const cut = Date.now() - 5 * 864e5; for (const k in S.read) if (S.read[k] < cut) delete S.read[k]; store.set("read", S.read);
 addEventListener("pagehide", () => store.set("lastVisit", Date.now()));
