@@ -157,3 +157,20 @@ Rollback: `QUICK_LIVE = false` and deploy.
   and shown with "~" ("~12m ago"). Only once memory has run 2 hours for that feed (anything there at the start could
   be any age), and undated stories still in the feed are never tidied away, so they can't come back looking new.
 - Checked: timestamps are each outlet's publication time; identical times are scheduled posts (e.g. 19:00:00).
+
+## News engine fixes (v3.8)
+- **One event, one story:** the second grouping pass (`mergeSame`) also merges on one shared rare name when the wording
+  is close (cosine 0.35+) and the stories broke within 6 hours ("Glasgow Carnival" / "Irn-Bru Carnival"). An outlet's
+  several updates now merge into a group that already has them when the wording is close (0.45+), but never when it's
+  all one outlet (series like "Top 10 Picks of the Day"). Calendar words (weekdays, months, Eve, Boxing) and "top",
+  "picks", "best" aren't names. On one day's 2,200 groups: carnival, Lampedusa shipwreck, Lutnick hearing, Meta/Ofcom
+  and 15 more merged; no wrong merges found.
+- **Match previews** (`PREVIEW`, `isPrev()`): TV guides, team news, predicted line-ups never lead a story or count as
+  an outlet, like evergreen guides; TV listings and lottery results joined `EVERGREEN`.
+- **Sources:** VentureBeat via its Feedburner copy (its site rate-limits the Worker), Phys.org space for Sky at Night
+  (406 to every automated request), Auto Express for Carscoops (empty feed), Daily Mail removed (unreachable from
+  Cloudflare). Added Ubitennis (Tennis), The Conversation (Education; Health for Fitness, filtered) and Outside (Fitness,
+  filtered). The test copy has `/api/probe?u=FEED` to try a feed address from Cloudflare.
+- **Weekly source check:** `python3 pulse/scripts/check_sources.py` lists failed sources (only if they fail twice, a
+  minute apart), sources with no stories and topics with nothing new in 24 hours; exit code 1 if anything's wrong.
+- A topic whose request failed is asked again with the slow ones (a new topic no longer comes up empty).
