@@ -161,7 +161,8 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .sw[aria-checked=true] .tog{background:var(--acc)}
 .sw[aria-checked=true] .tog::after{transform:translateX(18px)}
 .acts{display:flex;gap:16px;margin:0 0 6px}
-.acts{flex-wrap:wrap;gap:10px;margin:4px 0 8px}.acts button{color:var(--ink);font-size:14px;font-weight:500;padding:9px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card,var(--bg))}.acts button:active{background:var(--soft)}
+.acts{flex-wrap:wrap;gap:10px;margin:4px 0 8px}.selall{margin:10px 0 2px}.acts button:disabled{opacity:.4}.fold.clubs{margin-top:22px}.fold.clubs summary{white-space:nowrap}.fold.clubs{padding:0 10px}.fold.clubs summary,.fold.clubs .hint,.fold.clubs .acts{padding-left:4px;padding-right:4px}.fold.clubs .tile.kit{gap:8px}.fold.clubs .tile.kit .ic{margin:0 2px}.fold.clubs .tiles{margin-bottom:10px}
+.acts button{color:var(--ink);font-size:14px;font-weight:500;padding:9px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card,var(--bg))}.acts button:active{background:var(--soft)}
 .fg{margin:16px 0 4px;font:600 12px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.fold .acts{margin-top:14px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px}
 .seg button{height:38px;padding:0 18px;border-radius:999px;font-size:14px;color:var(--mute)}
@@ -758,10 +759,12 @@ function viewTopics() {
   const own = `<div class="grp"><span>Your own topics · ${draft.custom.length}/8</span></div>
   <form class="cf" id="cfForm" autocomplete="off"><span class="cfi">${icon("search")}</span><input id="cfIn" type="text" maxlength="40" enterkeyhint="done" placeholder="Add a topic, e.g. Apple" aria-label="Add your own topic"${draft.custom.length >= 8 ? " disabled" : ""}><button class="cfb" type="submit" aria-label="Add topic">Add</button></form>
   ${draft.custom.length ? `<div class="chips">${draft.custom.map((k) => `<span class="chip" style="--c:${qcol(k)}"><i></i>${esc(k)}<button data-cdel="${esc(k)}" aria-label="Remove ${esc(k)}">×</button></span>`).join("")}</div>` : `<p class="hint cfh">Follow a company, place, person or team. Pulse finds stories that mention it.</p>`}`;
-  return `<h1 class="pg">Topics</h1><p class="lede" style="margin-bottom:6px">Choose what goes into your daily briefing.</p>${own}
+  return `<h1 class="pg">Topics</h1><p class="lede" style="margin-bottom:6px">Choose what goes into your daily briefing.</p>
+  <div class="acts selall"><button id="tpAll"${draft.topics.length === TOPICS.length ? " disabled" : ""}>Select all</button><button id="tpNone"${draft.topics.length ? "" : " disabled"}>Unselect all</button></div>${own}
   ${GROUPS.map(([g, ids]) => `<div class="grp"><span>${g}</span></div><div class="tiles">${ids.map((id) => tile(TM[id])).join("")}</div>`).join("")}
-  <div class="grp"><span>Premier League clubs · ${draft.clubs.length}/6</span>${draft.clubs.length ? `<button id="clrClubs">Clear</button>` : ""}</div>
-  <div class="tiles">${CLUBS.map(club).join("")}</div>
+  <details class="vh fold clubs" data-keep="clubs"${S.keep.clubs ? " open" : ""}><summary>Premier League clubs<span>${draft.clubs.length} of 6</span></summary>
+  <p class="hint">Pick up to 6 clubs.</p>${draft.clubs.length ? `<div class="acts"><button id="clrClubs">Clear clubs</button></div>` : ""}
+  <div class="tiles">${CLUBS.map(club).join("")}</div></details>
   <div class="savebar"><span>${n ? esc(names.length > 2 ? names.slice(0, 2).join(", ") + ` +${names.length - 2}` : names.join(", ")) : "Nothing selected"}</span><button class="btn" id="saveTopics" ${n ? "" : "disabled"}>${n ? "Save" : "Pick one"}</button></div>`;
 }
 
@@ -804,6 +807,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "2.6", d: "2026-12-18", notes: ["Topics page: Select all and Unselect all buttons at the top. They change the topics only, not your clubs or your own topics.", "Premier League clubs now fold away under one row with a downward arrow; tap it to pick clubs."] },
   { v: "2.5", d: "2026-12-18", notes: ["The app is now called Pulse News on your Home Screen. If you added it before, remove it and add it again to see the new name."] },
   { v: "2.4", d: "2026-12-18", notes: ["Drag to reorder topics in Latest: press and hold a topic ring until it lifts, then slide it where you want it and let go. No menu.", "Settings → Your topics has a Reset topic order button once you've moved one."] },
   { v: "2.3", d: "2026-12-18", notes: ["Put your topics in your own order: in Latest, press and hold a topic ring for a menu to move it (replaced by dragging in 2.4). Your order is kept on this device.", "No more text links: Show more, Show earlier stories, Read at… and similar are now buttons."] },
@@ -933,6 +937,9 @@ document.addEventListener("click", (e) => {
   if (cb) { const id = cb.dataset.club, i = draft.clubs.indexOf(id); if (i >= 0) draft.clubs.splice(i, 1); else if (draft.clubs.length < 6) draft.clubs.push(id); else toast("Up to 6 clubs"); render(); return; }
   const cd = t.closest("[data-cdel]");
   if (cd) { draft.custom = draft.custom.filter((k) => k !== cd.dataset.cdel); render(); return; }
+  // Select all / Unselect all on Topics cover the topic tiles only: clubs and your own topics stay as they are.
+  if (t.closest("#tpAll")) { draft.topics = TOPICS.map((x) => x.id); render(); return; }
+  if (t.closest("#tpNone")) { draft.topics = []; render(); return; }
   if (t.closest("#clrClubs")) { draft.clubs = []; render(); return; }
   if (t.closest("#saveTopics")) {
     const changed = draft.topics.join() !== S.topics.join() || draft.clubs.join() !== S.clubs.join() || draft.custom.join("|") !== S.custom.join("|");
