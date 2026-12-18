@@ -100,11 +100,6 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .sum .ld{height:12px;border-radius:6px;background:color-mix(in srgb,var(--faint) 25%,transparent);margin:8px 0;animation:pl 1s ease-in-out infinite alternate}
 .lead .sum{margin:4px 0 14px}
 .more{display:block;width:fit-content;max-width:100%;margin:14px auto;padding:10px 18px;color:var(--ink);font-size:14px;font-weight:500;text-align:center;border:1px solid var(--line);border-radius:999px;background:var(--card,var(--bg))}
-.rm{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;animation:rmf .15s}
-.rm .pn{width:100%;max-width:480px;background:var(--card,var(--bg));border-radius:18px 18px 0 0;padding:8px 16px calc(14px + env(safe-area-inset-bottom));animation:rmu .2s ease-out}
-.rm h4{margin:10px 4px 6px;font-size:13px;font-weight:500;color:var(--mute);text-align:center}
-.rm button{display:block;width:100%;padding:14px 4px;font-size:16px;color:var(--ink);text-align:center;border-top:1px solid var(--line)}.rm button:disabled{color:var(--faint)}.rm button.x{font-weight:600}
-@keyframes rmf{from{opacity:0}}@keyframes rmu{from{transform:translateY(40px)}}
 
 h1.pg{font:600 clamp(30px,5vw,40px)/1.1 var(--head);margin:28px 0 6px}
 .lede{color:var(--mute);margin:0 0 22px}
@@ -199,8 +194,9 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .shd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 0 0;font:500 20px/1.2 var(--head)}
 .shd .upd{display:inline;margin:0;font:400 12.5px var(--ui);font-style:normal;color:var(--mute)}
 .bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:10px 20px 12px}.bub::-webkit-scrollbar{display:none}
-.bub button{flex:none;width:56px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--mute)}
+.bub button{transition:transform .18s;flex:none;width:56px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--mute)}
 .bub button i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card,var(--bg));box-shadow:0 0 0 2.5px var(--c),inset 0 0 0 2.5px var(--bg);color:var(--ink);font-style:normal}
+.bub button.drag{position:relative;z-index:2;transition:none}.bub button.drag i{transform:scale(1.18);box-shadow:0 0 0 2.5px var(--c),inset 0 0 0 2.5px var(--bg),0 8px 18px rgba(0,0,0,.22)}.bub button.drag span{color:var(--ink);font-weight:600}.bub.dragging{scroll-snap-type:none}
 .bub button i svg{width:17px;height:17px}
 .bub button i b{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;font:700 8.5px var(--ui);letter-spacing:.01em}
 .bub button.seen i{box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 2.5px var(--bg);color:var(--mute)}
@@ -798,7 +794,7 @@ function viewSettings() {
   ${GROUPS.map(([g, ids]) => `<h4 class="fg">${esc(g)}</h4><div class="set">${ids.filter((id) => TM[id]).map((id) => `<button class="sw" role="switch" aria-checked="${S.topics.includes(id)}" data-ftp="${id}"><div>${esc(TM[id].name)}</div><span class="tog"></span></button>`).join("")}</div>`).join("")}
   <h4 class="fg">Clubs</h4><div class="set">${CLUBS.map((c) => `<button class="sw" role="switch" aria-checked="${S.clubs.includes(c.id)}" data-fclub="${c.id}"><div>${esc(c.name)}</div><span class="tog"></span></button>`).join("")}</div>
   ${S.custom.length ? `<h4 class="fg">Your own topics</h4><div class="set">${S.custom.map((k) => `<button class="sw" role="switch" aria-checked="true" data-fq="${esc(k)}"><div>${esc(k)}<small>Switch off to remove</small></div><span class="tog"></span></button>`).join("")}</div>` : ""}
-  <div class="acts"><button onclick="location.hash='topics'">Add your own topic</button></div></details>
+  <div class="acts"><button onclick="location.hash='topics'">Add your own topic</button>${store.get("ringOrder", []).length ? `<button id="ringReset">Reset topic order</button>` : ""}</div></details>
   <h2 class="sub">Reading data</h2><p class="hint">Saved stories and read marks stay on this device.</p>
   <div class="acts"><button id="clrRead">Clear read history</button><button id="clrSaved">Clear saved</button></div>
   <h2 class="sub">Briefing check</h2>${checkHTML()}
@@ -808,7 +804,8 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
-  { v: "2.3", d: "2026-12-18", notes: ["Put your topics in your own order: in Latest, press and hold a topic ring to move it to the front, left, right or to the end. Your order is kept on this device.", "No more text links: Show more, Show earlier stories, Read at… and similar are now buttons."] },
+  { v: "2.4", d: "2026-12-18", notes: ["Drag to reorder topics in Latest: press and hold a topic ring until it lifts, then slide it where you want it and let go. No menu.", "Settings → Your topics has a Reset topic order button once you've moved one."] },
+  { v: "2.3", d: "2026-12-18", notes: ["Put your topics in your own order: in Latest, press and hold a topic ring for a menu to move it (replaced by dragging in 2.4). Your order is kept on this device.", "No more text links: Show more, Show earlier stories, Read at… and similar are now buttons."] },
   { v: "2.2", d: "2026-12-18", notes: ["Settings → Topics opens a full list you can switch on and off, instead of a link to another page.", "Fold-away sections in Settings now open with a downward arrow, and Settings' actions are proper buttons rather than text links."] },
   { v: "2.1", d: "2026-12-18", notes: ["Settings is shorter: the list of sources and the Briefing check now fold away, so About Pulse and the version history are easy to reach."] },
   { v: "2.0", d: "2026-12-18", notes: ["Tidier topic bar in Latest: topics with no news in the last 24 hours fold into one Quiet ring at the end. Tap it to see them; each comes back to the bar as soon as there's news."] },
@@ -851,6 +848,7 @@ async function loadSources() {
 const ROUTES = { briefing: ["Briefing", "brief", viewBrief], latest: ["Latest", "home", viewToday], topics: ["Topics", "topics", viewTopics], saved: ["Saved", "saved", viewSaved], settings: ["Settings", "settings", viewSettings] };
 const route = () => { const h = location.hash.slice(1) === "today" ? "latest" : location.hash.slice(1); return ROUTES[h] ? h : S.start === "latest" ? "latest" : "briefing"; };
 function render() {
+  if (DRAG.on) { clearTimeout(render.t); render.t = setTimeout(render, 300); return; }
   const r = route(); document.body.dataset.route = r;
   const bx = $(".bub")?.scrollLeft || 0;
   $("#view").innerHTML = ROUTES[r][2]();
@@ -870,32 +868,36 @@ function toggleStory(k) {
   else { OPEN.add(k); getSum(x); S.read[k] ||= Date.now(); store.set("read", S.read); }
   render();
 }
-// Press and hold (or right-click) a topic ring in Latest to move it (v2.3).
-function ringMenu(id) {
-  const ids = S.ringIds || [], vis = ids.filter((x) => !(S.quietIds || []).includes(x)), i = vis.indexOf(id), ord = store.get("ringOrder", []);
-  const el = document.createElement("div"); el.className = "rm";
-  el.innerHTML = `<div class="pn" role="dialog" aria-label="Move ${esc(S.ringName[id] || "")}"><h4>Move ${esc(S.ringName[id] || "")}</h4>
-    <button data-mv="front"${i === 0 ? " disabled" : ""}>Move to front</button><button data-mv="left"${i <= 0 ? " disabled" : ""}>Move left</button>
-    <button data-mv="right"${i < 0 || i === vis.length - 1 ? " disabled" : ""}>Move right</button><button data-mv="end"${i === vis.length - 1 ? " disabled" : ""}>Move to end</button>
-    ${ord.length ? `<button data-mv="reset">Reset to the usual order</button>` : ""}<button class="x" data-mv="">Cancel</button></div>`;
-  el.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-mv]"); if (!b && e.target !== el) return; e.stopPropagation(); el.remove(); const mv = b?.dataset.mv; if (!mv) return;
-    let o = ids.slice(); const swap = (n) => { const j = o.indexOf(n); o[o.indexOf(id)] = n; o[j] = id; };
-    if (mv === "reset") o = [];
-    else if (mv === "front") o = [id, ...o.filter((x) => x !== id)];
-    else if (mv === "end") o = [...o.filter((x) => x !== id), id];
-    else swap(vis[i + (mv === "left" ? -1 : 1)]);
-    store.set("ringOrder", o); render(); $(`[data-deck="${CSS.escape(id)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" });
-  });
-  document.body.append(el); el.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
-}
-{ let tm = 0, x0 = 0, y0 = 0; const stop = () => clearTimeout(tm);
-  const ringOf = (e) => { const b = e.target.closest?.(".bub [data-deck]"); return b && !["all", "top"].includes(b.dataset.deck) ? b : null; };
-  document.addEventListener("pointerdown", (e) => { const b = ringOf(e); stop(); if (!b || e.button > 0) return; x0 = e.clientX; y0 = e.clientY;
-    tm = setTimeout(() => { ringMenu.skip = true; setTimeout(() => (ringMenu.skip = false), 800); ringMenu(b.dataset.deck); }, 480); });
-  document.addEventListener("pointermove", (e) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
-  ["pointerup", "pointercancel", "scroll"].forEach((n) => document.addEventListener(n, stop, true));
-  document.addEventListener("contextmenu", (e) => { const b = ringOf(e); if (!b) return; e.preventDefault(); stop(); if (!document.querySelector(".rm")) ringMenu(b.dataset.deck); });
+// Drag to reorder topic rings in Latest (v2.4): press and hold a ring until it lifts, then slide it sideways and let go.
+// A quick swipe still scrolls the bar and a quick tap still opens the topic. Quiet rings move among themselves.
+const DRAG = { on: false, skip: false };
+{ let tm = 0, x0 = 0, y0 = 0, el = null, bar = null, grp = [], i0 = 0, w = 64, sx0 = 0, x = 0, to = 0, raf = 0;
+  const stop = () => clearTimeout(tm);
+  const ringOf = (t) => { const b = t?.closest?.(".bub [data-deck]"); return b && !["all", "top"].includes(b.dataset.deck) ? b : null; };
+  const start = (t, cx, cy) => { const b = ringOf(t); stop(); if (!b) return; x0 = x = cx; y0 = cy;
+    tm = setTimeout(() => { el = b; bar = b.closest(".bub"); const dim = b.classList.contains("dim");
+      grp = [...bar.querySelectorAll("[data-deck]")].filter((r) => !["all", "top"].includes(r.dataset.deck) && r.classList.contains("dim") === dim);
+      i0 = to = grp.indexOf(b); w = grp.length > 1 ? Math.abs(grp[1].offsetLeft - grp[0].offsetLeft) : 64; sx0 = bar.scrollLeft;
+      DRAG.on = true; b.classList.add("drag"); bar.classList.add("dragging"); navigator.vibrate?.(8); tick(); }, 380); };
+  const move = (cx, cy) => { x = cx; if (!DRAG.on) { if (Math.hypot(cx - x0, cy - y0) > 10) stop(); return; } place(); };
+  const place = () => { const dx = x - x0 + bar.scrollLeft - sx0; el.style.transform = `translateX(${dx}px)`;
+    to = Math.max(0, Math.min(grp.length - 1, i0 + Math.round(dx / w)));
+    grp.forEach((r, j) => { if (r !== el) r.style.transform = j > i0 && j <= to ? `translateX(${-w}px)` : j < i0 && j >= to ? `translateX(${w}px)` : ""; }); };
+  // Near either edge the bar scrolls by itself, so a ring can pass ones that are off screen.
+  const tick = () => { if (!DRAG.on) return; const r = bar.getBoundingClientRect(), v = x < r.left + 44 ? -7 : x > r.right - 44 ? 7 : 0;
+    if (v) { bar.scrollLeft += v; place(); } raf = requestAnimationFrame(tick); };
+  const end = () => { stop(); if (!DRAG.on) return; DRAG.on = false; cancelAnimationFrame(raf); DRAG.skip = true; setTimeout(() => (DRAG.skip = false), 600);
+    const ids = grp.map((r) => r.dataset.deck), id = ids.splice(i0, 1)[0]; ids.splice(to, 0, id);
+    if (to !== i0) { const all = (S.ringIds || []).slice(), slots = all.map((v, k) => ids.includes(v) ? k : -1).filter((k) => k >= 0);
+      slots.forEach((k, j) => (all[k] = ids[j])); store.set("ringOrder", all); }
+    const sl = bar.scrollLeft; render(); const nb = $(".bub"); if (nb) nb.scrollLeft = sl; el = bar = null; };
+  document.addEventListener("pointerdown", (e) => { if (e.button > 0) return; start(e.target, e.clientX, e.clientY); });
+  document.addEventListener("pointermove", (e) => move(e.clientX, e.clientY));
+  // iPhone Safari: block the bar's own scrolling once a ring is lifted, and read the finger from touch events too.
+  document.addEventListener("touchmove", (e) => { if (DRAG.on) { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); } else if (e.touches.length === 1) move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+  ["pointerup", "pointercancel", "touchend", "touchcancel"].forEach((n) => document.addEventListener(n, end, true));
+  document.addEventListener("scroll", (e) => { if (!DRAG.on) stop(); }, true);
+  document.addEventListener("contextmenu", (e) => { if (ringOf(e.target)) e.preventDefault(); });
 }
 const reprep = () => { if (S.raw) prepare(); store.set("srcOff", S.off); render(); };
 document.addEventListener("click", (e) => {
@@ -905,9 +907,10 @@ document.addEventListener("click", (e) => {
   if (nav && nav.getAttribute("href") === "#" + route()) { e.preventDefault(); scrollTo({ top: 0, behavior: "smooth" }); return; }
   if (t.closest("[data-quiet]")) { S.quietOpen = !S.quietOpen; if (!S.quietOpen && (S.quietIds || []).includes(S.deck)) S.deck = "all";
     render(); if (S.quietOpen) [...document.querySelectorAll(".bub button")].pop()?.scrollIntoView({ inline: "end", block: "nearest" }); return; }
-  if (ringMenu.skip) { ringMenu.skip = false; if (t.closest("[data-deck]")) return; }
+  if (DRAG.skip) { DRAG.skip = false; if (t.closest("[data-deck]")) return; }
   const dk = t.closest("[data-deck]");
   if (dk) { S.deck = dk.dataset.deck; S.shown = 40; render(); $(`[data-deck="${CSS.escape(S.deck)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" }); return; }
+  if (t.closest("#ringReset")) { store.set("ringOrder", []); render(); return; }
   if (t.closest("#past")) { S.past = !S.past; render(); return; }
   if (t.closest("#showRead")) { S.showRead = !S.showRead; render(); return; }
   const sv = t.closest("[data-save]");
