@@ -126,4 +126,4 @@ The caught-up outline (`.seen`: all of a topic's latest 12 stories opened) stays
 ## Address
 - **https://pulsenewstoday.uk** (and www.), a Workers custom domain set in `wrangler.toml` `routes`. The old https://pulse-news.fc27-fpl.workers.dev still works.
 - **Link preview:** Open Graph and Twitter tags in `index.html` point to `/og.jpg` (1200×630, `icons/og.jpg`, served by the Worker), so pasting the address in WhatsApp, iMessage, Facebook or X shows a tappable preview card.
-- **Exactly 5 (v3.0):** each edition shows its top 5; pinned stories pushed out of them sit in a fold under the 5 ("N more from earlier"), numbered on from 6.
+- **Exactly 5 (v3.1):** each edition shows its top 5 and nothing else. Pins keep a seen story in its edition and in the running even with one outlet left, but one that bigger news pushes to 6th drops out (it stays in Latest). v3.0's "N more from earlier" fold was removed at the owner's request (clutter).

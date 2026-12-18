@@ -112,7 +112,6 @@ h1.pg{font:600 clamp(30px,5vw,40px)/1.1 var(--head);margin:28px 0 6px}
 .welc{margin:24px 0 4px;padding:18px 16px;border-radius:16px;background:color-mix(in srgb,var(--acc) 7%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 22%,transparent)}
 .welc h2{font:600 26px/1.15 var(--head);margin:0 0 6px}.welc p{color:var(--mute);margin:0 0 14px;font-size:15px}.welc label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}.welc .field{max-width:none}
 .welc+h1.pg{margin-top:22px}
-.more5{border:0;padding:0;margin:6px 0 4px}.more5 summary{min-height:44px;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line)}.more5 summary span{margin-left:auto;margin-right:10px;font-size:12px;font-weight:400;color:var(--faint)}
 .grp{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 8px;font-size:13px;font-weight:500;color:var(--mute)}
 .grp button{font-size:13px;font-weight:500;color:var(--ink);padding:5px 12px;border:1px solid var(--line);border-radius:999px}
 .cf{display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
@@ -772,10 +771,11 @@ function viewBrief() {
   const eds = editionsBack(4).map((e) => {
     const cand = main.filter((m) => !used.has(m.c) && (pinOf(m.c) ? pinOf(m.c)[0] === e.from : (m.ind >= 2 || early(e, m)) && m.t >= e.from && m.t < e.to))
       .map((m) => pinOf(m.c) ? { ...m, t: pinOf(m.c)[1], pin: true } : m).sort((a, b) => b.w - a.w || b.t - a.t);
-    const top = cand.slice(0, 5), xs = [...top, ...cand.slice(5).filter((m) => m.pin)];
-    // v3.0: Briefing shows exactly 5; stories you saw earlier that bigger ones have pushed out fold away under them.
+    // v3.1: exactly 5, nothing else. A story you've seen keeps its part of the day and its place among the candidates, but
+    // one that bigger news pushes out of the top 5 simply drops out (it's still in Latest).
+    const xs = cand.slice(0, 5);
     // Only remember stories once every feed has loaded: a half-loaded set can put a story in the wrong part of the day.
-    xs.forEach((m) => { used.add(m.c); if (!S.loading) pinSet(m.c, e.from, m.t); }); return { ...e, xs: top, extra: xs.slice(top.length) }; });
+    xs.forEach((m) => { used.add(m.c); if (!S.loading) pinSet(m.c, e.from, m.t); }); return { ...e, xs }; });
   pinSave();
   for (const e of eds) e.fy = forYou(e);
   briefCheck(main, eds);
@@ -783,7 +783,7 @@ function viewBrief() {
     return A(x, "bf", `<b class="no">${i + 1}</b><div class="b"><h3>${esc(x.title)}</h3>${x.summary && !open ? `<p class="sf">${esc(x.summary)}</p>` : ""}
       <div class="m"><span><b class="tp" style="--tc:${c || "var(--mute)"}">${esc(tp === "top" ? "Top story" : tname(tp).replace(/ News$/, ""))}</b> · ${isLive(x) ? "Live · " : ""}${esc(x.source)} · ${hm(m.t)}</span>${m.ind > 1 ? `<em>${m.n} sources</em>` : m.lead1 ? `<em>Leading on ${esc(m.lead1.source)}</em>` : ""}<button class="sv ${S.saved[x.key] ? "on" : ""}" data-save="${esc(x.key)}" aria-label="${S.saved[x.key] ? "Remove from saved" : "Save for later"}">${icon("saved")}</button></div>${open ? sumHTML(x) : ""}</div>`, open); };
   const body = eds.filter((e) => e.xs.length || e.now).map((e) => `<section class="ed"><div class="edh"><h2>${esc(e.label)}</h2><span>${e.now ? "So far · since " + hm(e.from) : hm(e.from) + "–" + hm(e.to)}</span></div>
-    <div class="edb"><div class="edl">${e.xs.length ? e.xs.map(item).join("") + (e.extra.length ? `<details class="vh more5" data-keep="m5:${e.from}"${S.keep["m5:" + e.from] ? " open" : ""}><summary>${e.extra.length} more from earlier<span>you saw before</span></summary>${e.extra.map((m, i) => item(m, i + 5)).join("")}</details>` : "") : `<p class="hint">Nothing big yet. The main stories will appear here as outlets pick them up.</p>`}</div>
+    <div class="edb"><div class="edl">${e.xs.length ? e.xs.map(item).join("") : `<p class="hint">Nothing big yet. The main stories will appear here as outlets pick them up.</p>`}</div>
     ${e.fy.length ? `<aside class="fyw"><h5>For you</h5>${e.fy.map(fyRow).join("")}</aside>` : ""}</div></section>`).join("");
   return `<div class="bhd"><h1>${greet()}${S.name ? ", " + esc(S.name) : ""}</h1><div class="bsub"><span>Your briefing · ${esc(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }))}</span>${upd}</div></div><p class="bfi">The biggest stories of each part of the day, the ones most outlets are carrying. Tap one for the summary.</p>${body}<div style="height:40px"></div>`;
 }
@@ -851,6 +851,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "3.1", d: "2026-12-18", notes: ["Briefing is back to a clean top 5 in each part of the day, with no \"more from earlier\" row. A story pushed out by bigger news drops out (it's still in Latest); stories still never move or vanish because of a source's feed or an earlier outlet turning up."] },
   { v: "3.0", d: "2026-12-18", notes: ["Briefing shows exactly 5 stories in each part of the day. Stories you saw earlier that bigger ones have since pushed out fold away under them (\"2 more from earlier\"), so nothing disappears and the top 5 stays clean."] },
   { v: "2.9", d: "2026-12-18", notes: ["Opinion and comment pieces no longer count as an outlet confirming a story, and don't headline it.", "A story is headlined by a news report rather than a live blog when there is one; live blogs are marked Live.", "Fuller early mornings: before 9am the story leading the BBC News or Sky News front page joins This morning, marked \"Leading on BBC News\".", "Guides such as release dates, how to watch and best-of lists stay in Latest but no longer take places in Briefing."] },
   { v: "2.8", d: "2026-12-18", notes: ["Briefing no longer loses stories: once you've seen a story in a part of the day, it stays there, even if an earlier outlet turns up later or a source's feed moves on.", "Fixed: two different stories with the same wording (e.g. \"death toll rises to…\" in India and in the US) could be grouped together, knocking the real story out of Briefing."] },
