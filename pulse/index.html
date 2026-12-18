@@ -142,6 +142,8 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .ckl i{font-style:normal;width:16px;flex:none;color:var(--faint);font-weight:700}.ckl li.ok i{color:#1F8A5B}.ckl span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
 .vh{border:1px solid var(--line);border-radius:14px;padding:0 14px}
 .vh summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:48px;font-weight:500}
+.fold{margin-bottom:8px}.fold summary span{margin-left:auto;margin-right:10px;color:var(--mute);font-weight:400;font-size:14px}.fold summary .cks{margin:0;color:var(--ink);font-size:15px}
+.fold[open]{padding-bottom:12px}.fold .set{margin-top:4px}.fold .ckl{margin-bottom:4px}
 .vh summary::-webkit-details-marker{display:none}.vh summary::after{content:"›";color:var(--mute);font-size:20px;transition:transform .15s}.vh[open] summary::after{transform:rotate(90deg)}
 .vr{padding:12px 0;border-top:1px solid var(--line)}.vt{display:flex;justify-content:space-between;align-items:baseline}
 .vt b{font:600 16px var(--head)}.vt span{font-size:13px;color:var(--mute)}
@@ -362,7 +364,7 @@ let S = {
   filter: "all", q: "", shown: 20, raw: null, data: null, loading: false, err: "", sources: null,
 };
 S.topics = S.topics.filter((id) => TM[id]);
-S.deck = "all"; S.showRead = false; S.past = false; S.shown = 40;
+S.deck = "all"; S.keep = {}; S.showRead = false; S.past = false; S.shown = 40;
 let draft = null;
 
 const toast = (t) => { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 1700); };
@@ -685,8 +687,8 @@ function checkHTML() {
   const k = S.check; if (!k || !k.rows.length) return `<p class="hint">Open Briefing first: the check runs on the stories it has loaded.</p>`;
   const n = k.rows.filter((r) => r.ok).length;
   return `<p class="hint">Of the top 5 stories on the BBC News and Sky News front pages, how many your Briefing\'s top 5s cover. Checked ${new Date(k.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.</p>
-  <p class="cks"><b>${n} of ${k.rows.length}</b> front-page stories are in your Briefing</p>
-  <ul class="ckl">${k.rows.map((r) => `<li class="${r.ok ? "ok" : ""}"><i>${r.ok ? "✓" : "–"}</i><div>${esc(r.t)}<span>${esc(r.s)}${r.why ? " · " + esc(r.why) : ""}</span></div></li>`).join("")}</ul>`;
+  <details class="vh fold" data-keep="check"${S.keep.check ? " open" : ""}><summary><span class="cks"><b>${n} of ${k.rows.length}</b> front-page stories are in your Briefing</span></summary>
+  <ul class="ckl">${k.rows.map((r) => `<li class="${r.ok ? "ok" : ""}"><i>${r.ok ? "✓" : "–"}</i><div>${esc(r.t)}<span>${esc(r.s)}${r.why ? " · " + esc(r.why) : ""}</span></div></li>`).join("")}</ul></details>`;
 }
 const SOFT = new Set(["celebrity", "tvfilm", "culture", "music", "gaming", "fitness"]);
 function viewBrief() {
@@ -777,9 +779,10 @@ function viewSettings() {
   <div class="seg" role="radiogroup">${[["briefing", "Briefing"], ["latest", "Latest"]].map(([k, n]) => `<button role="radio" aria-checked="${S.start === k}" class="${S.start === k ? "on" : ""}" data-start="${k}">${n}</button>`).join("")}</div>
   <h2 class="sub">Layout</h2><p class="hint">Compact fits more stories on screen; Detailed adds each story's first lines.</p>
   <div class="seg" role="radiogroup">${["compact", "comfortable", "detailed"].map((t) => `<button role="radio" aria-checked="${S.dens === t}" class="${S.dens === t ? "on" : ""}" data-dens="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>
-  <h2 class="sub">Sources</h2><p class="hint">${src ? `${on} of ${src.length} on. Turn off any outlet you don't want in your briefing. All are free to read.` : "Loading sources…"}</p>
-  ${src ? `<div class="acts"><button id="srcAll">Turn all on</button><button id="srcNone">Turn all off</button></div>
-  <div class="set">${src.map((s) => `<button class="sw" role="switch" aria-checked="${!S.off[s.name]}" data-src="${esc(s.name)}"><div>${esc(s.name)}<small>${esc(cover(s))}</small></div><span class="tog"></span></button>`).join("")}</div>` : ""}
+  <h2 class="sub">Sources</h2><p class="hint">${src ? "Turn off any outlet you don't want in your briefing. All are free to read." : "Loading sources…"}</p>
+  ${src ? `<details class="vh fold" data-keep="src"${S.keep.src ? " open" : ""}><summary>All sources<span>${on} of ${src.length} on</span></summary>
+  <div class="acts"><button id="srcAll">Turn all on</button><button id="srcNone">Turn all off</button></div>
+  <div class="set">${src.map((s) => `<button class="sw" role="switch" aria-checked="${!S.off[s.name]}" data-src="${esc(s.name)}"><div>${esc(s.name)}<small>${esc(cover(s))}</small></div><span class="tog"></span></button>`).join("")}</div></details>` : ""}
   <h2 class="sub">Topics</h2><a class="link" href="#topics">Edit topics and clubs ›</a>
   <h2 class="sub">Reading data</h2><p class="hint">Saved stories and read marks stay on this device.</p>
   <div class="acts"><button id="clrRead">Clear read history</button><button id="clrSaved">Clear saved</button></div>
@@ -790,6 +793,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "2.1", d: "2026-12-18", notes: ["Settings is shorter: the list of sources and the Briefing check now fold away, so About Pulse and the version history are easy to reach."] },
   { v: "2.0", d: "2026-12-18", notes: ["Tidier topic bar in Latest: topics with no news in the last 24 hours fold into one Quiet ring at the end. Tap it to see them; each comes back to the bar as soon as there's news."] },
   { v: "1.9", d: "2026-12-17", notes: ["The same story told in different words is now grouped (e.g. two headlines on the Lutnick spy case), so it takes one place in Briefing, not two.", "More outlets have their topics checked: TV and film pieces on Space.com and Rolling Stone go to TV & Film, gift guides from fitness magazines go to Deals, and tech stories in Education go to Tech.", "New Briefing check in Settings: how many of the top stories on the BBC News and Sky News front pages your Briefing covers, and why any are missing."] },
   { v: "1.8", d: "2026-12-17", notes: ["Smarter Briefing: the same agency story (PA, Reuters…) reprinted by several papers now counts as one outlet.", "Celebrity, TV and other lighter news count for less in the top 5, so the day's main stories lead.", "Business and tech stories from music outlets are now labelled Tech or Business, not Music."] },
@@ -951,6 +955,7 @@ applyTheme(); applyDens();
 if (!follows() && !location.hash) location.hash = "topics";
 render(); load();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+document.addEventListener("toggle", (e) => { const k = e.target.dataset?.keep; if (k) S.keep[k] = e.target.open; }, true);
 addEventListener("online", () => { for (const k in SUM) if (SUM[k].error) delete SUM[k]; load(); });
 addEventListener("offline", () => { S.offline = true; render(); });
 // ?debug: read-only access for checks (clusters, topics).
