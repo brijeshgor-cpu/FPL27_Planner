@@ -103,6 +103,9 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 
 h1.pg{font:600 clamp(30px,5vw,40px)/1.1 var(--head);margin:28px 0 6px}
 .lede{color:var(--mute);margin:0 0 22px}
+.welc{margin:24px 0 4px;padding:18px 16px;border-radius:16px;background:color-mix(in srgb,var(--acc) 7%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 22%,transparent)}
+.welc h2{font:600 26px/1.15 var(--head);margin:0 0 6px}.welc p{color:var(--mute);margin:0 0 14px;font-size:15px}.welc label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}.welc .field{max-width:none}
+.welc+h1.pg{margin-top:22px}
 .grp{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 8px;font-size:13px;font-weight:500;color:var(--mute)}
 .grp button{font-size:13px;font-weight:500;color:var(--ink);padding:5px 12px;border:1px solid var(--line);border-radius:999px}
 .cf{display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
@@ -364,7 +367,9 @@ const tname = (id) => id.startsWith("q:") ? id.slice(2) : id.startsWith("club:")
 let S = {
   topics: store.get("topics2", []), clubs: store.get("clubs", []), custom: store.get("custom", []), off: store.get("srcOff", {}),
   saved: store.get("saved", {}), read: store.get("read", {}), lastVisit: store.get("lastVisit", 0), theme: store.get("theme", "auto"), dens: store.get("dens", "comfortable"), start: store.get("start", "briefing") === "latest" ? "latest" : "briefing", name: store.get("name", ""),
-  filter: "all", q: "", shown: 20, raw: null, data: null, loading: false, err: "", sources: null,
+  filter: "all", q: "", shown: 20,
+  // First open (v2.7): nothing followed and never saved topics before, so the app opens on Topics with a welcome card.
+  fresh: !store.get("seen", false) && !store.get("topics2", []).length && !store.get("clubs", []).length && !store.get("custom", []).length, raw: null, data: null, loading: false, err: "", sources: null,
 };
 S.topics = S.topics.filter((id) => TM[id]);
 S.deck = "all"; S.keep = {}; S.showRead = false; S.past = false; S.shown = 40;
@@ -759,7 +764,9 @@ function viewTopics() {
   const own = `<div class="grp"><span>Your own topics · ${draft.custom.length}/8</span></div>
   <form class="cf" id="cfForm" autocomplete="off"><span class="cfi">${icon("search")}</span><input id="cfIn" type="text" maxlength="40" enterkeyhint="done" placeholder="Add a topic, e.g. Apple" aria-label="Add your own topic"${draft.custom.length >= 8 ? " disabled" : ""}><button class="cfb" type="submit" aria-label="Add topic">Add</button></form>
   ${draft.custom.length ? `<div class="chips">${draft.custom.map((k) => `<span class="chip" style="--c:${qcol(k)}"><i></i>${esc(k)}<button data-cdel="${esc(k)}" aria-label="Remove ${esc(k)}">×</button></span>`).join("")}</div>` : `<p class="hint cfh">Follow a company, place, person or team. Pulse finds stories that mention it.</p>`}`;
-  return `<h1 class="pg">Topics</h1><p class="lede" style="margin-bottom:6px">Choose what goes into your daily briefing.</p>
+  const welcome = S.fresh ? `<div class="welc"><h2>Welcome to Pulse News</h2><p>All the news, none of the clutter. Tell us your name, pick a few topics, then tap Save.</p>
+    <label for="obName">What should we call you?</label><input class="field" id="obName" type="text" enterkeyhint="done" autocomplete="given-name" maxlength="30" placeholder="Your first name (optional)" value="${esc(S.name)}"></div>` : "";
+  return `${welcome}<h1 class="pg">Topics</h1><p class="lede" style="margin-bottom:6px">Choose what goes into your daily briefing.</p>
   <div class="acts selall"><button id="tpAll"${draft.topics.length === TOPICS.length ? " disabled" : ""}>Select all</button><button id="tpNone"${draft.topics.length ? "" : " disabled"}>Unselect all</button></div>${own}
   ${GROUPS.map(([g, ids]) => `<div class="grp"><span>${g}</span></div><div class="tiles">${ids.map((id) => tile(TM[id])).join("")}</div>`).join("")}
   <details class="vh fold clubs" data-keep="clubs"${S.keep.clubs ? " open" : ""}><summary>Premier League clubs<span>${draft.clubs.length} of 6</span></summary>
@@ -807,6 +814,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "2.7", d: "2026-12-18", notes: ["New users now start on Topics, with a welcome that asks their name. After they tap Save, Pulse opens on Briefing and greets them by name. The name can be changed in Settings."] },
   { v: "2.6", d: "2026-12-18", notes: ["Topics page: Select all and Unselect all buttons at the top. They change the topics only, not your clubs or your own topics.", "Premier League clubs now fold away under one row with a downward arrow; tap it to pick clubs."] },
   { v: "2.5", d: "2026-12-18", notes: ["The app is now called Pulse News on your Home Screen. If you added it before, remove it and add it again to see the new name."] },
   { v: "2.4", d: "2026-12-18", notes: ["Drag to reorder topics in Latest: press and hold a topic ring until it lifts, then slide it where you want it and let go. No menu.", "Settings → Your topics has a Reset topic order button once you've moved one."] },
@@ -851,7 +859,7 @@ async function loadSources() {
 
 // ---------- Routing ----------
 const ROUTES = { briefing: ["Briefing", "brief", viewBrief], latest: ["Latest", "home", viewToday], topics: ["Topics", "topics", viewTopics], saved: ["Saved", "saved", viewSaved], settings: ["Settings", "settings", viewSettings] };
-const route = () => { const h = location.hash.slice(1) === "today" ? "latest" : location.hash.slice(1); return ROUTES[h] ? h : S.start === "latest" ? "latest" : "briefing"; };
+const route = () => { const h = location.hash.slice(1) === "today" ? "latest" : location.hash.slice(1); return ROUTES[h] ? h : S.fresh ? "topics" : S.start === "latest" ? "latest" : "briefing"; };
 function render() {
   if (DRAG.on) { clearTimeout(render.t); render.t = setTimeout(render, 300); return; }
   const r = route(); document.body.dataset.route = r;
@@ -946,7 +954,8 @@ document.addEventListener("click", (e) => {
     S.custom = [...draft.custom]; store.set("custom", S.custom);
     S.topics = TOPICS.map((x) => x.id).filter((id) => draft.topics.includes(id)); S.clubs = CLUBS.map((c) => c.id).filter((id) => draft.clubs.includes(id));
     store.set("topics2", S.topics); store.set("clubs", S.clubs); draft = null; S.filter = "all";
-    location.hash = S.start; toast("Topics saved"); if (changed) { S.data = null; load(); }
+    store.set("seen", true);
+    if (S.fresh) { S.fresh = false; location.hash = "briefing"; toast(S.name ? `Welcome, ${S.name}` : "Welcome to Pulse News"); } else { location.hash = S.start; toast("Topics saved"); } if (changed) { S.data = null; load(); }
     return;
   }
   const ts = t.closest("[data-theme-set]");
@@ -977,10 +986,11 @@ document.addEventListener("click", (e) => {
     if (on) { if (route() !== "latest") location.hash = "latest"; $("#q").focus(); } else { $("#q").value = ""; S.q = ""; render(); }
   }
 });
-document.addEventListener("input", (e) => { if (e.target.id === "name") { S.name = e.target.value.trim(); store.set("name", S.name); } });
+document.addEventListener("input", (e) => { if (e.target.id === "obName") { S.name = e.target.value.trim(); store.set("name", S.name); } if (e.target.id === "name") { S.name = e.target.value.trim(); store.set("name", S.name); } });
 document.addEventListener("change", (e) => { if (e.target.id === "name") toast(S.name ? `Hello, ${S.name}` : "Name removed"); });
 $("#q").addEventListener("input", (e) => { S.q = e.target.value.trim(); if (route() !== "latest") location.hash = "latest"; render(); });
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.id === "obName") { e.target.blur(); return; }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("article[data-k]")) { e.preventDefault(); toggleStory(e.target.dataset.k); return; }
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); if (!$("#sbar").classList.contains("on")) $("#sbtn").click(); else $("#q").focus(); }
   if (e.key === "Escape" && $("#sbar").classList.contains("on")) $("#sbtn").click();
