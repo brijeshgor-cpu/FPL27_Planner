@@ -279,8 +279,11 @@ export class Memory extends DurableObject {
     super(ctx, env); this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS items (link TEXT PRIMARY KEY, seen INTEGER, date INTEGER, sig TEXT, data TEXT)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS items_seen ON items(seen)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS snap (id INTEGER PRIMARY KEY, at INTEGER, body TEXT)");
   }
-  merge(items, now) {
+  // The last finished answer for this feed, served at once when a live refresh is slow (v3.5).
+  peek() { const r = this.sql.exec("SELECT at, body FROM snap WHERE id = 1").toArray()[0]; return r ? { at: r.at, body: r.body } : null; }
+  merge(items, now, head) {
     const sig = (x) => [x.title, x.summary, x.img || "", x.topic].join("\u0001");
     const rows = this.sql.exec("SELECT link, seen, sig, data FROM items WHERE seen > ?", now - 2 * H24).toArray();
     const mem = new Map(rows.map((r) => [r.link, r])), live = new Set();
@@ -293,6 +296,7 @@ export class Memory extends DurableObject {
     for (const r of rows) if (!live.has(r.link)) { const x = JSON.parse(r.data); if ((x.date || r.seen) > now - H24) out.push({ ...x, mem: 1 }); }
     // Tidy up now and then: anything first seen over 2 days ago.
     if (Math.random() < 0.03) this.sql.exec("DELETE FROM items WHERE seen < ?", now - 2 * H24);
+    if (head) this.sql.exec("INSERT OR REPLACE INTO snap (id, at, body) VALUES (1, ?, ?)", now, JSON.stringify({ ...head, items: out, mem: out.length - items.length }));
     return out;
   }
 }
@@ -303,12 +307,24 @@ async function remember(env, url, body) {
   if (!MEMORY_LIVE || !env.MEM || !k || !body?.items) return body;
   try {
     const stub = env.MEM.get(env.MEM.idFromName(k));
-    const items = await Promise.race([stub.merge(body.items, Date.now()), new Promise((r) => setTimeout(() => r(null), 1500))]);
+    const { items: _i, ...head } = body;
+    const items = await Promise.race([stub.merge(body.items, Date.now(), QUICK_LIVE ? head : null), new Promise((r) => setTimeout(() => r(null), 1500))]);
     if (Array.isArray(items)) return { ...body, items, mem: items.length - body.items.length };
   } catch (e) {}
   return body;
 }
 
+// Quick answers (v3.5): a copy under a minute old is served as is. An older one (the edge's, else story memory's)
+// under QUICK_AGE is served at once, marked x-pulse-stale, while the refresh runs in the background; the page asks
+// again a few seconds later. Older than that, wait up to QUICK_MS for the refresh before falling back to the copy.
+// One refresh per feed at a time (refreshing every topic at once queues them for the same processor).
+// Rollback: QUICK_LIVE = false + deploy (back to waiting up to 3 seconds, and the full refresh on a miss).
+const QUICK_LIVE = true, QUICK_MS = 900, QUICK_AGE = 30 * 60e3;
+const INFLIGHT = new Map();
+async function peekMem(env, url) {
+  const k = memKey(url); if (!env.MEM || !k) return null;
+  try { const r = await Promise.race([env.MEM.get(env.MEM.idFromName(k)).peek(), new Promise((r) => setTimeout(() => r(null), 800))]); return r && Date.now() - r.at < H24 ? r : null; } catch (e) { return null; }
+}
 const json = (o, ttl) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": `public, max-age=${ttl}` } });
 
 export default {
@@ -321,15 +337,25 @@ export default {
       // Test copy only (MEM_TEST set in wrangler.test.toml): &drop=N removes the feed's first N stories, as if they had fallen off it.
       const live = async () => { const b = await news(url), n = env.MEM_TEST ? Number(url.searchParams.get("drop")) || 0 : 0; if (n) b.items = b.items.slice(n); return b; };
       const refresh = async () => { const body = JSON.stringify(await remember(env, url, await live())); await cache.put(key, new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400", "x-at": String(Date.now()) } })); return body; };
-      const out = (body) => new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+      const out = (body, old) => new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...(old ? { "x-pulse-stale": "1" } : {}) } });
       const hit = await cache.match(key);
-      if (hit) {
-        if (Date.now() - Number(hit.headers.get("x-at") || 0) < 60e3) return out(hit.body);
-        const stale = await hit.text(), fresh = refresh().catch(() => null);
-        ctx.waitUntil(fresh);
-        return out((await Promise.race([fresh, new Promise((r) => setTimeout(r, 3000))])) || stale);
+      if (hit && Date.now() - Number(hit.headers.get("x-at") || 0) < 60e3) return out(hit.body);
+      if (!QUICK_LIVE) {
+        if (hit) { const stale = await hit.text(), fresh = refresh().catch(() => null); ctx.waitUntil(fresh); return out((await Promise.race([fresh, new Promise((r) => setTimeout(r, 3000))])) || stale); }
+        return out(await refresh());
       }
-      return out(await refresh());
+      const kk = key.url;
+      let fresh = INFLIGHT.get(kk);
+      if (!fresh) { fresh = refresh().catch(() => null).finally(() => INFLIGHT.delete(kk)); INFLIGHT.set(kk, fresh); }
+      ctx.waitUntil(fresh);
+      const old = hit ? hit.text().then((body) => ({ at: Number(hit.headers.get("x-at") || 0), body })) : peekMem(env, url);
+      const o = await old;
+      if (o && Date.now() - o.at < QUICK_AGE) return out(o.body, true);
+      const quick = await Promise.race([fresh, new Promise((r) => setTimeout(r, QUICK_MS))]);
+      if (quick) return out(quick);
+      if (o) return out(o.body, true);
+      const body = await fresh; if (body) return out(body);
+      return new Response(JSON.stringify({ error: "unavailable" }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     }
     if (url.pathname === "/api/summary") {
       const u = url.searchParams.get("u") || "";

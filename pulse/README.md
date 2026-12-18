@@ -134,3 +134,15 @@ The caught-up outline (`.seen`: all of a topic's latest 12 stories opened) stays
 - Speed: no measurable difference (fresh refresh 0.19–0.31 s vs 0.26–0.34 s before). Response field `mem` = stories restored.
 - Rollback: `MEMORY_LIVE = false` in `src/index.js`, then deploy.
 - Testing: `wrangler deploy -c wrangler.test.toml` makes a separate `pulse-news-test` copy with `MEM_TEST`, where `&drop=N` removes a feed's first N stories to check they come back. Delete it afterwards (`wrangler delete -c wrangler.test.toml`).
+
+## Quick answers (v3.5)
+Opening Pulse used to wait for any topic whose saved copy was over a minute old: the server refreshed it from the live
+sources (up to 3 seconds, longer with no copy), and refreshing every topic at once queued them for the same processor,
+so a cold open took 3–4 seconds to fill. Now (`QUICK_LIVE` in `src/index.js`):
+- a copy under a minute old is served as before;
+- a copy under 30 minutes old (the edge's, else the last answer kept in story memory, `snap` table) is served at once
+  with an `x-pulse-stale` header while the refresh runs in the background; older, it waits up to 0.9 s for the refresh;
+- one refresh per feed at a time (`INFLIGHT`);
+- the page asks again 3.5 s later for any topic that came back stale and swaps in the fresh copy quietly.
+Measured on the live site after a quiet spell (8 topics, 3 clubs): every topic on screen in 1.0–1.2 s, was 3.3–4.3 s.
+Rollback: `QUICK_LIVE = false` and deploy.

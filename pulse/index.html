@@ -520,12 +520,22 @@ async function load() {
   S.loading = true; S.err = ""; S.reqs = reqs; render();
   const got = new Array(reqs.length).fill(null);
   const merge = () => { const ok = got.filter(Boolean); for (const x of got[0]?.items || []) if (!x.mem) { x.front = true; x.lp = x.pos; } S.raw = { fetched: Math.min(...ok.map((r) => r.fetched)), items: ok.flatMap((r) => r.items) }; };
-  await Promise.all(reqs.map((q, i) => fetch("/api/news?" + q, { cache: "no-store", signal: AbortSignal.timeout?.(10000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
+  // The server answers within about a second; a topic whose live sources were slow comes back as its last saved copy
+  // (x-pulse-stale) while the server finishes fetching, and is asked for again a few seconds later (v3.5).
+  const old = [];
+  const get = (q, i) => fetch("/api/news?" + q, { cache: "no-store", signal: AbortSignal.timeout?.(10000) }).then((r) => { if (r.ok && r.headers.get("x-pulse-stale")) old.push(i); return r.ok ? r.json() : null; }).catch(() => null);
+  await Promise.all(reqs.map((q, i) => get(q, i).then((d) => {
     got[i] = d;
     // Nothing on screen yet: draw as soon as the front page or any topic is in.
     if (d && !showing) { merge(); drawSoon(); }
   })));
   clearTimeout(drawT); drawT = 0;
+  if (old.length && got.some(Boolean)) {
+    merge(); prepare(); render();
+    await new Promise((r) => setTimeout(r, 3500));
+    const again = old.splice(0);
+    await Promise.all(again.map((i) => get(reqs[i], i).then((d) => { if (d) got[i] = d; })));
+  }
   if (!got.some(Boolean)) {
     // Offline: keep (or fall back to) the copy on this device, however old, and say so.
     S.offline = true;
@@ -854,6 +864,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "3.5", d: "2026-12-18", notes: ["Faster opening: Pulse now shows your stories within about a second, even when a news source is slow to respond. If a source is still catching up, the latest stories from it are swapped in quietly a few seconds later."] },
   { v: "3.4", d: "2026-12-18", notes: ["New tagline: The day at a glance.", "The preview picture shown when you share the link (WhatsApp, Messages) carries the new tagline too."] },
   { v: "3.3", d: "2026-12-18", notes: ["Small phones: the Settings page now fits the screen (it was zooming out slightly), and the save buttons on stories keep their full size so they're easier to tap.", "Android: pulling down to refresh now only refreshes the news, instead of Chrome also reloading the whole page.", "iPhone and iPad are unchanged."] },
   { v: "3.2", d: "2026-12-18", notes: ["Story memory: Pulse now remembers every story from the last 24 hours on its server. Stories no longer drop out of Latest when a source's feed moves on, and a story keeps its full count of outlets all day, so Briefing is steadier and fairer."] },
