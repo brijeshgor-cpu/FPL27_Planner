@@ -144,7 +144,7 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .vh summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:48px;font-weight:500}
 .fold{margin-bottom:8px}.fold summary span{margin-left:auto;margin-right:10px;color:var(--mute);font-weight:400;font-size:14px}.fold summary .cks{margin:0;color:var(--ink);font-size:15px}
 .fold[open]{padding-bottom:12px}.fold .set{margin-top:4px}.fold .ckl{margin-bottom:4px}
-.vh summary::-webkit-details-marker{display:none}.vh summary::after{content:"›";color:var(--mute);font-size:20px;transition:transform .15s}.vh[open] summary::after{transform:rotate(90deg)}
+.vh summary::-webkit-details-marker{display:none}.vh summary::after{content:"";flex:none;width:8px;height:8px;margin:-5px 4px 0 0;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s,margin .2s}.vh[open] summary::after{transform:rotate(225deg);margin-top:5px}
 .vr{padding:12px 0;border-top:1px solid var(--line)}.vt{display:flex;justify-content:space-between;align-items:baseline}
 .vt b{font:600 16px var(--head)}.vt span{font-size:13px;color:var(--mute)}
 .vr ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute);line-height:1.45}.vr li{margin:3px 0}
@@ -161,7 +161,8 @@ h2.sub{font:600 22px/1.2 var(--head);margin:34px 0 4px}
 .sw[aria-checked=true] .tog{background:var(--acc)}
 .sw[aria-checked=true] .tog::after{transform:translateX(18px)}
 .acts{display:flex;gap:16px;margin:0 0 6px}
-.acts button{color:var(--acc-ink);font-size:14px;font-weight:500;padding:8px 0}
+.acts{flex-wrap:wrap;gap:10px;margin:4px 0 8px}.acts button{color:var(--ink);font-size:14px;font-weight:500;padding:9px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card,var(--bg))}.acts button:active{background:var(--soft)}
+.fg{margin:16px 0 4px;font:600 12px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.fold .acts{margin-top:14px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px}
 .seg button{height:38px;padding:0 18px;border-radius:999px;font-size:14px;color:var(--mute)}
 .seg button.on{background:var(--ink);color:var(--bg)}
@@ -783,7 +784,12 @@ function viewSettings() {
   ${src ? `<details class="vh fold" data-keep="src"${S.keep.src ? " open" : ""}><summary>All sources<span>${on} of ${src.length} on</span></summary>
   <div class="acts"><button id="srcAll">Turn all on</button><button id="srcNone">Turn all off</button></div>
   <div class="set">${src.map((s) => `<button class="sw" role="switch" aria-checked="${!S.off[s.name]}" data-src="${esc(s.name)}"><div>${esc(s.name)}<small>${esc(cover(s))}</small></div><span class="tog"></span></button>`).join("")}</div></details>` : ""}
-  <h2 class="sub">Topics</h2><a class="link" href="#topics">Edit topics and clubs ›</a>
+  <h2 class="sub">Topics</h2><p class="hint">Switch a topic on to follow it. Changes apply straight away.</p>
+  <details class="vh fold" data-keep="tp"${S.keep.tp ? " open" : ""}><summary>Your topics<span>${follows()} followed</span></summary>
+  ${GROUPS.map(([g, ids]) => `<h4 class="fg">${esc(g)}</h4><div class="set">${ids.filter((id) => TM[id]).map((id) => `<button class="sw" role="switch" aria-checked="${S.topics.includes(id)}" data-ftp="${id}"><div>${esc(TM[id].name)}</div><span class="tog"></span></button>`).join("")}</div>`).join("")}
+  <h4 class="fg">Clubs</h4><div class="set">${CLUBS.map((c) => `<button class="sw" role="switch" aria-checked="${S.clubs.includes(c.id)}" data-fclub="${c.id}"><div>${esc(c.name)}</div><span class="tog"></span></button>`).join("")}</div>
+  ${S.custom.length ? `<h4 class="fg">Your own topics</h4><div class="set">${S.custom.map((k) => `<button class="sw" role="switch" aria-checked="true" data-fq="${esc(k)}"><div>${esc(k)}<small>Switch off to remove</small></div><span class="tog"></span></button>`).join("")}</div>` : ""}
+  <div class="acts"><button onclick="location.hash='topics'">Add your own topic</button></div></details>
   <h2 class="sub">Reading data</h2><p class="hint">Saved stories and read marks stay on this device.</p>
   <div class="acts"><button id="clrRead">Clear read history</button><button id="clrSaved">Clear saved</button></div>
   <h2 class="sub">Briefing check</h2>${checkHTML()}
@@ -793,6 +799,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "2.2", d: "2026-12-18", notes: ["Settings → Topics opens a full list you can switch on and off, instead of a link to another page.", "Fold-away sections in Settings now open with a downward arrow, and Settings' actions are proper buttons rather than text links."] },
   { v: "2.1", d: "2026-12-18", notes: ["Settings is shorter: the list of sources and the Briefing check now fold away, so About Pulse and the version history are easy to reach."] },
   { v: "2.0", d: "2026-12-18", notes: ["Tidier topic bar in Latest: topics with no news in the last 24 hours fold into one Quiet ring at the end. Tap it to see them; each comes back to the bar as soon as there's news."] },
   { v: "1.9", d: "2026-12-17", notes: ["The same story told in different words is now grouped (e.g. two headlines on the Lutnick spy case), so it takes one place in Briefing, not two.", "More outlets have their topics checked: TV and film pieces on Space.com and Rolling Stone go to TV & Film, gift guides from fitness magazines go to Deals, and tech stories in Education go to Tech.", "New Briefing check in Settings: how many of the top stories on the BBC News and Sky News front pages your Briefing covers, and why any are missing."] },
@@ -899,6 +906,14 @@ document.addEventListener("click", (e) => {
   const dn = t.closest("[data-dens]");
   if (dn) { S.dens = dn.dataset.dens; store.set("dens", S.dens); applyDens(); render(); return; }
   if (ts) { S.theme = ts.dataset.themeSet; store.set("theme", S.theme); applyTheme(); render(); return; }
+  // Settings → Your topics: follow or unfollow straight away; the stories reload once you stop tapping.
+  const ft = t.closest("[data-ftp],[data-fclub],[data-fq]");
+  if (ft) {
+    if (ft.dataset.ftp) { const id = ft.dataset.ftp, on = !S.topics.includes(id); S.topics = TOPICS.map((x) => x.id).filter((x) => x === id ? on : S.topics.includes(x)); store.set("topics2", S.topics); }
+    else if (ft.dataset.fclub) { const id = ft.dataset.fclub, on = !S.clubs.includes(id); S.clubs = CLUBS.map((c) => c.id).filter((x) => x === id ? on : S.clubs.includes(x)); store.set("clubs", S.clubs); }
+    else { S.custom = S.custom.filter((k) => k !== ft.dataset.fq); store.set("custom", S.custom); }
+    S.filter = "all"; render(); clearTimeout(load.t); const go = () => { if (S.loading) { load.t = setTimeout(go, 800); return; } S.data = null; load(); }; load.t = setTimeout(go, 900); return;
+  }
   const sw = t.closest("[data-src]");
   if (sw) { const n = sw.dataset.src; if (S.off[n]) delete S.off[n]; else S.off[n] = 1; reprep(); return; }
   if (t.closest("#srcAll")) { S.off = {}; reprep(); toast("All sources on"); return; }
