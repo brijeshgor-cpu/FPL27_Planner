@@ -125,3 +125,4 @@ The caught-up outline (`.seen`: all of a topic's latest 12 stories opened) stays
 
 ## Address
 - **https://pulsenewstoday.uk** (and www.), a Workers custom domain set in `wrangler.toml` `routes`. The old https://pulse-news.fc27-fpl.workers.dev still works.
+- **Link preview:** Open Graph and Twitter tags in `index.html` point to `/og.jpg` (1200×630, `icons/og.jpg`, served by the Worker), so pasting the address in WhatsApp, iMessage, Facebook or X shows a tappable preview card.

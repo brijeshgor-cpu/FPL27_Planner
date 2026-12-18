@@ -18,7 +18,7 @@ fallthrough = true
 # App icons, bundled as bytes.
 [[rules]]
 type = "Data"
-globs = ["**/*.png"]
+globs = ["**/*.png", "**/*.jpg"]
 fallthrough = true
 
 # Workers AI writes the article summaries (free daily allowance; summaries are cached).

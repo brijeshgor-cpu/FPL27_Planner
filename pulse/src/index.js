@@ -4,6 +4,7 @@ import PAGE_SRC from "../index.html";
 import ICON180 from "../icons/icon-180.png";
 import ICON192 from "../icons/icon-192.png";
 import ICON512 from "../icons/icon-512.png";
+import OG from "../icons/og.jpg";
 const ICONS = { "/apple-touch-icon.png": ICON180, "/icon-180.png": ICON180, "/icon-192.png": ICON192, "/icon-512.png": ICON512 };
 // Offline: the service worker keeps the page, icons and fonts, and every summary you've read (or that was fetched
 // ahead for the Briefing). Stories themselves come from the page's own copy on the device.
@@ -295,6 +296,8 @@ export default {
       if (!res.error) ctx.waitUntil(cache.put(key, resp.clone()));
       return resp;
     }
+    // Link preview picture for WhatsApp, iMessage, Facebook, X (1200×630).
+    if (url.pathname === "/og.jpg") return new Response(OG, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } });
     if (ICONS[url.pathname]) return new Response(ICONS[url.pathname], { headers: { "content-type": "image/png", "cache-control": "public, max-age=604800" } });
     if (url.pathname === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=86400" } });
     if (url.pathname === "/sw.js") return new Response(SW.replace("__B__", BUILD), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
