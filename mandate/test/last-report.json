@@ -1,0 +1,260 @@
+{
+  "careers": 1200,
+  "seconds": 23.149,
+  "overall": {
+    "n": 1200,
+    "monthsAvg": 147.6,
+    "electionWin": 63.7,
+    "firstTermSurvive": 94.3,
+    "ousted": 3.1,
+    "lost": 92.7,
+    "retiredAtCap": 4.3,
+    "challengesPerCareer": 0.1,
+    "legacy": 58.7,
+    "legacySd": 10
+  },
+  "byStrategy": {
+    "Popularity-first": {
+      "n": 150,
+      "monthsAvg": 142.5,
+      "electionWin": 59.9,
+      "firstTermSurvive": 98.7,
+      "ousted": 4.7,
+      "lost": 95.3,
+      "retiredAtCap": 0,
+      "challengesPerCareer": 0.1,
+      "legacy": 45.4,
+      "legacySd": 6.4
+    },
+    "Fiscal responsibility": {
+      "n": 150,
+      "monthsAvg": 101.7,
+      "electionWin": 48,
+      "firstTermSurvive": 82.7,
+      "ousted": 2.7,
+      "lost": 94.7,
+      "retiredAtCap": 2.7,
+      "challengesPerCareer": 0.1,
+      "legacy": 57.8,
+      "legacySd": 6.3
+    },
+    "Public service investment": {
+      "n": 150,
+      "monthsAvg": 149.9,
+      "electionWin": 62.2,
+      "firstTermSurvive": 96.7,
+      "ousted": 5.3,
+      "lost": 94.7,
+      "retiredAtCap": 0,
+      "challengesPerCareer": 0.1,
+      "legacy": 63.5,
+      "legacySd": 7.2
+    },
+    "Political survival": {
+      "n": 150,
+      "monthsAvg": 138.7,
+      "electionWin": 64.9,
+      "firstTermSurvive": 94,
+      "ousted": 0.7,
+      "lost": 98.7,
+      "retiredAtCap": 0.7,
+      "challengesPerCareer": 0,
+      "legacy": 53.9,
+      "legacySd": 5.6
+    },
+    "Manifesto-focused": {
+      "n": 150,
+      "monthsAvg": 157.7,
+      "electionWin": 67.2,
+      "firstTermSurvive": 93.3,
+      "ousted": 8,
+      "lost": 86.7,
+      "retiredAtCap": 5.3,
+      "challengesPerCareer": 0.1,
+      "legacy": 59.5,
+      "legacySd": 8
+    },
+    "Random": {
+      "n": 150,
+      "monthsAvg": 87.7,
+      "electionWin": 34.9,
+      "firstTermSurvive": 92,
+      "ousted": 0,
+      "lost": 99.3,
+      "retiredAtCap": 0.7,
+      "challengesPerCareer": 0,
+      "legacy": 52.9,
+      "legacySd": 6.5
+    },
+    "Balanced (visible hints only)": {
+      "n": 150,
+      "monthsAvg": 191.1,
+      "electionWin": 73.7,
+      "firstTermSurvive": 98,
+      "ousted": 3.3,
+      "lost": 83.3,
+      "retiredAtCap": 13.3,
+      "challengesPerCareer": 0,
+      "legacy": 67.1,
+      "legacySd": 6.7
+    },
+    "Balanced": {
+      "n": 150,
+      "monthsAvg": 211.3,
+      "electionWin": 75,
+      "firstTermSurvive": 99.3,
+      "ousted": 0,
+      "lost": 88.7,
+      "retiredAtCap": 11.3,
+      "challengesPerCareer": 0,
+      "legacy": 69.7,
+      "legacySd": 5
+    }
+  },
+  "byIdeology": {
+    "progressive": {
+      "n": 240,
+      "monthsAvg": 149.9,
+      "electionWin": 63.6,
+      "firstTermSurvive": 94.2,
+      "ousted": 4.6,
+      "lost": 92.9,
+      "retiredAtCap": 2.5,
+      "challengesPerCareer": 0.1,
+      "legacy": 60.4,
+      "legacySd": 10.2
+    },
+    "centreleft": {
+      "n": 240,
+      "monthsAvg": 150.3,
+      "electionWin": 63.4,
+      "firstTermSurvive": 95.8,
+      "ousted": 0.4,
+      "lost": 95.4,
+      "retiredAtCap": 4.2,
+      "challengesPerCareer": 0,
+      "legacy": 60.3,
+      "legacySd": 9.6
+    },
+    "centrist": {
+      "n": 240,
+      "monthsAvg": 149.6,
+      "electionWin": 64.9,
+      "firstTermSurvive": 95.4,
+      "ousted": 3.8,
+      "lost": 90.4,
+      "retiredAtCap": 5.8,
+      "challengesPerCareer": 0.1,
+      "legacy": 58.8,
+      "legacySd": 9.6
+    },
+    "centreright": {
+      "n": 240,
+      "monthsAvg": 148.1,
+      "electionWin": 64,
+      "firstTermSurvive": 94.2,
+      "ousted": 2.5,
+      "lost": 92.9,
+      "retiredAtCap": 4.6,
+      "challengesPerCareer": 0,
+      "legacy": 57.9,
+      "legacySd": 9.9
+    },
+    "conservative": {
+      "n": 240,
+      "monthsAvg": 140,
+      "electionWin": 62.3,
+      "firstTermSurvive": 92.1,
+      "ousted": 4.2,
+      "lost": 91.7,
+      "retiredAtCap": 4.2,
+      "challengesPerCareer": 0.1,
+      "legacy": 56.4,
+      "legacySd": 9.8
+    }
+  },
+  "byDifficulty": {
+    "easy": {
+      "n": 320,
+      "monthsAvg": 193.1,
+      "electionWin": 75,
+      "firstTermSurvive": 100,
+      "ousted": 5,
+      "lost": 82.5,
+      "retiredAtCap": 12.5,
+      "challengesPerCareer": 0.1,
+      "legacy": 57.7,
+      "legacySd": 9.9
+    },
+    "normal": {
+      "n": 600,
+      "monthsAvg": 150.7,
+      "electionWin": 62.9,
+      "firstTermSurvive": 96.3,
+      "ousted": 1.8,
+      "lost": 96.5,
+      "retiredAtCap": 1.7,
+      "challengesPerCareer": 0.1,
+      "legacy": 59.3,
+      "legacySd": 10.2
+    },
+    "hard": {
+      "n": 280,
+      "monthsAvg": 88.8,
+      "electionWin": 39.1,
+      "firstTermSurvive": 83.6,
+      "ousted": 3.6,
+      "lost": 96.1,
+      "retiredAtCap": 0.4,
+      "challengesPerCareer": 0,
+      "legacy": 58.8,
+      "legacySd": 9.3
+    }
+  },
+  "economy": {
+    "growthSdAvg": 0.5,
+    "inflationMaxP90": 5,
+    "unemploymentMaxP90": 8.4,
+    "debtChangeAvg": -5,
+    "debtEndP90": 107.9,
+    "debtEndP10": 42.3
+  },
+  "extremes": {
+    "monthsWithAnIndicatorAt5or95": "0.3%"
+  },
+  "repetition": {
+    "maxRepeatOfNonRecurringEventP90": 3,
+    "maxRepeatMax": 3,
+    "distinctEventsAvg": 106.7,
+    "decisionsAvg": 153.7
+  },
+  "legacy": {
+    "p10": 45,
+    "p50": 59,
+    "p90": 72,
+    "titles": {
+      "The Caretaker": 288,
+      "The Steady Hand": 206,
+      "The Broken Promise": 155,
+      "The Reluctant Reformer": 124,
+      "The People's Champion": 108,
+      "The Big Spender": 97,
+      "The Green Pioneer": 66,
+      "The Great Survivor": 63,
+      "The Economic Architect": 38,
+      "The Iron Treasurer": 19,
+      "The Fallen Leader": 15,
+      "The Accidental Prime Minister": 11,
+      "The Crisis Manager": 8,
+      "The Lost Mandate": 2
+    }
+  },
+  "endings": {
+    "lost": 1112,
+    "retired": 51,
+    "ousted": 37
+  },
+  "flags": [
+    "Possible dominant strategy for legacy: Balanced"
+  ]
+}

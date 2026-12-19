@@ -1,0 +1,50 @@
+import { ev, o } from './_h.js';
+const PO = 'Public opinion', ME = 'Media';
+
+export default [
+// --- Storyline: the press baron ---
+ev('mogul-campaign', ME, null, 'Press baron turns on the government',
+  'Lord Castellane, owner of the Daily Sentinel and two television channels, has launched a front-page campaign against your government.',
+  [ o('Court him: dinner at Downing Street', { approval: 1, credibility: -2, opposition: -1 }, { tags: ['spin'], later: [{ ev: 'mogul-bid', in: [4, 8], p: 0.5 }] }),
+    o('Ignore him and talk directly to voters', { approval: -1, credibility: 1 }, { tags: ['cautious'], later: [{ fx: { approval: -2 }, in: [2, 4], p: 0.5, note: 'The Sentinel\'s campaign keeps up the pressure' }] }),
+    o('Back a public inquiry into press ownership', { approval: 1, credibility: 1, loyalty: -1 }, { tags: ['reform', 'integrity'], later: [{ ev: 'press-regulation', in: [5, 9], p: 0.8 }] }) ],
+  { story: 'media', once: true, cond: s => s.turn > 5 }),
+ev('press-regulation', ME, null, 'Inquiry recommends a press regulator',
+  'The press inquiry recommends a statutory regulator with power to impose fines and order corrections.',
+  [ o('Legislate for the regulator', { credibility: 2, approval: 1, opposition: 1 }, { tags: ['state', 'reform'], vote: 0.45, later: [{ fx: { approval: -2 }, in: [1, 3], note: 'Newspapers unite against "state censorship"' }] }),
+    o('Back voluntary self-regulation', { credibility: -1 }, { tags: ['market'] }),
+    o('Shelve the report', { credibility: -2, approval: -1 }, { tags: ['cautious'] }) ],
+  { chain: true, story: 'media' }),
+ev('mogul-bid', ME, 'chancellor', 'Press baron bids for the national broadcaster\'s rival',
+  'Castellane wants to buy ChannelOne, which would give him a third of the news market. The decision is yours.',
+  [ o('Approve the takeover', { approval: -2, credibility: -3, opposition: -2 }, { tags: ['market', 'spin'], news: 'Takeover approved weeks after PM\'s dinner with Castellane' }),
+    o('Refer it to the competition authority', { credibility: 2 }, { tags: ['integrity', 'cautious'] }),
+    o('Block it outright', { credibility: 1, approval: 1, opposition: 1 }, { tags: ['state'] }) ],
+  { chain: true, story: 'media' }),
+ev('broadcaster-fee', ME, null, 'Scrap the licence fee for NBS?',
+  'Some of your MPs want to abolish the licence fee that funds NBS, the public broadcaster, calling it outdated.',
+  [ o('Abolish it and move NBS to subscription', { approval: -1, credibility: -1, loyalty: 2, groups: { pensioners: -3, young: 2 } }, { tags: ['market'], lean: 2, vote: 0.5 }),
+    o('Freeze the fee for five years', { approval: 1 }, { tags: ['cautious', 'cut'] }),
+    o('Defend the fee and NBS\'s independence', { loyalty: -1, credibility: 1 }, { tags: ['state'], lean: -1 }) ],
+  { once: true }),
+
+// --- Storyline: the Games ---
+ev('games-bid', PO, 'transport', 'Bid to host the World Games?',
+  'Sports bodies want {capital} to bid for the World Games in seven years. It would cost billions but promises regeneration.',
+  [ o('Launch a full bid', { cost: 1, approval: 2, influence: 2 }, { tags: ['spend'], later: [{ ev: 'games-won', in: [8, 14], p: s => 0.35 + (s.ind.influence - 50) / 100, averted: '{capital} loses the World Games vote' }] }),
+    o('Back a low-cost, shared bid with {neighbour}', { cost: 0.4, influence: 1 }, { tags: ['cautious'], later: [{ ev: 'games-won', in: [8, 14], p: 0.3, averted: 'The joint World Games bid falls short' }] }),
+    o('Decline: the money is needed elsewhere', { credibility: 1 }, { tags: ['cut'] }) ],
+  { story: 'games', once: true }),
+ev('games-won', PO, 'transport', '{capital} wins the World Games!',
+  'Crowds celebrate in the streets. Now the hard part begins: building the venues on time and on budget.',
+  [ o('Appoint a delivery tsar and ring-fence the budget', { approval: 4, annual: [2, 60], influence: 3, stability: 2 }, { tags: ['spend', 'reform'], later: [{ ev: 'games-overrun', in: [12, 20], p: s => 0.6 - (s.people[s.cabinet.transport]?.comp || 50) / 200 }] }),
+    o('Lean on private sponsors to pay', { approval: 3, annual: [0.8, 60], influence: 2 }, { tags: ['market'], later: [{ ev: 'games-overrun', in: [10, 18], p: 0.55 }] }) ],
+  { chain: true, story: 'games' }),
+ev('games-overrun', 'Infrastructure', 'transport', 'World Games budget doubles',
+  'Venue costs have doubled. The stadium roof is two years behind schedule.',
+  [ o('Pay the overrun', { cost: 8, credibility: -2 }, { tags: ['spend'] }),
+    o('Scale back venues to temporary structures', { cost: 2, approval: -1, influence: -1 }, { tags: ['cut'] }),
+    o('Sack the construction consortium', { cost: 4, credibility: 1 }, { tags: ['reform'], risk: true }) ],
+  { chain: true, story: 'games' }),
+];
+

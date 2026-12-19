@@ -1,0 +1,10 @@
+{
+  "name": "mandate",
+  "private": true,
+  "type": "module",
+  "description": "MANDATE: a political strategy simulation. No build step; ES modules served as-is.",
+  "scripts": {
+    "test": "node test/simulate.mjs 1000",
+    "serve": "python3 -m http.server 8080"
+  }
+}
