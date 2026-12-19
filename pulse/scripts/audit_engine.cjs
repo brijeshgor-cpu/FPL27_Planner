@@ -6,11 +6,12 @@
 //   repeat  - the same story leading two Briefing editions
 // node scripts/audit_engine.cjs [--save] [--file snapshot.json.gz]
 //   --save  keeps the day's stories as tests/fixtures/YYYY-MM-DD.json.gz, so new test cases can use them.
+//   --raw F also writes the raw answers to F (gzip), for before/after replays with --file F.
 // Exit code is 0 either way: findings are candidates, not failures. Fixed ones become cases in tests/cases.json.
 const { chromium } = require("playwright"); const fs = require("fs"); const zlib = require("zlib"); const path = require("path");
 const ROOT = path.join(__dirname, ".."), SITE = "https://pulsenewstoday.uk";
 const T = ["top", "uk", "world", "politics", "business", "tech", "ai", "science", "health", "pl", "football", "celebrity", "tvfilm", "culture", "music", "gaming", "fitness", "space", "education", "ev", "deals", "money", "fpl", "transfers", "f1", "cricket", "tennis"];
-const args = process.argv.slice(2), save = args.includes("--save"), fileArg = args[args.indexOf("--file") + 1];
+const args = process.argv.slice(2), save = args.includes("--save"), fileArg = args[args.indexOf("--file") + 1], rawArg = args.includes("--raw") ? args[args.indexOf("--raw") + 1] : "";
 
 async function capture() {
   const out = { at: Date.now(), r: {} };
@@ -30,7 +31,8 @@ async function capture() {
   if (save) { const day = new Date(snap.at).toISOString().slice(0, 10), f = path.join(ROOT, "tests", "fixtures", day + ".json.gz");
     fs.writeFileSync(f, zlib.gzipSync(JSON.stringify({ at: snap.at, topics: Object.keys(snap.r).sort(), items: snap.items }))); console.log("Saved", path.relative(ROOT, f)); }
 
-  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  if (rawArg) fs.writeFileSync(rawArg, zlib.gzipSync(JSON.stringify(snap)));
+  const html = fs.readFileSync(process.env.PULSE_HTML || path.join(ROOT, "index.html"), "utf8");
   const b = await chromium.launch(); const ctx = await b.newContext({ serviceWorkers: "block", timezoneId: "Europe/London", viewport: { width: 390, height: 844 } });
   await ctx.addInitScript(([TT, at]) => { Date.now = () => at; localStorage.setItem("pulse:topics2", JSON.stringify(TT)); localStorage.setItem("pulse:clubs", '["ARS","MUN"]'); localStorage.setItem("pulse:seen", "true"); }, [T.slice(1), snap.at]);
   const p = await ctx.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));

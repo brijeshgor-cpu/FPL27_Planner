@@ -186,3 +186,15 @@ Rollback: `QUICK_LIVE = false` and deploy.
 - `scripts/deploy.sh [--test]`: runs the tests, then deploys (the test copy with `--test`). It stops if a test fails.
 - Rejected (v3.9): measuring the time between two groups from their closest stories instead of their oldest. It joined a
   week of TV listings to an FPL story and a Britney Spears piece to Justin Timberlake's; the tests now guard against it.
+
+## Same-outlet updates (v4.1, evening audit 1)
+- An outlet's new version of its own story merges into one group: very close wording (cosine 0.5+), or close wording
+  (0.4+) with 3+ shared rare names, within 24 hours, and no conflicting names (each headline naming someone the other
+  doesn't: one outlet's Strictly profiles, different game deals and puzzles stay apart). One side must be a single
+  outlet's piece and that outlet must be in the other group.
+- These merges run as a separate last step after the normal ones. Run together, an update once carried a pair's evidence
+  to a bigger group and chained Everton's Fleetwood win into the semi-final draw (caught by the tests).
+- Rejected: keeping match coverage ("X vs Y", previews) apart from news in the first pass. It would have fixed Hull City's
+  investigation being grouped with Man City v Hull previews, but "vs" is also in match reports and news, and it broke up
+  the Liverpool-Spurs result (7 outlets to 1). Hull remains a known limitation.
+- `scripts/audit_engine.cjs --raw F` keeps the raw capture for before/after replays (`--file F`).

@@ -1,43 +1,49 @@
 {
   "_about": "Regression cases for the news engine. Every inconsistency found and fixed becomes a case here, built from the real headlines of that day (fixtures/DAY.json.gz holds the day's stories, because grouping depends on the whole day's mix). Run: node pulse/tests/run.cjs. deploy checks run it first.",
   "group": [
-    { "day": "2026-12-18", "same": true, "a": "Woman suffers life-threatening injuries as three hurt on Glasgow Carnival ride", "b": "Girl and two women hospitalised after Irn-Bru Carnival ride incident", "why": "v3.8: one venue, two names (Glasgow / Irn-Bru Carnival); was split and shown twice in Briefing" },
-    { "day": "2026-12-18", "same": true, "a": "At least 14 migrants dead as dinghy hits rocks off Italian island", "b": "16 migrants, including 8 children, dead in shipwreck off Italian island", "why": "v3.8: same shipwreck, different death tolls" },
-    { "day": "2026-12-18", "same": true, "a": "Hull City investigated by football regulator over potential breach of rules over", "b": "Football regulator opens investigation into Hull City", "why": "v3.8" },
-    { "day": "2026-12-18", "same": false, "a": "Is Christmas Eve a bank holiday?", "b": "Top 10 Picks for Christmas Eve", "why": "v3.8: shared only the date word 'Eve'" },
-    { "day": "2026-12-18", "same": false, "a": "Who is Tabby Stoecker? Meet Strictly Come Dancing", "b": "Who is Delta Goodrem? Meet Strictly Come Dancing", "why": "v3.8: one outlet's series about different people" },
-    { "day": "2026-12-18", "same": false, "a": "Marcus Rashford hauled in for talks with boss Mauricio Pochettino", "b": "Ex-Portugal and Belgium boss Roberto Martinez in talks to be next US", "why": "v3.8: shared names (Pochettino) but different stories" },
-    { "day": "2026-12-18", "same": false, "a": "Liverpool and Man City AVOID each other in Carabao Cup semi-finals", "b": "Barry scores twice as Everton ease into Carabao Cup semi-finals", "why": "v3.8 testing: the semi-final draw and a quarter-final match are different stories" },
-    { "day": "2026-12-18-pm", "same": true, "a": "Contractors accused of ‘construction cartel’", "b": "Schools and hospitals affected by illegal construction cartel", "why": "v3.9 audit: same watchdog finding" },
-    { "day": "2026-12-18-pm", "same": false, "a": "Time to buy Chelsea attackers? FPL gameweek 16", "b": "Top 10 Picks of the Day – Saturday 19 December", "why": "v3.9 audit: a week-long listings group must never join a story (a rejected time-window change did this)" },
-    { "day": "2026-12-18-pm", "same": false, "a": "Justin Timberlake reveals he was sexually abused as a toddler", "b": "Britney Spears ‘is ready to FINALLY tell all", "why": "v3.9 audit: shared names, different story (the rejected change merged them)" },
-    { "day": "2026-12-18-pm", "same": false, "a": "El Bayern busca reaccionar ante Werder Bremen", "b": "How to watch Bayern Munich vs Werder Bremen", "why": "v3.9: guide-only groups stay out of the second-pass merge" }
+    {"day": "2026-12-18", "same": true, "a": "Woman suffers life-threatening injuries as three hurt on Glasgow Carnival ride", "b": "Girl and two women hospitalised after Irn-Bru Carnival ride incident", "why": "v3.8: one venue, two names (Glasgow / Irn-Bru Carnival); was split and shown twice in Briefing"},
+    {"day": "2026-12-18", "same": true, "a": "At least 14 migrants dead as dinghy hits rocks off Italian island", "b": "16 migrants, including 8 children, dead in shipwreck off Italian island", "why": "v3.8: same shipwreck, different death tolls"},
+    {"day": "2026-12-18", "same": true, "a": "Hull City investigated by football regulator over potential breach of rules over", "b": "Football regulator opens investigation into Hull City", "why": "v3.8"},
+    {"day": "2026-12-18", "same": false, "a": "Is Christmas Eve a bank holiday?", "b": "Top 10 Picks for Christmas Eve", "why": "v3.8: shared only the date word 'Eve'"},
+    {"day": "2026-12-18", "same": false, "a": "Who is Tabby Stoecker? Meet Strictly Come Dancing", "b": "Who is Delta Goodrem? Meet Strictly Come Dancing", "why": "v3.8: one outlet's series about different people"},
+    {"day": "2026-12-18", "same": false, "a": "Marcus Rashford hauled in for talks with boss Mauricio Pochettino", "b": "Ex-Portugal and Belgium boss Roberto Martinez in talks to be next US", "why": "v3.8: shared names (Pochettino) but different stories"},
+    {"day": "2026-12-18", "same": false, "a": "Liverpool and Man City AVOID each other in Carabao Cup semi-finals", "b": "Barry scores twice as Everton ease into Carabao Cup semi-finals", "why": "v3.8 testing: the semi-final draw and a quarter-final match are different stories"},
+    {"day": "2026-12-18-pm", "same": true, "a": "Contractors accused of ‘construction cartel’", "b": "Schools and hospitals affected by illegal construction cartel", "why": "v3.9 audit: same watchdog finding"},
+    {"day": "2026-12-18-pm", "same": false, "a": "Time to buy Chelsea attackers? FPL gameweek 16", "b": "Top 10 Picks of the Day – Saturday 19 December", "why": "v3.9 audit: a week-long listings group must never join a story (a rejected time-window change did this)"},
+    {"day": "2026-12-18-pm", "same": false, "a": "Justin Timberlake reveals he was sexually abused as a toddler", "b": "Britney Spears ‘is ready to FINALLY tell all", "why": "v3.9 audit: shared names, different story (the rejected change merged them)"},
+    {"day": "2026-12-18-pm", "same": false, "a": "El Bayern busca reaccionar ante Werder Bremen", "b": "How to watch Bayern Munich vs Werder Bremen", "why": "v3.9: guide-only groups stay out of the second-pass merge"},
+    {"day": "2026-12-19", "same": true, "a": "William and Kate set for family trip to Australia", "b": "William and Kate to take children for first overseas family trip", "why": "v4.1 audit: one outlet's updated story (was shown twice)"},
+    {"day": "2026-12-19", "same": true, "a": "Basketball power couple A’ja Wilson and Bam Adebayo expecting", "b": "A'ja Wilson and Bam Adebayo announce they are expecting", "why": "v4.1 audit: one outlet's updated story"},
+    {"day": "2026-12-19", "same": true, "a": "Nick Cannon opens up on loss on his infant son", "b": "Nick Cannon reveals regret around death of his infant son", "why": "v4.1 audit: one outlet's updated story"},
+    {"day": "2026-12-19", "same": true, "a": "Romanian president blames Russia for drone attacks in Black Sea", "b": "Romanian president says Russia to blame for Black Sea drone attack", "why": "v4.1 audit: an outlet's update joins the group it already belongs to"},
+    {"day": "2026-12-19", "same": false, "a": "Fitness Boxing Fist of the North Star", "b": "No More Heroes (Nintendo Switch Game)", "why": "v4.1: one outlet's different deals stay apart (names conflict)"},
+    {"day": "2026-12-19", "same": false, "a": "Today’s Wordle answer and hints for #2009", "b": "‘Connections’ answers and hints for today", "why": "v4.1: one outlet's different puzzles stay apart"}
   ],
   "notNews": [
-    { "title": "Is Arsenal vs Man United on TV? Channel, kick-off time and how to watch Premier League clash", "expect": true, "why": "v3.8: TV guide led a Briefing story" },
-    { "title": "Arsenal XI vs Manchester United: Confirmed team news, predicted lineup, injury latest", "expect": true, "why": "v3.8: match preview" },
-    { "title": "Top 10 Picks of the Day – Monday 21 December", "expect": true, "why": "v3.8: TV listings" },
-    { "title": "EuroMillions results: Winning lottery and Thunderball numbers", "expect": true, "why": "v3.8: routine results" },
-    { "title": "Here's Where to Watch 'Frisco King' Online", "expect": true, "why": "v3.9: streaming guide (owner, screenshot)" },
-    { "title": "Arteta says relegation-threatened Manchester United are 'very dangerous' ahead of clash", "expect": false, "why": "real news with a match in it" },
-    { "title": "Hull City under investigation by Independent Football Regulator", "expect": false, "why": "real news" }
+    {"title": "Is Arsenal vs Man United on TV? Channel, kick-off time and how to watch Premier League clash", "expect": true, "why": "v3.8: TV guide led a Briefing story"},
+    {"title": "Arsenal XI vs Manchester United: Confirmed team news, predicted lineup, injury latest", "expect": true, "why": "v3.8: match preview"},
+    {"title": "Top 10 Picks of the Day – Monday 21 December", "expect": true, "why": "v3.8: TV listings"},
+    {"title": "EuroMillions results: Winning lottery and Thunderball numbers", "expect": true, "why": "v3.8: routine results"},
+    {"title": "Here's Where to Watch 'Frisco King' Online", "expect": true, "why": "v3.9: streaming guide (owner, screenshot)"},
+    {"title": "Arteta says relegation-threatened Manchester United are 'very dangerous' ahead of clash", "expect": false, "why": "real news with a match in it"},
+    {"title": "Hull City under investigation by Independent Football Regulator", "expect": false, "why": "real news"}
   ],
   "topic": [
-    { "title": "Here's Where to Watch 'Frisco King' Online", "from": "music", "expect": "tvfilm", "why": "v3.9: Billboard TV guide was labelled Music (owner, screenshot)" },
-    { "title": "'Tulsa King' Season 4: How to Stream the Paramount+ Crime Drama", "from": "music", "expect": "tvfilm", "why": "v3.9: streaming service names" },
-    { "title": "How to Watch the 2027 Grammy Awards Online", "from": "music", "expect": "music", "why": "music event stays in Music" },
-    { "title": "Taylor Swift announces new album", "from": "music", "expect": "music", "why": "plain music news" },
-    { "title": "Spotify Wrapped 2026: the most streamed songs of the year", "from": "music", "expect": "music", "why": "streaming music isn't TV" }
+    {"title": "Here's Where to Watch 'Frisco King' Online", "from": "music", "expect": "tvfilm", "why": "v3.9: Billboard TV guide was labelled Music (owner, screenshot)"},
+    {"title": "'Tulsa King' Season 4: How to Stream the Paramount+ Crime Drama", "from": "music", "expect": "tvfilm", "why": "v3.9: streaming service names"},
+    {"title": "How to Watch the 2027 Grammy Awards Online", "from": "music", "expect": "music", "why": "music event stays in Music"},
+    {"title": "Taylor Swift announces new album", "from": "music", "expect": "music", "why": "plain music news"},
+    {"title": "Spotify Wrapped 2026: the most streamed songs of the year", "from": "music", "expect": "music", "why": "streaming music isn't TV"}
   ],
   "roundup": [
-    { "title": "Velotric Summit 2 smart e-bike at $1,999 low, EGO 2026 21-inch cordless snow blower kit new $650 low, Mammotion robot, more", "topic": "ev", "keep": false, "why": "v3.7: US deal round-up in EVs" },
-    { "title": "Call of Duty: Modern Warfare 4 Is $30 Off for Final Day of Best Buy's Gaming Sale", "topic": "gaming", "keep": false, "why": "v3.7" },
-    { "title": "The Acer Nitro GeForce RTX 5070 Prebuilt Gaming PC Drops to $1,599 Shipped at Walmart", "topic": "gaming", "keep": false, "why": "v3.7" },
-    { "title": "Currys Christmas sale has up to £150 off Echo gadgets with Amazon's 'smartest' Alexa AI", "topic": "deals", "keep": true, "why": "UK deal stays in Deals" },
-    { "title": "Currys Christmas sale has up to £150 off Echo gadgets with Amazon's 'smartest' Alexa AI", "topic": "tech", "keep": false, "why": "deals only in Deals" },
-    { "title": "Colorado is offering up to $7,500 off a new EV – but there's a catch", "topic": "ev", "keep": true, "why": "v3.7: rebate news, not a deal" },
-    { "title": "Bitcoin hits new $60,000 low", "topic": "business", "keep": true, "why": "v3.7: markets news" },
-    { "title": "Petrol prices drop to £1.30 a litre", "topic": "money", "keep": true, "why": "v3.7: prices news" },
-    { "title": "30 best used cars for Christmas: £1000 roadsters to £100k off-roaders", "topic": "ev", "keep": true, "why": "v3.7: 'off-roaders' isn't a discount" }
+    {"title": "Velotric Summit 2 smart e-bike at $1,999 low, EGO 2026 21-inch cordless snow blower kit new $650 low, Mammotion robot, more", "topic": "ev", "keep": false, "why": "v3.7: US deal round-up in EVs"},
+    {"title": "Call of Duty: Modern Warfare 4 Is $30 Off for Final Day of Best Buy's Gaming Sale", "topic": "gaming", "keep": false, "why": "v3.7"},
+    {"title": "The Acer Nitro GeForce RTX 5070 Prebuilt Gaming PC Drops to $1,599 Shipped at Walmart", "topic": "gaming", "keep": false, "why": "v3.7"},
+    {"title": "Currys Christmas sale has up to £150 off Echo gadgets with Amazon's 'smartest' Alexa AI", "topic": "deals", "keep": true, "why": "UK deal stays in Deals"},
+    {"title": "Currys Christmas sale has up to £150 off Echo gadgets with Amazon's 'smartest' Alexa AI", "topic": "tech", "keep": false, "why": "deals only in Deals"},
+    {"title": "Colorado is offering up to $7,500 off a new EV – but there's a catch", "topic": "ev", "keep": true, "why": "v3.7: rebate news, not a deal"},
+    {"title": "Bitcoin hits new $60,000 low", "topic": "business", "keep": true, "why": "v3.7: markets news"},
+    {"title": "Petrol prices drop to £1.30 a litre", "topic": "money", "keep": true, "why": "v3.7: prices news"},
+    {"title": "30 best used cars for Christmas: £1000 roadsters to £100k off-roaders", "topic": "ev", "keep": true, "why": "v3.7: 'off-roaders' isn't a discount"}
   ]
 }

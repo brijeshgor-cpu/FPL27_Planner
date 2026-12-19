@@ -439,6 +439,9 @@ function mergeSame(clusters, now) {
   cs.forEach((a, ia) => { a.ix = ia; });
   // A first word counts only when the other side has it mid-headline (a real name, not "Woman" or "Watch").
   const has = (c, u) => c.nm.has(u) || c.f.has(u);
+  const srcs = (c) => new Set(c.items.map((x) => x.source)), inside = (p, q) => [...p].every((u) => q.has(u));
+  // One side is a single outlet's piece(s), and that outlet is in the other group too.
+  const oneOutlet = (a, b) => { const p = srcs(a), q = srcs(b); return (p.size === 1 && inside(p, q)) || (q.size === 1 && inside(q, p)); };
   for (const a of cs) for (const w of [...a.nm, ...a.f]) for (const b of byName.get(w)) {
     if (b.ix <= a.ix || seenP.has(a.ix * N + b.ix)) continue; seenP.add(a.ix * N + b.ix);
     let shared = 0, es = 0; for (const u of [...a.nm, ...a.f]) if (has(b, u) && (a.nm.has(u) || b.nm.has(u))) { shared++; es += Math.log(N / ndf.get(u)); }
@@ -446,16 +449,27 @@ function mergeSame(clusters, now) {
     let cos = 0; for (const [u, s] of a.tv) cos += s * (b.tv.get(u) || 0);
     // Two rare names and close wording; or (v3.8) one rare name, close wording and within 6 hours: the same venue
     // gets different names ("Glasgow Carnival" / "Irn-Bru Carnival").
-    if ((shared >= 2 && es >= 11 && (cos >= 0.3 || (cos >= 0.27 && es >= 16))) || (es >= 6 && cos >= 0.35 && Math.abs(a.t0 - b.t0) <= 6 * H)) pairs.push([cos, a, b, es]);
+    const strong = (shared >= 2 && es >= 11 && (cos >= 0.3 || (cos >= 0.27 && es >= 16))) || (es >= 6 && cos >= 0.35 && Math.abs(a.t0 - b.t0) <= 6 * H);
+    // v4.1: an outlet's new version of its own story ("William and Kate set for family trip…" / "…to take children for
+    // first overseas family trip"): very close wording, or close wording and 3+ rare names, and no conflicting names
+    // (each naming someone the other doesn't, like one outlet's Strictly profiles or different game deals).
+    const only = (p, q) => [...p.nm].some((u) => !has(q, u));
+    const upd = (cos >= 0.5 || (shared >= 3 && es >= 16 && cos >= 0.4)) && oneOutlet(a, b) && !(only(a, b) && only(b, a));
+    if (strong || upd) pairs.push([cos, a, b, es, upd, strong]);
   }
   const root = (c) => { while (c.into) c = c.into; return c; };
   const sub = (p, q) => { for (const s of p) if (!q.has(s)) return false; return true; };
-  for (const [cos, a0, b0, es] of pairs.sort((p, q) => q[0] - p[0])) {
+  // Normal merges first, then (v4.1) an outlet's updates of its own story as a separate last step, so an update can't
+  // carry a pair's evidence over to a bigger group (it once chained Everton's Fleetwood win into the semi-final draw).
+  pairs.sort((p, q) => q[0] - p[0]);
+  for (const upd of [false, true]) for (const [cos, a0, b0, es, isUpd, strong] of pairs) {
+    if (upd ? !isUpd : !strong) continue;
     const a = root(a0), b = root(b0); if (a === b) continue;
     const sa = new Set(a.items.map((x) => x.source)), sb = new Set(b.items.map((x) => x.source));
+    if (upd) { if (!oneOutlet(a, b)) continue; }
     // An outlet's several updates on one event ("Glasgow carnival ride": 3 groups) merge when the evidence is strong (v3.8).
     // Never when it's all one outlet (its series: "Top 10 Picks of the Day", "Who is X? Meet Strictly…").
-    if ((sub(sa, sb) || sub(sb, sa)) && !(cos >= 0.45 && new Set([...sa, ...sb]).size >= 2)) continue;
+    else if ((sub(sa, sb) || sub(sb, sa)) && !(cos >= 0.45 && new Set([...sa, ...sb]).size >= 2)) continue;
     b.into = a; for (const x of b.items) { a.items.push(x); x.cl = a; } b.items = [];
   }
   return clusters.filter((c) => !c.into);
@@ -874,6 +888,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "4.1", d: "2026-12-19", notes: ["When a news site publishes a new version of its own story (like the William and Kate trip, or the Nick Cannon interview), it now shows as one story instead of two."] },
   { v: "4.0", d: "2026-12-19", notes: ["Pulse now always opens on your Briefing (or Latest, if you chose it in Settings), even if you last left it on Topics or Settings. The same happens when you come back after 30 minutes or more."] },
   { v: "3.9", d: "2026-12-18", notes: ["TV and streaming stories from music sites (like Billboard's 'Where to watch Frisco King') are now under TV & Film, not Music.", "Fixed a related story sometimes being shown twice when two outlets wrote about it differently.", "Behind the scenes: a nightly check for stories split in two, wrongly joined or out of place, with every fix kept as a permanent test so it can't come back."] },
   { v: "3.8", d: "2026-12-18", notes: ["Briefing: one event covered in several updates (like the Glasgow carnival ride accident) is now one story, not two or three, and the same event no longer appears in two parts of the day.", "Match previews (TV guides, team news, predicted line-ups) no longer count as top news.", "Fixed sources that had stopped working, and added more sources for Tennis, Education and Fitness.", "A topic you've just added no longer comes up empty when its sources are slow the first time."] },
