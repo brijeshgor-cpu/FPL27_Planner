@@ -617,7 +617,10 @@ bench order, transfers or chip before the deadline?*
 - **Rival's latest team (owner, GW16; `rivalTeamHTML()` in `06-league.js`):** the last of the rival panels, after Gameweek points: the
   selected rival's picks for `gwCur` (`squadOf(them.m)`) drawn with `pitchHTML(m, null, gwCur)` in formation, with captain, vice, chip,
   each player's points that gameweek, the GW total (less hits, before automatic subs) and how many players you share. It moves on
-  to the new gameweek after each deadline.
+  to the new gameweek after each deadline. Above the pitch, `fillRivalXfers()` (run from the panels' `wire()`) lists their transfers
+  for `gwCur` from FPL's public `entry/{id}/transfers/` (cached per entry in `RV_XF`): out → in with prices and GW points, each tagged
+  Free or −4. The hit comes from their history's transfer cost; FPL charges it to the gameweek, so the last moves made are marked −4
+  (an Assumption); a Wildcard or Free Hit makes them all free. A net "in minus out" line counts the hit.
 - **Standings on phones (owner's design, GW15):** `standPhoneHTML(sorted, meRow)` / `wireStandPhone()` replace the card
   table (`.st-desk`, kept on wider screens) with a one-line-per-manager league table for all managers: position badge (green
   for the paid places) with movement, team and manager, GW points, and a last column switched by Total / Captain / Chips /

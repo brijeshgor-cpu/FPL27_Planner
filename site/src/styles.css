@@ -1628,3 +1628,17 @@ body.rc-lock { overflow: hidden; }
 .tbl-desc { margin: 2px 0 10px; font-size: .8rem; line-height: 1.45; color: var(--muted); max-width: 72em; }
 .tbl-desc .lab { margin-right: 2px; }
 details > summary + .tbl-desc { margin-top: 8px; }
+
+/* Rival's gameweek transfers (owner, GW16) */
+.rx { margin: 4px 0 14px; }
+.rx-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 6px; }
+.rx-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rx-l li { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.08)); }
+.rx-l li.rx-hit { background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.rx-l small { color: var(--muted); white-space: nowrap; }
+.rx-o b { color: var(--bad); } .rx-i b { color: var(--good); }
+.rx-a { color: var(--muted); }
+.rx-t { font-weight: 800; font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.rx-t.good { color: var(--good); } .rx-t.bad { color: var(--bad); }
+.rx-none { color: var(--muted); font-size: .85rem; margin: 4px 0 12px; }
+@media (max-width: 700px) { .rx-l li { grid-template-columns: 1fr auto; } .rx-a { display: none; } .rx-o::before { content: "Out "; color: var(--muted); font-size: .75rem; } .rx-i::before { content: "In "; color: var(--muted); font-size: .75rem; } .rx-i { grid-column: 1; } .rx-t { grid-row: 1 / span 2; grid-column: 2; } }

@@ -1636,6 +1636,20 @@ body.rc-lock { overflow: hidden; }
 .tbl-desc { margin: 2px 0 10px; font-size: .8rem; line-height: 1.45; color: var(--muted); max-width: 72em; }
 .tbl-desc .lab { margin-right: 2px; }
 details > summary + .tbl-desc { margin-top: 8px; }
+
+/* Rival's gameweek transfers (owner, GW16) */
+.rx { margin: 4px 0 14px; }
+.rx-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 6px; }
+.rx-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rx-l li { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.08)); }
+.rx-l li.rx-hit { background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.rx-l small { color: var(--muted); white-space: nowrap; }
+.rx-o b { color: var(--bad); } .rx-i b { color: var(--good); }
+.rx-a { color: var(--muted); }
+.rx-t { font-weight: 800; font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.rx-t.good { color: var(--good); } .rx-t.bad { color: var(--bad); }
+.rx-none { color: var(--muted); font-size: .85rem; margin: 4px 0 12px; }
+@media (max-width: 700px) { .rx-l li { grid-template-columns: 1fr auto; } .rx-a { display: none; } .rx-o::before { content: "Out "; color: var(--muted); font-size: .75rem; } .rx-i::before { content: "In "; color: var(--muted); font-size: .75rem; } .rx-i { grid-column: 1; } .rx-t { grid-row: 1 / span 2; grid-column: 2; } }
 </style>
 
 <header class="bar">
@@ -4958,6 +4972,7 @@ details > summary + .tbl-desc { margin-top: 8px; }
   // gameweek points. Shared by Mini League analysis and Standings (pfx keeps the chart ids apart).
   // The rival's team for the latest gameweek (owner, GW16): their picks for gwCur as FPL shows them, in formation, with
   // captain, vice, chip, each player's points that gameweek and the total. It moves on to the new gameweek after each deadline.
+  const chipName = (c) => ({ wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain", manager: "Assistant Manager" })[c] || c;
   function rivalTeamHTML(them, tn) {
     const m = them.m, picks = squadOf(m);
     const head = `<div class="panel-head"><h3>${esc(tn)}'s GW${gwCur} team</h3>`;
@@ -4969,8 +4984,30 @@ details > summary + .tbl-desc { margin-top: 8px; }
     const nm = (p) => (p && E[p[0]] ? esc(E[p[0]].web_name) : "–");
     const mineSet = new Set(squadOf(myM).map((p) => p[0])), shared = picks.filter((p) => mineSet.has(p[0])).length;
     return `<div class="panel" id="rivalTeam">${head}<span class="sq-tot">GW${gwCur} total <b>${gross - hit}</b>${hit ? ` <small>(−${hit} hit)</small>` : ""}</span></div>
-      <p class="tbl-desc"><span class="lab lab-fact">Fact</span> Their team as set for GW${gwCur}, from FPL: ${cnt(2)}-${cnt(3)}-${cnt(4)}, captain ${nm(cap)}, vice ${nm(vc)}${chip ? `, ${esc(({ wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain", manager: "Assistant Manager" })[chip] || chip)} played` : ""}. Each shirt shows his GW${gwCur} points (captain doubled) and that gameweek's fixture; the total is before automatic subs${hit ? " and after their hit" : ""}. You share ${shared} of the 15 players. It moves on to the next gameweek after each deadline.</p>
+      <p class="tbl-desc"><span class="lab lab-fact">Fact</span> Their team as set for GW${gwCur}, from FPL: ${cnt(2)}-${cnt(3)}-${cnt(4)}, captain ${nm(cap)}, vice ${nm(vc)}${chip ? `, ${esc(chipName(chip))} played` : ""}. Each shirt shows his GW${gwCur} points (captain doubled) and that gameweek's fixture; the total is before automatic subs${hit ? " and after their hit" : ""}. You share ${shared} of the 15 players. It moves on to the next gameweek after each deadline.</p>
+      <div id="rvXfers" data-entry="${them.entry}"><p class="note">Loading their GW${gwCur} transfers…</p></div>
       ${pitchHTML(m, null, gwCur)}</div>`;
+  }
+  // The rival's transfers for gwCur (owner, GW16), from FPL's public transfer list. FPL charges a hit to the gameweek, not
+  // to one move, so the paid moves are taken as the last ones made (an Assumption); a Wildcard or Free Hit makes all free.
+  const RV_XF = {};
+  async function fillRivalXfers() {
+    const box = $("#rvXfers"); if (!box) return;
+    const entry = +box.dataset.entry, them = members.find((x) => x.entry === entry); if (!them) return;
+    let list = RV_XF[entry];
+    if (!list) { try { list = RV_XF[entry] = await api(`entry/${entry}/transfers/`); } catch { box.innerHTML = `<p class="note">Their transfers couldn't be loaded.</p>`; return; } }
+    if (!document.body.contains(box)) return;
+    const mv = list.filter((t) => t.event === gwCur).sort((a, b) => new Date(a.time) - new Date(b.time));
+    const chip = them.m.picks?.chip, h = (them.m.history || []).find((r) => r[0] === gwCur), cost = h ? h[4] || 0 : 0;
+    if (!mv.length) { box.innerHTML = `<p class="rx-none">No transfers for GW${gwCur}${chip === "wildcard" || chip === "freehit" ? "" : ": the free transfer was rolled"}.</p>`; return; }
+    const allFree = chip === "wildcard" || chip === "freehit", paid = allFree ? 0 : Math.min(mv.length, Math.round(cost / 4));
+    const pl = (id, c) => { const e = E[id]; return e ? `<span data-pid="${id}"><b>${esc(e.web_name)}</b> <small>${esc(tShort(e.team))} · £${price(c)}m · ${e.event_points} pts</small></span>` : "–"; };
+    const rows = mv.map((t, i) => { const hit = i >= mv.length - paid;
+      return `<li class="${hit ? "rx-hit" : ""}"><span class="rx-o">${pl(t.element_out, t.element_out_cost)}</span><span class="rx-a">→</span><span class="rx-i">${pl(t.element_in, t.element_in_cost)}</span><span class="rx-t ${hit ? "bad" : "good"}">${hit ? "−4" : allFree ? chipName(chip) : "Free"}</span></li>`; }).join("");
+    const net = mv.reduce((a, t) => a + (E[t.element_in]?.event_points || 0) - (E[t.element_out]?.event_points || 0), 0) - cost;
+    box.innerHTML = `<div class="rx"><div class="rx-h"><b>GW${gwCur} transfers</b> <span class="note">${mv.length} made · ${allFree ? `all free (${chipName(chip)})` : paid ? `${mv.length - paid} free, ${paid === 1 ? "1 cost −4" : `${paid} cost −4 each (−${cost})`}` : "all free"} · in minus out so far: <b class="${net > 0 ? "up" : net < 0 ? "down" : ""}">${net > 0 ? "+" : net < 0 ? "−" : ""}${Math.abs(net)}</b>${cost ? " after the hit" : ""}</span></div>
+      <ul class="rx-l">${rows}</ul>
+      ${paid && mv.length > paid ? `<p class="note"><span class="lab lab-asm">Assumption</span> FPL charges the hit to the gameweek, not to a particular move, so the latest ${paid > 1 ? paid + " moves are" : "move is"} marked −4.</p>` : ""}</div>`;
   }
   function rivalPanels(them, pfx) {
     const meRow = members.find((x) => x.entry === me);
@@ -5089,6 +5126,7 @@ details > summary + .tbl-desc { margin-top: 8px; }
 ${rivalTeamHTML(them, tn)}
 `;
     const wire = () => {
+    fillRivalXfers();
     wireTip($(`#${pfx}GwChart`), (g) => {
       const a = A.by[g], b = B.by[g], d = a && b ? a.net - b.net : null;
       return `<b>GW${g}</b><div class="r"><span><i style="background:var(--s-me)"></i>You</span><span>${a ? a.net : "–"}${a?.cost ? ` (−${a.cost})` : ""}${A.chipAt[g] ? " · " + CHIP_LABEL[A.chipAt[g]] : ""}</span></div><div class="r"><span><i style="background:var(--s-them)"></i>${esc(tn)}</span><span>${b ? b.net : "–"}${b?.cost ? ` (−${b.cost})` : ""}${B.chipAt[g] ? " · " + CHIP_LABEL[B.chipAt[g]] : ""}</span></div>${d == null ? "" : `<div class="r"><span>Margin</span><span>${d === 0 ? "Level" : sign(d)}</span></div>`}`;
