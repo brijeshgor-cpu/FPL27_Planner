@@ -874,6 +874,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "4.0", d: "2026-12-19", notes: ["Pulse now always opens on your Briefing (or Latest, if you chose it in Settings), even if you last left it on Topics or Settings. The same happens when you come back after 30 minutes or more."] },
   { v: "3.9", d: "2026-12-18", notes: ["TV and streaming stories from music sites (like Billboard's 'Where to watch Frisco King') are now under TV & Film, not Music.", "Fixed a related story sometimes being shown twice when two outlets wrote about it differently.", "Behind the scenes: a nightly check for stories split in two, wrongly joined or out of place, with every fix kept as a permanent test so it can't come back."] },
   { v: "3.8", d: "2026-12-18", notes: ["Briefing: one event covered in several updates (like the Glasgow carnival ride accident) is now one story, not two or three, and the same event no longer appears in two parts of the day.", "Match previews (TV guides, team news, predicted line-ups) no longer count as top news.", "Fixed sources that had stopped working, and added more sources for Tennis, Education and Fitness.", "A topic you've just added no longer comes up empty when its sources are slow the first time."] },
   { v: "3.7", d: "2026-12-18", notes: ["Shop deal round-ups (\"e-bike at $1,999 low\", \"$30 off at Best Buy\") no longer appear in your topics. They stay in Deals if you follow it, except US-only ones, which are dropped everywhere.", "Stories whose source gives no publish time (ESPN's, for one) now show the time Pulse first spotted them, marked ~, so they appear in the right place in Latest instead of at the bottom."] },
@@ -1092,7 +1093,11 @@ const checkBuild = () => fetch("/api/build", { cache: "no-store" }).then((r) => 
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkBuild(); });
 addEventListener("pageshow", (e) => { if (e.persisted) checkBuild(); });
 // Opening the app again (it's usually resumed, not restarted) checks for news if the last check was over a minute ago.
-const resume = () => { if (S.raw && Date.now() - (S.loadAt || 0) > 6e4) { sinkAt = Date.now(); load(); } };
+let hiddenAt = 0;
+// Back after 30+ minutes away counts as a fresh open too: return to the start section (v4.0).
+const resume = () => { if (hiddenAt && Date.now() - hiddenAt > 30 * 6e4 && follows() && route() !== S.start) location.hash = S.start;
+  if (S.raw && Date.now() - (S.loadAt || 0) > 6e4) { sinkAt = Date.now(); load(); } };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") hiddenAt = Date.now(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") resume(); });
 addEventListener("pageshow", (e) => { if (e.persisted) resume(); });
 
@@ -1101,7 +1106,10 @@ addEventListener("pagehide", () => store.set("lastVisit", Date.now()));
 setTimeout(() => store.set("lastVisit", Date.now()), 60e3);
 
 applyTheme(); applyDens();
-if (!follows() && !location.hash) location.hash = "topics";
+// v4.0: every fresh open starts on your start section (Briefing unless changed in Settings). Safari and Home Screen apps
+// keep the address, so a reload after leaving the app on Topics or Settings used to reopen there.
+if (!follows()) { if (!location.hash) location.hash = "topics"; }
+else if (location.hash) history.replaceState(null, "", location.pathname + location.search);
 render(); load();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 document.addEventListener("toggle", (e) => { const k = e.target.dataset?.keep; if (k) S.keep[k] = e.target.open; }, true);
