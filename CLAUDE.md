@@ -614,6 +614,10 @@ bench order, transfers or chip before the deadline?*
   `{ html, wire }` (`wire()` attaches the chart tooltips; `pfx` keeps chart ids apart: `an` in Mini League analysis,
   `lg` in Standings). Standings order: the league table, the squad comparison (`#cmp`), the rival panels for the
   selected rival (`store "rival"`), then Gameweek winners. The owner removed the Season race (`raceChart()` is unused).
+- **Rival's latest team (owner, GW16; `rivalTeamHTML()` in `06-league.js`):** the last of the rival panels, after Gameweek points: the
+  selected rival's picks for `gwCur` (`squadOf(them.m)`) drawn with `pitchHTML(m, null, gwCur)` in formation, with captain, vice, chip,
+  each player's points that gameweek, the GW total (less hits, before automatic subs) and how many players you share. It moves on
+  to the new gameweek after each deadline.
 - **Standings on phones (owner's design, GW15):** `standPhoneHTML(sorted, meRow)` / `wireStandPhone()` replace the card
   table (`.st-desk`, kept on wider screens) with a one-line-per-manager league table for all managers: position badge (green
   for the paid places) with movement, team and manager, GW points, and a last column switched by Total / Captain / Chips /

@@ -201,6 +201,22 @@
 
   // You vs a rival: the vs header, head to head, chips, points per gameweek, season total by gameweek and
   // gameweek points. Shared by Mini League analysis and Standings (pfx keeps the chart ids apart).
+  // The rival's team for the latest gameweek (owner, GW16): their picks for gwCur as FPL shows them, in formation, with
+  // captain, vice, chip, each player's points that gameweek and the total. It moves on to the new gameweek after each deadline.
+  function rivalTeamHTML(them, tn) {
+    const m = them.m, picks = squadOf(m);
+    const head = `<div class="panel-head"><h3>${esc(tn)}'s GW${gwCur} team</h3>`;
+    if (!picks.length) return `<div class="panel" id="rivalTeam">${head}</div><p class="empty">Their GW${gwCur} team isn't available yet.</p></div>`;
+    const gross = picks.reduce((a, p) => a + (E[p[0]]?.event_points || 0) * (p[2] || 0), 0);
+    const h = (m.history || []).find((r) => r[0] === gwCur), hit = h ? h[4] || 0 : 0;
+    const xi = picks.filter((p) => p[1] <= 11), cnt = (t) => xi.filter((p) => E[p[0]]?.element_type === t).length;
+    const cap = picks.find((p) => p[3]), vc = picks.find((p) => p[4]), chip = m.picks.chip;
+    const nm = (p) => (p && E[p[0]] ? esc(E[p[0]].web_name) : "–");
+    const mineSet = new Set(squadOf(myM).map((p) => p[0])), shared = picks.filter((p) => mineSet.has(p[0])).length;
+    return `<div class="panel" id="rivalTeam">${head}<span class="sq-tot">GW${gwCur} total <b>${gross - hit}</b>${hit ? ` <small>(−${hit} hit)</small>` : ""}</span></div>
+      <p class="tbl-desc"><span class="lab lab-fact">Fact</span> Their team as set for GW${gwCur}, from FPL: ${cnt(2)}-${cnt(3)}-${cnt(4)}, captain ${nm(cap)}, vice ${nm(vc)}${chip ? `, ${esc(({ wildcard: "Wildcard", freehit: "Free Hit", bboost: "Bench Boost", "3xc": "Triple Captain", manager: "Assistant Manager" })[chip] || chip)} played` : ""}. Each shirt shows his GW${gwCur} points (captain doubled) and that gameweek's fixture; the total is before automatic subs${hit ? " and after their hit" : ""}. You share ${shared} of the 15 players. It moves on to the next gameweek after each deadline.</p>
+      ${pitchHTML(m, null, gwCur)}</div>`;
+  }
   function rivalPanels(them, pfx) {
     const meRow = members.find((x) => x.entry === me);
     const A = gwStats(myM), B = gwStats(them.m);
@@ -315,6 +331,7 @@
           <tbody>${tableRows}</tbody></table></div>
         <p class="note">Small numbers in brackets are points deducted for extra transfers. Chip badges show the chip played that week.</p>
       </div>
+${rivalTeamHTML(them, tn)}
 `;
     const wire = () => {
     wireTip($(`#${pfx}GwChart`), (g) => {
