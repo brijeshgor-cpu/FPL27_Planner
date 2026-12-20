@@ -26,7 +26,7 @@ export default {
     ctx.waitUntil(myTeam(env, true).catch(() => null)); // keeps the FPL login fresh
   },
 
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const kit = /^\/kit\/(\d{1,3})(_1)?\.png$/.exec(url.pathname);
     if (kit) return kitImage(kit[1], kit[2] || "");
@@ -60,6 +60,7 @@ export default {
     if (path === "scorers" || path === "scorers/") return scorers(env);
     if (path === "midweek" || path === "midweek/") return midweek(env, url.searchParams.get("debug"));
     if (path === "my-team" || path === "my-team/") return myTeamResponse(env);
+    if (path === "widget" || path === "widget/") return widgetData(env, ctx);
     const gpl = /^gwplayers\/(\d+)\/?$/.exec(path);
     if (gpl) return gwPlayers(Number(gpl[1]), url.searchParams.get("ids"));
     const gws = /^gwstats\/(\d+)\/?$/.exec(path);
@@ -600,6 +601,73 @@ async function allRecs(env) {
   const idx = (await env.ODDS.get("recs", "json")) || [];
   const out = {}; for (const g of idx) out[g] = await env.ODDS.get("rec:" + g, "json");
   return json(out, 200);
+}
+
+// iPhone widget: one small reply (bootstrap-static is 1.8 MB, over a widget's 512 KB fetch limit).
+// Gameweek stage, FC27's live points, captain, mini-league place and gaps, and the saved plan for the next deadline.
+const WG_ENTRY = 1965328, WG_LEAGUE = 111899, WG_PAID = 6;
+async function widgetData(env, ctx) {
+  const cache = caches.default, key = new Request("https://widget.cache/v1");
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  try {
+    const bs = await fplJson("bootstrap-static/");
+    const name = {}; for (const e of bs.elements) name[e.id] = e.web_name;
+    const cur = bs.events.find((e) => e.is_current) || null, nxt = bs.events.find((e) => e.is_next) || null;
+    const gw = cur ? cur.id : nxt ? nxt.id : 1;
+    const [fx, picks, live, lg] = await Promise.all([
+      fplJson(`fixtures/?event=${gw}`),
+      fplJson(`entry/${WG_ENTRY}/event/${gw}/picks/`).catch(() => null),
+      fplJson(`event/${gw}/live/`).catch(() => null),
+      fplJson(`leagues-classic/${WG_LEAGUE}/standings/`),
+    ]);
+    const started = fx.filter((f) => f.started).length, done = fx.filter((f) => f.finished || f.finished_provisional).length;
+    const inPlay = fx.filter((f) => f.started && !(f.finished || f.finished_provisional)).length;
+    const lastKo = Math.max(0, ...fx.map((f) => Date.parse(f.kickoff_time) || 0));
+    const firstKo = Math.min(...fx.map((f) => Date.parse(f.kickoff_time) || Infinity));
+    let stage = "upcoming";
+    if (cur) {
+      if (cur.finished || (done === fx.length && cur.data_checked)) stage = Date.now() - lastKo < 48 * 3600e3 ? "complete" : "upcoming";
+      else if (inPlay) stage = "live";
+      else if (!started) stage = "ready";
+      else if (done === fx.length) stage = "finalising";
+      else stage = "progress";
+    }
+    const pts = {}; if (live) for (const e of live.elements) pts[e.id] = e.stats.total_points;
+    let me = null;
+    if (picks) {
+      const h = picks.entry_history, cap = picks.picks.find((p) => p.is_captain), vc = picks.picks.find((p) => p.is_vice_captain);
+      me = { points: h.points, hit: h.event_transfers_cost, chip: picks.active_chip,
+        cap: cap ? { name: name[cap.element], pts: pts[cap.element] ?? null, mult: cap.multiplier } : null,
+        vc: vc ? { name: name[vc.element], pts: pts[vc.element] ?? null } : null };
+    }
+    const rows = lg.standings.results;
+    const mine = rows.find((r) => r.entry === WG_ENTRY);
+    let league = null;
+    if (mine) {
+      const at = (rank) => rows.find((r) => r.rank === rank) || rows[rank - 1];
+      const lead = mine.rank === 1 ? at(2) : at(1);
+      const line = mine.rank <= WG_PAID ? at(WG_PAID + 1) : at(WG_PAID);
+      league = { rank: mine.rank, last: mine.last_rank, size: rows.length, total: mine.total, gw: mine.event_total,
+        lead: lead ? { gap: mine.total - lead.total, name: lead.player_name.split(" ")[0] } : null,
+        paid: line ? { gap: mine.total - line.total, rank: line.rank } : null };
+    }
+    let plan = null;
+    if (nxt) {
+      const r = await env.ODDS.get("rec:" + nxt.id, "json");
+      plan = { gw: nxt.id, deadline: Date.parse(nxt.deadline_time) };
+      if (r) {
+        plan.cap = name[r.cap] || null; plan.vc = name[r.vc] || null; plan.at = r.at;
+        plan.moves = (r.buys || []).map((b) => ({ out: name[b.out], in: name[b.inn], gain: b.gain, hit: !!b.hit }));
+      }
+    }
+    const body = { gw, stage, played: done, started, fixtures: fx.length, kickoff: isFinite(firstKo) ? firstKo : null, me, league, plan, at: Date.now() };
+    const res = new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
+    ctx && ctx.waitUntil(cache.put(key, res.clone()));
+    return res;
+  } catch (e) {
+    return json({ error: "FPL unreachable" }, 502);
+  }
 }
 
 // Model Performance dashboard data, committed by the scheduled performance run; cached for 5 minutes at the edge.
