@@ -1,11 +1,11 @@
 {
  "by_type": {
   "inputs": 133,
-  "live-record": 35,
+  "live-record": 39,
   "outcome": 53,
   "snapshot": 404
  },
- "checked_at": "2026-12-19T05:24:13.190754Z",
+ "checked_at": "2026-12-20T17:24:59.741926Z",
  "checks": {
   "complete": {
    "fails": [],
@@ -41,10 +41,8 @@
    "fails": [],
    "name": "Snapshots unchanged since saved",
    "notes": [],
-   "status": "warn",
-   "warns": [
-    "5 data file(s) not committed yet (immutability checked once committed)"
-   ]
+   "status": "pass",
+   "warns": []
   },
   "leakage": {
    "fails": [],
@@ -62,7 +60,7 @@
   }
  },
  "fails": [],
- "files": 625,
+ "files": 629,
  "freshness": {
   "backtest GW10 2026-11-06T15:30:00.000Z": {
    "calib": false,
@@ -1530,7 +1528,6 @@
  },
  "ok": true,
  "warnings": [
-  "[immutable] 5 data file(s) not committed yet (immutability checked once committed)",
   "[leakage] 10 original backtest bundles (GW5-14) use price, ownership, penalty order and FDR from after their deadline: labelled 'historical data limitations' and never used as evidence for a model"
  ]
 }
