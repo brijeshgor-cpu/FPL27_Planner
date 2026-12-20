@@ -1,1 +1,33 @@
-{"skill": "870f07ed.3f5176c0", "harness": "1.1", "name": "FC27 Gameweek", "prompt": "An iPhone widget of the FC27 FPL Planner: the gameweek stage or deadline, FC27's live gameweek points, Bring It On! mini-league place and gaps, captain and the planned transfer.", "look": {"level": 3, "style": "Forest scoreboard", "idea": "This week's points, league place and next deadline", "hero": "the gameweek points as a big number", "archetype": "number", "palette": "forest green ground, off-white ink, lime accent, as the planner site", "type": "rounded, hero 48 bold, rows 15"}, "hosts": ["fc27-planner.fc27-fpl.workers.dev"], "location": false, "settings": [], "connector": null, "updates": [{"kind": "poll", "origin": "inferred", "minutes": 15}, {"kind": "clock", "origin": "inferred", "every": 1440}]}
+{
+ "skill": "870f07ed.7a0f1978",
+ "harness": "1.1",
+ "name": "FC27 Gameweek",
+ "prompt": "An iPhone widget of the FC27 FPL Planner: the gameweek stage or deadline, FC27's live gameweek points, Bring It On! mini-league place and gaps, captain, the planned transfer and the latest overall rank.",
+ "look": {
+  "level": 3,
+  "style": "Forest scoreboard",
+  "idea": "This week's points, league place and next deadline",
+  "hero": "the gameweek points as a big number",
+  "archetype": "number",
+  "palette": "forest green ground, off-white ink, lime accent, as the planner site",
+  "type": "rounded, hero 48 bold, rows 15"
+ },
+ "hosts": [
+  "fc27-planner.fc27-fpl.workers.dev"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 15
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}

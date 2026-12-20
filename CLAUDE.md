@@ -623,7 +623,7 @@ bench order, transfers or chip before the deadline?*
   (an Assumption); a Wildcard or Free Hit makes them all free. A net "in minus out" line counts the hit.
 - **iPhone widget (owner, GW16; `widget-ios/`, artifact https://claude.ai/artifact/VHtmeiTMFg5xg597ehhEmM):** a Claude-app Home and Lock
   Screen widget. It reads the Worker's `/api/widget` (`widgetData()` in `worker/src/index.js`, 60-second edge cache, ~0.6 KB, because
-  bootstrap-static is 1.8 MB and widgets can fetch 512 KB at most): GW stage and matches left, FC27's GW points less hits, captain and
+  bootstrap-static is 1.8 MB and widgets can fetch 512 KB at most): GW stage and matches left, FC27's GW points less hits, overall rank (this GW's, with the move since last GW), captain and
   vice with points, Bring It On! place, gap to 1st and to 7th (or 6th), and the saved plan (`rec:{next}`: captain, transfers) with the
   next deadline. The league table's totals lag FPL's live points. Rebuild with the iphone-widget-builder skill (`check.mjs`); only
   `widget.js`, `widget.json` and `look.json` are committed.

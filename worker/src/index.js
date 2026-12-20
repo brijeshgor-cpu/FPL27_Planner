@@ -615,11 +615,12 @@ async function widgetData(env, ctx) {
     const name = {}; for (const e of bs.elements) name[e.id] = e.web_name;
     const cur = bs.events.find((e) => e.is_current) || null, nxt = bs.events.find((e) => e.is_next) || null;
     const gw = cur ? cur.id : nxt ? nxt.id : 1;
-    const [fx, picks, live, lg] = await Promise.all([
+    const [fx, picks, live, lg, prev] = await Promise.all([
       fplJson(`fixtures/?event=${gw}`),
       fplJson(`entry/${WG_ENTRY}/event/${gw}/picks/`).catch(() => null),
       fplJson(`event/${gw}/live/`).catch(() => null),
       fplJson(`leagues-classic/${WG_LEAGUE}/standings/`),
+      gw > 1 ? fplJson(`entry/${WG_ENTRY}/event/${gw - 1}/picks/`).catch(() => null) : null,
     ]);
     const started = fx.filter((f) => f.started).length, done = fx.filter((f) => f.finished || f.finished_provisional).length;
     const inPlay = fx.filter((f) => f.started && !(f.finished || f.finished_provisional)).length;
@@ -638,6 +639,7 @@ async function widgetData(env, ctx) {
     if (picks) {
       const h = picks.entry_history, cap = picks.picks.find((p) => p.is_captain), vc = picks.picks.find((p) => p.is_vice_captain);
       me = { points: h.points, hit: h.event_transfers_cost, chip: picks.active_chip,
+        orank: h.overall_rank || null, orankPrev: prev ? prev.entry_history.overall_rank || null : null,
         cap: cap ? { name: name[cap.element], pts: pts[cap.element] ?? null, mult: cap.multiplier } : null,
         vc: vc ? { name: name[vc.element], pts: pts[vc.element] ?? null } : null };
     }

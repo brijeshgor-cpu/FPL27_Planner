@@ -26,6 +26,7 @@ function facts(ctx) {
   const vc = me && me.vc ? me.vc.name + " " + (me.vc.pts ?? "") : "–";
   return { d, me, lg, pl, open, soon, live: d.stage === "live", stage, gw: "GW" + d.gw,
     pts: me ? String(me.points - me.hit) : "–", hit: me && me.hit ? "after a \u2212" + me.hit + " hit" : "",
+    orank: me && me.orank ? new Intl.NumberFormat(ctx.locale).format(me.orank) : "–", oup: me && me.orank && me.orankPrev ? me.orankPrev - me.orank : 0,
     place: lg ? ord(lg.rank) + " of " + lg.size : "–", up: lg ? lg.last - lg.rank : 0,
     lead: lg && lg.lead ? (lg.rank === 1 ? sign(lg.lead.gap) + " over " + lg.lead.name : -lg.lead.gap + " behind " + lg.lead.name) : "–",
     gap1: lg && lg.lead ? sign(lg.lead.gap) : "–", leadName: lg && lg.lead ? lg.lead.name : "",
@@ -46,17 +47,18 @@ const refresh = () => round("arrow-clockwise", "Refresh", "refresh", undefined, 
 function rowsOf(F, ctx, f) {
   const sm = f === "small", short = sm || f === "medium", R = [];
   if (f === "small" || f === "medium") R.push({ k: "Bring It On!", v: F.place, a: F.up });
+  R.push({ k: "Overall rank", v: F.orank, a: F.oup });
   if (sm) R.push(F.soon ? { k: F.dlLabel, v: when(F.pl.deadline, ctx, { weekday: "short", hour: "2-digit", minute: "2-digit" }) } : { k: F.gw, v: F.stage[0].toUpperCase() + F.stage.slice(1) });
   R.push({ k: F.lg && F.lg.rank === 1 ? "Lead over " + F.leadName : "Gap to 1st · " + F.leadName, v: F.gap1 }, { k: F.paidLabel, v: F.paid }, { k: "Captain", v: F.cap });
-  if (f !== "large") R.push({ k: "Vice-captain", v: F.vc });
+  if (f !== "large" && f !== "extraWide") R.push({ k: "Vice-captain", v: F.vc });
   if (!(sm && F.soon)) R.push({ k: F.dlLabel, v: short && F.open ? when(F.pl.deadline, ctx, { weekday: "short", hour: "2-digit", minute: "2-digit" }) : F.dl });
   R.push({ k: F.planLabel, v: F.plan });
   if (F.moves.length) F.pl.moves.forEach((m, i) => R.push(sm ? { k: "Sell " + m.out, v: "Buy " + m.in } : { k: i ? "Then" : F.movesLabel, v: F.moves[i] }));
   else R.push({ k: F.movesLabel, v: F.pl && F.pl.cap ? "Roll" : "–" });
   return R;
 }
-const line1 = (r, h, font) => HStack({ spacing: 8, height: h, maxWidth: "infinity" }, second(r.k, font, { maxWidth: "infinity", frameAlign: "leading" }), t(r.v, font, "semibold", { layoutPriority: 1, monospacedDigit: true }), r.a ? arrow(r.a, 13) : null);
-const line2 = h => r => VStack({ align: "leading", spacing: 4, height: h, maxWidth: "infinity", frameAlign: "leading" }, HStack({ spacing: 4 }, t(r.v, 13, "semibold", { minScale: 0.8 }), r.a ? arrow(r.a, 13) : null), second(r.k, 13, LEFT));
+const line1 = (r, h, font) => HStack({ spacing: 8, height: h, maxWidth: "infinity" }, second(r.k, font, { maxWidth: "infinity", frameAlign: "leading" }), t(r.v, font, "semibold", { layoutPriority: 1, monospacedDigit: true }), r.a ? arrow(r.a) : null);
+const line2 = h => r => VStack({ align: "leading", spacing: 4, height: h, maxWidth: "infinity", frameAlign: "leading" }, t(r.v + (r.a > 0 ? " ↑" : r.a < 0 ? " ↓" : ""), 13, "semibold", { minScale: 0.8 }), second(r.k, 13, LEFT));
 
 function homeScreen(ctx) {
   const f = ctx.family, F = facts(ctx), H = ctx.height - 40, root = { ...base, design: "rounded" };
@@ -125,7 +127,7 @@ widget = {
     rectangular: ctx => { const F = facts(ctx); return VStack({ align: "leading", spacing: 0, maxWidth: "infinity", frameAlign: "leading" },
       Text(F ? "FC27 · " + F.gw + (F.live ? " live" : "") : "FC27 gameweek", { font: 15, weight: "semibold", lineLimit: 1 }),
       Text(F ? F.pts + " pts · " + F.place : "Loading", { font: 15, lineLimit: 1 }),
-      Text(F ? (F.soon ? "Deadline " + when(F.pl.deadline, ctx, { hour: "2-digit", minute: "2-digit" }) : "C " + F.cap) : "", { font: 15, color: "secondary", lineLimit: 1 })); },
+      Text(F ? (F.soon ? "Deadline " + when(F.pl.deadline, ctx, { hour: "2-digit", minute: "2-digit" }) : "Overall " + F.orank) : "", { font: 15, color: "secondary", lineLimit: 1 })); },
     inline: ctx => { const F = facts(ctx); return Text(F ? "FC27 " + F.pts + " pts · " + (F.lg ? ord(F.lg.rank) : "–") : "FC27 gameweek", { lineLimit: 1 }); },
   },
 };
