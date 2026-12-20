@@ -1,0 +1,6 @@
+# Built by the widget checker on each run; only widget.js, widget.json and look.json are source
+*
+!.gitignore
+!widget.js
+!widget.json
+!look.json
