@@ -406,7 +406,7 @@ const EVERGREEN = /\b(release date|release schedule|how to watch|where to watch|
 
 // Match previews (v3.8): TV guides, team news and predicted line-ups are about a match that hasn't happened. Like
 // evergreen guides, they never lead a story or count as an outlet confirming it.
-const PREVIEW = /\b(team news|predicted (line-?ups?|xi)|confirmed (line-?ups?|xi)|line-?ups? confirmed|how to watch|what (tv )?channel|on tv\?|tv channel|kick-?off time|live stream|match preview|preview:|predictions?:|xi vs|vs [\w .'’-]{2,30} xi)\b/i;
+const PREVIEW = /\b(team news|predicted (line-?ups?|xi)|confirmed (line-?ups?|xi)|line-?ups? confirmed|how to watch|what (tv )?channel|on tv\?|tv channel|what [\w ]{2,25} is (?:live )?on [\w ]{2,25} and when|kick-?off time|live stream|match preview|preview:|predictions?:|xi vs|vs [\w .'’-]{2,30} xi)\b/i;
 const isPrev = (x) => EVERGREEN.test(x.title) || PREVIEW.test(x.title);
 // When one story is in two topics, show it under the more specific one (e.g. Transfers over Football).
 const SPEC = { top: 0, football: 1, pl: 2, culture: 1, business: 1, fpl: 3, transfers: 3, celebrity: 2, tvfilm: 2, money: 2, gaming: 2, education: 2, ai: 2, space: 2, fitness: 2, music: 2 };
@@ -416,7 +416,7 @@ const spec = (t) => t.startsWith("q:") ? 5 : t.startsWith("club:") ? 4 : SPEC[t]
 // first word), their wording is close (tf-idf cosine), they broke within 24 hours, and neither group's outlets are all
 // in the other (so one outlet's separate pieces stay apart). Rule tested on a day's 1,350 groups (v1.9).
 const NAME_SKIP = new Set("the a an and in on at for of to from with after before how why what who when is are was be by as it its uk us new live latest watch video more says said over into not no up man premier league cup world christmas january confirmed transfer news top picks best day week eve boxing year monday tuesday wednesday thursday friday saturday sunday february march april june july august september october november december".split(" "));
-const TEMPLATE = /\b(xi vs|team news|what channel|live|predicted line-?up|transfer news|the latest|quiz|wordle|horoscope)\b/i;
+const TEMPLATE = /\b(xi vs|team news|what channel|live(?=:|!| updates| blog| stream| score| commentary| reaction|$)|predicted line-?up|transfer news|the latest|quiz|wordle|horoscope)\b/i;
 // Names in a headline: capitalised words; its first word goes in a separate, weaker set (it's capitalised anyway).
 const names = (t) => { const nm = new Set(), f = new Set(), first = (t.match(/[A-Za-z'’-]+/) || [""])[0];
   for (const m of t.match(/[A-Z][A-Za-z'’-]+/g) || []) { const w = m.replace(/[’']s$/, "").toLowerCase(); if (w.length > 2 && !NAME_SKIP.has(w)) (m === first ? f : nm).add(w); }
@@ -475,13 +475,21 @@ function mergeSame(clusters, now) {
   return clusters.filter((c) => !c.into);
 }
 function prepare() {
-  const seen = new Map(), now = Date.now();
+  const seen = new Map(), now = Date.now(), same = new Map();
   for (const x of S.raw.items) {
     if (x.date > now + 6e5) x.date = null; else if (x.date > now) x.date = now; // never show a time later than the clock
     if (S.off[x.source]) continue;
-    const prev = seen.get(x.link);
-    if (prev) { if (spec(x.topic) > spec(prev.topic)) prev.topic = x.topic; prev.front ||= x.front; if (x.lp != null) prev.lp = x.lp; continue; }
-    const nn = names(x.title); seen.set(x.link, { ...x, key: x.link, w: words(x.title), nm: nn.nm, nf: new Set([...nn.nm, ...nn.f]) });
+    // v4.3: one outlet's story under a second address counts once: the same headline, or the same article number at the
+    // end of the address (the Independent renames "…-b3105925.html" as it updates a story, sometimes with a new headline).
+    const tk = x.source + "|" + x.title.trim().toLowerCase(), an = (x.link || "").split(/[?#]/)[0].match(/-b?(\d{6,})(?:\.html?)?\/?$/),
+      ak = an && x.source + "#" + an[1], prev = seen.get(x.link) || same.get(tk) || (ak && same.get(ak));
+    const nn = names(x.title), mk = () => ({ key: x.link, w: words(x.title), nm: nn.nm, nf: new Set([...nn.nm, ...nn.f]) });
+    if (prev) { if (spec(x.topic) > spec(prev.topic)) prev.topic = x.topic; prev.front ||= x.front; if (x.lp != null) prev.lp = x.lp;
+      // A newer version of the same article: show its latest headline and address.
+      if (prev.link !== x.link && (x.date || 0) > (prev.date || 0)) { seen.delete(prev.link); const { topic, front, lp } = prev;
+        seen.set(x.link, Object.assign(prev, x, mk(), { topic, front, lp })); same.set(tk, prev); }
+      continue; }
+    const it = { ...x, ...mk() }; seen.set(x.link, it); same.set(tk, it); if (ak) same.set(ak, it);
   }
   const items = [...seen.values()].sort((a, b) => (b.date || 0) - (a.date || 0));
   // Group the same story from different outlets: near-identical headlines, or a close match on the rarer words of
@@ -888,6 +896,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "4.3", d: "2026-12-20", notes: ["A story a news site renamed or moved now shows once, not twice.", "Stories with \"live\" in the headline (like Keane and Wright's row \"live on TV\") now group with the rest of the coverage."] },
   { v: "4.2", d: "2026-12-20", notes: ["UK now shows only UK news: one source was mixing in world stories (like riots in Israel or a crime in Benidorm)."] },
   { v: "4.1", d: "2026-12-19", notes: ["When a news site publishes a new version of its own story (like the William and Kate trip, or the Nick Cannon interview), it now shows as one story instead of two."] },
   { v: "4.0", d: "2026-12-19", notes: ["Pulse now always opens on your Briefing (or Latest, if you chose it in Settings), even if you last left it on Topics or Settings. The same happens when you come back after 30 minutes or more."] },

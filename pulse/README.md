@@ -203,3 +203,17 @@ Rollback: `QUICK_LIVE = false` and deploy.
 - The Sun's all-news feed (`/news/feed/`) in UK mixed in world stories (Israel riots, Benidorm, France riots). UK now uses
   its UK-only feed (`/news/uknews/feed/`). `tests/cases.json` "feeds" guards it.
 - Story memory: `FORGET` drops a source's stories remembered before a feed change, so old ones don't linger for a day.
+
+## Duplicates and "live" headlines (v4.3, evening audit 2)
+- **One article, two addresses.** The Independent renames a page's address as it updates it, so one article came in
+  twice and could land in two groups. `prepare()` now treats one outlet's same headline, or the same article number at
+  the end of the address (`…-b3105925.html`, Mirror `…-37997541`), as one story and keeps the newest version. Sky's
+  `/live/559594` and `/report/559594` share a match number but are different pieces, so a bare number segment doesn't count.
+  Side effect (good): with the copies gone, more coverage groups correctly (Maresca, Haaland–Hull, Fernandes, Gakpo).
+- **"live" in a headline.** The second pass skipped any group whose first headline contained "live", so Keane and Wright's
+  row "live on TV" sat in 3 groups. It now skips only live blogs ("LIVE:", "LIVE!", "live updates/blog/stream/score…").
+- **Tried and dropped:** keeping guides ("What cricket is live on Sky Sports and when?") out of news groups. Both versions
+  moved real Test coverage into a radio guide or split injury news, so the cricket guide stays in the Keane group for now.
+- **Left:** Fernandes in the Independent (names too common that day), the US Christmas storm (BBC vs Al Jazeera share no
+  names), France 24's two Senate-nominee versions (close, but under the same-outlet thresholds).
+- Tests: a `once` case type (only one copy of a headline may be listed) in `tests/run.cjs`.
