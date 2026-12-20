@@ -1,4 +1,7 @@
 {
+  "feeds": [
+    { "topic": "uk", "not": "thesun.co.uk/news/feed/", "why": "v4.2: The Sun's all-news feed put Israel and Benidorm stories under UK (owner, screenshot)" }
+  ],
   "_about": "Regression cases for the news engine. Every inconsistency found and fixed becomes a case here, built from the real headlines of that day (fixtures/DAY.json.gz holds the day's stories, because grouping depends on the whole day's mix). Run: node pulse/tests/run.cjs. deploy checks run it first.",
   "group": [
     {"day": "2026-12-18", "same": true, "a": "Woman suffers life-threatening injuries as three hurt on Glasgow Carnival ride", "b": "Girl and two women hospitalised after Irn-Bru Carnival ride incident", "why": "v3.8: one venue, two names (Glasgow / Irn-Bru Carnival); was split and shown twice in Briefing"},

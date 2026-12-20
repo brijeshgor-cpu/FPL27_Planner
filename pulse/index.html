@@ -888,6 +888,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "4.2", d: "2026-12-20", notes: ["UK now shows only UK news: one source was mixing in world stories (like riots in Israel or a crime in Benidorm)."] },
   { v: "4.1", d: "2026-12-19", notes: ["When a news site publishes a new version of its own story (like the William and Kate trip, or the Nick Cannon interview), it now shows as one story instead of two."] },
   { v: "4.0", d: "2026-12-19", notes: ["Pulse now always opens on your Briefing (or Latest, if you chose it in Settings), even if you last left it on Topics or Settings. The same happens when you come back after 30 minutes or more."] },
   { v: "3.9", d: "2026-12-18", notes: ["TV and streaming stories from music sites (like Billboard's 'Where to watch Frisco King') are now under TV & Film, not Music.", "Fixed a related story sometimes being shown twice when two outlets wrote about it differently.", "Behind the scenes: a nightly check for stories split in two, wrongly joined or out of place, with every fix kept as a permanent test so it can't come back."] },

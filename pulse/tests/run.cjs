@@ -11,11 +11,13 @@ let fails = 0; const say = (ok, what) => { if (!ok) fails++; console.log((ok ? "
 // Server rules: run the Worker's own source here (imports stubbed) and use its functions.
 function serverRules() {
   const src = fs.readFileSync(path.join(ROOT, "src", "index.js"), "utf8").replace(/^import .*$/gm, "").replace(/^export default /m, "const __worker = ").replace(/^export /gm, "");
-  return new Function("DurableObject", "PAGE_SRC", "ICON180", "ICON192", "ICON512", "OG", src + "\nreturn { isRoundup, usOnly, chkTopic, FILTERS };")(class {}, "", "", "", "", "");
+  return new Function("DurableObject", "PAGE_SRC", "ICON180", "ICON192", "ICON512", "OG", src + "\nreturn { isRoundup, usOnly, chkTopic, FILTERS, FEEDS };")(class {}, "", "", "", "", "");
 }
 
 (async () => {
-  const { isRoundup, usOnly, chkTopic, FILTERS } = serverRules();
+  const { isRoundup, usOnly, chkTopic, FILTERS, FEEDS } = serverRules();
+  console.log("Feeds (server)");
+  for (const c of cases.feeds || []) { const urls = (FEEDS[c.topic] || []).map((f) => f[1]); say(!urls.some((u) => u.includes(c.not)), `${c.topic} doesn't use ${c.not} (${c.why})`); }
   console.log("Topic of trade-feed stories (server)");
   for (const c of cases.topic || []) { const got = chkTopic(c.title, c.from, FILTERS[c.from === "celebrity" ? "celeb" : c.from === "gaming" ? "games" : c.from]); say(got === c.expect, `${c.from} -> ${c.expect}${got === c.expect ? "" : " (got " + got + ")"}: ${c.title.slice(0, 60)}`); }
   console.log("Deal round-ups (server)");

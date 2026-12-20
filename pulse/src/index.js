@@ -41,7 +41,7 @@ const STDF = "https://www.standard.co.uk/sport/football/rss", MIRF = "https://ww
 const FEEDS = {
   top: [["BBC News", BBC("news")], ["Sky News", SKY("home")], ["The Guardian", GU("uk")], ["The Independent", "https://www.independent.co.uk/rss"]],
   uk: [["BBC News", BBC("news/uk")], ["Sky News", SKY("uk")], ["The Guardian", GU("uk-news")], ["The Independent", IND("news/uk")], ["Evening Standard", "https://www.standard.co.uk/news/uk/rss"],
-    ["The Sun", "https://www.thesun.co.uk/news/feed/"]],
+    ["The Sun", "https://www.thesun.co.uk/news/uknews/feed/"]], // UK-only feed (v4.2): /news/feed/ mixes in world stories
   world: [["BBC News", BBC("news/world")], ["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"], ["The Guardian", GU("world")], ["Sky News", SKY("world")],
     ["The Independent", IND("news/world")], ["NPR", NPR(1004)], ["DW", "https://rss.dw.com/rdf/rss-en-world"], ["France 24", "https://www.france24.com/en/rss"],
     ["Euronews", "https://www.euronews.com/rss"], ["CBS News", "https://www.cbsnews.com/latest/rss/world"]],
@@ -288,6 +288,10 @@ async function summarise(env, u, title, desc) {
 // as on a front page). Only new or edited stories are written. Rollback: MEMORY_LIVE = false and deploy.
 const MEMORY_LIVE = true;
 const H24 = 864e5;
+// When a source's feed changes, forget its stories remembered before the change (v4.2: The Sun's all-news feed had put
+// world stories under UK; without this they'd have stayed for up to a day).
+const FORGET = [{ source: "The Sun", topic: "uk", before: Date.parse("2026-12-20T14:48:00Z") }];
+const forgot = (x, seen) => FORGET.some((f) => x.source === f.source && x.topic === f.topic && seen < f.before);
 export class Memory extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.sql = ctx.storage.sql;
@@ -312,7 +316,7 @@ export class Memory extends DurableObject {
     if (!born) { born = now; this.sql.exec("INSERT OR REPLACE INTO snap (id, at, body) VALUES (2, ?, '')", now); }
     const est = (link) => { const r = mem.get(link), t = r ? r.seen : now; return t > born + (this.env?.MEM_TEST ? 6e4 : 2 * 36e5) ? t : null; };
     const out = items.map((x) => { if (x.date) return x; const t = est(x.link); return t ? { ...x, date: t, est: 1 } : x; });
-    for (const r of rows) if (!live.has(r.link)) { const x = JSON.parse(r.data); if ((x.date || r.seen) > now - H24 && (!isRoundup(x.title) || (x.topic === "deals" && !usOnly(x.title)))) { const t = !x.date && est(r.link); out.push(t ? { ...x, date: t, est: 1, mem: 1 } : { ...x, mem: 1 }); } }
+    for (const r of rows) if (!live.has(r.link)) { const x = JSON.parse(r.data); if ((x.date || r.seen) > now - H24 && !forgot(x, r.seen) && (!isRoundup(x.title) || (x.topic === "deals" && !usOnly(x.title)))) { const t = !x.date && est(r.link); out.push(t ? { ...x, date: t, est: 1, mem: 1 } : { ...x, mem: 1 }); } }
     // Tidy up now and then: anything first seen over 2 days ago.
     if (Math.random() < 0.03) {
       this.sql.exec("DELETE FROM items WHERE seen < ? AND date IS NOT NULL", now - 2 * H24);

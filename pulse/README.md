@@ -198,3 +198,8 @@ Rollback: `QUICK_LIVE = false` and deploy.
   investigation being grouped with Man City v Hull previews, but "vs" is also in match reports and news, and it broke up
   the Liverpool-Spurs result (7 outlets to 1). Hull remains a known limitation.
 - `scripts/audit_engine.cjs --raw F` keeps the raw capture for before/after replays (`--file F`).
+
+## UK topic (v4.2)
+- The Sun's all-news feed (`/news/feed/`) in UK mixed in world stories (Israel riots, Benidorm, France riots). UK now uses
+  its UK-only feed (`/news/uknews/feed/`). `tests/cases.json` "feeds" guards it.
+- Story memory: `FORGET` drops a source's stories remembered before a feed change, so old ones don't linger for a day.
