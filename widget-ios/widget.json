@@ -1,13 +1,13 @@
 {
- "skill": "870f07ed.7a0f1978",
+ "skill": "870f07ed.2e241449",
  "harness": "1.1",
- "name": "FC27 Gameweek",
- "prompt": "An iPhone widget of the FC27 FPL Planner: the gameweek stage or deadline, FC27's live gameweek points, Bring It On! mini-league place and gaps, captain, the planned transfer and the latest overall rank.",
+ "name": "FC27 Overall Rank",
+ "prompt": "An iPhone widget of the FC27 FPL Planner that shows just my latest overall rank and how many places it changed in the current gameweek.",
  "look": {
   "level": 3,
   "style": "Forest scoreboard",
-  "idea": "This week's points, league place and next deadline",
-  "hero": "the gameweek points as a big number",
+  "idea": "Overall rank now and this week's move",
+  "hero": "the overall rank as a big number",
   "archetype": "number",
   "palette": "forest green ground, off-white ink, lime accent, as the planner site",
   "type": "rounded, hero 48 bold, rows 15"
@@ -23,11 +23,6 @@
    "kind": "poll",
    "origin": "inferred",
    "minutes": 15
-  },
-  {
-   "kind": "clock",
-   "origin": "inferred",
-   "every": 1440
   }
  ]
 }

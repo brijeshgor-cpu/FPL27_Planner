@@ -622,6 +622,8 @@ async function widgetData(env, ctx) {
       fplJson(`leagues-classic/${WG_LEAGUE}/standings/`),
       gw > 1 ? fplJson(`entry/${WG_ENTRY}/event/${gw - 1}/picks/`).catch(() => null) : null,
     ]);
+    const eh = await fplJson(`entry/${WG_ENTRY}/history/`).catch(() => null);
+    const hist = eh ? eh.current.map((h) => [h.event, h.overall_rank]) : [];
     const started = fx.filter((f) => f.started).length, done = fx.filter((f) => f.finished || f.finished_provisional).length;
     const inPlay = fx.filter((f) => f.started && !(f.finished || f.finished_provisional)).length;
     const lastKo = Math.max(0, ...fx.map((f) => Date.parse(f.kickoff_time) || 0));
@@ -639,7 +641,7 @@ async function widgetData(env, ctx) {
     if (picks) {
       const h = picks.entry_history, cap = picks.picks.find((p) => p.is_captain), vc = picks.picks.find((p) => p.is_vice_captain);
       me = { points: h.points, hit: h.event_transfers_cost, chip: picks.active_chip,
-        orank: h.overall_rank || null, orankPrev: prev ? prev.entry_history.overall_rank || null : null,
+        orank: h.overall_rank || null, top: h.overall_rank_percentage ? Number(h.overall_rank_percentage) : null, orankPrev: prev ? prev.entry_history.overall_rank || null : null,
         cap: cap ? { name: name[cap.element], pts: pts[cap.element] ?? null, mult: cap.multiplier } : null,
         vc: vc ? { name: name[vc.element], pts: pts[vc.element] ?? null } : null };
     }
@@ -663,7 +665,7 @@ async function widgetData(env, ctx) {
         plan.moves = (r.buys || []).map((b) => ({ out: name[b.out], in: name[b.inn], gain: b.gain, hit: !!b.hit }));
       }
     }
-    const body = { gw, stage, played: done, started, fixtures: fx.length, kickoff: isFinite(firstKo) ? firstKo : null, me, league, plan, at: Date.now() };
+    const body = { hist, gw, stage, played: done, started, fixtures: fx.length, kickoff: isFinite(firstKo) ? firstKo : null, me, league, plan, at: Date.now() };
     const res = new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
     ctx && ctx.waitUntil(cache.put(key, res.clone()));
     return res;

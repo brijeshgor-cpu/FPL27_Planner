@@ -622,11 +622,12 @@ bench order, transfers or chip before the deadline?*
   Free or −4. The hit comes from their history's transfer cost; FPL charges it to the gameweek, so the last moves made are marked −4
   (an Assumption); a Wildcard or Free Hit makes them all free. A net "in minus out" line counts the hit.
 - **iPhone widget (owner, GW16; `widget-ios/`, artifact https://claude.ai/artifact/VHtmeiTMFg5xg597ehhEmM):** a Claude-app Home and Lock
-  Screen widget. It reads the Worker's `/api/widget` (`widgetData()` in `worker/src/index.js`, 60-second edge cache, ~0.6 KB, because
-  bootstrap-static is 1.8 MB and widgets can fetch 512 KB at most): GW stage and matches left, FC27's GW points less hits, overall rank (this GW's, with the move since last GW), captain and
-  vice with points, Bring It On! place, gap to 1st and to 7th (or 6th), and the saved plan (`rec:{next}`: captain, transfers) with the
-  next deadline. The league table's totals lag FPL's live points. Rebuild with the iphone-widget-builder skill (`check.mjs`); only
-  `widget.js`, `widget.json` and `look.json` are committed.
+  Screen widget that shows only FC27's overall rank (owner asked to cut it down to that): the live rank, places moved this gameweek,
+  top %, and earlier gameweeks' ranks and moves (bars of the moves in the larger sizes). It reads the Worker's `/api/widget`
+  (`widgetData()` in `worker/src/index.js`, 60-second edge cache; bootstrap-static is 1.8 MB and widgets can fetch 512 KB at most),
+  which also carries the GW stage, points, captain, league gaps and saved plan. The current week's rank comes from the live picks
+  (`me.orank`): FPL's `entry/history` updates later. Rebuild with the iphone-widget-builder skill (`check.mjs`); only `widget.js`,
+  `widget.json` and `look.json` are committed.
 - **Standings on phones (owner's design, GW15):** `standPhoneHTML(sorted, meRow)` / `wireStandPhone()` replace the card
   table (`.st-desk`, kept on wider screens) with a one-line-per-manager league table for all managers: position badge (green
   for the paid places) with movement, team and manager, GW points, and a last column switched by Total / Captain / Chips /
