@@ -1,5 +1,5 @@
 // Flick XI service worker: cache-first so the game plays offline after the first load.
-const C = 'flickxi-v1';
+const C = 'flickxi-v2';
 const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'src/app.js', 'src/ai.js', 'src/audio.js', 'src/config.js', 'src/match.js', 'src/physics.js', 'src/render.js', 'src/storage.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
