@@ -1,5 +1,32 @@
 # Flick XI development changelog
 
+## v0.3 (2026-12-21): Phases 3–6
+
+### Fixed: kick-off balance
+Each format now has its own kick-off spacing (`kickD`: [kicking team, receiving team] distance from the ball): 3v3 [70, 130], 5v5 [130, 74]. Professional vs Professional, share of next goals scored by the team kicking off: 3-a-side 30% → **47%** (95/203), 5-a-side 66% → **53%** (66/125). Both inside the 45–55% target.
+
+### New
+- **Career** (`career.js`): 5 divisions × 10 fictional clubs, double round robin (18 matches), top 2 up and bottom 2 down, a knockout cup each season (you plus 7 clubs from nearby divisions, QF after round 5, SF after 10, final after 15), simulated results elsewhere (Poisson from club strength), history, trophies, records, strength drift. Opponent level comes from club strength. Separate 3v3 and 5v5 saves.
+- **Knockouts:** a level match goes to golden goal (12 flicks, next goal wins), then penalties.
+- **Penalty Shootout** (`penalty.js`): best of five, then sudden death. The keeper commits a dive first, hidden; the taker shoots; both move at the same instant in the real physics. Neither side, human or computer, sees the other's choice. AI vs AI conversion 60–68%. A human keeper who guesses the side and dives with medium power saves almost every time; full power flies past the post. A human keeper is therefore a little stronger than the computer one (watch item).
+- **Survival:** wins in a row; the opponent steps up a level every two wins; one defeat ends the run.
+- **Cup Competition:** QF, SF, final against rising opposition.
+- **Daily Finish** (`daily.js`): nine challenge types. A seeded layout per date, team size and physics version; a bounded search with the real physics must find a solution before a puzzle is used (otherwise the next seed is tried). Built in a Web Worker and cached per day. Attempts, first-try, streak and longest streak; practice after solving doesn't change the result; a solution replay after solving or three attempts.
+- **Achievements** (15) and **Locker:** 9 pitches and 5 disc designs, unlocked by play. Cosmetic only.
+- **AI in a Web Worker** (falls back to the main thread). The worker returns the same move as the main thread for the same seed.
+- **Statistics:** filters for Career, Cup and Survival; mode tiles (Survival best, daily streaks, cups, titles, promotions, shootouts).
+- **Accessibility:** a screen-reader live region announces turns, goals and results; sheets are marked as dialogs.
+- **Phase 5:** packaging notes (`docs/packaging.md`).
+- **Phase 6:** `server/referee.mjs`, the authoritative referee: validates turn, piece, numbers, ranges and sequence number; simulates to rest; publishes positions and a state hash; replays a move log to the same hash. Architecture in `docs/online-architecture.md`. Not deployed: it needs hosting (e.g. a Cloudflare Durable Object).
+
+### Checks
+- `tests/run.mjs`: 51 passed, 0 failed (new: golden goal, kick-off spacing, shootout rules and fairness, career seasons with promotion and relegation, daily puzzles deterministic and solvable, achievements, referee validation and replay).
+- Browser run (iPhone size light, desktop dark): career with a cup tie won on penalties, Daily Finish solved, Survival, a full Cup, a full shootout, statistics, achievements, locker; no console errors.
+
+### Known limits
+- Daily Finish determinism relies on IEEE floating point; all major browsers agree in practice, but it isn't proven across every device. The stored layout plus the physics version is what's shared.
+- Local-multiplayer penalties: the keeper's pull is visible while dragging; the other player should look away.
+
 ## v0.2 (2026-12-21): smoother movement (physics v2)
 
 ### Changes

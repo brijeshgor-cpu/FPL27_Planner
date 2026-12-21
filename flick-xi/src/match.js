@@ -7,25 +7,60 @@ export function newStats() {
     flicks: 0, powerSum: 0, bonus: 0, possTurns: 0, turns: 0, streak: 0, bestStreak: 0, forfeits: 0, gifted: 0 };
 }
 
-export function buildWorld(opts, formations) {
+function pieceBody(opts, fmt, p, t, x, y) {
+  const a = opts.rules === 'tactical' ? ATTR[p.role] : NEUTRAL;
+  return { x, y, r: fmt.discR * a.r, m: MAT.disc.m * a.m, k: MAT.disc.k * a.k, mu: MAT.disc.mu * a.mu,
+    team: t, role: p.role, n: p.n, vmax: fmt.maxV * a.v, curve: a.curve };
+}
+
+// kick: team kicking off (null for no kick-off layout). opts.layout places everything explicitly (Daily Finish, penalties).
+export function buildWorld(opts, formations, kick = null) {
   const fmt = FORMATS[opts.size];
   const w = makeWorld(fmt);
+  if (opts.layout) {
+    for (const p of opts.layout.pieces) addBody(w, pieceBody(opts, fmt, p, p.team, p.x * fmt.W, p.y * fmt.H));
+    const [bx, by] = opts.layout.ball;
+    addBody(w, { x: bx * fmt.W, y: by * fmt.H, r: fmt.ballR, m: MAT.ball.m, k: MAT.ball.k, mu: MAT.ball.mu, team: -1 });
+    return w;
+  }
   for (let t = 0; t < 2; t++) {
     const key = formations[t] || DEFAULT_FORMATION[opts.size];
     let pieces = FORMATIONS[opts.size][key].p;
     if (opts.custom && opts.custom[t]) pieces = opts.custom[t];
     for (const p of pieces) {
-      const a = opts.rules === 'tactical' ? ATTR[p.role] : NEUTRAL;
       const fx = t === 0 ? p.x : 1 - p.x, fy = t === 0 ? p.y : 1 - p.y;
-      addBody(w, {
-        x: fx * fmt.W, y: fy * fmt.H, r: fmt.discR * a.r, m: MAT.disc.m * a.m,
-        k: MAT.disc.k * a.k, mu: MAT.disc.mu * a.mu, team: t, role: p.role, n: p.n,
-        vmax: fmt.maxV * a.v, curve: a.curve,
-      });
+      addBody(w, pieceBody(opts, fmt, p, t, fx * fmt.W, fy * fmt.H));
     }
   }
   addBody(w, { x: fmt.W / 2, y: fmt.H / 2, r: fmt.ballR, m: MAT.ball.m, k: MAT.ball.k, mu: MAT.ball.mu, team: -1 });
+  if (kick != null && !opts.custom) kickoffLayout(w, fmt, kick);
   return w;
+}
+
+// Kick-off fairness: each side's outfield pieces start at least a set distance from the ball (fmt.kickD:
+// [kicking team, receiving team]), tuned per format by simulation so the kicking-off side scores the next goal
+// about half the time.
+function kickoffLayout(w, fmt, kick) {
+  const ball = w.ball;
+  for (const p of w.bodies) {
+    if (p.team === -1 || p.role === 'GK') continue;
+    const D = fmt.kickD[p.team === kick ? 0 : 1];
+    let dx = p.x - ball.x, dy = p.y - ball.y, d = Math.hypot(dx, dy);
+    if (d >= D) continue;
+    if (d < 1) { dx = 0; dy = p.team === 0 ? 1 : -1; d = 1; }
+    let nx = ball.x + dx / d * D, ny = ball.y + dy / d * D;
+    const lim = p.team === 0 ? fmt.H / 2 + p.r + 2 : fmt.H / 2 - p.r - 2;
+    if ((p.team === 0 && ny < lim) || (p.team === 1 && ny > lim)) {
+      const yy = lim - ball.y, xx = Math.sqrt(Math.max(0, D * D - yy * yy));
+      ny = lim; nx = ball.x + (dx >= 0 ? xx : -xx);
+    }
+    p.x = Math.max(p.r, Math.min(fmt.W - p.r, nx)); p.y = ny;
+  }
+  for (const p of w.bodies) if (p.team !== -1) {
+    for (let i = 0; i < 30 && w.bodies.some(b => b !== p && Math.hypot(b.x - p.x, b.y - p.y) < b.r + p.r + 1); i++) {
+      p.x = Math.max(p.r, Math.min(fmt.W - p.r, p.x + (p.x < fmt.W / 2 ? -1 : 1) * p.r * 0.5));
+    }
+  }
 }
 
 export function createMatch(opts) {
@@ -34,7 +69,7 @@ export function createMatch(opts) {
   o.formations = o.formations || [DEFAULT_FORMATION[o.size], DEFAULT_FORMATION[o.size]];
   const len = MATCH_LENGTHS[o.length] || MATCH_LENGTHS.ft3;
   const s = {
-    opts: o, len, fmt: FORMATS[o.size], w: buildWorld(o, o.formations),
+    opts: o, len, fmt: FORMATS[o.size], w: buildWorld(o, o.formations, o.mode === 'training' ? null : o.first),
     score: [0, 0], turn: o.first, kick: o.first, flicksUsed: 0, turnFlicks: 1,
     bonusNext: [0, 0], seqBonusUsed: false, phase: 'aim', stats: [newStats(), newStats()],
     log: [], clock: 0, over: false, result: null, msg: '', lastOut: null, goalsLog: [],
@@ -166,11 +201,11 @@ export function resolve(s) {
     s.goalsLog.push({ team: ben, own: out.own, flick: s.flicksUsed, rebound: out.rebound });
     s.msg = out.own ? 'Own goal' : out.rebound ? 'Goal: off the cushion' : 'Goal';
     s.lastGoal = ben;
-    if (!training && s.len.goals && s.score[ben] >= s.len.goals) return finish(s);
-    if (!training && checkEnd(s)) return finish(s);
+    if (!training && ((s.len.goals && s.score[ben] >= s.len.goals) || s.golden)) { finish(s); return out; }
+    if (!training && checkEnd(s) && finish(s)) return out;
     // conceding team kicks off; formations may have changed
-    s.w = buildWorld(s.opts, s.opts.formations);
     s.turn = training ? 0 : 1 - ben; s.kick = s.turn;
+    s.w = buildWorld(s.opts, s.opts.formations, training ? null : s.turn);
     s.turnFlicks = 1; s.seqBonusUsed = false; s.bonusNext = [0, 0];
     s.phase = 'aim';
     return out;
@@ -183,7 +218,8 @@ export function resolve(s) {
     s.stats[0].turns++; s.stats[1].turns++;
   }
   if (training) { s.turnFlicks = 1; s.phase = 'aim'; s.msg = notes.join(' · '); return out; }
-  if (checkEnd(s)) return finish(s);
+  if (checkEnd(s) && finish(s)) return out;
+  if (s.goldenStart) { s.goldenStart = false; notes.unshift('Golden goal: next goal wins'); }
 
   const tactical = s.opts.rules === 'tactical';
   if (tactical && out.pass && !s.seqBonusUsed && s.turnFlicks <= 0) {
@@ -209,7 +245,7 @@ export function forfeit(s) {
   s.stats[s.turn].forfeits++;
   if (!isTraining(s)) s.flicksUsed++;
   s.msg = 'Time up: turn lost';
-  if (checkEnd(s)) { finish(s); return; }
+  if (checkEnd(s) && finish(s)) return;
   passTurn(s);
   s.msg = 'Time up: turn lost';
 }
@@ -220,11 +256,19 @@ function checkEnd(s) {
   return false;
 }
 
+// Returns false when a knockout match goes to golden goal instead of ending.
+// Golden goal: up to 12 more flicks, next goal wins; still level after that means penalties (result.pens).
+export const GOLDEN_FLICKS = 12;
 function finish(s) {
-  s.over = true; s.phase = 'over';
   const [a, b] = s.score;
-  s.result = { winner: a > b ? 0 : b > a ? 1 : -1 };
-  return s.lastOut;
+  if (s.opts.knockout && a === b && !s.golden) {
+    s.golden = true; s.goldenStart = true;
+    s.len = { ...s.len, goals: 0, seconds: 0, flicks: s.flicksUsed + GOLDEN_FLICKS };
+    return false;
+  }
+  s.over = true; s.phase = 'over';
+  s.result = { winner: a > b ? 0 : b > a ? 1 : -1, pens: !!s.opts.knockout && a === b };
+  return true;
 }
 
 // Box limit: only the keeper and one outfield piece may rest in their own goal area.
@@ -261,13 +305,14 @@ function freeSpot(w, self, x, y) {
 }
 
 export function serialize(s) {
-  const { opts, score, turn, kick, flicksUsed, turnFlicks, bonusNext, seqBonusUsed, stats, clock, goalsLog } = s;
-  return { v: 1, opts, score, turn, kick, flicksUsed, turnFlicks, bonusNext, seqBonusUsed, stats, clock, goalsLog, pos: snapshot(s.w) };
+  const { opts, score, turn, kick, flicksUsed, turnFlicks, bonusNext, seqBonusUsed, stats, clock, goalsLog, golden, len } = s;
+  return { v: 1, opts, score, turn, kick, flicksUsed, turnFlicks, bonusNext, seqBonusUsed, stats, clock, goalsLog, golden, len, pos: snapshot(s.w) };
 }
 export function deserialize(d) {
   const s = createMatch(d.opts);
   Object.assign(s, { score: d.score, turn: d.turn, kick: d.kick, flicksUsed: d.flicksUsed, turnFlicks: d.turnFlicks,
-    bonusNext: d.bonusNext, seqBonusUsed: d.seqBonusUsed, stats: d.stats, clock: d.clock, goalsLog: d.goalsLog || [] });
+    bonusNext: d.bonusNext, seqBonusUsed: d.seqBonusUsed, stats: d.stats, clock: d.clock, goalsLog: d.goalsLog || [], golden: !!d.golden });
+  if (d.len) s.len = d.len;
   restore(s.w, d.pos);
   return s;
 }

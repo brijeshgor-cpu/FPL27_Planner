@@ -14,6 +14,8 @@ export const FORMATS = {
     maxV: 1500,                     // max disc launch speed (units/s)
     pullMax: 150,                   // pull distance for full power
     boxLimit: 1,                    // outfield pieces allowed to rest in own goal area
+    kickD: [70, 130],               // kick-off: min distance from the ball [kicking team, receiving team]
+    penSpot: 1.0,                   // penalty spot distance as a share of the penalty area depth
   },
   5: {
     size: 5, W: 620, H: 980,
@@ -24,6 +26,8 @@ export const FORMATS = {
     maxV: 1550,
     pullMax: 150,
     boxLimit: 1,
+    kickD: [130, 74],
+    penSpot: 0.75,
   },
 };
 

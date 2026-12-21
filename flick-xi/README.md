@@ -7,23 +7,23 @@
 - Select one of your discs, pull back (further = more power), aim and release. Releasing inside the disc, a second finger, right-click or Esc cancels.
 - Keyboard: `1`–`5` select a piece, arrows aim (Shift for fine) and set power, Space flicks, Esc cancels or pauses.
 
-## What's in this release (Phases 1–2, plus Training Ground)
+## What's in this release (Phases 1–6)
 | Area | Status |
 |---|---|
-| 3-a-side and 5-a-side, balanced separately (pitch, disc size, goal width, box) | Done |
+| 3-a-side and 5-a-side, balanced separately (pitch, disc size, goal width, box, kick-off spacing) | Done |
 | All formations: 3v3 `1-1`, `2-0`, `0-2`; 5v5 `2-1-1`, `1-2-1`, `1-1-2`, `3-0-1`, `2-0-2`, `0-3-1` | Done |
-| Custom deterministic physics (fixed 1/120 s step × 4 substeps) | Done |
-| Flick controls: touch, mouse, stylus (pointer events), cancel, limited preview | Done |
-| Turns, 20 s turn clock, kick-offs, own goals, box limit | Done |
-| Match lengths: first to 1/3/5 (with a flick cap), 20 flicks, 3 minutes | Done |
-| Arcade and Tactical rules (pass-and-move, counter flick, controlled spin, attributes) | Done |
-| AI: Beginner → Legendary, physics search, no cheating | Done |
-| Quick Match, Local Multiplayer, Training Ground (4 drills, full-trajectory assist) | Done |
-| Match statistics, full-time screen, records per configuration with filters | Done |
-| Save and resume an unfinished match; PWA (offline after first load) | Done |
-| Light and dark mode, sound, haptics, reduced motion | Done |
-| Career, Cup, Daily Finish, Survival, Penalties, achievements, cosmetics | Phases 3–4 (listed as coming in Game modes) |
-| Online multiplayer | Phase 6 (needs an authoritative server) |
+| Custom deterministic physics (fixed 1/120 s step × 4 substeps), interpolated rendering | Done |
+| Arcade and Tactical rules, AI Beginner → Legendary (search runs in a Web Worker) | Done |
+| Quick Match, Local Multiplayer, Training Ground | Done |
+| **Career:** five divisions of ten clubs, 18-match double round robin, promotion and relegation, a cup each season, history, trophies; separate 3v3 and 5v5 saves | Done |
+| **Cup Competition:** QF, SF, final; level matches go to golden goal, then penalties | Done |
+| **Survival:** win in a row, the opposition steps up every two wins | Done |
+| **Penalty Shootout:** hidden keeper dive, then the shot; both move together in the real physics | Done |
+| **Daily Finish:** one seeded puzzle a day per team size, checked solvable by a physics search before it's shown; streaks, solution replay | Done |
+| Achievements (15), unlockable pitches (9) and disc designs (5), statistics across modes | Done |
+| PWA, offline, light/dark, sound, haptics, reduced motion, keyboard play, screen-reader announcements | Done |
+| App-store packaging | Documented (`docs/packaging.md`) |
+| Online multiplayer | Referee engine done and tested (`server/referee.mjs`); hosting not deployed (`docs/online-architecture.md`) |
 
 ## Architecture (`src/`)
 | File | Responsibility |
@@ -35,13 +35,19 @@
 | `render.js` | Canvas drawing only. |
 | `audio.js` | Synthesised sounds and haptics. |
 | `storage.js` | Preferences, per-configuration records, active match (localStorage). |
-| `app.js` | Screens, input controller, game loop. |
+| `penalty.js` | Shootout rules, hidden keeper dive, AI taker and keeper. |
+| `career.js` | Leagues, fixtures, simulated results, cup, promotion and relegation, history. No DOM. |
+| `daily.js` | Daily Finish: seeded layouts, objectives, physics solver. |
+| `progress.js` | Achievements and cosmetic unlocks. |
+| `ai-worker.js` | Web Worker that runs the AI search and Daily Finish generation off the main thread. |
+| `app.js` | Screens, input controller, game loop, modes. |
+| `../server/referee.mjs` | Authoritative referee for online play: validates inputs, simulates, hashes, replays. |
 
-The physics, match and AI modules run headless in Node, which is how the tests and balancing simulations work. That separation is also the base for an authoritative server later (Phase 6): the server would run `match.js` + `physics.js` and accept only `(piece, angle, power, spin)` inputs.
+The physics, match and AI modules run headless in Node, which is how the tests, the balancing simulations and the online referee work: the referee runs `match.js` + `physics.js` and accepts only `(piece, angle, power, spin)` inputs.
 
 ## Tests
 ```
-node tests/run.mjs        # 37 unit and rule tests
+node tests/run.mjs        # 51 unit, rule, mode and referee tests
 node tests/sim.mjs        # AI-vs-AI balancing (≈ 10 min); `quick` for a short run
 ```
 Results and balancing decisions: `docs/CHANGELOG.md`; raw numbers: `docs/sim-results.json`.

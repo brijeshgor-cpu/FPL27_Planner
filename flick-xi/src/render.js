@@ -30,7 +30,7 @@ export function draw(view, w, o) {
   const { ctx, dpr, s, ox, oy } = view, f = w.fmt;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, view.canvas.width, view.canvas.height);
-  ctx.drawImage(pitchLayer(view, w), 0, 0);              // static pitch, drawn once per resize
+  ctx.drawImage(pitchLayer(view, w, o.pitch || PITCH), 0, 0);              // static pitch, drawn once per resize
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
   drawGoals(ctx, w, o);
   if (o.trail) drawTrail(ctx, o.trail, w.ball.r);
@@ -48,13 +48,13 @@ export function draw(view, w, o) {
   if (o.aim) aim(ctx, w, o.aim, o);
 }
 
-function drawPitch(ctx, w) {
-  const f = w.fmt, W = f.W, H = f.H, m = 12, L = PITCH.line;
+function drawPitch(ctx, w, P = PITCH) {
+  const f = w.fmt, W = f.W, H = f.H, m = 12, L = P.line;
   // surround and grass
-  round(ctx, -m, -m, W + 2 * m, H + 2 * m, 18); ctx.fillStyle = PITCH.edge; ctx.fill();
+  round(ctx, -m, -m, W + 2 * m, H + 2 * m, 18); ctx.fillStyle = P.edge; ctx.fill();
   ctx.save(); round(ctx, -m, -m, W + 2 * m, H + 2 * m, 18); ctx.clip();
-  ctx.fillStyle = PITCH.grass; ctx.fillRect(-m, -m, W + 2 * m, H + 2 * m);
-  const bands = 10; ctx.fillStyle = PITCH.stripe;
+  ctx.fillStyle = P.grass; ctx.fillRect(-m, -m, W + 2 * m, H + 2 * m);
+  const bands = 10; ctx.fillStyle = P.stripe;
   for (let i = 0; i < bands; i += 2) ctx.fillRect(-m, (H / bands) * i, W + 2 * m, H / bands);
   ctx.restore();
   ctx.strokeStyle = L; ctx.lineWidth = 3; ctx.globalAlpha = 0.85;
@@ -66,21 +66,22 @@ function drawPitch(ctx, w) {
     const y0 = top ? 0 : H, d = top ? 1 : -1;
     ctx.strokeRect((W - f.penW) / 2, top ? 0 : H - f.penH, f.penW, f.penH);
     ctx.strokeRect((W - f.boxW) / 2, top ? 0 : H - f.boxH, f.boxW, f.boxH);
+    ctx.beginPath(); ctx.arc(W / 2, y0 + d * f.penH * f.penSpot, 3.5, 0, 7); ctx.fillStyle = L; ctx.fill();
     ctx.beginPath(); ctx.arc(W / 2, y0 + d * (f.penH - 40), 70, top ? 0.25 * Math.PI : 1.25 * Math.PI, top ? 0.75 * Math.PI : 1.75 * Math.PI); ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
 
 // The grass and markings never change during a match: cache them on an offscreen canvas.
-function pitchLayer(view, w) {
+function pitchLayer(view, w, P) {
   const c = view.canvas, f = w.fmt;
-  const key = `${c.width}x${c.height}|${view.s}|${view.ox}|${view.oy}|${f.size}`;
+  const key = `${c.width}x${c.height}|${view.s}|${view.ox}|${view.oy}|${f.size}|${P.id || 'classic'}|${f.penSpot}|${w.markSpot || ''}`;
   if (view.pitchKey !== key) {
     const off = view.pitch || (view.pitch = document.createElement('canvas'));
     off.width = c.width; off.height = c.height;
     const x = off.getContext('2d');
     x.setTransform(view.dpr * view.s, 0, 0, view.dpr * view.s, view.dpr * view.ox, view.dpr * view.oy);
-    drawPitch(x, w);
+    drawPitch(x, w, P);
     view.pitchKey = key;
   }
   return view.pitch;
@@ -99,7 +100,7 @@ function drawGoals(ctx, w, o) {
   for (const top of [true, false]) {
     const jig = o.netJiggle && o.netJiggle.top === top ? Math.sin(o.netJiggle.t * 40) * 3 * Math.max(0, 1 - o.netJiggle.t / 0.6) : 0;
     const y = top ? -f.goalD : H, gx = w.gx0;
-    ctx.fillStyle = PITCH.net; round(ctx, gx, y + (top ? jig : 0), f.goalW, f.goalD + (top ? -jig : jig), 4); ctx.fill();
+    ctx.fillStyle = (o.pitch || PITCH).net; round(ctx, gx, y + (top ? jig : 0), f.goalW, f.goalD + (top ? -jig : jig), 4); ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.rect(gx, y, f.goalW, f.goalD); ctx.clip();
     ctx.strokeStyle = 'rgba(185,211,193,0.22)'; ctx.lineWidth = 1;
     for (let x = gx; x <= gx + f.goalW; x += 11) line(ctx, x, y, x, y + f.goalD);
@@ -117,12 +118,25 @@ function shadow(ctx, b) {
 }
 
 function piece(ctx, b, col, o) {
-  const gk = b.role === 'GK';
-  const fill = gk ? mix(col, '#101418', 0.28) : col;
+  const gk = b.role === 'GK', design = o.disc || 'rings';
+  const fill = gk ? mix(col, '#101418', 0.28) : col, light = mix(col, '#FFFFFF', 0.45);
   ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fillStyle = fill; ctx.fill();
-  ctx.lineWidth = b.r * 0.12; ctx.strokeStyle = mix(col, '#FFFFFF', 0.45); ctx.stroke();
-  ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.68, 0, 7);
-  ctx.lineWidth = gk ? b.r * 0.1 : 1.6; ctx.strokeStyle = gk ? mix(col, '#FFFFFF', 0.35) : 'rgba(255,255,255,0.32)'; ctx.stroke();
+  if (design === 'split') {
+    ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.clip();
+    ctx.fillStyle = mix(fill, '#FFFFFF', 0.18); ctx.fillRect(b.x, b.y - b.r, b.r, b.r * 2); ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7);
+  ctx.lineWidth = b.r * (design === 'solid' ? 0.06 : 0.12); ctx.strokeStyle = light; ctx.stroke();
+  if (design === 'rings' || gk) {
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.68, 0, 7);
+    ctx.lineWidth = gk ? b.r * 0.1 : 1.6; ctx.strokeStyle = gk ? mix(col, '#FFFFFF', 0.35) : 'rgba(255,255,255,0.32)'; ctx.stroke();
+  }
+  if (design === 'halo') { ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.84, 0, 7); ctx.lineWidth = b.r * 0.16; ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.stroke(); }
+  if (design === 'star') {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? b.r * 0.36 : b.r * 0.82; ctx[i ? 'lineTo' : 'moveTo'](b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.fill();
+  }
   ctx.fillStyle = lum(fill) > 0.62 ? '#1B242B' : '#F7F8F8';
   ctx.font = `700 ${Math.round(b.r * 0.78)}px Inter, system-ui, sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

@@ -3,6 +3,12 @@ import { FORMATS, FORMATIONS, MATCH_LENGTHS, MAT } from '../src/config.js';
 import { makeWorld, addBody, flick, step, runToRest, cloneWorld, travel, speedFor } from '../src/physics.js';
 import { createMatch, doFlick, simStep, resolve, analyseFlick, forfeit, serialize, deserialize, inBox, buildWorld } from '../src/match.js';
 import { chooseSync, LEVELS, rng } from '../src/ai.js';
+import { GOLDEN_FLICKS } from '../src/match.js';
+import * as PEN from '../src/penalty.js';
+import * as CAR from '../src/career.js';
+import * as DAILY from '../src/daily.js';
+import * as PROG from '../src/progress.js';
+import * as REF from '../server/referee.mjs';
 
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + ': ' + e.message); } };
@@ -214,6 +220,139 @@ t('Professional finds an open goal', () => {
     if (s.score[0]) goals++;
   }
   ok(goals >= 4, 'goals ' + goals + '/6');
+});
+
+
+console.log('Golden goal and knockouts');
+t('knockout draw goes to golden goal, then penalties', () => {
+  const s = createMatch({ size: 5, length: 'f20', knockout: true });
+  s.flicksUsed = 20; s.score = [1, 1];
+  forfeit(s);                                // the turn that ends normal time
+  ok(!s.over && s.golden, 'golden goal started');
+  ok(s.len.flicks === 21 + GOLDEN_FLICKS, 'golden flicks ' + s.len.flicks);
+  s.flicksUsed = s.len.flicks - 1; forfeit(s);
+  ok(s.over && s.result.pens && s.result.winner === -1, 'penalties needed');
+});
+t('league draw stays a draw', () => {
+  const s = createMatch({ size: 3, length: 'f20' }); s.flicksUsed = 20; forfeit(s);
+  ok(s.over && s.result.winner === -1 && !s.result.pens, 'draw');
+});
+t('serialize keeps golden goal', () => {
+  const s = createMatch({ size: 5, length: 'f20', knockout: true }); s.flicksUsed = 20; forfeit(s);
+  const d = deserialize(JSON.parse(JSON.stringify(serialize(s))));
+  ok(d.golden && d.len.flicks === s.len.flicks, 'restored');
+});
+t('kick-off layout keeps fmt.kickD from the ball', () => {
+  for (const size of [3, 5]) for (const k of [0, 1]) {
+    const s = createMatch({ size, first: k }), f = FORMATS[size], b = s.w.ball;
+    for (const p of s.w.bodies) if (p.team !== -1 && p.role !== 'GK') ok(Math.hypot(p.x - b.x, p.y - b.y) >= Math.min(...f.kickD) - 1, `${size} ${k} too close`);
+    noOverlap(s.w);
+  }
+});
+
+console.log('Penalties');
+t('shootout: best of five ends early once decided', () => {
+  const s = PEN.createShootout({ size: 5 });
+  const kick = goal => { s.w.goal = goal ? s.shooter : -1; s.w.events = []; PEN.resolveKick(s); };
+  kick(true); kick(false); kick(true); kick(false); kick(true); kick(false);   // 3-0 after 3 each
+  ok(s.over && s.result.winner === 0 && s.result.score.join() === '3,0', JSON.stringify(s.result));
+});
+t('shootout: sudden death after 5-5 level', () => {
+  const s = PEN.createShootout({ size: 3 });
+  const kick = goal => { s.w.goal = goal ? s.shooter : -1; s.w.events = []; PEN.resolveKick(s); };
+  for (let i = 0; i < 10; i++) kick(true);
+  ok(!s.over, 'still going'); kick(true); kick(false);
+  ok(s.over && s.result.winner === 0, 'sudden death');
+});
+t('keeper dive is clamped to the goal line', () => {
+  const s = PEN.createShootout({ size: 5 });
+  for (const a of [Math.PI / 2, -Math.PI / 2, 2, -2, 0.3]) { const d = PEN.clampDive(s, a); const off = Math.min(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))), Math.abs(Math.atan2(Math.sin(d - Math.PI), Math.cos(d - Math.PI)))); ok(off <= PEN.KEEPER_CONE + 1e-9, 'angle ' + a); }
+});
+t('penalties are fair: guessing the side with a measured dive saves, guessing wrong concedes', () => {
+  for (const size of [3, 5]) {
+    let wrong = 0, right = 0, n = 0;
+    for (let k = 0; k < 24; k++) {
+      const s = PEN.createShootout({ size, first: k % 2 }), sh = PEN.aiShot(s, 3, 100 + k);
+      // a disc moving right of the ball's centre strikes its right side, so the ball goes left (and vice versa)
+      const ballLeft = Math.cos(sh.angle) > 0, sideAng = ballLeft ? Math.PI : 0;
+      n++;
+      if (PEN.trial(s, { angle: Math.PI - sideAng, power: 0.5 }, sh)) wrong++;
+      if (PEN.trial(s, { angle: sideAng, power: 0.5 }, sh)) right++;
+    }
+    console.log(`       ${size}-a-side: right side ${n - right}/${n} saved, wrong side ${n - wrong}/${n} saved`);
+    ok(wrong >= n * 0.8, 'wrong-way dive should concede');
+    ok(right <= n * 0.3, 'right-way dive should usually save');
+  }
+});
+
+console.log('Career');
+t('career: 10 clubs a division, 18 rounds, promotion after a winning season', () => {
+  const c = CAR.newCareer({ size: 5, name: 'FC27', colours: ['#D65B54', '#E8ECEE'], formation: '2-1-1', seed: 7 });
+  ok(c.divs.length === 5 && c.divs.every(d => d.length === 10), 'divisions');
+  ok(c.fixtures.length === 18 && c.fixtures.every(r => r.length === 5), 'fixtures');
+  const seen = new Set(); for (const r of c.fixtures) for (const [h, a] of r) seen.add(h + '-' + a); ok(seen.size === 90, 'double round robin');
+  let guard = 0, cupGames = 0;
+  while (c.pending && guard++ < 40) { if (c.pending.kind === 'cup') cupGames++; CAR.recordResult(c, 3, 0, c.pending.kind === 'cup' ? { won: true } : {}); }
+  ok(c.seasonOver, 'season over'); ok(cupGames === 3, 'cup ties ' + cupGames);
+  const sm = CAR.endSeason(c);
+  ok(sm.pos === 1 && sm.newDiv === 3, 'promoted ' + JSON.stringify(sm));
+  ok(c.trophies.cup.length === 1 && c.divs.every(d => d.length === 10), 'cup and sizes');
+  ok(c.season === 2 && c.round === 0 && c.pending, 'new season');
+});
+t('career: relegation from a losing season', () => {
+  const c = CAR.newCareer({ size: 3, name: 'FC27', colours: ['#D65B54', '#E8ECEE'], formation: '1-1', seed: 9 });
+  // move the user to League Two first
+  const d4 = c.divs[4], d3 = c.divs[3]; d4.splice(d4.indexOf(0), 1, d3[0]); d3[0] = 0; CAR.startSeason(c);
+  let g = 0; while (c.pending && g++ < 40) CAR.recordResult(c, 0, 3, c.pending.kind === 'cup' ? { won: false } : {});
+  const sm = CAR.endSeason(c); ok(sm.note === 'Relegated' && sm.newDiv === 4, JSON.stringify(sm));
+});
+
+console.log('Daily Finish');
+t('daily puzzles: deterministic and solvable (3 days x 2 sizes)', () => {
+  for (const key of ['2026-12-21', '2026-12-22', '2026-12-23']) for (const size of [3, 5]) {
+    const a = DAILY.puzzle(key, size), b = DAILY.puzzle(key, size);
+    ok(a && JSON.stringify(a) === JSON.stringify(b), 'deterministic ' + key);
+    // replay the stored solution with the real physics
+    const w = buildWorld({ size, rules: 'arcade', layout: a.layout }, [], null), pr = DAILY.newProgress();
+    for (const c of a.solution) { flick(w, c.id, c.angle, c.power, 0); runToRest(w, true); DAILY.applyFlick(a, pr, w, c.power); if (pr.done) break; }
+    ok(pr.done && pr.ok, `${key} ${size} solution fails: ${pr.why}`);
+  }
+});
+
+console.log('Progress');
+t('achievements come from real match facts', () => {
+  const P = { ach: {}, totals: {} };
+  const s = createMatch({ size: 5 }); s.score = [3, 0]; s.stats[0].goals = 3; s.stats[0].shots = 3; s.result = { winner: 0 };
+  s.goalsLog = [{ team: 0 }, { team: 0 }, { team: 0 }];
+  const got = PROG.afterMatch(P, s, { mode: 'quick', difficulty: 4, size: 5 });
+  for (const id of ['first', 'hat', 'clean', 'giant', 'perfect']) ok(got.includes(id), id);
+  ok(PROG.isUnlocked(PROG.DISCS.find(d => d.id === 'split'), P), 'split unlocked');
+  ok(!PROG.isUnlocked(PROG.PITCHES.find(d => d.id === 'neon'), { ach: {}, totals: {} }), 'neon locked');
+});
+
+console.log('Online referee');
+t('referee rejects out-of-turn, foreign pieces, bad numbers and stale moves', () => {
+  const room = REF.createRoom({ size: 5, first: 0 });
+  const mine = room.s.w.bodies.find(b => b.team === 0 && b.role !== 'GK').id, theirs = room.s.w.bodies.find(b => b.team === 1).id;
+  ok(REF.submit(room, 1, { seq: 0, id: theirs, angle: 1, power: 0.5 }).why === 'not your turn');
+  ok(REF.submit(room, 0, { seq: 0, id: theirs, angle: 1, power: 0.5 }).why === 'not your piece');
+  ok(REF.submit(room, 0, { seq: 0, id: mine, angle: NaN, power: 0.5 }).why === 'bad number');
+  ok(REF.submit(room, 0, { seq: 0, id: mine, angle: 1, power: 3 }).why === 'power out of range');
+  ok(REF.submit(room, 0, { seq: 5, id: mine, angle: 1, power: 0.5 }).why === 'stale move');
+  const r = REF.submit(room, 0, { seq: 0, id: mine, angle: -Math.PI / 2, power: 0.7 });
+  ok(r.ok && room.seq === 1 && r.result.turn === 1, 'accepted');
+});
+t('referee: a replayed log reaches the same state hash', () => {
+  const room = REF.createRoom({ size: 3, first: 1 }), R = rng(5);
+  for (let i = 0; i < 14 && !room.s.over; i++) {
+    const team = room.s.turn, pcs = room.s.w.bodies.filter(b => b.team === team);
+    if (i === 6) { REF.timeout(room, team); continue; }
+    const p = pcs[Math.floor(R() * pcs.length)];
+    const r = REF.submit(room, team, { seq: room.seq, id: p.id, angle: Math.atan2(room.s.w.ball.y - p.y, room.s.w.ball.x - p.x) + (R() - 0.5) * 0.3, power: 0.4 + R() * 0.6 });
+    ok(r.ok, r.why);
+  }
+  const again = REF.replay(room.opts, JSON.parse(JSON.stringify(room.log)));
+  ok(REF.stateHash(again) === REF.stateHash(room), 'hash');
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
