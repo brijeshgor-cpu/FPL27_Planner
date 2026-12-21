@@ -217,3 +217,12 @@ Rollback: `QUICK_LIVE = false` and deploy.
 - **Left:** Fernandes in the Independent (names too common that day), the US Christmas storm (BBC vs Al Jazeera share no
   names), France 24's two Senate-nominee versions (close, but under the same-outlet thresholds).
 - Tests: a `once` case type (only one copy of a headline may be listed) in `tests/run.cjs`.
+
+## Guardian columns (v4.4, evening audit 3)
+- The Guardian signs columns and analysis in the headline ("… who beat the drop | Michael Butler"), outside its
+  /commentisfree/ addresses, so `isOp()` missed them and one headed the Briefing's Man Utd story. A Guardian headline
+  ending "| First Last" (2–3 capitalised words) now counts as opinion: it isn't chosen as a story's headline and isn't
+  counted as an independent outlet. Replays over 5 snapshots: no other Briefing change.
+- Tests: a `notLead` case type in `tests/run.cjs`.
+- **Left:** the Independent's iPhone 16 settlement explainer vs its news piece (one is a how-to), Auto Express's classic Mini
+  gallery vs article, and game-code, darts and opening-hours guides flagged as splits (expected).

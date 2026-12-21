@@ -400,7 +400,9 @@ const isVid = (x) => /^(watch|listen)\b/i.test(x.title);
 // v2.9: opinion and comment pieces (by web address), live blogs, and evergreen guides ("release date", "how to watch",
 // "best … of 2026"). Opinion doesn't count as an outlet confirming a story; live blogs and opinion don't lead a story
 // when a news report is there; evergreen guides stay in Latest but out of Briefing.
-const isOp = (x) => /\/(commentisfree|opinion|opinions|voices|comment|columnists?)\//.test(x.link || "") || /^(opinion|comment|analysis)\s*[:|]/i.test(x.title);
+// v4.4: the Guardian signs its columns and analysis in the headline ("… who beat the drop | Michael Butler").
+const isOp = (x) => /\/(commentisfree|opinion|opinions|voices|comment|columnists?)\//.test(x.link || "") || /^(opinion|comment|analysis)\s*[:|]/i.test(x.title)
+  || (x.source === "The Guardian" && /\s\|\s+[A-Z][\w’'-]+(?:\s+[A-Z][\w’'-]+){1,2}$/.test(x.title));
 const isLive = (x) => /\/live\//.test(x.link || "") || /(\s[–-]\s*live\b|\blive updates\b|^live:|\blive!|\bas it happened\b)/i.test(x.title) || /\bwar latest\b/i.test(x.title);
 const EVERGREEN = /\b(release date|release schedule|how to watch|where to watch|what time is|kick-?off time|start time|tv channel|live stream|everything we know|all we know|best \w+( \w+)? of 20\d\d|\d+ best \w+|gift guide|when is .{2,40} on\b|cast list|top \d+ picks|lottery results|euromillions results|thunderball results|lotto results)\b/i;
 
@@ -896,6 +898,7 @@ function viewSettings() {
 }
 // Version history: newest first. Every update adds an entry, 0.1 up from the last, with its date and what changed.
 const VERSIONS = [
+  { v: "4.4", d: "2026-12-21", notes: ["Signed columns from The Guardian no longer head a Briefing story; a news report does."] },
   { v: "4.3", d: "2026-12-20", notes: ["A story a news site renamed or moved now shows once, not twice.", "Stories with \"live\" in the headline (like Keane and Wright's row \"live on TV\") now group with the rest of the coverage."] },
   { v: "4.2", d: "2026-12-20", notes: ["UK now shows only UK news: one source was mixing in world stories (like riots in Israel or a crime in Benidorm)."] },
   { v: "4.1", d: "2026-12-19", notes: ["When a news site publishes a new version of its own story (like the William and Kate trip, or the Nick Cannon interview), it now shows as one story instead of two."] },

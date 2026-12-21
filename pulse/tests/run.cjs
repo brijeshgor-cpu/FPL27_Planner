@@ -1,6 +1,7 @@
 // Regression tests for the news engine (v3.8+). Every inconsistency found and fixed becomes a case in cases.json.
 //   node pulse/tests/run.cjs            exit 1 if any case fails
 // group:   two headlines from a day's fixture must (same: true) or must not (same: false) end up in one story;
+//          with notLead: true, headline a must not be its story's headline (columns, analysis);
 //          with once: true, a and b are one outlet's versions of one article and only one of them may be listed;
 // notNews: headlines that must (expect: true) or must not be treated as guides/previews/listings (isPrev);
 // roundup: whether the server keeps a headline in a topic (deal round-up filter in src/index.js).
@@ -36,11 +37,13 @@ function serverRules() {
       const S = PULSE.S; S.raw = { fetched: Date.now(), items }; PULSE.prepare();
       const find = (t) => S.data.list.find((x) => x.title.startsWith(t) || x.title.includes(t));
       return { g: gs.map((c) => { if (c.once) { const k = S.data.list.filter((x) => x.title.includes(c.a) || x.title.includes(c.b)).length; return { found: k > 0, same: k === 1, k }; }
+        if (c.notLead) { const a = find(c.a); return { found: !!a, same: !!a && a.cl.lead !== a }; }
         const a = find(c.a), b = find(c.b); return { found: !!(a && b), same: !!(a && b && a.cl === b.cl) }; }), n: nn.map((c) => PULSE.isPrev({ title: c.title, link: "" })) };
     }, [fx.items, cases.group.filter((c) => c.day === day), day === days[0] ? cases.notNews : []]);
     if (day === days[0]) { console.log("Guides, previews and listings (page)"); cases.notNews.forEach((c, i) => say(res.n[i] === c.expect, `${c.expect ? "not news" : "news    "}: ${c.title.slice(0, 70)}`)); }
     console.log(`Grouping, ${day} (${fx.items.length} stories)`);
     cases.group.filter((c) => c.day === day).forEach((c, i) => { const r = res.g[i];
+      if (c.notLead) return say(r.found && r.same, `not lead: "${c.a.slice(0, 60)}"${r.found ? "" : " (headline not in fixture)"}`);
       if (c.once) return say(r.same, `once : "${c.a.slice(0, 40)}" / "${c.b.slice(0, 40)}" (listed ${r.k}×)`);
       say(r.found && r.same === c.same, `${c.same ? "same " : "apart"}: "${c.a.slice(0, 40)}" / "${c.b.slice(0, 40)}"${r.found ? "" : " (headline not in fixture)"}`); });
     if (errs.length) say(false, "page errors: " + errs.join("; "));

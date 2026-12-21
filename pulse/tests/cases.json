@@ -22,7 +22,8 @@
     {"day": "2026-12-19", "same": false, "a": "Fitness Boxing Fist of the North Star", "b": "No More Heroes (Nintendo Switch Game)", "why": "v4.1: one outlet's different deals stay apart (names conflict)"},
     {"day": "2026-12-19", "same": false, "a": "Today’s Wordle answer and hints for #2009", "b": "‘Connections’ answers and hints for today", "why": "v4.1: one outlet's different puzzles stay apart"},
     {"day": "2026-12-20", "same": true, "a": "Roy Keane and Ian Wright clash over", "b": "Roy Keane & Ian Wright in heated row live on TV", "why": "v4.3 audit: 'live on TV' in a headline hid the story from the second pass (4 outlets in 3 groups)"},
-    {"day": "2026-12-20", "same": true, "once": true, "a": "England overpower South Africa to seal four-day Test", "b": "England overpower South Africa to seal four-day Test", "why": "v4.3 audit: the Independent's article under two addresses was listed twice, in two groups"}
+    {"day": "2026-12-20", "same": true, "once": true, "a": "England overpower South Africa to seal four-day Test", "b": "England overpower South Africa to seal four-day Test", "why": "v4.3 audit: the Independent's article under two addresses was listed twice, in two groups"},
+    {"day": "2026-12-21", "notLead": true, "a": "Manchester United, take heart: the teams bottom on Christmas Day who beat the drop", "why": "v4.4 audit: a Guardian column (signed '| Michael Butler') led the Briefing story"}
   ],
   "notNews": [
     {"title": "Is Arsenal vs Man United on TV? Channel, kick-off time and how to watch Premier League clash", "expect": true, "why": "v3.8: TV guide led a Briefing story"},
