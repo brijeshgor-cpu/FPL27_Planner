@@ -29,8 +29,25 @@ export function drawCharacter(c, id, cx, cy, s, face = 1, sq = 1, o = {}) {
   if (o.alpha != null) c.globalAlpha = o.alpha;
   const w = s, h = s * 1.05, top = -h;
   const eye = (ex, ey, r, col = '#1C2229') => { circ(c, ex + fx * r * 0.6, ey + fy * r * 0.5, r); c.fillStyle = col; c.fill(); };
-  const eyes = (y, gap, r, col) => { if (fy === -1) return; eye(-gap, y, r, col); eye(gap, y, r, col); };
-  const body = (col, r = 0.32) => { rr(c, -w / 2, top, w, h, w * r); c.fillStyle = col; c.fill(); };
+  // Cartoon eyes: white, a big pupil looking where you're going, a shine, and rosy cheeks.
+  const ceye = (ex, ey, r, pc) => {
+    circ(c, ex, ey, r * 1.8); c.fillStyle = '#FFFFFF'; c.fill();
+    c.lineWidth = Math.max(1, s * 0.035); c.strokeStyle = '#1E2A33'; c.stroke();
+    const px = ex + fx * r * 0.6, py = ey + fy * r * 0.5 + (fy === 0 ? r * 0.15 : 0);
+    circ(c, px, py, r * 1.05); c.fillStyle = pc; c.fill();
+    circ(c, px - r * 0.4, py - r * 0.45, r * 0.38); c.fillStyle = '#FFFFFF'; c.fill();
+  };
+  const eyes = (y, gap, r, col) => {
+    if (fy === -1) return;
+    const pc = !col || /^#F/i.test(col) ? '#1C2229' : col, g = Math.max(gap, r * 2.2);
+    ceye(-g, y, r, pc); ceye(g, y, r, pc);
+    c.fillStyle = 'rgba(240,110,110,0.38)';
+    for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * (g + r * 1.6) + fx * r, y + r * 2.4, r * 1.1, r * 0.6, 0, 0, Math.PI * 2); c.fill(); }
+  };
+  const body = (col, r = 0.32) => {
+    rr(c, -w / 2, top, w, h, w * r); c.fillStyle = col; c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.28)'; c.beginPath(); c.ellipse(-w * 0.2, top + h * 0.16, w * 0.16, h * 0.08, -0.5, 0, Math.PI * 2); c.fill();
+  };
   const shade = () => { rr(c, -w / 2, top + h * 0.72, w, h * 0.28, [0, 0, w * 0.3, w * 0.3]); c.fillStyle = 'rgba(0,0,0,0.13)'; c.fill(); };
   switch (id) {
     case 'fox': {
@@ -52,8 +69,7 @@ export function drawCharacter(c, id, cx, cy, s, face = 1, sq = 1, o = {}) {
     case 'penguin': {
       body('#2B3138', 0.45);
       if (fy !== -1) { c.beginPath(); c.ellipse(fx * w * 0.05, top + h * 0.6, w * 0.34, h * 0.37, 0, 0, Math.PI * 2); c.fillStyle = '#F2F2EE'; c.fill(); }
-      eyes(top + h * 0.3, w * 0.17, w * 0.065, '#F2F2EE');
-      if (fy !== -1) { eyes(top + h * 0.3, w * 0.17, w * 0.035); tri(c, [fx * w * 0.1 - w * 0.1, top + h * 0.4], [fx * w * 0.1 + w * 0.1, top + h * 0.4], [fx * w * 0.2, top + h * 0.52]); c.fillStyle = '#E9A23B'; c.fill(); }
+      if (fy !== -1) { eyes(top + h * 0.3, w * 0.17, w * 0.065); tri(c, [fx * w * 0.1 - w * 0.1, top + h * 0.4], [fx * w * 0.1 + w * 0.1, top + h * 0.4], [fx * w * 0.2, top + h * 0.52]); c.fillStyle = '#E9A23B'; c.fill(); }
       c.fillStyle = '#E9A23B'; rr(c, -w * 0.35, -h * 0.06, w * 0.25, h * 0.08, 3); c.fill(); rr(c, w * 0.1, -h * 0.06, w * 0.25, h * 0.08, 3); c.fill();
       break;
     }

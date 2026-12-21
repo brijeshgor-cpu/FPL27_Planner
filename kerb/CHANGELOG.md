@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 — 2026-12-21: cartoon look
+- Ink outlines on characters, vehicles and obstacles: shapes are drawn once to an offscreen canvas and outlined by
+  stamping a dark silhouette at 12 offsets (`src/render/sprites.js`), cached per sprite and size, so it costs nothing
+  per frame. Logs, boats, lily pads, trains and aircraft are stroked directly.
+- Characters: big cartoon eyes with pupils that look where you're going, shines and rosy cheeks; stronger squash and
+  stretch (crouch, stretch in the air, land squash, rebound) and an idle breathing bob.
+- Vehicles redrawn (`src/render/shapes.js`): chunky rounded bodies, wheels, glinting windows, round lamps, a gentle
+  engine bob. Brighter vehicle colours.
+- Scenery: lollipop trees, flowering bushes, fluffy sheep that bounce, rounder rocks; grass tufts and flowers, kerb
+  stones, foam along river banks, bobbing logs and boats, flowering lily pads; slightly brighter grass and water.
+- Effects: dust puffs on landing, a comic star burst on a hit, a sinking ripple in water, outlined bouncing score popups.
+
 ## 1.0.0 — 2026-12-21
 First playable release, built in the brief's phase order with each phase tested before the next.
 

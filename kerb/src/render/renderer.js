@@ -3,10 +3,10 @@
 import { COLS, VIEW_COLS } from '../core/config.js';
 import { objX, trainState, lightPhase } from '../core/lanes.js';
 import { biomeById, VEH } from '../core/biomes.js';
-import { drawCharacter } from './characters.js';
+import { Sprites, blit, drawCharacterInk, INK } from './sprites.js';
+import { obstacleShape, vehicleShape, OB_SHADOW, VEH_COL, CAR_COLS } from './shapes.js';
 
-const CAR_COLS = ['#D9695F', '#5B8DB8', '#E9B86D', '#7FB08A', '#B58AC4', '#E4E3DC', '#4F5D6B', '#C98A5B'];
-const FREIGHT = ['#B5654B', '#4F7C8F', '#C9A24B', '#5E7D57', '#8A6B9E'];
+const FREIGHT = ['#D9694F', '#4F94D4', '#F2B94B', '#6CC08A', '#B27FD0'];
 const shadeHex = (hex, k) => {
   const n = parseInt(hex.slice(1), 16);
   const f = (v) => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k)));
@@ -29,6 +29,7 @@ export class Renderer {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d');
     this.dark = document.createElement('canvas'); this.dc = this.dark.getContext('2d');
+    this.spr = new Sprites(); this.puffs = [];
     this.fx = []; this.pulses = []; this.flash = 0; this.shake = 0;
     this.settings = { effects: 'full', contrast: false, motion: true };
     this.resize();
@@ -40,6 +41,8 @@ export class Renderer {
     for (const cv of [this.cv, this.dark]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     this.T = Math.floor(Math.min(W / 9.6, H / 11.5));
     this.ox = Math.round(W / 2 - (COLS * this.T) / 2);
+    this.lw = Math.max(1.5, this.T * 0.05);
+    if (this.spr) this.spr.clear();
   }
   sx(x) { return this.ox + x * this.T; }
   sy(r, camY) { return this.H - (r - camY + 1) * this.T; }
@@ -92,9 +95,11 @@ export class Renderer {
         cells(R.type === 'park' ? pal.park : pal.grass, R.type === 'park' ? shadeHex(pal.park, -0.04) : pal.grass2);
         if (R.type === 'field') { c.fillStyle = 'rgba(120,100,60,0.10)'; for (let k = 0; k < 3; k++) c.fillRect(x0, y + T * (0.15 + k * 0.3), w, T * 0.08); }
         if (R.type === 'park' && R.deco > 0.5) { c.fillStyle = 'rgba(232,229,218,0.35)'; c.fillRect(x0, y + T * 0.42, w, T * 0.16); }
+        this.tufts(R, y, R.type === 'field' ? '#7E9E5C' : shadeHex(pal.grass, -0.18));
         break;
       case 'snow':
         cells(pal.grass, pal.grass2);
+        this.tufts(R, y, '#B9C8D2', true);
         if (R.ice) for (let col = 0; col < COLS; col++) if (R.ice[col]) {
           const X = this.sx(col);
           c.fillStyle = '#BFE0EE'; c.beginPath(); c.roundRect(X + 2, y + 2, T - 4, T - 4, T * 0.2); c.fill();
@@ -124,9 +129,9 @@ export class Renderer {
         if (roadish(up) && up.g === R.g) {
           const opp = up.lane && R.lane && up.lane.dir !== R.lane.dir && up.type === 'road' && R.type === 'road';
           if (opp) { c.fillStyle = '#E9B86D'; c.fillRect(x0, y - 2, w, 2); c.fillRect(x0, y + 2, w, 2); }
-          else { const off = 0; for (let X = this.sx(-3) + off; X < this.W + 20; X += T) c.fillRect(X + T * 0.15, y - 1, T * 0.45, 3); }
-        } else { c.fillStyle = pal.edge; c.fillRect(x0, y - 1, w, T * 0.07); }
-        if (!roadish(dn) || dn.g !== R.g) { c.fillStyle = pal.edge; c.fillRect(x0, y + T * 0.93, w, T * 0.08); }
+          else { const off = 0; for (let X = this.sx(-3) + off; X < this.W + 20; X += T) { c.beginPath(); c.roundRect(X + T * 0.15, y - 2, T * 0.45, 4, 2); c.fill(); } }
+        } else { c.fillStyle = pal.edge; c.fillRect(x0, y - 1, w, T * 0.1); c.fillStyle = 'rgba(0,0,0,0.18)'; for (let X = this.sx(-3); X < this.W + 20; X += T * 0.5) c.fillRect(X, y - 1, 2, T * 0.1); c.fillStyle = 'rgba(0,0,0,0.2)'; c.fillRect(x0, y + T * 0.09, w, 2); }
+        if (!roadish(dn) || dn.g !== R.g) { c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x0, y + T * 0.86, w, T * 0.04); c.fillStyle = pal.edge; c.fillRect(x0, y + T * 0.9, w, T * 0.1); c.fillStyle = 'rgba(0,0,0,0.18)'; for (let X = this.sx(-3) + T * 0.25; X < this.W + 20; X += T * 0.5) c.fillRect(X, y + T * 0.9, 2, T * 0.1); }
         if (R.lane && R.lane.light) {
           // zebra crossing at the centre column and stop line on the approach side
           c.fillStyle = 'rgba(232,229,218,0.85)';
@@ -153,6 +158,10 @@ export class Renderer {
       }
       case 'river': {
         c.fillStyle = pal.water; c.fillRect(x0, y, w, T + 1);
+        { const up = world.get(R.i + 1), dn = world.get(R.i - 1);
+          c.fillStyle = 'rgba(255,255,255,0.55)';
+          if (!up || up.kind !== 'river') for (let X = -20 + ((t * 8) % 16) - 16; X < this.W + 20; X += T * 0.32) { c.beginPath(); c.arc(X, y + 1, T * 0.1, 0, Math.PI); c.fill(); }
+          c.fillStyle = 'rgba(20,60,90,0.18)'; if (!dn || dn.kind !== 'river') c.fillRect(x0, y + T * 0.9, w, T * 0.1); }
         c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 2;
         const drift = (R.lane.dir || 1) * t * 0.35 * T;
         c.beginPath();
@@ -164,6 +173,25 @@ export class Renderer {
         break;
       }
       default: cells(pal.grass, pal.grass2);
+    }
+  }
+  // Grass tufts, flowers and snow sparkles at fixed, pseudo-random cells.
+  tufts(R, y, col, snow = false) {
+    const c = this.c, T = this.T;
+    for (let k = -3; k < COLS + 3; k++) {
+      const h = (Math.imul(k + 7, 73856093) ^ Math.imul(R.i, 19349663)) >>> 0, v = h % 100;
+      if (R.block && k >= 0 && k < COLS && R.block[k]) continue;
+      const X = this.sx(k) + T * (0.2 + ((h >> 8) % 60) / 100), Y = y + T * (0.3 + ((h >> 16) % 45) / 100);
+      if (v < 22) {
+        c.strokeStyle = col; c.lineWidth = Math.max(1.5, T * 0.045); c.lineCap = 'round'; c.beginPath();
+        if (snow) { c.moveTo(X - T * 0.05, Y); c.lineTo(X + T * 0.05, Y); c.moveTo(X, Y - T * 0.05); c.lineTo(X, Y + T * 0.05); }
+        else { c.moveTo(X - T * 0.08, Y - T * 0.08); c.lineTo(X - T * 0.03, Y + T * 0.04); c.moveTo(X, Y - T * 0.12); c.lineTo(X, Y + T * 0.04); c.moveTo(X + T * 0.08, Y - T * 0.08); c.lineTo(X + T * 0.03, Y + T * 0.04); }
+        c.stroke(); c.lineCap = 'butt';
+      } else if (v < 27 && !snow) {
+        const pc = ['#FFFFFF', '#F5D25C', '#F7B9CC'][h % 3];
+        c.fillStyle = pc; for (let p = 0; p < 4; p++) { c.beginPath(); c.arc(X + Math.cos(p * 1.57) * T * 0.045, Y + Math.sin(p * 1.57) * T * 0.045, T * 0.04, 0, 7); c.fill(); }
+        c.fillStyle = '#F2A33A'; c.beginPath(); c.arc(X, Y, T * 0.03, 0, 7); c.fill();
+      }
     }
   }
   railWarn(R, y, t) {
@@ -179,132 +207,71 @@ export class Renderer {
 
   platforms(R, camY, t) {
     const c = this.c, T = this.T, y = this.sy(R.i, camY), lane = R.lane;
+    c.lineWidth = this.lw; c.strokeStyle = INK; c.lineJoin = 'round';
+    const bob = this.settings.motion ? Math.sin(t * 2.2 + R.i) * T * 0.02 : 0;
     for (const o of lane.objs) {
       const X = this.sx(objX(lane, o, t)), w = o.len * T;
       if (X > this.W + T || X + w < -T) continue;
+      // ripples where it sits in the water
+      c.fillStyle = 'rgba(255,255,255,0.28)'; c.beginPath(); c.ellipse(X + w / 2, y + T * 0.62, w * 0.55, T * 0.32, 0, 0, 7); c.fill();
       if (o.type === 'lily') {
-        const cx = X + T / 2, cy = y + T / 2;
-        c.fillStyle = 'rgba(0,0,0,0.12)'; c.beginPath(); c.arc(cx + 2, cy + 3, T * 0.4, 0, 7); c.fill();
-        c.fillStyle = '#6E9F5A'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, T * 0.4, 0.4 + o.hue, Math.PI * 2 - 0.2 + o.hue); c.closePath(); c.fill();
-        if (o.hue > 0.6) { c.fillStyle = '#EBC3D0'; c.beginPath(); c.arc(cx - T * 0.1, cy - T * 0.05, T * 0.08, 0, 7); c.fill(); }
+        const cx = X + T / 2, cy = y + T / 2 + bob, r = T * 0.4;
+        c.fillStyle = '#5DAF5A'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, 0.35 + o.hue * 6, Math.PI * 2 - 0.25 + o.hue * 6); c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = 'rgba(30,70,30,0.35)'; c.lineWidth = 1.5; c.beginPath();
+        for (let k = 0; k < 4; k++) { const a = o.hue * 6 + 1 + k * 1.3; c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * r * 0.75, cy + Math.sin(a) * r * 0.75); }
+        c.stroke(); c.lineWidth = this.lw; c.strokeStyle = INK;
+        if (o.hue > 0.55) { for (let k = 0; k < 5; k++) { const a = k * 1.256; c.fillStyle = '#F7B9CC'; c.beginPath(); c.arc(cx - T * 0.1 + Math.cos(a) * T * 0.07, cy - T * 0.06 + Math.sin(a) * T * 0.07, T * 0.06, 0, 7); c.fill(); } c.fillStyle = '#F5D25C'; c.beginPath(); c.arc(cx - T * 0.1, cy - T * 0.06, T * 0.045, 0, 7); c.fill(); }
       } else if (o.type === 'boat') {
-        const bow = lane.dir > 0 ? X + w : X;
-        c.fillStyle = 'rgba(0,0,0,0.15)'; c.beginPath(); c.roundRect(X + 3, y + T * 0.2 + 4, w - 4, T * 0.62, T * 0.2); c.fill();
-        c.fillStyle = '#EEEDE7'; c.beginPath();
-        if (lane.dir > 0) { c.moveTo(X, y + T * 0.18); c.lineTo(X + w - T * 0.4, y + T * 0.18); c.lineTo(X + w, y + T / 2); c.lineTo(X + w - T * 0.4, y + T * 0.82); c.lineTo(X, y + T * 0.82); }
-        else { c.moveTo(X + w, y + T * 0.18); c.lineTo(X + T * 0.4, y + T * 0.18); c.lineTo(X, y + T / 2); c.lineTo(X + T * 0.4, y + T * 0.82); c.lineTo(X + w, y + T * 0.82); }
-        c.closePath(); c.fill();
-        c.fillStyle = '#E9B86D'; c.fillRect(X + T * 0.15, y + T * 0.7, w - T * 0.6, T * 0.06);
-        c.fillStyle = '#5B8DB8'; c.fillRect(X + w * 0.3, y + T * 0.32, w * 0.3, T * 0.36);
-        void bow;
+        const yy = y + bob;
+        c.fillStyle = '#F7F6F0'; c.beginPath();
+        if (lane.dir > 0) { c.moveTo(X + T * 0.1, yy + T * 0.16); c.lineTo(X + w - T * 0.45, yy + T * 0.16); c.quadraticCurveTo(X + w, yy + T * 0.2, X + w, yy + T / 2); c.quadraticCurveTo(X + w, yy + T * 0.8, X + w - T * 0.45, yy + T * 0.84); c.lineTo(X + T * 0.1, yy + T * 0.84); c.quadraticCurveTo(X, yy + T / 2, X + T * 0.1, yy + T * 0.16); }
+        else { c.moveTo(X + w - T * 0.1, yy + T * 0.16); c.lineTo(X + T * 0.45, yy + T * 0.16); c.quadraticCurveTo(X, yy + T * 0.2, X, yy + T / 2); c.quadraticCurveTo(X, yy + T * 0.8, X + T * 0.45, yy + T * 0.84); c.lineTo(X + w - T * 0.1, yy + T * 0.84); c.quadraticCurveTo(X + w, yy + T / 2, X + w - T * 0.1, yy + T * 0.16); }
+        c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#E8665A'; c.fillRect(X + T * 0.15, yy + T * 0.7, w - T * 0.5, T * 0.07);
+        c.fillStyle = '#4F94D4'; c.beginPath(); c.roundRect(X + w * 0.28, yy + T * 0.3, w * 0.32, T * 0.38, T * 0.08); c.fill(); c.stroke();
+        c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.ellipse(X + w * 0.36, yy + T * 0.38, T * 0.06, T * 0.03, -0.5, 0, 7); c.fill();
       } else {
-        c.fillStyle = 'rgba(0,0,0,0.15)'; c.beginPath(); c.roundRect(X + 3, y + T * 0.16 + 4, w - 2, T * 0.68, T * 0.3); c.fill();
-        c.fillStyle = '#8C6A4A'; c.beginPath(); c.roundRect(X + 1, y + T * 0.14, w - 2, T * 0.68, T * 0.3); c.fill();
-        c.fillStyle = '#7A5A3E'; c.fillRect(X + T * 0.3, y + T * 0.36, w - T * 0.8, 2); c.fillRect(X + T * 0.6, y + T * 0.56, w - T * 1.2, 2);
-        c.fillStyle = '#B08D6A'; c.beginPath(); c.ellipse(lane.dir > 0 ? X + w - T * 0.2 : X + T * 0.2, y + T * 0.48, T * 0.16, T * 0.3, 0, 0, 7); c.fill();
+        const yy = y + bob;
+        c.fillStyle = '#A0714A'; c.beginPath(); c.roundRect(X + 1, yy + T * 0.16, w - 2, T * 0.66, T * 0.33); c.fill(); c.stroke();
+        c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.roundRect(X + T * 0.3, yy + T * 0.24, w - T * 0.6, T * 0.1, T * 0.05); c.fill();
+        c.strokeStyle = 'rgba(70,40,20,0.45)'; c.lineWidth = Math.max(1, this.lw * 0.6); c.beginPath();
+        c.moveTo(X + T * 0.4, yy + T * 0.5); c.lineTo(X + w * 0.55, yy + T * 0.5); c.moveTo(X + w * 0.35, yy + T * 0.65); c.lineTo(X + w - T * 0.45, yy + T * 0.65); c.stroke();
+        c.lineWidth = this.lw; c.strokeStyle = INK;
+        const ex = lane.dir > 0 ? X + w - T * 0.2 : X + T * 0.2;
+        c.fillStyle = '#E3B985'; c.beginPath(); c.ellipse(ex, yy + T * 0.49, T * 0.17, T * 0.29, 0, 0, 7); c.fill(); c.stroke();
+        c.strokeStyle = 'rgba(120,80,40,0.7)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(ex, yy + T * 0.49, T * 0.08, T * 0.15, 0, 0, 7); c.stroke();
+        c.lineWidth = this.lw; c.strokeStyle = INK;
       }
     }
   }
 
   obstacle(o, X, y) {
-    const c = this.c, T = this.T, cx = X + T / 2, cy = y + T / 2;
-    const sh = (r = 0.36) => { c.fillStyle = 'rgba(0,0,0,0.16)'; c.beginPath(); c.ellipse(cx + T * 0.06, cy + T * 0.2, T * r, T * r * 0.55, 0, 0, 7); c.fill(); };
-    const ball = (x, y2, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y2, r, 0, 7); c.fill(); };
-    switch (o.kind) {
-      case 'tree': sh(0.4); c.fillStyle = '#6B5141'; c.fillRect(cx - T * 0.06, cy - T * 0.05, T * 0.12, T * 0.3);
-        ball(cx, cy - T * 0.25, T * 0.38, '#5F8F67'); ball(cx - T * 0.1, cy - T * 0.33, T * 0.22, '#6FA077'); break;
-      case 'pine': sh(0.35); c.fillStyle = '#6B5141'; c.fillRect(cx - T * 0.05, cy + T * 0.05, T * 0.1, T * 0.22);
-        for (let k = 0; k < 3; k++) { c.fillStyle = k % 2 ? '#4E7B60' : '#5C8A6E'; c.beginPath(); c.moveTo(cx, cy - T * (0.65 - k * 0.2)); c.lineTo(cx + T * (0.25 + k * 0.08), cy - T * (0.15 - k * 0.2)); c.lineTo(cx - T * (0.25 + k * 0.08), cy - T * (0.15 - k * 0.2)); c.fill(); }
-        c.fillStyle = 'rgba(255,255,255,0.8)'; c.beginPath(); c.moveTo(cx, cy - T * 0.65); c.lineTo(cx + T * 0.1, cy - T * 0.48); c.lineTo(cx - T * 0.1, cy - T * 0.48); c.fill(); break;
-      case 'bush': case 'hedge': sh(0.4);
-        if (o.kind === 'hedge') { c.fillStyle = '#56805B'; c.beginPath(); c.roundRect(X + T * 0.06, cy - T * 0.3, T * 0.88, T * 0.5, T * 0.15); c.fill(); c.fillStyle = '#638F68'; c.beginPath(); c.roundRect(X + T * 0.06, cy - T * 0.3, T * 0.88, T * 0.2, T * 0.12); c.fill(); }
-        else { ball(cx - T * 0.14, cy - T * 0.02, T * 0.22, '#5C8B63'); ball(cx + T * 0.15, cy, T * 0.2, '#5C8B63'); ball(cx, cy - T * 0.12, T * 0.24, '#6A9A70'); } break;
-      case 'rock': sh(0.33); c.fillStyle = '#8D9296'; c.beginPath(); c.moveTo(cx - T * 0.32, cy + T * 0.15); c.lineTo(cx - T * 0.2, cy - T * 0.2); c.lineTo(cx + T * 0.12, cy - T * 0.26); c.lineTo(cx + T * 0.32, cy + T * 0.02); c.lineTo(cx + T * 0.22, cy + T * 0.18); c.closePath(); c.fill();
-        c.fillStyle = '#A3A8AC'; c.beginPath(); c.moveTo(cx - T * 0.2, cy - T * 0.2); c.lineTo(cx + T * 0.12, cy - T * 0.26); c.lineTo(cx + T * 0.05, cy - T * 0.05); c.lineTo(cx - T * 0.12, cy - T * 0.02); c.fill(); break;
-      case 'bench': sh(0.38); c.fillStyle = '#6B5141'; c.fillRect(X + T * 0.12, cy - T * 0.05, T * 0.06, T * 0.25); c.fillRect(X + T * 0.82, cy - T * 0.05, T * 0.06, T * 0.25);
-        c.fillStyle = '#A07A55'; c.fillRect(X + T * 0.08, cy - T * 0.25, T * 0.84, T * 0.12); c.fillRect(X + T * 0.08, cy - T * 0.08, T * 0.84, T * 0.12); break;
-      case 'fence': c.fillStyle = '#C9B79A'; for (const fx of [0.12, 0.5, 0.88]) c.fillRect(X + T * fx - 2, cy - T * 0.3, 4, T * 0.45); c.fillRect(X, cy - T * 0.22, T, 4); c.fillRect(X, cy - T * 0.04, T, 4); break;
-      case 'bollard': sh(0.18); c.fillStyle = '#2E343B'; c.beginPath(); c.roundRect(cx - T * 0.1, cy - T * 0.32, T * 0.2, T * 0.45, T * 0.08); c.fill(); c.fillStyle = '#E9B86D'; c.fillRect(cx - T * 0.1, cy - T * 0.22, T * 0.2, T * 0.06); break;
-      case 'bin': sh(0.2); c.fillStyle = '#4F6B5A'; c.beginPath(); c.roundRect(cx - T * 0.17, cy - T * 0.3, T * 0.34, T * 0.45, T * 0.06); c.fill(); c.fillStyle = '#3F584A'; c.fillRect(cx - T * 0.19, cy - T * 0.33, T * 0.38, T * 0.08); break;
-      case 'planter': sh(0.36); c.fillStyle = '#9A9590'; c.fillRect(X + T * 0.12, cy - T * 0.1, T * 0.76, T * 0.3); ball(cx - T * 0.15, cy - T * 0.18, T * 0.17, '#6A9A70'); ball(cx + T * 0.15, cy - T * 0.18, T * 0.17, '#5C8B63'); ball(cx, cy - T * 0.26, T * 0.17, '#78A87E'); break;
-      case 'sheep': sh(0.3); ball(cx - T * 0.1, cy - T * 0.05, T * 0.2, '#F1EFEA'); ball(cx + T * 0.08, cy - T * 0.08, T * 0.22, '#F7F5F0'); ball(cx + T * 0.06, cy + T * 0.06, T * 0.18, '#ECEAE4'); c.fillStyle = '#2E3237'; c.beginPath(); c.ellipse(cx + T * 0.28, cy - T * 0.1, T * 0.1, T * 0.12, 0, 0, 7); c.fill(); break;
-      case 'snowman': sh(0.25); ball(cx, cy, T * 0.22, '#FAFBFC'); ball(cx, cy - T * 0.3, T * 0.15, '#FFFFFF'); c.fillStyle = '#E58A3A'; c.fillRect(cx, cy - T * 0.31, T * 0.12, T * 0.04); c.fillStyle = '#C9463D'; c.fillRect(cx - T * 0.15, cy - T * 0.19, T * 0.3, T * 0.05); break;
-      case 'cone': sh(0.18); c.fillStyle = '#E58A3A'; c.beginPath(); c.moveTo(cx, cy - T * 0.36); c.lineTo(cx + T * 0.16, cy + T * 0.12); c.lineTo(cx - T * 0.16, cy + T * 0.12); c.fill(); c.fillStyle = '#F4F4F0'; c.fillRect(cx - T * 0.1, cy - T * 0.12, T * 0.2, T * 0.07); c.fillStyle = '#C9742E'; c.fillRect(cx - T * 0.22, cy + T * 0.1, T * 0.44, T * 0.06); break;
-      case 'crate': sh(0.34); c.fillStyle = '#7F6A55'; c.fillRect(X + T * 0.16, cy - T * 0.18, T * 0.68, T * 0.38); c.fillStyle = '#A88B6D'; c.fillRect(X + T * 0.16, cy - T * 0.34, T * 0.68, T * 0.18); break;
-      case 'light': sh(0.15); c.fillStyle = '#6E757C'; c.fillRect(cx - 2, cy - T * 0.5, 4, T * 0.65); ball(cx, cy - T * 0.52, T * 0.1, '#E9B86D'); break;
-      default: sh(); ball(cx, cy, T * 0.3, '#7A8A7E');
-    }
+    const c = this.c, T = this.T, r = OB_SHADOW[o.kind] ?? 0.34;
+    c.fillStyle = 'rgba(20,30,25,0.18)'; c.beginPath(); c.ellipse(X + T * 0.56, y + T * 0.72, T * r, T * r * 0.48, 0, 0, 7); c.fill();
+    const sp = this.spr.get(`o|${o.kind}|${T}|${this.dpr}`, T * 1.2, T * 1.5, 3, this.lw, this.dpr, (b) => obstacleShape(b, o.kind, T * 0.1, T * 0.4, T));
+    let bob = 0;
+    if (o.kind === 'sheep' && this.settings.motion) bob = Math.abs(Math.sin(performance.now() / 380 + o.c)) * -T * 0.04;
+    blit(c, sp, X - T * 0.1, y - T * 0.4 + bob);
   }
 
   vehicle(type, X, y, w, dir, hue, t) {
-    const c = this.c, T = this.T, v = VEH[type] || VEH.car;
-    const h = T * (type === 'bike' || type === 'moto' ? 0.34 : 0.62), lift = T * v.h * 0.28;
-    const top = y + (T - h) / 2 - lift * 0.5;
-    let col = CAR_COLS[Math.floor(hue * CAR_COLS.length) % CAR_COLS.length];
-    const map = { taxi: '#F0C34A', cab: '#22272D', bus: '#4C7CA8', dd: '#C9463D', van: '#E6E5DF', amb: '#F2F2EE', tractor: '#5C9A4E', plough: '#E58A2E', gsv: '#E9B86D', abus: '#D4D8DC', deliv: '#A0714F', lorry: '#D7D9D4' };
-    if (map[type]) col = map[type];
-    const front = dir > 0 ? X + w : X;
-    c.fillStyle = 'rgba(0,0,0,0.2)'; c.beginPath(); c.roundRect(X + 3, top + lift + 4, w - 2, h, T * 0.14); c.fill();
-    if (type === 'bike' || type === 'moto') {
-      c.fillStyle = '#2E343B'; c.fillRect(X + w * 0.1, y + T * 0.47, w * 0.8, T * 0.06);
-      c.fillStyle = type === 'moto' ? '#C9463D' : '#5B8DB8'; c.beginPath(); c.roundRect(X + w * 0.25, top + h * 0.1, w * 0.5, h * 0.8, h * 0.3); c.fill();
-      c.fillStyle = '#E7C3A0'; c.beginPath(); c.arc(X + w * 0.5, top + h * 0.1, h * 0.42, 0, 7); c.fill();
-      c.fillStyle = type === 'moto' ? '#2E343B' : '#E9B86D'; c.beginPath(); c.arc(X + w * 0.5, top + h * 0.05, h * 0.4, Math.PI, 0); c.fill();
-      return;
+    const c = this.c, T = this.T;
+    const ci = Math.floor(hue * CAR_COLS.length) % CAR_COLS.length;
+    const col = VEH_COL[type] || CAR_COLS[ci];
+    c.fillStyle = 'rgba(15,20,25,0.25)'; c.beginPath(); c.roundRect(X + T * 0.04, y + T * 0.3, w, T * 0.6, T * 0.25); c.fill();
+    const sp = this.spr.get(`v|${type}|${ci}|${dir}|${Math.round(w)}|${T}|${this.dpr}`, w + T * 0.2, T, 3, this.lw, this.dpr, (b) => vehicleShape(b, type, T * 0.1, w, dir, col, hue, T));
+    const bob = this.settings.motion ? Math.round(Math.sin(t * 14 + hue * 20) * T * 0.012 * 2) / 2 : 0;
+    blit(c, sp, X - T * 0.1, y + bob);
+    if (type === 'amb') {
+      const on = Math.floor(t * 6) % 2, h = T * 0.64, top = (T - h) / 2 - T * 0.04;
+      c.fillStyle = on ? '#4A8BE0' : '#E25A55'; c.beginPath(); c.roundRect(X + w * 0.44, y + top + h * 0.02, w * 0.12, h * 0.22, 3); c.fill();
+      c.strokeStyle = INK; c.lineWidth = this.lw * 0.8; c.stroke();
     }
-    c.fillStyle = shadeHex(col, -0.28); c.beginPath(); c.roundRect(X, top + lift * 0.6, w, h, T * 0.14); c.fill();
-    c.fillStyle = col; c.beginPath(); c.roundRect(X, top, w, h, T * 0.14); c.fill();
-    const win = 'rgba(30,40,52,0.78)';
-    const cab = (frac, at) => { c.fillStyle = win; const cw = w * frac; const cx2 = at === 'front' ? (dir > 0 ? X + w - cw - w * 0.06 : X + w * 0.06) : X + (w - cw) / 2; c.beginPath(); c.roundRect(cx2, top + h * 0.15, cw, h * 0.7, T * 0.08); c.fill(); };
-    switch (type) {
-      case 'bus': case 'abus': case 'dd': {
-        c.fillStyle = win; for (let k = 0; k < Math.floor(w / (T * 0.45)); k++) c.fillRect(X + T * 0.15 + k * T * 0.45, top + h * 0.12, T * 0.3, h * 0.26);
-        if (type === 'dd') { for (let k = 0; k < Math.floor(w / (T * 0.45)); k++) c.fillRect(X + T * 0.15 + k * T * 0.45, top + h * 0.56, T * 0.3, h * 0.26); }
-        else { c.fillStyle = type === 'abus' ? '#5B8DB8' : '#E8E5DA'; c.fillRect(X, top + h * 0.62, w, h * 0.12); }
-        break;
-      }
-      case 'lorry': {
-        const cw = T * 0.75; const cx2 = dir > 0 ? X + w - cw : X;
-        c.fillStyle = shadeHex(CAR_COLS[Math.floor(hue * 7) % 7], 0); c.beginPath(); c.roundRect(cx2, top, cw, h, T * 0.12); c.fill();
-        c.fillStyle = win; c.fillRect(dir > 0 ? cx2 + cw * 0.55 : cx2 + cw * 0.1, top + h * 0.15, cw * 0.32, h * 0.7);
-        c.fillStyle = 'rgba(0,0,0,0.08)'; for (let k = 1; k < 4; k++) c.fillRect((dir > 0 ? X : X + cw) + k * (w - cw) / 4, top, 2, h);
-        break;
-      }
-      case 'van': case 'deliv': cab(0.3, 'front'); c.fillStyle = 'rgba(0,0,0,0.08)'; c.fillRect(X + w * 0.15, top + h * 0.45, w * 0.45, 2); break;
-      case 'amb': {
-        cab(0.28, 'front');
-        c.fillStyle = '#C9463D'; c.fillRect(X, top + h * 0.42, w, h * 0.16);
-        const on = Math.floor(t * 6) % 2;
-        c.fillStyle = on ? '#4A8BE0' : '#C9463D'; c.fillRect(X + w * 0.42, top + h * 0.05, w * 0.16, h * 0.18);
-        break;
-      }
-      case 'tractor': {
-        c.fillStyle = '#23272C'; const bw = T * 0.5; const bx = dir > 0 ? X + w * 0.1 : X + w - bw - w * 0.1;
-        c.beginPath(); c.roundRect(bx, top - h * 0.1, bw, h * 1.2, 4); c.fill(); cab(0.3, 'center'); break;
-      }
-      case 'plough': {
-        c.fillStyle = '#B9BEC3'; const bx = dir > 0 ? X + w - T * 0.2 : X;
-        c.fillRect(bx, top - h * 0.15, T * 0.2, h * 1.3); cab(0.3, 'center'); break;
-      }
-      case 'cart': {
-        c.clearRect(0, 0, 0, 0);
-        const n = 3, seg = (w - T * 0.6) / n;
-        const tug = dir > 0 ? X + w - T * 0.6 : X;
-        c.fillStyle = '#E9B86D'; c.beginPath(); c.roundRect(tug, top, T * 0.6, h, 6); c.fill();
-        for (let k = 0; k < n; k++) { const sx = (dir > 0 ? X : X + T * 0.6) + k * seg; c.fillStyle = '#9AA1A8'; c.beginPath(); c.roundRect(sx + 2, top + h * 0.1, seg - 4, h * 0.8, 4); c.fill(); c.fillStyle = FREIGHT[k % 5]; c.fillRect(sx + 5, top + h * 0.2, seg - 10, h * 0.45); }
-        break;
-      }
-      case 'taxi': case 'cab': cab(0.45, 'center'); c.fillStyle = type === 'cab' ? '#E9B86D' : '#2E343B'; c.fillRect(X + w * 0.43, top + h * 0.4, w * 0.14, h * 0.2); break;
-      case 'gsv': cab(0.3, 'front'); c.fillStyle = '#2E343B'; for (let k = 0; k < 3; k++) c.fillRect(X + w * 0.12 + k * w * 0.18, top + h * 0.2, w * 0.1, h * 0.6); break;
-      default: cab(0.45, 'center');
-    }
-    // lights
-    c.fillStyle = '#FFF1C4'; c.fillRect(dir > 0 ? front - 3 : front, top + h * 0.12, 3, h * 0.18); c.fillRect(dir > 0 ? front - 3 : front, top + h * 0.7, 3, h * 0.18);
-    c.fillStyle = '#D9534F'; const back = dir > 0 ? X : X + w - 3; c.fillRect(back, top + h * 0.12, 3, h * 0.16); c.fillRect(back, top + h * 0.72, 3, h * 0.16);
   }
 
   train(R, X, y, w, t) {
     const c = this.c, T = this.T, lane = R.lane;
+    c.lineWidth = this.lw; c.strokeStyle = INK; c.lineJoin = 'round';
     if (lane.sub === 'plane') {
       if (R.part !== 0) return;
       const cy = y; // boundary between the runway's two rows
@@ -312,9 +279,9 @@ export class Renderer {
       c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.ellipse(X + w / 2 + 6, cy + T * 0.25, w / 2, T * 0.4, 0, 0, 7); c.fill();
       c.fillStyle = '#DADDE0';
       const mid = X + w / 2;
-      c.beginPath(); c.moveTo(mid + d * T * 0.4, cy - T * 0.2); c.lineTo(mid - d * T * 0.6, cy - T * 1.05); c.lineTo(mid - d * T * 1.1, cy - T * 1.05); c.lineTo(mid - d * T * 0.4, cy); c.lineTo(mid - d * T * 1.1, cy + T * 1.05); c.lineTo(mid - d * T * 0.6, cy + T * 1.05); c.lineTo(mid + d * T * 0.4, cy + T * 0.2); c.fill();
-      c.beginPath(); c.moveTo(tail + d * T * 0.6, cy); c.lineTo(tail + d * T * 0.1, cy - T * 0.55); c.lineTo(tail - d * T * 0.1, cy - T * 0.55); c.lineTo(tail + d * T * 0.2, cy); c.lineTo(tail - d * T * 0.1, cy + T * 0.55); c.lineTo(tail + d * T * 0.1, cy + T * 0.55); c.fill();
-      c.fillStyle = '#F4F4F0'; c.beginPath(); c.roundRect(X, cy - T * 0.3, w, T * 0.6, T * 0.3); c.fill();
+      c.beginPath(); c.moveTo(mid + d * T * 0.4, cy - T * 0.2); c.lineTo(mid - d * T * 0.6, cy - T * 1.05); c.lineTo(mid - d * T * 1.1, cy - T * 1.05); c.lineTo(mid - d * T * 0.4, cy); c.lineTo(mid - d * T * 1.1, cy + T * 1.05); c.lineTo(mid - d * T * 0.6, cy + T * 1.05); c.lineTo(mid + d * T * 0.4, cy + T * 0.2); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(tail + d * T * 0.6, cy); c.lineTo(tail + d * T * 0.1, cy - T * 0.55); c.lineTo(tail - d * T * 0.1, cy - T * 0.55); c.lineTo(tail + d * T * 0.2, cy); c.lineTo(tail - d * T * 0.1, cy + T * 0.55); c.lineTo(tail + d * T * 0.1, cy + T * 0.55); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#F4F4F0'; c.beginPath(); c.roundRect(X, cy - T * 0.3, w, T * 0.6, T * 0.3); c.fill(); c.stroke();
       c.fillStyle = '#E9B86D'; c.fillRect(X + T * 0.4, cy + T * 0.02, w - T * 0.8, T * 0.08);
       c.fillStyle = 'rgba(30,40,52,0.8)'; for (let k = 0; k < 9; k++) c.fillRect(X + T * 0.6 + k * (w - T * 1.4) / 9, cy - T * 0.14, T * 0.12, T * 0.1);
       c.fillStyle = '#2E343B'; c.beginPath(); c.arc(nose - d * T * 0.35, cy - T * 0.08, T * 0.1, 0, 7); c.fill();
@@ -329,8 +296,9 @@ export class Renderer {
       let col = lane.sub === 'tram' ? '#8FBF9A' : lane.sub === 'tube' ? '#E6E6E2' : lane.freight ? FREIGHT[(k + (lane.len | 0)) % 5] : '#D8DCDF';
       const isLoco = (lane.dir > 0 ? k === n - 1 : k === 0) && lane.sub !== 'tram';
       if (isLoco && lane.freight) col = '#3E4A55';
-      c.fillStyle = shadeHex(col.startsWith('#') ? col : '#D8DCDF', -0.25); c.beginPath(); c.roundRect(cx, top + T * 0.08, cw, h, 6); c.fill();
-      c.fillStyle = col; c.beginPath(); c.roundRect(cx, top, cw, h, 6); c.fill();
+      c.fillStyle = shadeHex(col.startsWith('#') ? col : '#D8DCDF', -0.25); c.beginPath(); c.roundRect(cx, top + T * 0.08, cw, h, T * 0.2); c.fill(); c.stroke();
+      c.fillStyle = col; c.beginPath(); c.roundRect(cx, top, cw, h, T * 0.2); c.fill(); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.3)'; c.beginPath(); c.roundRect(cx + T * 0.15, top + h * 0.08, cw - T * 0.3, h * 0.1, h * 0.05); c.fill();
       if (lane.sub === 'tube') { c.fillStyle = '#C9463D'; c.fillRect(cx, top + h * 0.62, cw, h * 0.14); c.fillStyle = '#3D5A8C'; c.fillRect(cx, top + h * 0.78, cw, h * 0.08); }
       else if (!lane.freight) { c.fillStyle = '#E9B86D'; c.fillRect(cx, top + h * 0.66, cw, h * 0.1); }
       if (!lane.freight || isLoco) { c.fillStyle = 'rgba(30,40,52,0.75)'; for (let wx = cx + T * 0.2; wx < cx + cw - T * 0.3; wx += T * 0.45) c.fillRect(wx, top + h * 0.2, T * 0.28, h * 0.3); }
@@ -384,25 +352,37 @@ export class Renderer {
   player(g, vis, camY, now) {
     const c = this.c, T = this.T;
     const P = g.p;
-    const cx = this.sx(vis.x), base = this.sy(vis.row, camY) + T * 0.78;
-    const lift = vis.lift * T * 0.28;
+    const cx = this.sx(vis.x), base = this.sy(vis.row, camY) + T * 0.8;
+    const lift = vis.lift * T * 0.36;
     let sq = 1;
     if (this.settings.motion) {
-      if (P.hop) sq = 1 + 0.12 * vis.lift;
-      else { const since = (g.t - (g.lastLand || 0)); sq = since < 0.08 ? 0.86 : 1; }
+      if (P.hop) sq = vis.k < 0.15 ? 0.82 : 1 + 0.2 * vis.lift; // crouch, then stretch in the air
+      else {
+        const since = g.t - (g.lastLand || -9);
+        sq = since < 0.06 ? 0.74 : since < 0.14 ? 1.08 : 1 + Math.sin(now / 260) * 0.025; // land squash, rebound, breathe
+      }
     }
-    c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(cx, base, T * 0.26 * (1 - vis.lift * 0.25), T * 0.1, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(15,25,20,0.25)'; c.beginPath(); c.ellipse(cx, base, T * 0.28 * (1 - vis.lift * 0.3), T * 0.1 * (1 - vis.lift * 0.3), 0, 0, 7); c.fill();
     let bx = 0;
-    if (now - P.bumpAt < 120 && this.settings.motion) bx = Math.sin((now - P.bumpAt) / 120 * Math.PI) * T * 0.08 * (P.face === 3 ? -1 : P.face === 4 ? 1 : 0);
+    if (now - P.bumpAt < 140 && this.settings.motion) bx = Math.sin((now - P.bumpAt) / 140 * Math.PI) * T * 0.1 * (P.face === 3 ? -1 : P.face === 4 ? 1 : 0);
     const dead = g.state === 'dead';
     const alpha = P.ghost > 0 ? (Math.floor(now / 90) % 2 ? 0.35 : 0.85) : 1;
+    const id = g.char || 'fox';
     if (dead && g.cause !== 'moves' && g.cause !== 'caught') {
-      if (g.cause === 'water') { c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 2; const k = Math.min(1, (now - g.deadAt) / 400); c.beginPath(); c.ellipse(cx, base - T * 0.2, T * (0.2 + k * 0.3), T * (0.08 + k * 0.1), 0, 0, 7); c.stroke(); return; }
-      drawCharacter(c, g.char || 'fox', cx, base, T * 0.7, P.face, 0.45, { alpha: 0.9 });
+      if (g.cause === 'water' || g.cause === 'swept') {
+        const k = Math.min(1, (now - g.deadAt) / 450);
+        c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 3 * (1 - k) + 1;
+        for (const r of [0.2, 0.42]) { c.beginPath(); c.ellipse(cx, base - T * 0.2, T * (r + k * 0.3), T * (r * 0.4 + k * 0.12), 0, 0, 7); c.stroke(); }
+        if (k < 0.6) drawCharacterInk(c, id, cx, base - T * 0.2 + k * T * 0.5, T * 0.7, P.face, 1, 1 - k / 0.6, this.dpr);
+        return;
+      }
+      drawCharacterInk(c, id, cx, base, T * 0.7, P.face, 0.4, 1, this.dpr); // flattened
       return;
     }
-    drawCharacter(c, g.char || 'fox', cx + bx, base - lift, T * 0.7, P.face, sq, { alpha });
+    drawCharacterInk(c, id, cx + bx, base - lift, T * 0.7, P.face, sq, alpha, this.dpr);
   }
+  puff(x, row, n = 4) { if (this.settings.motion && this.settings.effects !== 'off') for (let k = 0; k < n; k++) this.puffs.push({ x, row, a: (k / n) * Math.PI + Math.PI * 0.05, t0: performance.now() }); }
+  burst(x, row) { this.bursts = this.bursts || []; this.bursts.push({ x, row, t0: performance.now() }); }
 
   lighting(g, rows, camY, t, tod, vis) {
     const dark = Math.max(tod.night, 0);
@@ -485,14 +465,32 @@ export class Renderer {
       c.beginPath(); c.arc(this.sx(vis.x), this.sy(vis.row, camY) + T * 0.5, T * (0.35 + k * 0.8), 0, 7); c.stroke();
       c.globalAlpha = 1;
     }
+    this.puffs = this.puffs.filter((p) => now - p.t0 < 380);
+    for (const p of this.puffs) {
+      const k = (now - p.t0) / 380, d = T * (0.25 + k * 0.35);
+      c.fillStyle = `rgba(255,255,255,${0.75 * (1 - k)})`;
+      c.beginPath(); c.arc(this.sx(p.x) - Math.cos(p.a) * d, this.sy(p.row, camY) + T * 0.82 - Math.sin(p.a) * d * 0.3, T * 0.09 * (1 - k * 0.5), 0, 7); c.fill();
+    }
+    this.bursts = (this.bursts || []).filter((b) => now - b.t0 < 600);
+    for (const b of this.bursts) {
+      const k = (now - b.t0) / 600, x = this.sx(b.x), y = this.sy(b.row, camY) + T * 0.4, R = T * (0.45 + k * 0.35);
+      c.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
+      c.beginPath();
+      for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2 + k, r = i % 2 ? R * 0.5 : R; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+      c.closePath(); c.fillStyle = '#FFD45E'; c.fill(); c.lineWidth = this.lw; c.strokeStyle = INK; c.stroke();
+      c.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 - k, r = i % 2 ? R * 0.25 : R * 0.5; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fillStyle = '#FFFFFF'; c.fill();
+      c.globalAlpha = 1;
+    }
     this.fx = this.fx.filter((f) => now - f.t0 < 900);
     c.textAlign = 'center';
     for (const f of this.fx) {
       const k = (now - f.t0) / 900;
       c.globalAlpha = 1 - k * k;
       c.font = `700 ${Math.round(T * 0.42)}px system-ui, -apple-system, sans-serif`;
-      c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillText(f.text, this.sx(f.x) + 1, this.sy(f.row, camY) - k * T * 0.8 + 1);
-      c.fillStyle = f.col; c.fillText(f.text, this.sx(f.x), this.sy(f.row, camY) - k * T * 0.8);
+      const fy = this.sy(f.row, camY) - k * T * 0.8 - Math.sin(Math.min(1, k * 4) * Math.PI) * T * 0.15;
+      c.font = `900 ${Math.round(T * 0.48)}px ui-rounded, system-ui, -apple-system, sans-serif`;
+      c.lineJoin = 'round'; c.lineWidth = this.lw * 1.6; c.strokeStyle = INK; c.strokeText(f.text, this.sx(f.x), fy);
+      c.fillStyle = f.col; c.fillText(f.text, this.sx(f.x), fy);
       c.globalAlpha = 1;
     }
     if (this.flash > 0) { c.fillStyle = `rgba(255,255,255,${this.flash})`; c.fillRect(-20, 0, this.W + 40, this.H); this.flash = Math.max(0, this.flash - 0.05); }

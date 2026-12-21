@@ -6,7 +6,8 @@ import { TIERS } from '../core/scoring.js';
 import { trainState } from '../core/lanes.js';
 import { dailyKey, dailySeed, dailyNumber } from '../core/rng.js';
 import { Renderer } from '../render/renderer.js';
-import { CHARACTERS, drawCharacter } from '../render/characters.js';
+import { CHARACTERS } from '../render/characters.js';
+import { drawCharacterInk } from '../render/sprites.js';
 import { Sound, haptic } from './audio.js';
 import { load, save, defaults } from './save.js';
 import { recordRun, view, currentStreak, ACHIEVEMENTS, unlockMet } from './stats.js';
@@ -95,8 +96,8 @@ function charCanvas(id, locked) {
   const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1);
   c.width = 72 * dpr; c.height = 72 * dpr;
   const x = c.getContext('2d'); x.scale(dpr, dpr);
-  x.fillStyle = locked ? '#2A323C' : '#91B49A'; x.beginPath(); x.roundRect(8, 44, 56, 20, 10); x.fill();
-  drawCharacter(x, id, 36, 56, 34, 2, 1);
+  x.fillStyle = locked ? '#2A323C' : '#8FC58A'; x.beginPath(); x.ellipse(36, 58, 26, 9, 0, 0, 7); x.fill();
+  drawCharacterInk(x, id, 36, 60, 34, 2, 1, 1, dpr);
   return c;
 }
 function renderChars() {
@@ -204,7 +205,7 @@ function handleEvents(now) {
     switch (e.type) {
       case 'start': $('#hint').classList.add('hidden'); break;
       case 'hop': snd.play('hop'); break;
-      case 'land': game.lastLand = game.t; break;
+      case 'land': game.lastLand = game.t; if (e.kind !== 'river') R.puff(game.p.x, game.p.row); break;
       case 'landWater': snd.play('plop'); break;
       case 'bump': game.p.bumpAt = now; snd.play('bump'); break;
       case 'near':
@@ -218,7 +219,7 @@ function handleEvents(now) {
       case 'death': {
         snd.play(e.cause === 'water' ? 'splash' : e.cause === 'moves' ? 'milestone' : 'death');
         haptic(S.settings.haptics, 40);
-        if (e.cause !== 'moves' && e.cause !== 'caught') { R.flash = 0.35; R.shake = 1; }
+        if (e.cause !== 'moves' && e.cause !== 'caught') { R.flash = 0.25; R.shake = 1; if (e.cause !== 'water' && e.cause !== 'swept') R.burst(game.p.x, game.visual().row); }
         game.deadAt = now;
         overTimer = setTimeout(finishRun, 650);
         break;
