@@ -17,13 +17,13 @@
 
 AI move time in Node (5-a-side kick-off): Beginner 18 ms, Amateur 22 ms, Professional 57 ms, World Class 127 ms, Legendary 165 ms (≈0.5 ms per simulated flick).
 
-### Balancing simulation (`node tests/sim.mjs`, 1,272 AI-vs-AI matches, arcade, first to 3)
+### Balancing simulation (`node tests/sim.mjs`, 1,456 AI-vs-AI matches, arcade, first to 3)
 Sides and kick-off alternated in every batch.
 
 | Check | 3-a-side | 5-a-side | Reading |
 |---|---|---|---|
 | Random vs random, 400 matches | 0.07 goals/match, 0 stuck sims | 0.04, 0 stuck | Goals come from aim, not luck |
-| Kick-off team W-L (all batches) | 141-151 | 143-133 | No first-turn advantage |
+| Kick-off team W-L (all batches) | 142-155 | 148-145 | No first-turn advantage |
 | Amateur vs Beginner | 16-9-5 | 19-10-1 | Each level beats the one below |
 | Professional vs Amateur | 25-3-2 | 25-4-1 | |
 | World Class vs Professional | 19-2-9 | 25-0-5 | |
