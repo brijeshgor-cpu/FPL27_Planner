@@ -1,5 +1,5 @@
 // Flick XI automated tests: node tests/run.mjs
-import { FORMATS, FORMATIONS, MATCH_LENGTHS } from '../src/config.js';
+import { FORMATS, FORMATIONS, MATCH_LENGTHS, MAT } from '../src/config.js';
 import { makeWorld, addBody, flick, step, runToRest, cloneWorld, travel, speedFor } from '../src/physics.js';
 import { createMatch, doFlick, simStep, resolve, analyseFlick, forfeit, serialize, deserialize, inBox, buildWorld } from '../src/match.js';
 import { chooseSync, LEVELS, rng } from '../src/ai.js';
@@ -9,8 +9,8 @@ const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } ca
 const ok = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
 const near = (a, b, e, m) => ok(Math.abs(a - b) <= e, `${m || ''} ${a} vs ${b}`);
 
-const ballBody = f => ({ x: f.W / 2, y: f.H / 2, r: f.ballR, m: 0.26, k: 1.15, mu: 150, team: -1 });
-const disc = (f, x, y, team = 0) => ({ x, y, r: f.discR, m: 1, k: 1.25, mu: 260, team, role: 'MID', vmax: f.maxV });
+const ballBody = f => ({ x: f.W / 2, y: f.H / 2, r: f.ballR, m: MAT.ball.m, k: MAT.ball.k, mu: MAT.ball.mu, team: -1 });
+const disc = (f, x, y, team = 0) => ({ x, y, r: f.discR, m: 1, k: MAT.disc.k, mu: MAT.disc.mu, team, role: 'MID', vmax: f.maxV });
 const play = s => { let n = 0; while (!simStep(s)) if (++n > 5000) throw new Error('sim did not finish'); return resolve(s); };
 const noOverlap = w => { for (const a of w.bodies) for (const b of w.bodies) if (a.id < b.id) ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r - 0.6, `overlap ${a.id}/${b.id}`); };
 const inside = w => { for (const b of w.bodies) { ok(b.x >= b.r - 0.5 && b.x <= w.W - b.r + 0.5, 'x escaped ' + b.id); if (b.team !== -1) ok(b.y >= b.r - 0.5 && b.y <= w.H - b.r + 0.5, 'disc y escaped'); else ok(b.y > -w.fmt.goalD - 0.5 && b.y < w.H + w.fmt.goalD + 0.5, 'ball escaped'); } };

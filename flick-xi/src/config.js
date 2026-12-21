@@ -1,6 +1,6 @@
 // Flick XI: match and format configuration. Pure data, no DOM.
 // Physics version: bump when anything here changes outcomes (Daily Finish puzzles pin it).
-export const PHYSICS_VERSION = 1;
+export const PHYSICS_VERSION = 2;   // v2: smoother glide (more drag, less constant braking)
 
 // Each format is balanced on its own: pitch, disc size, goal width and box size differ.
 // Units are pitch units (about 1 unit = 1 CSS px on a 600px-wide pitch).
@@ -29,11 +29,13 @@ export const FORMATS = {
 
 // Material and friction. Ball is much lighter than discs.
 export const MAT = {
-  disc: { m: 1.0, k: 1.25, mu: 260 },   // k: linear drag (1/s), mu: rolling friction (units/s^2)
-  ball: { m: 0.26, k: 1.15, mu: 150 },
+  // Deceleration = k*speed + mu. More of it from k (proportional) and less from mu (constant) gives a smooth
+  // ease-out glide instead of an even brake and a sudden halt. Tuned so reach stays close to v1.
+  disc: { m: 1.0, k: 1.6, mu: 110 },    // full-power disc: ~800 units in ~1.9 s (v1: 850 in 1.7 s)
+  ball: { m: 0.26, k: 1.2, mu: 85 },
   eDiscDisc: 0.78, eDiscBall: 0.86, eWallDisc: 0.55, eWallBall: 0.72, eNet: 0.15, ePost: 0.6,
   maxBallV: 2700,
-  stopV: 6,
+  stopV: 3,
 };
 
 // Formation positions for the home team (bottom half, attacking up), as fractions of W and H.

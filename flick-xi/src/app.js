@@ -18,6 +18,7 @@ let sel = null, aim = null, drag = null, spin = 0;
 let turnLeft = TURN_SECONDS, paused = false, aiBusy = false, aiAnim = null;
 let evIdx = 0, acc = 0, last = 0, time = 0, netJiggle = null, startedAt = 0, preview = null, previewKey = '';
 let toastT = 0, bannerT = 0, lastWallSfx = 0;
+let prev = null, prevW = null, trail = [];   // render interpolation between fixed physics steps
 
 /* ---------- theme, audio ---------- */
 function applyTheme() {
@@ -461,11 +462,25 @@ function frame(now) {
     fit(view, M.fmt);
     updatePreview();
     const showAim = aiAnim ? aiAimView() : aim;
+    // Draw between the last two physics steps (alpha = how far into the next step real time is), so motion is
+    // even on 60 Hz, 120 Hz and uneven frame timing. Physics itself is untouched: outcomes stay deterministic.
+    const lerp = M.phase === 'sim' && prev && prevW === M.w && prev.length === M.w.bodies.length;
+    let saved = null;
+    if (lerp) {
+      const a = Math.min(1, acc / STEP);
+      saved = M.w.bodies.map(b => [b.x, b.y, b.rot]);
+      M.w.bodies.forEach((b, i) => { const p = prev[i]; b.x = p[0] + (b.x - p[0]) * a; b.y = p[1] + (b.y - p[1]) * a; b.rot = p[2] + (b.rot - p[2]) * a; });
+      const bl = M.w.ball;
+      if (!reduceMotion() && Math.hypot(bl.vx, bl.vy) > 260) { trail.push([bl.x, bl.y]); if (trail.length > 5) trail.shift(); }
+      else if (trail.length) trail.shift();
+    } else trail = [];
     draw(view, M.w, {
+      trail: trail.length > 1 ? trail.slice(0, -1) : null,
       colours: M.opts.colours, sel, aim: showAim, time, reduce: reduceMotion(), preview,
       turnTeam: M.phase === 'aim' ? M.turn : null, showTurn: M.phase === 'aim' && sel == null && isHumanTurn(),
       netJiggle: reduceMotion() ? null : netJiggle,
     });
+    if (saved) M.w.bodies.forEach((b, i) => { b.x = saved[i][0]; b.y = saved[i][1]; b.rot = saved[i][2]; });
   }
   requestAnimationFrame(frame);
 }
@@ -480,9 +495,10 @@ function tick(dt) {
     acc += dt;
     while (acc >= STEP) {
       acc -= STEP;
+      prevW = M.w; prev = M.w.bodies.map(b => [b.x, b.y, b.rot]);
       const done = simStep(M);
       playEvents();
-      if (done) { acc = 0; onResolved(); break; }
+      if (done) { acc = 0; prev = null; trail = []; onResolved(); break; }
     }
   } else if (M.phase === 'aim' && !M.over) {
     if (aiAnim) {

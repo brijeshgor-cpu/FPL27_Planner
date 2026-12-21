@@ -1,5 +1,28 @@
 # Flick XI development changelog
 
+## v0.2 (2026-12-21): smoother movement (physics v2)
+
+### Changes
+- **Render interpolation.** Physics still runs at a fixed 1/120 s step (outcomes unchanged and deterministic), but each frame now draws between the last two steps. Before, a 60 Hz or 120 Hz screen showed 0, 1 or 2 physics steps per frame, which reads as judder.
+  Measured on a flicked disc (iPhone 13 emulation, per-frame movement in px): before 16.9, 24.5, 8.0, 15.7, 22.8, 7.4; after 16.9, 16.3, 15.9, 15.5, 15.0, 14.6. Frame-to-frame unevenness over 40 frames: 108.7 → 11.7.
+- **Smoother glide (physics v2).** Deceleration moved from constant braking towards drag proportional to speed, so pieces ease out instead of braking evenly and stopping dead. Disc k 1.25 → 1.6, mu 260 → 110; ball k 1.15 → 1.2, mu 150 → 85; stop threshold 6 → 3 u/s. Reach stays close to v1: a full-power disc travels ~800 units in ~1.9 s (v1 ~850 in 1.7 s).
+- **Pitch cached** on an offscreen canvas (redrawn only on resize), canvas resolution capped at 2× (was 3×): less work per frame on phones.
+- **Ball trail:** a faint 4-frame trail when the ball moves fast (off with reduced motion).
+
+### Checks
+- `tests/run.mjs`: 37 passed, 0 failed. Legendary move time 165 → 273 ms (longer play-outs).
+- Quick balancing rerun: level order preserved in both formats, random play still ~0.05 goals a match.
+
+### Correction: kick-off balance (pre-existing, not fixed yet)
+v0.1 said "no first-turn advantage". That was measured only on the match's first kick-off. Counting every kick-off (Professional vs Professional), the team kicking off scores the next goal:
+
+| | v1 physics | v2 physics |
+|---|---|---|
+| 3-a-side | 34% (80/232) | 30% (69/231) |
+| 5-a-side | 54% (90/166) | 66% (94/143) |
+
+3-a-side has a clear kick-off **disadvantage** in both versions. The 5-a-side change from 54% to 66% is within about two standard errors. Needs a kick-off rule or start-position fix, judged on this per-kick-off metric (target 45–55%).
+
 ## v0.1 (2026-12-21): Phases 1–2 core, Training Ground
 
 ### Technical decisions

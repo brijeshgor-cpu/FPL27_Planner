@@ -8,7 +8,7 @@ export function makeView(canvas) {
 // Fit the pitch (plus goals) into the canvas's CSS box.
 export function fit(view, fmt) {
   const c = view.canvas, r = c.getBoundingClientRect();
-  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);   // 2x is sharp enough and keeps phones at a steady frame rate
   const cw = Math.max(50, r.width), ch = Math.max(50, r.height);
   if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); }
   const m = 12, tw = fmt.W + 2 * m, th = fmt.H + 2 * fmt.goalD + 2 * m;
@@ -28,10 +28,12 @@ const lum = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * ((n >
 
 export function draw(view, w, o) {
   const { ctx, dpr, s, ox, oy } = view, f = w.fmt;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, view.cw, view.ch);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, view.canvas.width, view.canvas.height);
+  ctx.drawImage(pitchLayer(view, w), 0, 0);              // static pitch, drawn once per resize
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
-  drawPitch(ctx, w, o);
+  drawGoals(ctx, w, o);
+  if (o.trail) drawTrail(ctx, o.trail, w.ball.r);
   // turn glow under the pieces that may move
   if (o.turnTeam != null && o.showTurn) {
     for (const b of w.bodies) if (b.team === o.turnTeam) {
@@ -46,7 +48,7 @@ export function draw(view, w, o) {
   if (o.aim) aim(ctx, w, o.aim, o);
 }
 
-function drawPitch(ctx, w, o) {
+function drawPitch(ctx, w) {
   const f = w.fmt, W = f.W, H = f.H, m = 12, L = PITCH.line;
   // surround and grass
   round(ctx, -m, -m, W + 2 * m, H + 2 * m, 18); ctx.fillStyle = PITCH.edge; ctx.fill();
@@ -67,7 +69,33 @@ function drawPitch(ctx, w, o) {
     ctx.beginPath(); ctx.arc(W / 2, y0 + d * (f.penH - 40), 70, top ? 0.25 * Math.PI : 1.25 * Math.PI, top ? 0.75 * Math.PI : 1.75 * Math.PI); ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  // goals with nets
+}
+
+// The grass and markings never change during a match: cache them on an offscreen canvas.
+function pitchLayer(view, w) {
+  const c = view.canvas, f = w.fmt;
+  const key = `${c.width}x${c.height}|${view.s}|${view.ox}|${view.oy}|${f.size}`;
+  if (view.pitchKey !== key) {
+    const off = view.pitch || (view.pitch = document.createElement('canvas'));
+    off.width = c.width; off.height = c.height;
+    const x = off.getContext('2d');
+    x.setTransform(view.dpr * view.s, 0, 0, view.dpr * view.s, view.dpr * view.ox, view.dpr * view.oy);
+    drawPitch(x, w);
+    view.pitchKey = key;
+  }
+  return view.pitch;
+}
+
+function drawTrail(ctx, tr, r) {
+  for (let i = 0; i < tr.length; i++) {
+    const k = (i + 1) / (tr.length + 1);
+    ctx.beginPath(); ctx.arc(tr[i][0], tr[i][1], r * (0.55 + 0.4 * k), 0, 7);
+    ctx.fillStyle = `rgba(244,245,242,${0.16 * k})`; ctx.fill();
+  }
+}
+
+function drawGoals(ctx, w, o) {
+  const f = w.fmt, H = f.H;
   for (const top of [true, false]) {
     const jig = o.netJiggle && o.netJiggle.top === top ? Math.sin(o.netJiggle.t * 40) * 3 * Math.max(0, 1 - o.netJiggle.t / 0.6) : 0;
     const y = top ? -f.goalD : H, gx = w.gx0;
