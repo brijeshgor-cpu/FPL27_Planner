@@ -1,0 +1,1 @@
+{"name":"flick-xi","private":true,"type":"module","scripts":{"test":"node tests/run.mjs","sim":"node tests/sim.mjs"}}

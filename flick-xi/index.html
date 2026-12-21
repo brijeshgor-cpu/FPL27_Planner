@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Flick XI</title>
+<meta name="claude:search" content="Flick XI is a physics-based tabletop football game: pull back a numbered disc, aim and release to pass, shoot and defend. Play three-a-side or five-a-side against five levels of computer opponent or a friend on the same device, on a flat top-down green pitch. Similar to flick football, finger soccer and disc soccer games.">
+<meta name="theme-color" content="#111A21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <section id="home" class="screen on">
+    <div class="home-in">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 120 120" width="96" height="96"><circle cx="60" cy="60" r="56" fill="#275B49"/><circle cx="60" cy="60" r="56" fill="none" stroke="#B9D3C1" stroke-width="3" opacity=".7"/><line x1="4" y1="60" x2="116" y2="60" stroke="#B9D3C1" stroke-width="3" opacity=".7"/><circle cx="60" cy="60" r="20" fill="none" stroke="#B9D3C1" stroke-width="3" opacity=".7"/><circle cx="42" cy="84" r="15" fill="#D65B54" stroke="#EBA6A1" stroke-width="2.5"/><circle cx="80" cy="36" r="15" fill="#6EA6DB" stroke="#B4D2EC" stroke-width="2.5"/><circle cx="62" cy="60" r="7" fill="#F4F5F2"/><path d="M44 81 L56 66" stroke="#EAC781" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 4"/></svg>
+      </div>
+      <h1>FLICK XI</h1>
+      <p class="tag">Every flick counts.</p>
+      <div class="seg big" id="sizeSeg" role="radiogroup" aria-label="Team size">
+        <button data-size="3" role="radio">3-a-side</button><button data-size="5" role="radio">5-a-side</button>
+      </div>
+      <button id="playBtn" class="primary">Play</button>
+      <p class="quick" id="quickLine"></p>
+      <button id="resumeBtn" class="ghost" hidden>Resume match</button>
+      <nav class="menu" id="homeMenu"></nav>
+    </div>
+  </section>
+
+  <section id="match" class="screen">
+    <header class="mhead">
+      <div class="team" id="tm0"><span class="badge"></span><span class="nm"></span></div>
+      <div class="mid"><div class="score" id="score">0 : 0</div><div class="sub" id="turnInfo"></div></div>
+      <div class="team" id="tm1"><span class="badge"></span><span class="nm"></span></div>
+      <button id="pauseBtn" class="icon" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="stage" id="stage"><canvas id="cv" aria-label="Pitch"></canvas><div id="banner" aria-live="polite"></div><div id="toast" aria-live="polite"></div></div>
+    <footer class="mfoot">
+      <div class="frow">
+        <div class="pw"><span id="pwLabel">Shot power</span><div class="bar"><i id="pwBar"></i></div></div>
+        <div class="turn" id="turnPill">Your turn</div>
+      </div>
+      <div class="frow small">
+        <div class="seg mini" id="spinSeg" hidden aria-label="Spin"><button data-spin="-1" title="Curl left">↶ Curl</button><button data-spin="0">No spin</button><button data-spin="1" title="Curl right">Curl ↷</button></div>
+        <span class="chip" id="bonusChip" hidden>+1 bonus flick</span>
+        <label class="chip tog" id="assistTog" hidden><input type="checkbox" id="assistBox" checked> Full trajectory</label>
+        <p class="hint" id="hint">Pull back, aim and release.</p>
+      </div>
+    </footer>
+  </section>
+
+  <div id="sheet" class="sheet" hidden><div class="sheet-in" id="sheetIn"></div></div>
+</div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
