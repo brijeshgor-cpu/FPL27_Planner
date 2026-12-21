@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Willow cricket</title>
+<meta name="claude:search" content="Willow is a playable physics-based arcade cricket game, seen side-on. You move the bat in real time with a virtual joystick, swipe or mouse to defend one wicket and hit coloured scoring zones worth 1, 4 or 6. Dark evening ground, articulated batter, endless innings, daily over, chases, training nets and statistics. Similar to classic one-button batting and stick cricket games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101B20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Willow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="field" aria-label="Cricket field. Drag to move the bat."></canvas>
+
+<div id="hud" hidden>
+  <button id="pause" class="round" aria-label="Pause"><i></i></button>
+  <div class="score"><b id="runs">0</b><span id="goal"></span></div>
+  <dl class="top"><div><dt>Best</dt><dd id="best">0</dd></div><div><dt>Balls</dt><dd id="balls">0</dd></div></dl>
+  <div id="last"><span id="lastball"></span><span id="lasthit"></span></div>
+</div>
+<p id="call" aria-live="polite"></p>
+<p id="hint" hidden></p>
+<button id="skip" hidden>Skip replay</button>
+
+<main id="panel" hidden></main>
+<script type="module" src="src/ui/main.js"></script>
+</body>
+</html>
