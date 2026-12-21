@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 — 2026-12-21: music and sound
+- Original soundtrack, "One Step Further" (112 bpm, C major, 16-bar loop), synthesised live with a look-ahead
+  scheduler. It builds with your momentum: bass, plucks, kick and hats at ×1; snare at ×1.5; lead melody at ×2;
+  octave-doubled lead and 16th hats at ×3; a sparkle arpeggio at ×4. Menus play a soft pad version; pause and the
+  game-over screen muffle it with a filter.
+- Mix: compressor on the master, a shared reverb, separate music and effects buses.
+- New effects: hops that rise in pitch with the multiplier, landings, logs and lilies, near misses that climb with the
+  streak, tier up and down stingers, crossings, milestones, records, unlocks, a railway bell, and distinct sounds for
+  each way to lose (splash, bonk, crash, caught by the camera, out of moves), each ending with a comic trombone.
+- Ambience: traffic hum, river and rail rumble that follow what's around you.
+- Settings: music on by default with its own volume, an Ambient sounds switch. Audio pauses when the tab is hidden.
+
 ## 1.1.0 — 2026-12-21: cartoon look
 - Ink outlines on characters, vehicles and obstacles: shapes are drawn once to an offscreen canvas and outlined by
   stamping a dark silhouette at 12 offsets (`src/render/sprites.js`), cached per sprite and size, so it costs nothing

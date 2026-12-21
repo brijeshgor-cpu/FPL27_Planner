@@ -5,7 +5,7 @@ export const SAVE_KEY = 'kerb.save.v1';
 export function defaults() {
   return {
     v: 1,
-    settings: { sfx: 0.8, music: false, musicVol: 0.35, haptics: true, motion: true, contrast: false, effects: 'full', dpad: false, zenLevel: 'normal' },
+    settings: { sfx: 0.8, music: true, musicVol: 0.5, ambience: true, haptics: true, motion: true, contrast: false, effects: 'full', dpad: false, zenLevel: 'normal' },
     char: 'fox',
     unlocked: ['fox', 'pedestrian'],
     ach: {},

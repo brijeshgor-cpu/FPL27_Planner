@@ -3,7 +3,7 @@ import { STEP, DIR } from '../core/config.js';
 import { Game } from '../core/game.js';
 import { MODES, MODE_ORDER } from '../core/modes.js';
 import { TIERS } from '../core/scoring.js';
-import { trainState } from '../core/lanes.js';
+import { trainState, objX } from '../core/lanes.js';
 import { dailyKey, dailySeed, dailyNumber } from '../core/rng.js';
 import { Renderer } from '../render/renderer.js';
 import { CHARACTERS } from '../render/characters.js';
@@ -15,6 +15,8 @@ import { wireInput } from './input.js';
 
 const $ = (s) => document.querySelector(s);
 const S = load();
+// v1.2: the soundtrack is new, so switch music on once for existing players (they can turn it off again).
+if (!S.audio2) { S.audio2 = true; S.settings.music = true; if (S.settings.musicVol < 0.5) S.settings.musicVol = 0.5; save(S); }
 const snd = new Sound();
 const cv = $('#cv');
 const R = new Renderer(cv);
@@ -25,7 +27,7 @@ const bellSeen = new WeakMap();
 // ---------- settings ----------
 function applySettings() {
   const st = S.settings;
-  snd.sfx = st.sfx; snd.setMusic(st.music, st.musicVol);
+  snd.setSfx(st.sfx); snd.ambOn = st.ambience !== false; snd.setMusic(st.music, st.musicVol);
   R.settings = { effects: st.effects, contrast: st.contrast, motion: st.motion };
   document.body.classList.toggle('reduce-motion', !st.motion);
   document.body.classList.toggle('contrast', st.contrast);
@@ -61,6 +63,7 @@ function bestFor(id) {
 // ---------- screens ----------
 function show(name) {
   screen = name;
+  snd.setMode(name === 'play' ? 'game' : name === 'pause' ? 'pause' : name === 'over' ? 'over' : 'menu');
   for (const el of document.querySelectorAll('.screen')) el.classList.remove('on');
   const playing = name === 'play' || name === 'pause' || name === 'over';
   $('#hud').classList.toggle('hidden', !playing);
@@ -154,8 +157,9 @@ function renderSettings() {
   const sw = (key, label, help) => `<div class="set"><div><div class="l">${label}</div>${help ? `<div class="h">${help}</div>` : ''}</div><button class="switch ${st[key] ? 'on' : ''}" data-sw="${key}" role="switch" aria-checked="${!!st[key]}" aria-label="${label}"></button></div>`;
   $('#settingsBody').innerHTML = `<h3>Sound</h3><div class="list">
     <div class="set"><div><div class="l">Sound effects</div></div><input type="range" min="0" max="1" step="0.05" value="${st.sfx}" data-range="sfx" aria-label="Sound effects volume"></div>
-    ${sw('music', 'Music', 'Soft generated loop')}
+    ${sw('music', 'Music', 'Soundtrack that builds as your multiplier climbs')}
     <div class="set"><div><div class="l">Music volume</div></div><input type="range" min="0" max="1" step="0.05" value="${st.musicVol}" data-range="musicVol" aria-label="Music volume"></div>
+    ${sw('ambience', 'Ambient sounds', 'Traffic, water and passing trains')}
     ${sw('haptics', 'Haptics', 'Vibration on supported devices')}</div>
   <h3>Controls</h3><div class="list">${sw('dpad', 'Directional pad', 'Show on-screen arrows while playing')}</div>
   <h3>Accessibility</h3><div class="list">
@@ -203,21 +207,22 @@ function handleEvents(now) {
     if (game.attract) continue;
     const vis = game.visual();
     switch (e.type) {
-      case 'start': $('#hint').classList.add('hidden'); break;
-      case 'hop': snd.play('hop'); break;
-      case 'land': game.lastLand = game.t; if (e.kind !== 'river') R.puff(game.p.x, game.p.row); break;
-      case 'landWater': snd.play('plop'); break;
+      case 'start': $('#hint').classList.add('hidden'); snd.play('start'); break;
+      case 'hop': snd.play('hop', { tier: game.sc.tier }); break;
+      case 'land': game.lastLand = game.t; if (e.kind !== 'river') snd.play('land'); if (e.kind !== 'river') R.puff(game.p.x, game.p.row); break;
+      case 'landWater': snd.play(e.what === 'lily' ? 'plop' : 'log'); break;
       case 'bump': game.p.bumpAt = now; snd.play('bump'); break;
       case 'near':
         R.popup('+' + Math.round(e.pts), vis.x, vis.row + 0.6); R.pulse(vis.x, vis.row);
-        toast(e.streak > 1 ? `Near miss ×${e.streak}` : 'Near miss', 'acc', 0.9); snd.play('near'); haptic(S.settings.haptics, 12); break;
-      case 'tierUp': toast(`×${e.mult} ${e.name}`, 'acc', 1.1); snd.play('tier'); { const m = $('#mult'); m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); } break;
-      case 'crossing': R.popup('+' + Math.round(e.pts), vis.x, vis.row + 0.6, '#7FC79A'); toast('Tough crossing', 'good', 1); break;
+        toast(e.streak > 1 ? `Near miss ×${e.streak}` : 'Near miss', 'acc', 0.9); snd.play('near', { streak: e.streak }); haptic(S.settings.haptics, 12); break;
+      case 'tierUp': toast(`×${e.mult} ${e.name}`, 'acc', 1.1); snd.play('tierUp', { tier: e.tier }); { const m = $('#mult'); m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); } break;
+      case 'tierDown': snd.play('tierDown'); break;
+      case 'crossing': snd.play('crossing'); R.popup('+' + Math.round(e.pts), vis.x, vis.row + 0.6, '#7FC79A'); toast('Tough crossing', 'good', 1); break;
       case 'milestone': toast(`${e.name} +${e.pts}`, 'acc', 1.8); snd.play('milestone'); break;
       case 'slide': snd.play('slide'); if (!iceHint) { iceHint = true; toast('Ice: you slide one extra cell', '', 2); } break;
-      case 'recover': toast('Back to the pavement', '', 1.2); snd.play('bump'); break;
+      case 'recover': toast('Back to the pavement', '', 1.2); snd.play('recover'); break;
       case 'death': {
-        snd.play(e.cause === 'water' ? 'splash' : e.cause === 'moves' ? 'milestone' : 'death');
+        snd.play({ water: 'splash', swept: 'splash', train: 'crash', tram: 'crash', plane: 'crash', caught: 'caught', moves: 'outOfMoves' }[e.cause] || 'bonk');
         haptic(S.settings.haptics, 40);
         if (e.cause !== 'moves' && e.cause !== 'caught') { R.flash = 0.25; R.shake = 1; if (e.cause !== 'water' && e.cause !== 'swept') R.burst(game.p.x, game.visual().row); }
         game.deadAt = now;
@@ -280,7 +285,7 @@ function finishRun() {
   $('#overStats').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   const unl = [...res.newAch.map((a) => `Achievement: ${a.name}`), ...res.newChars.map((c) => `Unlocked: ${c.name}`)];
   $('#overUnlocks').innerHTML = unl.map((u) => `<div class="unl">${u}</div>`).join('');
-  if (anyRec || unl.length) snd.play('record');
+  if (unl.length) setTimeout(() => snd.play('unlock'), 900); else if (anyRec) setTimeout(() => snd.play('record'), 900);
   show('over');
   setTimeout(() => $('#againBtn').focus({ preventScroll: true }), 50);
 }
@@ -362,9 +367,27 @@ $('#againBtn').onclick = () => startRun(modeId);
 $('#shareBtn').onclick = share;
 $('#homeBtn').onclick = () => { game = null; cameFromOver = false; show('home'); };
 $('#overStatsBtn').onclick = () => { cameFromOver = true; statsTab = modeId === 'zen' ? 'zen' : modeId; show('stats'); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); snd.setVisible(!document.hidden); });
+// Browsers only allow sound after a tap or key press: start audio on the first one anywhere.
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => snd.unlock(), { capture: true });
 window.addEventListener('resize', () => R.resize());
 window.addEventListener('blur', () => pause());
+
+// ---------- ambience: what's around the player ----------
+let ambAt = 0;
+function ambience() {
+  if (!game || screen !== 'play' || game.state !== 'play') { snd.ambience(0, 0, 0); return; }
+  let traffic = 0, water = 0, rail = 0;
+  const px = game.p.x;
+  for (let r = game.p.row - 2; r <= game.p.row + 3; r++) {
+    const row = game.world.get(r); if (!row) continue;
+    const near = 1 - Math.abs(r - game.p.row - 0.5) / 4;
+    if (row.kind === 'road') for (const o of row.lane.objs) { const d = Math.abs(objX(row.lane, o, game.t) + o.len / 2 - px); if (d < 5) traffic += (1 - d / 5) * near; }
+    if (row.kind === 'river') water = Math.max(water, near);
+    if (row.kind === 'rail' && !row.part) { const s = trainState(row.lane, game.t); if (s.active) { const d = Math.abs(s.x + s.len / 2 - px) - s.len / 2; rail = Math.max(rail, Math.max(0, 1 - Math.max(0, d) / 10) * near); } }
+  }
+  snd.ambience(traffic, water, rail);
+}
 
 // ---------- loop ----------
 let last = performance.now(), acc = 0, slow = 0;
@@ -377,7 +400,8 @@ function frame(now) {
     while (acc >= STEP && n < 24) { game.step(STEP); acc -= STEP; n++; }
     if (n >= 24) acc = 0;
     handleEvents(now);
-    if (screen === 'play') updateHud();
+    if (screen === 'play') { updateHud(); snd.setLevel(game.sc.tier); }
+    if (now - ambAt > 120) { ambAt = now; ambience(); }
   }
   if (game) R.draw(game, now);
   // Graceful degradation on slow devices: drop to 1× pixels if frames are consistently slow.
