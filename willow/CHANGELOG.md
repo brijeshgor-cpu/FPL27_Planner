@@ -12,6 +12,7 @@ Physics decisions, parameter changes, test results and known limits. Bump `VERSI
 - **Torque fades with speed** (`maxAngSpeed`), so faster thumbs swing faster but with a ceiling.
 - **Sweet spot** comes from two things: effective mass at the contact point (rigid-body maths) and a smooth restitution curve along the blade. No random or timing bonus.
 - **Stick mapping.** The blade points from a pivot above the stick's centre to the thumb. Measuring from the centre itself sent the bat over the top whenever a drag passed slightly high.
+- **Dead balls.** When a struck ball lands, the same engine runs it forward. If it would stop short of every zone and the stumps, it is called a dot at once. Blocks used to hold up play for nearly four seconds.
 - **One pitch surface** for delivered and struck balls. Seam movement is a tilt of the surface normal at the first bounce, and swing is a sideways aerodynamic force. Both are fixed at release.
 
 ### Parameter changes made during tuning
@@ -24,10 +25,15 @@ Physics decisions, parameter changes, test results and known limits. Bump `VERSI
 | Short balls bounce higher | They were reaching the batter on the way down |
 | Slow balls that cannot clear the stumps are re-picked | The share threatening the stumps fell with difficulty instead of rising |
 
+### Bugs found by testing
+- A ball skimming the bails could freeze on top of them. A bail that is not dislodged now acts as solid.
+- Every dismissal threw an error in the sound code, which also hid the replay button.
+- Choosing a delivery could stall for 50 to 200 ms. It now takes under 1 ms typically and about 25 ms at worst on a desktop.
+
 ### Automated batters (Endless, 120 innings; 80 for skilled, 16 for expert)
 | Batter | Mean | Median | 90th percentile | Centuries |
 |---|---|---|---|---|
-| Random flailing | 1.3 | 0 | 4 | 0% |
+| Random flailing | 1.0 | 0 | 4 | 0% |
 | Bat held still | 0.4 | 0 | 1 | 0% |
 | Moves behind the ball, no swing | 0.1 | 0 | 0 | 0% |
 | Same swing, 40 ms timing error | 9.8 | 7 | 26 | 0% |

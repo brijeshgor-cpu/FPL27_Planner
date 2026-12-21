@@ -23,7 +23,7 @@ export class World {
     this.ball = { m: B.mass, r: B.radius, I: 0.4 * B.mass * B.radius ** 2, x: d.x, y: d.y, vx: d.vx, vy: d.vy, w: d.spin || 0,
       a: 0, lift: d.lift || 0, e: d.restitution ?? this.P.pitch.restitution, mu: d.friction ?? this.P.pitch.friction, seam: d.seam || 0,
       bounces: 0, struck: false, rolling: false, live: true };
-    this.time = 0; this.struckAt = null; this.done = null; this.contact = null; this.contacts = [];
+    this.time = 0; this.landed = false; this.struckAt = null; this.done = null; this.contact = null; this.contacts = [];
     this.wicket.reset();
   }
   emit(type, data) { this.onEvent({ type, tick: this.tick, ...data }); }
@@ -111,6 +111,7 @@ export class World {
     const first = b.bounces === 0 && !b.struck, e = first ? b.e : G.restitution, speed = Math.max(0, -vn);
     const j = solveImpulse(b, null, hit, vrel, speed < G.settleSpeed ? 0 : Math.max(0.1, e - G.restitutionSpeedLoss * speed), first ? b.mu : G.friction);
     this.kick(b, hit, j); b.y = Math.max(b.y, b.r); if (b.vy < 0) b.vy = 0;
+    if (b.struck && !this.noBat && !this.done && this.time - this.struckAt > 0.2) this.landed = true;
     if (speed < G.settleSpeed) { b.rolling = true; b.vy = 0; b.y = b.r; } else { b.bounces++; this.emit('bounce', { speed, x: b.x }); }
   }
   settle(b, dt) {
@@ -148,15 +149,17 @@ export class World {
   adjudicate(b) {
     if (this.wicket.broken) return this.finish('bowled', null, { x: this.P.wicket.x, y: 0.7 });
     if (!b.live) return;
-    // a rolling ball that friction will stop short of every edge and the wicket is already dead
-    let dead = false;
-    if (b.rolling && b.struck) {
-      const run = b.vx * b.vx / (2 * this.P.pitch.rollingDecel) * Math.sign(b.vx), W = this.P.wicket, end = b.x + run;
-      const wide = W.spacing + W.stumpRadius + b.r, nearBat = Math.abs(b.x - this.P.stance.x) < 1.1;
-      dead = !nearBat && end < this.field.right - b.r && end > this.field.left + b.r && !(b.vx < 0 && b.x > W.x && end < W.x + wide);
-    }
+    if (this.landed) { this.landed = false; if (this.isDead(b)) return this.finish('dot', null, b); }
     const slow = b.rolling && Math.abs(b.vx) < this.P.ball.restSpeed;
-    if (slow || dead || this.time > RULES.maxBallTime || (b.struck && this.time - this.struckAt > RULES.maxStruckTime)) this.finish('dot', null, b);
+    if (slow || this.time > RULES.maxBallTime || (b.struck && this.time - this.struckAt > RULES.maxStruckTime)) this.finish('dot', null, b);
+  }
+  // Once a struck ball lands, run it on with the same physics. If it would stop short of every zone and the wicket,
+  // the ball is dead now, rather than after several seconds of trickling.
+  isDead(b) {
+    const w = new World(this.P, { field: this.field, zones: this.zones, noBat: true });
+    w.release(b); Object.assign(w.ball, b); w.struckAt = 0;
+    while (!w.done) w.step();
+    return w.done.result === 'dot';
   }
   frame() {
     const b = this.ball;

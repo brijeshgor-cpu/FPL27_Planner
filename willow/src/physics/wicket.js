@@ -30,6 +30,7 @@ export class Wicket {
       j = solveImpulse(b, { m: W.bailMass, I: W.bailMass * W.spacing ** 2 / 12 + 1e-5, x: l.x, y: l.y }, hit, vrel, 0.3, W.friction);
       const vx = -j.jx / W.bailMass, vy = -j.jy / W.bailMass;
       if (Math.hypot(vx, vy) > W.bailDislodge) this.lift(l, vx * 0.6, Math.abs(vy) * 0.6 + 0.6);
+      else j = solveImpulse(b, null, hit, vrel, 0.3, W.friction); // still in its groove: as solid as the stumps under it
     }
     b.vx += j.jx / b.m; b.vy += j.jy / b.m; b.w += b.r * (hit.ny * j.jx - hit.nx * j.jy) / b.I;
     return { speed };
