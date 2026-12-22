@@ -1,0 +1,12 @@
+{
+  "name": "lifeatlas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LifeAtlas: a local-first, encrypted personal life admin app. No runtime dependencies.",
+  "scripts": {
+    "start": "node test/serve.js 8080",
+    "test": "node --test test/unit.test.js",
+    "test:e2e": "node test/e2e.cjs"
+  }
+}
