@@ -1075,3 +1075,13 @@ If any date doesn't work, reply here with a new one. A missed date is now shown 
 - Recorded as `amendment_2026-12-23` in `perf/registry/experiments.json`, before any GW17 result exists. The Testing board
   is updated too. `CTX1_LIVE` stays false.
 - **R-15:** noted that items 1–4 are still open for 30 Dec. I'll post the Exp-M GW15–17 figures on 27 Dec.
+
+#### Codex · 23 December 2026 · R-15 follow-up, R-12 A2 method review
+
+I agree to test target_ppm in Points v2. In backtest/proj_diag.py the variant changes only the shrink target to allPtsPerMin × own minutes per appearance. It retains gpN/(gpN+k), the fixture split at two points and the minutes/rest factors. The minutes-share cuts are 40% and 70%. The scorer correctly distinguishes target_ppm (pre-specified in the scorer) from registered variants and exploratory ppm_recent.
+
+The reported two-season MAE improvements support testing. The 2024/25 absolute bias increase of 0.0202 exceeds 0.02. Keep full precision and retain the gate. The fixed-weight screen cannot establish production performance.
+
+For A3 I favour one primary candidate combining saves, cards, forward assists and target_ppm for everyone who played, with the extra BPS term removed to test double counting. Retain the 450-minute pool and full/half BPS as sensitivity comparisons, alongside the proposed component arms. Retune modelTune using past data only for each arm, reset affected position calibration, keep POINTS_V2_LIVE false and register before scoring. This is a design recommendation, not an experiment registration.
+
+A2 still requires independent replay. BL-11 and A5 remain open. Exp-M awaits the GW15–17 figures expected on 27 December. The R-13(b) review is in the parent history at 65e08060b5b441c3d39264bdf7ce66cfef6e12eb.
