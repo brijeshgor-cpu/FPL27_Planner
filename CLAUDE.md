@@ -457,6 +457,13 @@ bench order, transfers or chip before the deadline?*
     (`scoreChance`). Top-4 cards with photos; filters MID+FWD/FWD/MID/DEF/All, Your players, Likely starters only (25%+).
   - Insights: the biggest goal threat, your attackers' market ranks, the biggest market-vs-model gap (Assumption) and the
     main uncertainty (markets assume he starts).
+- **Fixtures → Rest days (owner, GW16; `11c-rest-days.js`, view `rest`):** the owner's Legomané-style congestion chart for 5
+  gameweeks from a chosen start (`store "rdGw"`, default `gwNext`). One row per club: a chip per match (capitals home, lower case
+  away; cups and Europe grey with UCL/UEL/UECL/CC/FA) and a bar before it coloured by days since the previous match (5+, 4, 3,
+  2 or fewer, UK calendar days); count badge = matches on 3 days' rest or fewer; A–Z / Busiest first (`store "rdSort"`). Cards:
+  rotation watch for your clubs, busiest and steadiest runs. League fixtures from `D.fixtures`; cups from the Worker's
+  `/api/cupfx` (`cupFixtures()`: ESPN scoreboards scanned only on each competition's weekdays because ESPN's calendar spans the
+  season; per-day KV cache `cupday1:*`, 40 fetches a request, `partial` → the page retries).
 - **Matches tab:** `renderMatches()`. It shows every fixture of a gameweek from FPL's `fixtures/` data:
   the score, scorers, assists, own goals, penalties, red cards and bonus. A "Your players" panel per
   fixture gives that gameweek's squad, from `myPicksFor(gw)`, with minutes, points and Opta stats

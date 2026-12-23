@@ -32,7 +32,8 @@
       { id: "compare", name: "Compare teams", src: "fixtures", pre: () => { FXS.mode = "compare"; }, hideSel: [".panel-head .pr-mode"], title: "Compare two teams" },
       { id: "form", name: "Form & clean sheets", src: "insights", show: ["#teamForm", "#csGrid"], title: "Team form and clean sheets" },
       { id: "odds", name: "Odds", src: "odds" },
-      { id: "matches", name: "Matches", src: "matches" }] },
+      { id: "matches", name: "Matches", src: "matches" },
+      { id: "rest", name: "Rest days", src: "rest" }] },
     { id: "league", name: "League", q: "How am I doing against my rivals?", subs: [
       { id: "standings", name: "Standings", src: "league", fold: [/^Gameweek winners/] },
       { id: "rivals", name: "Rivals", src: "league", fold: [/^Gameweek points/] },
@@ -58,7 +59,7 @@
     // Model tab, six sub-tabs merged into four (owner, GW15)
     "model-diagnostics": "model-predictions", "model-versions": "model-backlog" };
   const RENDER = () => ({ overview: renderOverview, gw: renderGw, news: renderNews, train: renderTrain, league: renderLeague, planner: renderPlanner,
-    predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds, model: renderModel, history: renderHistory });
+    predict: renderPredict, form: renderForm, opta: renderOpta, insights: renderInsights, fixtures: renderFixtures, matches: renderMatches, odds: renderOdds, model: renderModel, history: renderHistory, rest: renderRest });
   let CUR = null, CUR_TAB = null, navObs = null;
   let OPEN_PID = null;
   const FOLD = new Set(store.get("fold", []));

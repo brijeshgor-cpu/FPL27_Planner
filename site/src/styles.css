@@ -1642,3 +1642,36 @@ details > summary + .tbl-desc { margin-top: 8px; }
 .rx-t.good { color: var(--good); } .rx-t.bad { color: var(--bad); }
 .rx-none { color: var(--muted); font-size: .85rem; margin: 4px 0 12px; }
 @media (max-width: 700px) { .rx-l li { grid-template-columns: 1fr auto; } .rx-a { display: none; } .rx-o::before { content: "Out "; color: var(--muted); font-size: .75rem; } .rx-i::before { content: "In "; color: var(--muted); font-size: .75rem; } .rx-i { grid-column: 1; } .rx-t { grid-row: 1 / span 2; grid-column: 2; } }
+
+/* Fixtures → Rest days (owner, GW16) */
+.rd-ctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rd-ctl select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.rd-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; margin: 8px 0; border-radius: 12px; background: var(--surface); }
+.rd-in { width: calc(var(--rdw) + 160px); }
+.rd-c.hi { background: #D9473F; color: #fff; } .rd-c.mid { background: #E9A15B; color: #1b2420; }
+.rd-row, .rd-head { display: flex; align-items: stretch; }
+.rd-lab { position: sticky; left: 0; z-index: 2; flex: 0 0 160px; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: var(--surface); font-size: 13px; white-space: nowrap; overflow: hidden; }
+.rd-lab b { min-width: 30px; } .rd-nm { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.rd-c { margin-left: auto; background: var(--surface-2); color: var(--ink); border-radius: 9px; padding: 0 6px; font-size: 11px; font-weight: 700; }
+.rd-row.mine .rd-lab { box-shadow: inset 3px 0 0 var(--accent); } .rd-row.mine .rd-lab b { color: var(--accent); }
+.rd-trk { position: relative; flex: 0 0 var(--rdw); height: 30px; }
+.rd-row { border-top: 1px solid var(--line); }
+.rd-head .rd-trk { height: 26px; } .rd-days .rd-trk { height: 30px; }
+.rd-gw { position: absolute; top: 2px; height: 22px; line-height: 22px; text-align: center; font-weight: 700; font-size: 12px; background: var(--forest); color: #fff; border-radius: 6px; overflow: hidden; }
+.rd-day { position: absolute; top: 0; text-align: center; font-size: 11px; line-height: 13px; color: var(--muted); padding-top: 2px; }
+.rd-day small { display: block; font-size: 9px; } .rd-day.we { color: var(--ink); font-weight: 600; }
+.rd-day.cup::after { content: ""; display: block; width: 5px; height: 5px; border-radius: 50%; background: #8a9590; margin: 1px auto 0; }
+.rd-bar { position: absolute; top: 8px; height: 14px; border-radius: 3px; opacity: .9; }
+.rd-m { position: absolute; top: 4px; height: 22px; line-height: 22px; text-align: center; font-size: 10.5px; font-weight: 700; color: #fff; background: #1b2420; border-radius: 5px; overflow: hidden; white-space: nowrap; letter-spacing: -.2px; }
+.rd-m.cup { background: #8a9590; line-height: 13px; font-size: 9.5px; padding-top: 1px; }
+.rd-m.cup i { display: block; font-style: normal; font-size: 8px; font-weight: 600; opacity: .9; }
+.g5 { background: #2E8B4E; } .g4 { background: #8CC56B; } .o3 { background: #E9A15B; } .r2 { background: #D9473F; }
+.rd-m.b-r2 { box-shadow: 0 0 0 2px #D9473F; } .rd-m.b-o3 { box-shadow: 0 0 0 2px #E9A15B; }
+.rd-key { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.rd-key b { color: #fff; padding: 1px 8px; border-radius: 4px; font-size: 11px; } .rd-key b.g4, .rd-key b.o3 { color: #1b2420; }
+.rd-k2 { margin-left: 12px; display: inline-flex; gap: 6px; align-items: center; }
+.rd-k2 .rd-m { position: static; display: inline-block; padding: 0 6px; height: 20px; line-height: 20px; vertical-align: middle; }
+.rd-k2 .rd-m.cup { line-height: 10px; height: 22px; padding-top: 1px; }
+:root[data-theme="dark"] .rd-m:not(.cup) { background: #000; }
+@media (max-width: 700px) { .rd-lab { flex-basis: 74px; padding: 0 6px; } .rd-in { width: calc(var(--rdw) + 74px); } .rd-nm { display: none; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rd-m:not(.cup) { background: #000; } }
