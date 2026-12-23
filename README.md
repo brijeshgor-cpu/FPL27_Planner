@@ -35,3 +35,7 @@ npx wrangler dev   # live mode at http://localhost:8787
 ```
 
 To use it for another team or league, set `FPL_ENTRY_ID` / `FPL_LEAGUE_ID` env vars for the fetch script.
+
+## Licence
+
+Copyright (c) 2026 brijeshgor-cpu. All rights reserved. No copying, reuse or redistribution without written permission: see [LICENSE](LICENSE).
