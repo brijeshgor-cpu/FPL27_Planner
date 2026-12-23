@@ -459,8 +459,8 @@ bench order, transfers or chip before the deadline?*
     main uncertainty (markets assume he starts).
 - **Fixtures → Rest days (owner, GW16; `11c-rest-days.js`, view `rest`):** the owner's Legomané-style congestion chart for 5
   gameweeks from a chosen start (`store "rdGw"`, default `gwNext`). One row per club: a chip per match (capitals home, lower case
-  away; cups and Europe grey with UCL/UEL/UECL/CC/FA) and a bar before it coloured by days since the previous match (5+, 4, 3,
-  2 or fewer, UK calendar days); count badge = matches on 3 days' rest or fewer; A–Z / Busiest first (`store "rdSort"`). Cards:
+  away; cups and Europe grey with UCL/UEL/UECL/CC/FA) and a bar before it coloured by days off since the previous match (Sun → Wed = 2; 5+, 4, 3,
+  2 or fewer, UK calendar days); count badge = matches after a gap of 2 days or fewer; A–Z / Busiest first (`store "rdSort"`). Cards:
   rotation watch for your clubs, busiest and steadiest runs. League fixtures from `D.fixtures`; cups from the Worker's
   `/api/cupfx` (`cupFixtures()`: ESPN scoreboards scanned only on each competition's weekdays because ESPN's calendar spans the
   season; per-day KV cache `cupday1:*`, 20 fetches a request, `partial` → the page retries).
