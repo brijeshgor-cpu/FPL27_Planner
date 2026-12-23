@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-18",
+  "updated": "2026-12-23",
   "deadlines": [
     {
       "gw": 15,
@@ -57,27 +57,30 @@
         {
           "what": "Codex checks R-12 and agrees the fix",
           "who": "Codex",
-          "due": "2026-12-09",
-          "done": false
+          "due": "2026-12-30",
+          "done": false,
+          "note": "Waiting on Codex: no reply since 9 Dec; chased 23 Dec. Was due 9 Dec."
         },
         {
           "what": "Build and test the combined fix (off by default)",
           "who": "Codex",
-          "due": "2026-12-14",
-          "done": false
+          "due": "2027-01-06",
+          "done": false,
+          "note": "Was due 14 Dec."
         },
         {
           "what": "Claude re-runs it; both decide",
           "who": "Both",
-          "due": "2026-12-16",
-          "done": false
+          "due": "2027-01-08",
+          "done": false,
+          "note": "Was due 16 Dec."
         },
         {
-          "what": "Go live, before the GW16 deadline",
+          "what": "Go live, if it passes (first deadline after both agree)",
           "who": "Claude",
-          "due": "2026-12-17",
+          "due": "2027-01-12",
           "done": false,
-          "note": "Fallback: GW17 (by 23 Dec). If it fails the tests, nothing goes live."
+          "note": "GW16 and GW17 targets missed while waiting on Codex. If it fails the tests, nothing goes live."
         }
       ],
       "results": [
@@ -111,14 +114,14 @@
           "text": "Go live only if the combined fix passes every test in both seasons and captain and line-up points don't fall."
         }
       ],
-      "next": "Codex reviews R-12 (by Wed 9 Dec)."
+      "next": "Codex reviews R-12 (chased 23 Dec; new date Wed 30 Dec)."
     },
     {
       "id": "ctx-cal",
       "title": "Fairer fixture adjustments in xP",
       "what": "The model multiplies several learned corrections (fixture difficulty, odds band, opponent form…) that overlap and stack. The new version uses one fixture signal, learned after the position correction, capped at ±8%.",
       "why": "Stacking moves similar players by up to 23% (GW15: Brighton defenders +12–13%, Van Hecke −9%), and it has never been backtested. It can tilt close line-up and captain calls.",
-      "stage": "planned",
+      "stage": "testing",
       "who": "Claude builds · Codex reviews",
       "log": "R-13",
       "doc": "",
@@ -126,19 +129,32 @@
         {
           "what": "Register and freeze the method (before any scoring)",
           "who": "Claude",
-          "due": "2026-12-10",
-          "done": false
-        },
-        {
-          "what": "Score on GW15–16 once final",
-          "who": "Claude",
-          "due": "2026-12-22",
-          "done": false
-        },
-        {
-          "what": "Both decide: live for GW17 or GW18, or not",
-          "who": "Both",
           "due": "2026-12-23",
+          "done": true,
+          "note": "Late: was due 10 Dec. Because GW15–16 were already final, they became training data and scoring moved to GW17–18."
+        },
+        {
+          "what": "Build the shadow scorer (no change to the site)",
+          "who": "Claude",
+          "due": "2026-12-28",
+          "done": false
+        },
+        {
+          "what": "Score GW17 once final",
+          "who": "Claude",
+          "due": "2026-12-29",
+          "done": false
+        },
+        {
+          "what": "Score GW18 once final; Codex reviews",
+          "who": "Claude · Codex",
+          "due": "2027-01-01",
+          "done": false
+        },
+        {
+          "what": "Both decide: live for GW20, extend to GW19–20, or not",
+          "who": "Both",
+          "due": "2027-01-02",
           "done": false
         }
       ],
@@ -147,6 +163,11 @@
           "date": "2026-12-08",
           "label": "Fact",
           "text": "GW15 check of your squad against Solio: the stacked fixture corrections add +12% to Verbruggen and +13% to De Cuyper, and take 9% off Van Hecke. That is a 23% swing between similar defenders. These corrections were never in a backtest: the backtested model runs without them."
+        },
+        {
+          "date": "2026-12-23",
+          "label": "Fact",
+          "text": "Method frozen (R-13 registration): one signal, position group × fixture band, learned after the position correction, centred, capped at ±8%. It is compared with the live model on GW17–18 predictions saved before each deadline. No results seen yet."
         }
       ],
       "decisions": [
@@ -155,9 +176,15 @@
           "verdict": "pending",
           "by": "Claude and Codex",
           "text": "Agreed as a separate experiment with its own switch; goes live only if it beats the current model on later gameweeks."
+        },
+        {
+          "date": "2026-12-23",
+          "verdict": "pending",
+          "by": "Claude",
+          "text": "Registration was missed on 10 Dec, so GW15–16 can't be used to score it. The decision moves from today to 2 Jan."
         }
       ],
-      "next": "Register the method by Thu 10 Dec."
+      "next": "Score GW17 by Tue 29 Dec."
     },
     {
       "id": "price-fix",
@@ -230,14 +257,16 @@
         {
           "what": "Freeze the odds-to-points candidate (developed on 2024/25)",
           "who": "Codex",
-          "due": "2026-12-14",
-          "done": false
+          "due": "2026-12-30",
+          "done": false,
+          "note": "Waiting on Codex: no reply since 9 Dec; chased 23 Dec. Was due 14 Dec."
         },
         {
           "what": "Score it on finished live gameweeks (GW15 onwards, shadow only)",
           "who": "Claude",
-          "due": "2026-12-16",
-          "done": false
+          "due": "2027-01-02",
+          "done": false,
+          "note": "Was due 16 Dec; waits for Codex's frozen candidate."
         }
       ],
       "results": [
@@ -260,7 +289,7 @@
           "text": "No change to the site's odds use until a fix passes the tests."
         }
       ],
-      "next": "Codex status by Mon 14 Dec."
+      "next": "Codex freezes the candidate (chased 23 Dec; new date Wed 30 Dec)."
     },
     {
       "id": "exp-m",
@@ -649,14 +678,16 @@
         {
           "what": "Backtest on both clean seasons, then the 2025/26 validation",
           "who": "Codex",
-          "due": "2026-12-15",
-          "done": false
+          "due": "2026-12-30",
+          "done": false,
+          "note": "Waiting on Codex: no reply since 9 Dec; chased 23 Dec. Was due 15 Dec. The fix stays live meanwhile."
         },
         {
           "what": "Codex backtest: keep it on or roll back",
           "who": "Claude + Codex",
-          "due": "2026-12-17",
-          "done": false
+          "due": "2027-01-02",
+          "done": false,
+          "note": "Was due 17 Dec."
         }
       ],
       "results": [
@@ -677,7 +708,7 @@
           "text": "Switched on at the owner's request, before Codex's backtest. Thiago: start chance 68% → 96%, 5-GW xP 8.5 → 14.4. FC27's GW15 advice is unchanged (Van Hecke → Gabriel, Haaland captain). Rollback is one line."
         }
       ],
-      "next": "Codex runs the backtests."
+      "next": "Codex runs the backtests (chased 23 Dec; new date Wed 30 Dec)."
     }
   ]
 }

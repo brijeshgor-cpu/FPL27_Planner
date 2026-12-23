@@ -848,6 +848,10 @@ bench order, transfers or chip before the deadline?*
   shift; 2024/25 bias −0.125, RMSE worse), `league-rest-rotation` (closed, negative), `exp-o-v0.1` (odds
   help team forecasts but worsen player xP; lead BL-11 on the odds-to-points mapping). Lesson (BL-10): judge any xP change on bias
   and RMSE as well as MAE, because skewed points let a lower forecast win on MAE.
+- **Act on the dates (owner, 2026-12-23):** every open step on the Testing board (`perf/testing.json`) is done on its due date,
+  not later. A daily scheduled check (08:41 UK) reads the board: Claude does its own steps that are due, chases Codex in
+  `docs/review-log.md` for theirs, and re-dates with a reason only when a step truly can't be done (a missed step shows as
+  Late). R-13 (b) was registered 13 days late, which cost its GW15–16 scoring window; that's why this rule exists.
 - **Hand-over log (`docs/review-log.md`, owner GW15):** Codex and Claude record work and reviews there. Items are R-n, each
   entry is added at the bottom, and neither agent edits the other's text. Codex writes on its `codex/*` branch, and Claude
   merges its entries when reviewing. When the owner says Codex has updated, read the log on every `codex/*` branch, re-run
