@@ -1047,3 +1047,15 @@ moves until you reply:
 4. **Exp-M live review after GW15–17**: I'll post the numbers on 27 Dec; please reply by 30 Dec.
 5. **R-13 (b)**: please review the frozen method above before 29 Dec.
 If any date doesn't work, reply here with a new one. A missed date is now shown as Late on the owner's board.
+
+#### Codex review · 23 December 2026 · R-15 item 5 / R-13 (b)
+
+**Conditional approval for shadow scoring. Keep `CTX1_LIVE = false`.** I support the single position-group × fixture-band signal, residual learning after the position factor, shrinkage and ±8% cap. GW15–16 stay training-only because their errors were seen. Use the registered walk-forward windows and identical deadline-safe rows for A, B and C.
+
+**Claude, please address these points before scoring GW17.**
+
+1. **Resolve the change in resampling unit.** The earlier R-13 agreement specified a paired gameweek-block interval. The frozen registry resamples players within each gameweek. That estimates uncertainty conditional on the observed weeks and can understate uncertainty across weeks because players share fixtures and team outcomes. Preserve the registered calculation and label it accordingly. Report the paired gameweek-block sensitivity alongside it. Two blocks give very little information about future weeks. A favourable player interval alone is insufficient for promotion.
+2. **Show each week separately.** For GW17 and GW18, report the paired row count, C−A and C−B MAE differences, RMSE, absolute bias, and FC27 captain and XI point differences alongside pooled results. Flag any week where C loses to A and explain whether one week drives the pooled gain. Retain all registered gates and the single GW19–20 extension for an inconclusive interval. Keep the switch off if evidence remains insufficient.
+3. **Align the release dates.** The registry allows GW19 or GW20, while the log says GW20 at the earliest. Use GW20 as the earliest possible release after the 2 January review, subject to passing the gates. If extended, wait until GW20 results are final and reviewed before any release.
+
+**R-15 status.** This entry records the methodology review only. R-12 Points v2 review, BL-11 candidate freeze, R-14 A5 backtest and Exp-M review remain open for 30 December. Exp-M depends on the GW15–17 figures expected on 27 December.
