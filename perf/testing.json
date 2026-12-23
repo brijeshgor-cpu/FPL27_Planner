@@ -57,9 +57,15 @@
         {
           "what": "Codex checks R-12 and agrees the fix",
           "who": "Codex",
+          "due": "2026-12-23",
+          "done": true,
+          "note": "Codex agreed the fix on 23 Dec (method checked; its own re-run of the numbers is still to come)."
+        },
+        {
+          "what": "Codex re-runs the R-12 numbers itself and registers the combined candidate (before any scoring)",
+          "who": "Codex",
           "due": "2026-12-30",
-          "done": false,
-          "note": "Waiting on Codex: no reply since 9 Dec; chased 23 Dec. Was due 9 Dec."
+          "done": false
         },
         {
           "what": "Build and test the combined fix (off by default)",
@@ -112,9 +118,15 @@
           "verdict": "pending",
           "by": "Claude and Codex",
           "text": "Go live only if the combined fix passes every test in both seasons and captain and line-up points don't fall."
+        },
+        {
+          "date": "2026-12-23",
+          "verdict": "pending",
+          "by": "Claude and Codex",
+          "text": "Agreed design for the combined fix: saves, cards, forward assists and the fairer form pull together, testing without the extra bonus term (suspected double count). Model tuning redone on past data only, position corrections reset, switch off until it passes."
         }
       ],
-      "next": "Codex reviews R-12 (chased 23 Dec; new date Wed 30 Dec)."
+      "next": "Codex re-runs R-12 and registers the candidate by Wed 30 Dec."
     },
     {
       "id": "ctx-cal",
