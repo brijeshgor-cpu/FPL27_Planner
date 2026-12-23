@@ -59,7 +59,7 @@ export default {
     if (path === "teamnews" || path === "teamnews/") return teamNews();
     if (path === "scorers" || path === "scorers/") return scorers(env);
     if (path === "midweek" || path === "midweek/") return midweek(env, url.searchParams.get("debug"));
-    if (path === "cupfx" || path === "cupfx/") return cupFixtures(env, url);
+    if (path === "cupfx" || path === "cupfx/") return cupFixtures(env, url).catch((e) => json({ error: String(e && e.message || e), matches: [], partial: true }, 200));
     if (path === "my-team" || path === "my-team/") return myTeamResponse(env);
     if (path === "widget" || path === "widget/") return widgetData(env, ctx);
     const gpl = /^gwplayers\/(\d+)\/?$/.exec(path);
@@ -353,7 +353,7 @@ async function midweek(env, debug) {
 // ---------- Cup and European fixtures for the congestion planner (Fixtures -> Rest days) ----------
 // FPL only lists Premier League matches. ESPN's calendar spans the whole season, so each competition is scanned only
 // on the weekdays it plays (European nights Tue-Thu, EFL Cup Tue-Wed, FA Cup Fri-Mon). Each competition-day board is
-// cached in KV (12 hours, 7 days once in the past) and at most 40 uncached boards are fetched per request
+// cached in KV (12 hours, 7 days once in the past) and at most 20 uncached boards are fetched per request
 // (subrequest limit); "partial": true means call again. Matches with a Premier League club are kept.
 const CUP_COMPS = [["uefa.champions", "UCL", "Champions League", [2, 3]], ["uefa.europa", "UEL", "Europa League", [3, 4]], ["uefa.europa.conf", "UECL", "Conference League", [4]],
   ["eng.league_cup", "CC", "EFL Cup", [2, 3]], ["eng.fa", "FA", "FA Cup", [5, 6, 0, 1]]];
@@ -372,21 +372,22 @@ async function cupFixtures(env, url) {
     const wd = new Date(t).getUTCDay();
     CUP_COMPS.forEach(([c, ab, label, wds]) => { if (wds.includes(wd)) jobs.push({ c, ab, label, d: ymd(t), past: t + 2 * 864e5 < Date.now() }); });
   }
-  let fetchedNow = 0, partial = false;
+  let fetchedNow = 0, partial = false; const st = { hit: 0, got: 0, fail: 0, skip: 0, putErr: 0 };
   const boards = await Promise.all(jobs.map(async (jb) => {
     const k = `cupday1:${jb.c}:${jb.d}`;
-    if (env.ODDS) { const c = await env.ODDS.get(k, "json"); if (c && Date.now() - c.at < (jb.past ? 7 * 864e5 : 12 * 3600e3)) return [jb, c.ev]; }
-    if (fetchedNow >= 40) { partial = true; return [jb, null]; }
+    if (env.ODDS) { const c = await env.ODDS.get(k, "json"); if (c && Date.now() - c.at < (jb.past ? 7 * 864e5 : 12 * 3600e3)) { st.hit++; return [jb, c.ev]; } }
+    if (fetchedNow >= 20) { partial = true; st.skip++; return [jb, null]; }
     fetchedNow++;
     const j = await espn(`${jb.c}/scoreboard?dates=${jb.d}`);
-    if (!j) { partial = true; return [jb, null]; }
+    if (!j) { partial = true; st.fail++; return [jb, null]; }
+    st.got++;
     const ev = (j.events || []).map((e) => {
       const comp = e.competitions && e.competitions[0]; if (!comp) return null;
       const cs = comp.competitors || [], h = cs.find((x) => x.homeAway === "home") || cs[0], a = cs.find((x) => x.homeAway === "away") || cs[1];
       const nm = (x) => (x && x.team && (x.team.displayName || x.team.name)) || "TBD";
       return { id: e.id, date: e.date, home: nm(h), away: nm(a), note: ((comp.notes || [])[0] || {}).headline || "", done: !!(e.status && e.status.type && e.status.type.completed) };
     }).filter(Boolean);
-    if (env.ODDS) await env.ODDS.put(k, JSON.stringify({ at: Date.now(), ev }), { expirationTtl: 30 * 864e5 });
+    if (env.ODDS) { try { await env.ODDS.put(k, JSON.stringify({ at: Date.now(), ev }), { expirationTtl: 30 * 86400 }); } catch (e) { st.putErr++; st.putMsg = String(e && e.message || e).slice(0, 120); } }
     return [jb, ev];
   }));
   const seen = new Set(), matches = [];
@@ -396,7 +397,7 @@ async function cupFixtures(env, url) {
     seen.add(m.id); matches.push({ comp: jb.ab, label: jb.label, ...m });
   }));
   matches.sort((x, y) => Date.parse(x.date) - Date.parse(y.date));
-  return json({ fetched: Date.now(), from: new Date(from).toISOString(), to: new Date(to).toISOString(), partial, boards: jobs.length, matches }, 200);
+  return json({ fetched: Date.now(), from: new Date(from).toISOString(), to: new Date(to).toISOString(), partial, boards: jobs.length, st, matches }, 200);
 }
 
 // ---------- Anytime goalscorer odds for the next gameweek (Odds tab: market projected goals) ----------

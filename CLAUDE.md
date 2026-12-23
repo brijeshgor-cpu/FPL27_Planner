@@ -463,7 +463,7 @@ bench order, transfers or chip before the deadline?*
   2 or fewer, UK calendar days); count badge = matches on 3 days' rest or fewer; A–Z / Busiest first (`store "rdSort"`). Cards:
   rotation watch for your clubs, busiest and steadiest runs. League fixtures from `D.fixtures`; cups from the Worker's
   `/api/cupfx` (`cupFixtures()`: ESPN scoreboards scanned only on each competition's weekdays because ESPN's calendar spans the
-  season; per-day KV cache `cupday1:*`, 40 fetches a request, `partial` → the page retries).
+  season; per-day KV cache `cupday1:*`, 20 fetches a request, `partial` → the page retries).
 - **Matches tab:** `renderMatches()`. It shows every fixture of a gameweek from FPL's `fixtures/` data:
   the score, scorers, assists, own goals, penalties, red cards and bonus. A "Your players" panel per
   fixture gives that gameweek's squad, from `myPicksFor(gw)`, with minutes, points and Opta stats
