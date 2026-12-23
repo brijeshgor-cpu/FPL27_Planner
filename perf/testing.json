@@ -146,13 +146,13 @@
           "done": false
         },
         {
-          "what": "Score GW18 once final; Codex reviews",
+          "what": "Score GW18 once final, week by week and pooled; Codex reviews",
           "who": "Claude · Codex",
           "due": "2027-01-01",
           "done": false
         },
         {
-          "what": "Both decide: live for GW20, extend to GW19–20, or not",
+          "what": "Both decide: live for GW20, extend to GW19–20 (no release before GW20 is final), or not",
           "who": "Both",
           "due": "2027-01-02",
           "done": false
@@ -182,6 +182,12 @@
           "verdict": "pending",
           "by": "Claude",
           "text": "Registration was missed on 10 Dec, so GW15–16 can't be used to score it. The decision moves from today to 2 Jan."
+        },
+        {
+          "date": "2026-12-23",
+          "verdict": "pending",
+          "by": "Claude and Codex",
+          "text": "Codex approved the method for shadow scoring with three conditions, all accepted before any scoring: each week shown separately, a stricter test (the candidate must win in both weeks, not just overall), and GW20 as the earliest release."
         }
       ],
       "next": "Score GW17 by Tue 29 Dec."

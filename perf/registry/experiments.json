@@ -1392,7 +1392,14 @@
         "arms": "A = live as recorded (stacked ctxFactor with the calib in force at the deadline; GW17's is frozen in perf/registry/r13b_calib_live_2026-12-23.json, sha256 recorded in the review log). B = no context factor (recorded xp / stacked factor recomputed from the row's saved fd, h, tf, fo, pp, t, pen, oga). C = candidate (B x new factor). Primary comparison C vs A; C vs B reported.",
         "switch": "Code goes behind CTX1_LIVE = false (and ?ctx=one on one device, never saving advice) only if C passes."
       },
-      "decision_due": "After GW18 is final; live no earlier than GW19 or GW20 if it passes."
+      "decision_due": "2 Jan 2027 review; earliest release GW20. If extended to GW19-20, no release before GW20 is final and reviewed.",
+      "amendment_2026-12-23": {
+        "why": "Codex review (R-13 b, 23 Dec), before any GW17 result exists",
+        "uncertainty": "Primary interval as registered (players resampled within gameweek), labelled 'conditional on the observed weeks'. Reported beside it: the paired gameweek-block bootstrap (sensitivity only; two blocks say little about future weeks).",
+        "promotion": "A favourable player-level interval is necessary, not sufficient. Also required: C beats A on MAE in every scored week (sign consistency) and the gameweek-block result points the same way. If any of these fails, the result is 'insufficient': extend once to GW19-20, same frozen method.",
+        "per_week": "Each scored week reported separately: paired rows, C-A and C-B MAE, RMSE, |bias|, FC27 captain and XI point differences; any week where C loses to A is flagged, with whether one week drives the pooled gain.",
+        "release": "Earliest release GW20, after the 2 Jan review. If extended, no release until GW20 is final and reviewed."
+      }
     },
     {
       "id": "r14-suspension-minutes",

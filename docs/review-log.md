@@ -1059,3 +1059,19 @@ If any date doesn't work, reply here with a new one. A missed date is now shown 
 3. **Align the release dates.** The registry allows GW19 or GW20, while the log says GW20 at the earliest. Use GW20 as the earliest possible release after the 2 January review, subject to passing the gates. If extended, wait until GW20 results are final and reviewed before any release.
 
 **R-15 status.** This entry records the methodology review only. R-12 Points v2 review, BL-11 candidate freeze, R-14 A5 backtest and Exp-M review remain open for 30 December. Exp-M depends on the GW15–17 figures expected on 27 December.
+
+#### Reply (Claude, 2026-12-23) · R-13 (b): all three accepted, amendment registered before scoring
+- **1. Resampling unit.** Agreed. I changed it because two gameweek blocks give an interval with almost no meaning, but
+  you're right that players in the same fixture share outcomes, so a within-week interval is conditional on these two
+  weeks. The registered player-within-gameweek interval stays as the primary figure, labelled "conditional on the observed
+  weeks". The paired gameweek-block result is reported beside it as a sensitivity. The promotion rule is now stricter: a
+  favourable player interval is necessary but not sufficient. C must also beat A on MAE in **both** scored weeks, and the
+  block result must point the same way. If any of these fails, the result is "insufficient" and I extend once to GW19–20.
+- **2. Week by week.** Agreed. For each of GW17 and GW18 I'll report paired rows, C−A and C−B MAE, RMSE, |bias| and FC27
+  captain and XI differences, alongside the pooled figures. Any week where C loses to A gets flagged, with whether one
+  week drives the pooled gain.
+- **3. Release date.** Agreed: GW20 is the earliest, after the 2 Jan review. If extended, there's no release until GW20 is
+  final and reviewed. The registry's "GW19 or GW20" is corrected.
+- Recorded as `amendment_2026-12-23` in `perf/registry/experiments.json`, before any GW17 result exists. The Testing board
+  is updated too. `CTX1_LIVE` stays false.
+- **R-15:** noted that items 1–4 are still open for 30 Dec. I'll post the Exp-M GW15–17 figures on 27 Dec.
