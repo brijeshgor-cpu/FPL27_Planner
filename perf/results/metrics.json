@@ -4151,7 +4151,7 @@
    "source": "backtest-fdrflat"
   }
  ],
- "generated_at": "2026-12-23T17:20:26.701300Z",
+ "generated_at": "2026-12-24T05:20:23.002199Z",
  "level": 0.9,
  "pending": [],
  "pool": "model-free: every player with a fixture who started at least one of the 4 finished gameweeks before the deadline (same players for every model)",
