@@ -1421,6 +1421,26 @@
         "by": "owner",
         "note": "Owner asked for it live before Codex's backtest. Rollback BAN_FIX_LIVE = false. Codex's A5 backtest still runs under the registered gates; a failure goes to the owner with a rollback recommendation."
       }
+    },
+    {
+      "id": "r12-points-v2",
+      "review_log": "R-12 A3 / R-15",
+      "status": "Registered 2026-12-24 before A3 scoring. POINTS_V2_LIVE = false.",
+      "data": [
+        "backtest-clean GW5–14",
+        "hist-2425-clean GW5–38",
+        "Only after both pass, frozen primary once on hist-2526-clean GW5–19. Check validation ledger first. No sealed test."
+      ],
+      "primary": "R-7 save bands and shrunk card costs, R-7 assist adjustment for forwards only, R-12 target_ppm (all prior participants, positive minutes, by position, times player minutes per appearance, original fallback). Remove only the extra BPS term.",
+      "sensitivity": [
+        "Primary with 450+ prior minutes target pool",
+        "Primary retaining full extra BPS",
+        "Primary retaining half extra BPS",
+        "Separately against baseline: saves alone, cards alone, forward assists alone, target_ppm alone, removal of extra BPS alone"
+      ],
+      "method": "Compare with unchanged clean production baseline on identical fixtures and evaluate.pool_for rows. Reset affected positional calibration and rerun modelTune separately for each arm each GW using only completed prior weeks in that season. Record captain and XI on matched squads.",
+      "gates": "R-6 and docs/auto-promotion.md separately per season. Paired GW bootstrap per evaluate.py, 90% upper bound for xP MAE change <0, RMSE change <=0, absolute bias increase <=0.02, captain and XI each >= -0.1 points/GW change, full precision. Target is xP MAE. Independent reproduction and deployment checks required.",
+      "selection": "Only primary eligible. Stop on failure or inconclusive evidence. No substitution from sensitivities or retuning on validation. Require same gates on validation."
     }
   ],
   "odds_classes": {
