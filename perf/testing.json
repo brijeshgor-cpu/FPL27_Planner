@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "deadlines": [
     {
       "gw": 15,
@@ -65,7 +65,8 @@
           "what": "Codex re-runs the R-12 numbers itself and registers the combined candidate (before any scoring)",
           "who": "Codex",
           "due": "2026-12-30",
-          "done": false
+          "done": true,
+          "note": "Done 24 Dec, early. Claude re-ran Codex's check: the numbers match. The lead fix alone is better on average miss in both seasons but its 2024/25 bias is 0.0002 over the allowance, so it doesn't advance alone; the combined candidate is registered."
         },
         {
           "what": "Build and test the combined fix (off by default)",
@@ -104,6 +105,11 @@
           "date": "2026-12-08",
           "label": "Backtest",
           "text": "Why the form half runs high: it pulls every player towards regular starters' points per game, which lifts squad players (+0.78 / +0.47 for players under 40% of minutes). Pulling towards their own minutes instead cuts the typical xP miss by 0.053 and 0.015 points, with fewer large misses. On its own it lands just outside the bias limit in 2024/25, so it must be tested together with the other fixes."
+        },
+        {
+          "date": "2026-12-24",
+          "label": "Backtest",
+          "text": "Codex re-ran R-12 and Claude reproduced it: average miss −0.053 (this season) and −0.015 (2024/25), but 2024/25 bias moves 0.0202, just over the 0.02 limit. The limit stays as registered."
         }
       ],
       "decisions": [
@@ -276,8 +282,8 @@
           "what": "Freeze the odds-to-points candidate (developed on 2024/25)",
           "who": "Codex",
           "due": "2026-12-30",
-          "done": false,
-          "note": "Waiting on Codex: no reply since 9 Dec; chased 23 Dec. Was due 14 Dec."
+          "done": true,
+          "note": "Done 24 Dec, early. Frozen: half the no-odds xP plus half the odds xP rescaled to the same total."
         },
         {
           "what": "Score it on finished live gameweeks (GW15 onwards, shadow only)",
@@ -297,6 +303,11 @@
           "date": "2026-12-09",
           "label": "Fact",
           "text": "Current-season odds exist: GW15 has pre-deadline odds for all 10 matches (9 with over/under 2.5). No finished gameweek has odds yet, so nothing is scored."
+        },
+        {
+          "date": "2026-12-24",
+          "label": "Backtest",
+          "text": "Frozen candidate on 2024/25 (development): average miss no better (+0.00004), captain −0.17 a gameweek, XI +0.39. It fails on average miss and captain, so it can't go live; it is scored in shadow on GW15 onwards next."
         }
       ],
       "decisions": [
@@ -307,7 +318,7 @@
           "text": "No change to the site's odds use until a fix passes the tests."
         }
       ],
-      "next": "Codex freezes the candidate (chased 23 Dec; new date Wed 30 Dec)."
+      "next": "Claude scores the frozen candidate on finished live gameweeks (shadow only) by Sat 2 Jan."
     },
     {
       "id": "exp-m",
@@ -697,15 +708,15 @@
           "what": "Backtest on both clean seasons, then the 2025/26 validation",
           "who": "Codex",
           "due": "2026-12-30",
-          "done": false,
-          "note": "Waiting on Codex: no reply since 9 Dec; chased 23 Dec. Was due 15 Dec. The fix stays live meanwhile."
+          "done": true,
+          "note": "Done 24 Dec, early. Claude reproduced both clean seasons exactly; the 2025/26 validation was used once and is not repeated."
         },
         {
-          "what": "Codex backtest: keep it on or roll back",
-          "who": "Claude + Codex",
+          "what": "Owner decides: keep it on or roll back",
+          "who": "Owner (on Claude and Codex's advice)",
           "due": "2027-01-02",
           "done": false,
-          "note": "Was due 17 Dec."
+          "note": "It failed the gates, so this is the owner's call (CLAUDE.md). To apply before GW18, decide by Tue 29 Dec; GW19's deadline (1 Jan) is before this date."
         }
       ],
       "results": [
@@ -717,6 +728,16 @@
           "date": "2026-12-09",
           "label": "Fact",
           "text": "Codex's audit and ours agree: 30 players detected. Injury flags on five of them were all added after the excluded weeks. Meunier's FPL suspension flag matches. One gap: FPL doesn't say whether a red card was a one- or three-match ban, so a player dropped right after a one-match ban can look more secure than he is (about 4 cases, none in a buy pool)."
+        },
+        {
+          "date": "2026-12-24",
+          "label": "Backtest",
+          "text": "Fails the tests in all three seasons. Without the fix, players back from a ban were under-projected (about −0.5 points); the fix over-corrects them (+0.7 this season), so average miss is worse with the whole 90% range above zero and bias goes past the limit. A one-match version fails too. Captain picks unchanged; 2024/25 line-ups 0.21 points a gameweek worse. Codex recommends rolling it back."
+        },
+        {
+          "date": "2026-12-24",
+          "label": "Projection",
+          "text": "What a rollback changes for FC27 now (live site, GW17 xP): De Cuyper 3.93 → 3.54, Thiago 4.41 → 4.23; the rest of the squad moves by 0.03 or less."
         }
       ],
       "decisions": [
@@ -726,7 +747,7 @@
           "text": "Switched on at the owner's request, before Codex's backtest. Thiago: start chance 68% → 96%, 5-GW xP 8.5 → 14.4. FC27's GW15 advice is unchanged (Van Hecke → Gabriel, Haaland captain). Rollback is one line."
         }
       ],
-      "next": "Codex runs the backtests (chased 23 Dec; new date Wed 30 Dec)."
+      "next": "Owner decides keep or roll back (both agents recommend rollback). Decide by 29 Dec to have it in place for GW18."
     }
   ]
 }
