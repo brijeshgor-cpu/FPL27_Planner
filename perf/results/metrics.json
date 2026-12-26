@@ -792,7 +792,7 @@
   },
   {
    "calib": true,
-   "captured_at": "2026-12-25T05:20:14.274Z",
+   "captured_at": "2026-12-26T05:20:31.188Z",
    "deadline": "2026-12-26T11:00:00Z",
    "errors": 0,
    "gw": 17,
@@ -800,7 +800,7 @@
    "model": "baseline-v1",
    "notes": 2,
    "odds": true,
-   "odds_fetched": "2026-12-24T11:07:14.561Z",
+   "odds_fetched": "2026-12-25T11:07:14.381Z",
    "outcome_final": false,
    "plan_source": "engine",
    "players": 686,
@@ -808,7 +808,7 @@
   },
   {
    "calib": true,
-   "captured_at": "2026-12-25T05:20:14.274Z",
+   "captured_at": "2026-12-26T05:20:31.188Z",
    "deadline": "2026-12-26T11:00:00Z",
    "errors": 0,
    "gw": 17,
@@ -816,7 +816,7 @@
    "model": "exp-a-v0.1",
    "notes": 2,
    "odds": true,
-   "odds_fetched": "2026-12-24T11:07:14.561Z",
+   "odds_fetched": "2026-12-25T11:07:14.381Z",
    "outcome_final": false,
    "plan_source": "engine",
    "players": 686,
@@ -824,7 +824,7 @@
   },
   {
    "calib": true,
-   "captured_at": "2026-12-25T05:20:14.274Z",
+   "captured_at": "2026-12-26T05:20:31.188Z",
    "deadline": "2026-12-26T11:00:00Z",
    "errors": 0,
    "gw": 17,
@@ -832,7 +832,7 @@
    "model": "exp-m-v0.1",
    "notes": 2,
    "odds": true,
-   "odds_fetched": "2026-12-24T11:07:14.561Z",
+   "odds_fetched": "2026-12-25T11:07:14.381Z",
    "outcome_final": false,
    "plan_source": "engine",
    "players": 686,
@@ -840,7 +840,7 @@
   },
   {
    "calib": true,
-   "captured_at": "2026-12-25T05:20:14.274Z",
+   "captured_at": "2026-12-26T05:20:31.188Z",
    "deadline": "2026-12-26T11:00:00Z",
    "errors": 0,
    "gw": 17,
@@ -848,7 +848,7 @@
    "model": "exp-s-v0.2",
    "notes": 2,
    "odds": true,
-   "odds_fetched": "2026-12-24T11:07:14.561Z",
+   "odds_fetched": "2026-12-25T11:07:14.381Z",
    "outcome_final": false,
    "plan_source": "engine",
    "players": 686,
@@ -4215,7 +4215,7 @@
    "source": "backtest-fdrflat"
   }
  ],
- "generated_at": "2026-12-25T17:20:32.484080Z",
+ "generated_at": "2026-12-26T05:20:54.350078Z",
  "level": 0.9,
  "pending": [
   {
