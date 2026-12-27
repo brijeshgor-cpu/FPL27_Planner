@@ -345,9 +345,9 @@
         {
           "what": "Review after 3 live gameweeks (GW15–17)",
           "who": "Claude and Codex",
-          "due": "2026-12-27",
+          "due": "2026-12-28",
           "done": false,
-          "note": "Rolled back if it's worse than the old model by more than the agreed margins."
+          "note": "Moved from 27 Dec: GW17 isn't final (3 matches on 27 Dec, bonus after). Interim on GW15–16 posted 27 Dec: no rollback signal. Rolled back if it's worse than the old model by more than the agreed margins."
         }
       ],
       "results": [
@@ -355,6 +355,11 @@
           "date": "2026-12-07",
           "label": "Backtest",
           "text": "Typical xP miss 0.06 points smaller and start chances more accurate this season; also better in 2024/25. Transfers in the replay gained about 7 points a gameweek."
+        },
+        {
+          "date": "2026-12-27",
+          "label": "Live shadow",
+          "text": "Interim, GW15–16 (621 player-weeks): the live minutes model beats the old one on start chance (Brier 0.016 better) and on average xP miss (0.022 better); RMSE about level; its overall bias is 0.047 larger. Neither rollback test (start Brier margin 0.0025, xP miss margin 0.025) is close to triggering. Final 3-week review once GW17 is final."
         }
       ],
       "decisions": [

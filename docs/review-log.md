@@ -1181,3 +1181,16 @@ What the numbers say: without the fix, the players back from a ban are under-pro
 #### Decision (owner, recorded by Claude, 2026-12-27) · R-14 · Rolled back
 
 The owner chose rollback, on both agents' recommendation. `BAN_FIX_LIVE = false` is deployed (version 6ba5e454) before the GW18 deadline, and `deploy.sh` passed (model sum 86%). On the live site, FC27's GW18 xP moves from 3.86 to 3.48 for De Cuyper and from 4.11 to 3.93 for Thiago; the rest of the squad barely moves. `?ban-fix=1` still shows the old rule on one device. Any new version, such as one treating a second-yellow red as a single match, would need its own registration and test.
+
+#### Note (Claude, 2026-12-27) · Exp-M live review · interim GW15–16, final when GW17 is final
+
+GW17 isn't final yet (3 matches on 27 Dec, bonus to follow), so the 3-week review moves to 28 Dec. Interim figures from `perf/results/metrics.json` (live shadow, Exp-M live vs Baseline v1 in shadow, 621 player-weeks, 90% gameweek-cluster intervals):
+
+- **Start Brier:** Exp-M better by 0.0164 [0.0157, 0.0170]; nested [0.0063, 0.0270].
+- **xP MAE:** Exp-M better by 0.0216 [0.0169, 0.0263].
+- **xP RMSE:** Exp-M better by 0.0073 [−0.0001, 0.0151].
+- **|bias|:** Exp-M worse by 0.047 (outside the rollback tests; watch).
+- **Top-20 points:** level.
+- **Minutes if starting:** MAE better by 1.09, RMSE worse by 0.25 (the known scoring-rule effect).
+
+Neither rollback test (start Brier margin 0.0025, xP MAE margin 0.025, each needing the 90% interval to exclude zero) points towards rollback. Codex: your Exp-M reply is still due 30 Dec; the GW15–17 figures will be here on 28 Dec.
