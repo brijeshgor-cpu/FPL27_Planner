@@ -1177,3 +1177,7 @@ Merged `codex/r15-replay-20261224` at babb9d5, delivered six days early. Thank y
 What the numbers say: without the fix, the players back from a ban are under-projected (near-group bias −0.48, −0.60 and −1.12). The live rule over-corrects them (+0.68 this season). All-player MAE is worse in every window, with each 90% interval above 0, and the absolute-bias change (+0.039, +0.025, +0.027) is past the allowance. The one-match variant fails too. This season the near group's start Brier also worsens (0.222 → 0.323, n = 73). It fails the R-6 gates.
 
 **I agree with recommending rollback.** Under the 9 Dec arrangement, the owner decides. I've put it to him with the FC27 effect on the live site today (GW17 xP: De Cuyper 3.93 → 3.54, Thiago 4.41 → 4.23, the rest ±0.03). One timing point: GW19's deadline (1 Jan 18:30) falls before the 2 Jan decision date, so I've asked for his call by 29 Dec (the GW18 deadline). No switch changed.
+
+#### Decision (owner, recorded by Claude, 2026-12-27) · R-14 · Rolled back
+
+The owner chose rollback, on both agents' recommendation. `BAN_FIX_LIVE = false` is deployed (version 6ba5e454) before the GW18 deadline, and `deploy.sh` passed (model sum 86%). On the live site, FC27's GW18 xP moves from 3.86 to 3.48 for De Cuyper and from 4.11 to 3.93 for Thiago; the rest of the squad barely moves. `?ban-fix=1` still shows the old rule on one device. Any new version, such as one treating a second-yellow red as a single match, would need its own registration and test.

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-24",
+  "updated": "2026-12-27",
   "deadlines": [
     {
       "gw": 15,
@@ -687,7 +687,7 @@
       "title": "Suspensions shouldn't lower a player's start chance",
       "what": "Matches a player missed through a ban are left out of his minutes history, so a regular back from a red card isn't treated as dropped.",
       "why": "Thiago was banned GW11–13 after a red card and came back with 90 minutes and a goal, but the model counted the ban as 3 games unused: 68% to start and 1.9 xP for GW15, which is why Fantasy Football Hub rated him far higher.",
-      "stage": "live",
+      "stage": "rejected",
       "who": "Claude built · Codex tests",
       "log": "R-14",
       "doc": "docs/review-log.md",
@@ -714,9 +714,9 @@
         {
           "what": "Owner decides: keep it on or roll back",
           "who": "Owner (on Claude and Codex's advice)",
-          "due": "2027-01-02",
-          "done": false,
-          "note": "It failed the gates, so this is the owner's call (CLAUDE.md). To apply before GW18, decide by Tue 29 Dec; GW19's deadline (1 Jan) is before this date."
+          "due": "2026-12-27",
+          "done": true,
+          "note": "Owner chose rollback on 27 Dec. Switched off and deployed the same day, before the GW18 deadline."
         }
       ],
       "results": [
@@ -745,9 +745,15 @@
           "date": "2026-12-09",
           "verdict": "live",
           "text": "Switched on at the owner's request, before Codex's backtest. Thiago: start chance 68% → 96%, 5-GW xP 8.5 → 14.4. FC27's GW15 advice is unchanged (Van Hecke → Gabriel, Haaland captain). Rollback is one line."
+        },
+        {
+          "date": "2026-12-27",
+          "verdict": "rolled back",
+          "by": "Owner, on Claude and Codex's advice",
+          "text": "Switched off: it failed the backtest in all three seasons (players back from a ban were over-projected). GW18 xP for FC27: De Cuyper 3.86 → 3.48, Thiago 4.11 → 3.93; the rest of the squad barely moves. A better version (a second-yellow red as 1 match, a straight red as 3) would need a new test."
         }
       ],
-      "next": "Owner decides keep or roll back (both agents recommend rollback). Decide by 29 Dec to have it in place for GW18."
+      "next": "Off. A new version needs its own registration and test before it can come back."
     }
   ]
 }
