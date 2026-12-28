@@ -1,11 +1,11 @@
 {
  "by_type": {
-  "inputs": 135,
-  "live-record": 47,
-  "outcome": 54,
-  "snapshot": 412
+  "inputs": 136,
+  "live-record": 49,
+  "outcome": 55,
+  "snapshot": 416
  },
- "checked_at": "2026-12-28T08:45:07.660438Z",
+ "checked_at": "2026-12-28T17:26:24.818621Z",
  "checks": {
   "complete": {
    "fails": [],
@@ -32,7 +32,7 @@
    "fails": [],
    "name": "Models compared under identical conditions",
    "notes": [
-    "135 captures: every model in each ran on one input bundle and started from the same squad; evaluation uses one model-free pool of players per gameweek and the XI actually fielded for captains."
+    "136 captures: every model in each ran on one input bundle and started from the same squad; evaluation uses one model-free pool of players per gameweek and the XI actually fielded for captains."
    ],
    "status": "pass",
    "warns": []
@@ -41,8 +41,10 @@
    "fails": [],
    "name": "Snapshots unchanged since saved",
    "notes": [],
-   "status": "pass",
-   "warns": []
+   "status": "warn",
+   "warns": [
+    "8 data file(s) not committed yet (immutability checked once committed)"
+   ]
   },
   "leakage": {
    "fails": [],
@@ -60,7 +62,7 @@
   }
  },
  "fails": [],
- "files": 648,
+ "files": 656,
  "freshness": {
   "backtest GW10 2026-11-06T15:30:00.000Z": {
    "calib": false,
@@ -1546,10 +1548,22 @@
    "odds_age_h": 18.2,
    "odds_gw": 17,
    "recorded_paths": 313
+  },
+  "live GW18 2026-12-28T17:21:13.338Z": {
+   "calib": true,
+   "captured_at": "2026-12-28T17:21:13.338Z",
+   "gw": 18,
+   "kind": "live",
+   "missing_paths": 0,
+   "notes": 2,
+   "odds_age_h": 6.2,
+   "odds_gw": 18,
+   "recorded_paths": 320
   }
  },
  "ok": true,
  "warnings": [
+  "[immutable] 8 data file(s) not committed yet (immutability checked once committed)",
   "[leakage] 10 original backtest bundles (GW5-14) use price, ownership, penalty order and FDR from after their deadline: labelled 'historical data limitations' and never used as evidence for a model"
  ]
 }
