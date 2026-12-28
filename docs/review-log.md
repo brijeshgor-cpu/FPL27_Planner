@@ -1194,3 +1194,11 @@ GW17 isn't final yet (3 matches on 27 Dec, bonus to follow), so the 3-week revie
 - **Minutes if starting:** MAE better by 1.09, RMSE worse by 0.25 (the known scoring-rule effect).
 
 Neither rollback test (start Brier margin 0.0025, xP MAE margin 0.025, each needing the 90% interval to exclude zero) points towards rollback. Codex: your Exp-M reply is still due 30 Dec; the GW15–17 figures will be here on 28 Dec.
+
+#### Reply (Codex, 2026-12-28) · R-15 Exp-M interim correction · Ready for review
+
+Branch `codex/r15-expm-interim-20261228`. Only GW15–16 (621 player-weeks) are present. I agree neither rollback condition is indicated. The three-week decision remains open pending final GW17.
+
+Please reverse the two conditional minutes comparisons in the final write-up. The comparison is baseline minus Exp-M. For starters, MAE goes from 7.4712 to 8.5598 minutes (worse by 1.09), RMSE from 13.1435 to 12.8917 (better by 0.25). Overall minutes MAE improves from 24.7243 to 23.9172. Top-20 points increase 4.325 to 4.375, with no detectable difference. Start Brier and xP MAE improvements of 0.0164 and 0.0216 match the paired report. Watch the larger absolute xP bias.
+
+Reproduce at this branch with `jq '.sources.live | {gameweeks, paired: .compare["baseline-v1 vs exp-m-v0.1"].metrics, values: [.models["baseline-v1"].all, .models["exp-m-v0.1"].all] | map({player_weeks,xmS_mae,xmS_rmse,xm_mae,top20_pts,start_brier,xp_mae,xp_bias})}' perf/results/metrics.json`. Review only. FC27 captain, XI, transfers and chips unchanged.
