@@ -13,6 +13,8 @@ Implementation notes, fixed before GW17 is scored:
 - 'event' rows follow learnGw: a red card, own goal or missed penalty in the gameweek, or started, under 45 minutes and
   status i/d/s in bootstrap-static at run time (the site's learning reads the same live status). The status map used is
   saved with the inputs, so a re-run reproduces it.
+- Inputs are fetched fresh on the first scored run of a week and kept in perf/results/r13b/inputs/gw{g}/ (dry runs
+  in gw{g}-dry/); statuses for training and scored rows are saved with the output (Codex, 29 Dec).
 - The calib in force: GW17 = perf/registry/r13b_calib_live_2026-12-23.json (sha256 in the review log); later weeks =
   the snapshot named by --calib, taken before that deadline.
 - FC27 captain and XI: best legal XI (1 GK, 3+ DEF, 2+ MID, 1+ FWD) from the recorded 15 by each arm's xp, captain the
@@ -33,8 +35,11 @@ def get(url):
         return json.loads(r.read())
 
 
+INPUTS = OUT / "inputs"
+
+
 def cached(name, url, refresh=False):
-    p = OUT / "inputs" / (name + ".json.gz")
+    p = INPUTS / (name + ".json.gz")
     if p.exists() and not refresh:
         return json.loads(gzip.decompress(p.read_bytes()))
     data = get(url)
@@ -167,7 +172,7 @@ def fc27(rec, arm, pts, mins, types):
     xi = best[1]
     cap, vice = sorted(xi, key=lambda i: (-arm[i], i))[:2]
     armband = cap if mins.get(cap, 0) > 0 else vice
-    return sum(pts.get(i, 0) for i in xi) + pts.get(armband, 0), cap
+    return sum(pts.get(i, 0) for i in xi) + pts.get(armband, 0), cap, armband
 
 
 def metrics(rows, key):
@@ -203,6 +208,10 @@ def main():
     ap.add_argument("--refresh", action="store_true")
     a = ap.parse_args()
     g = a.score
+    global INPUTS
+    INPUTS = OUT / "inputs" / (f"gw{g}-dry" if a.dry_run else f"gw{g}")  # each scored week keeps its own inputs
+    if not a.dry_run and not (INPUTS / "recs.json.gz").exists():
+        a.refresh = True  # the first scored run fetches fresh inputs
     if not a.dry_run and g < 17:
         raise SystemExit("GW12-16 are training data only (registration); use --dry-run")
     recs = cached("recs", WORKER + "api/recs", a.refresh)
@@ -213,6 +222,7 @@ def main():
     train = [r for h in range(a.first, g) for r in (week_rows(h, recs, boot, fx, a.refresh) or [])]
     test = week_rows(g, recs, boot, fx, a.refresh)
     cand = learn(train)
+    st = {str(e["id"]): e["status"] for e in boot["elements"]}
     fb = {b: v["final"] for b, v in cand["buckets"].items()}
     for r in test:
         r["A"] = r["pr"]["xp"]
@@ -232,8 +242,8 @@ def main():
         metrics_deserved={k: round(sum(abs(r[k] - r["des"]) for r in test) / len(test), 4) for k in "ABC"},
         c_minus_a=dict(mae_ci90_conditional_on_weeks=[round(x, 4) for x in boot_ci(test, "A", "C")]),
         c_minus_b=dict(mae_ci90_conditional_on_weeks=[round(x, 4) for x in boot_ci(test, "B", "C")]),
-        fc27={k: dict(points=v[0], captain=v[1]) for k, v in fcv.items()},
-        status_used={str(r["id"]): s for r in test for s in [next((e["status"] for e in boot["elements"] if e["id"] == r["id"]), None)]},
+        fc27={k: dict(points=v[0], captain_selected=v[1], captain_effective=v[2]) for k, v in fcv.items()},
+        status_used={str(r["id"]): st.get(str(r["id"])) for r in train + test},
     )
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"gw{g}{'-dry' if a.dry_run else ''}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n")

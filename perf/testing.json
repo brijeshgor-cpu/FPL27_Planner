@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "deadlines": [
     {
       "gw": 15,
@@ -162,7 +162,8 @@
           "what": "Score GW17 once final",
           "who": "Claude",
           "due": "2026-12-29",
-          "done": false
+          "done": true,
+          "note": "Done 29 Dec (scorer sha256 62ae5d8407535c51…, fresh inputs kept in perf/results/r13b/inputs/gw17/)."
         },
         {
           "what": "Score GW18 once final, week by week and pooled; Codex reviews",
@@ -192,6 +193,11 @@
           "date": "2026-12-28",
           "label": "Fact",
           "text": "Scorer built and tested on GW16 (a training week, so not evidence): it rebuilds the live, no-context and candidate projections for 101 players and replays FC27's captain and XI. GW17 is scored once FPL confirms its bonus."
+        },
+        {
+          "date": "2026-12-29",
+          "label": "Live shadow",
+          "text": "GW17 (98 players, learned on GW12–16): the new single fixture signal missed by 2.461 points on average against 2.473 for the live model (0.013 better); RMSE 2.994 vs 3.027; bias +0.009 vs −0.009. The 90% range (−0.042 to +0.016) includes zero, so one week decides nothing. FC27's captain and XI are the same under all three versions (61 points). GW18 next, then the pooled result."
         }
       ],
       "decisions": [
@@ -352,8 +358,8 @@
           "what": "Review after 3 live gameweeks (GW15–17)",
           "who": "Claude and Codex",
           "due": "2026-12-29",
-          "done": false,
-          "note": "Moved again from 28 Dec: all GW17 matches are played but FPL hasn't confirmed bonus, so GW17 isn't final. Interim on GW15–16 (27 Dec): no rollback signal; Codex agrees (28 Dec). Rolled back if it's worse than the old model by more than the agreed margins."
+          "done": true,
+          "note": "Done 29 Dec: keep it. Claude and Codex agree."
         }
       ],
       "results": [
@@ -366,6 +372,11 @@
           "date": "2026-12-27",
           "label": "Live shadow",
           "text": "Interim, GW15–16 (621 player-weeks): the live minutes model beats the old one on start chance (Brier 0.016 better) and on average xP miss (0.022 better); RMSE about level; its overall bias is 0.047 larger. Neither rollback test (start Brier margin 0.0025, xP miss margin 0.025) is close to triggering. Final 3-week review once GW17 is final. Correction (Codex, 28 Dec): for starters' minutes, Exp-M's average miss is 1.09 worse and RMSE 0.25 better, the known scoring-rule effect, not the other way round."
+        },
+        {
+          "date": "2026-12-29",
+          "label": "Live shadow",
+          "text": "3 live gameweeks (GW15–17, 934 player-weeks): the live minutes model beats the old one on start chance (Brier 0.136 vs 0.152) and on average xP miss (1.983 vs 2.002), in every one of the three weeks. Neither rollback test is met. Watch: both models under-project slightly (bias about −0.3), and starters' minutes average miss is about 1 minute worse (the known scoring-rule effect)."
         }
       ],
       "decisions": [
@@ -374,6 +385,12 @@
           "verdict": "live",
           "by": "Owner",
           "text": "Live from GW15, on condition it holds up over 3 live gameweeks. Rollback is one switch."
+        },
+        {
+          "date": "2026-12-29",
+          "verdict": "keep",
+          "by": "Claude and Codex",
+          "text": "Keep the minutes model live after 3 gameweeks. Next reviews at 6 and 10 live gameweeks."
         }
       ],
       "next": "Live review around 27 Dec."
