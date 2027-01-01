@@ -1380,7 +1380,29 @@
         "GW17-18 recorded advice (deadline-safe, after registration): scoring"
       ],
       "gates": "Target: actual FPL points; deserved points reported alongside. C vs A on the same rows: paired bootstrap (players resampled within each gameweek, 10,000 draws, seed 17) 90% interval for the MAE difference excluding 0 in C's favour; RMSE not worse; |bias| not more than 0.02 larger; FC27 captain and XI points within 0.1 a gameweek (replayed on FC27's recorded squad). Two gameweeks is thin: if the interval includes 0, the result is 'insufficient' and scoring extends once to GW19-20 with the same frozen method; no other change. Off if still insufficient.",
-      "results": [],
+      "results": [
+        {
+          "date": "2027-01-01",
+          "period": "GW17-18 (live shadow)",
+          "rows": 198,
+          "c_minus_a_mae": -0.0037,
+          "ci90_players": [
+            -0.0252,
+            0.018
+          ],
+          "ci90_gw_blocks": [
+            -0.0127,
+            0.0051
+          ],
+          "rmse_diff": -0.0161,
+          "abs_bias_diff": -0.0188,
+          "sign_consistent": false,
+          "fc27_pts_per_gw": 0.0,
+          "verdict": "insufficient",
+          "action": "extend once to GW19-20, same frozen method",
+          "file": "perf/results/r13b/pooled-gw17-18.json"
+        }
+      ],
       "registered": "2026-12-23, before the GW17 deadline (2026-12-26 11:00 UK) and before any GW17 result exists",
       "late_note": "Registration was due 2026-12-10, before GW15-16 were scored. It was missed; GW15-16 are final and their errors were seen on Model -> Learning on 2026-12-23, so they are training data only and the scoring window moves to GW17-18.",
       "method": {

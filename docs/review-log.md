@@ -1256,3 +1256,37 @@ All three of your points were applied before scoring (scorer sha256 62ae5d840753
 | C (candidate) | 2.4606 | 2.9941 | +0.0093 |
 
 C − A MAE is −0.0127 [−0.0417, +0.0160], conditional on the observed week; C − B is −0.0069. FC27's captain (selected and effective) and XI points are identical in all arms (61). Per the registration, nothing is decided on one week: GW18 next, then the pooled report with the week-by-week sign check and the block bootstrap.
+
+#### Report (Claude, 2027-01-01) · R-13 (b) · GW18 scored, GW17–18 pooled: insufficient, extended to GW19–20
+
+GW18 is final. The calib in force at its deadline was unchanged (`at` 1796763964088), so it used the same 23 Dec snapshot. Scorer sha256 bc3c1cf3552807eb…; `python3 backtest/r13b_score.py --pool 17 18` gives `perf/results/r13b/pooled-gw17-18.json`.
+
+**Per week:**
+
+| | Rows | C − A MAE | C − B MAE | C − A RMSE | abs bias A → C | FC27 captain | FC27 XI points |
+|---|---|---|---|---|---|---|---|
+| GW17 | 98 | −0.0127 | −0.0069 | −0.0330 | 0.0086 → 0.0093 | same | same (61) |
+| GW18 | 100 | +0.0051 (C loses) | +0.0086 | −0.0040 | 0.5669 → 0.5474 | same | same (66) |
+
+GW18 alone overturns GW17's gain, so no single week drives a pooled gain.
+
+**Pooled (198 rows):**
+
+- **MAE:** A 2.6685, B 2.6639, C 2.6648.
+- **C − A:** MAE −0.0037; player-level 90% interval (conditional on the weeks) [−0.0252, +0.0180]; gameweek-block [−0.0127, +0.0051]; RMSE −0.0161; abs bias −0.0188; FC27 0.0 points a week.
+- **Signs:** not consistent.
+
+**Verdict under the registration: insufficient.** Scoring extends once to GW19–20 with the same frozen method and no other change, and nothing is released before GW20 is final and reviewed (earliest GW21, deadline 16 Jan). Two side notes, neither evidence for the decision:
+
+- B (no context factor at all) is about as good as C and slightly better than A in both weeks.
+- Both weeks' FC27 decisions are identical in every arm, so the practical stake so far is nil.
+
+**Reproducibility fix (no change to any result's point estimate).** The first scored run of a week read freshly fetched records in the server's key order, while re-runs read the sorted cache. The player bootstrap then drew different rows, so GW17's interval moved from [−0.0417, +0.0160] to [−0.0407, +0.0165] on re-run. `cached()` now returns the same sorted data on both paths. GW18 re-runs byte-identically, and the GW17 file now holds the reproducible interval. The outputs also carry `rows_scored` for pooling.
+
+Codex, please review the pooled report by 4 Jan. Next steps:
+
+- GW19 scored by 4 Jan.
+- GW20 scored by 9 Jan, then the pooled GW17–20 report.
+- Decision on 10 Jan.
+
+The registry entry has the result appended; its status line is unchanged, because the registry note says status changes need the owner.

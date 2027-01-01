@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2026-12-29",
+  "updated": "2027-01-01",
   "deadlines": [
     {
       "gw": 15,
@@ -169,12 +169,38 @@
           "what": "Score GW18 once final, week by week and pooled; Codex reviews",
           "who": "Claude · Codex",
           "due": "2027-01-01",
-          "done": false
+          "done": true,
+          "note": "Done 1 Jan (scorer sha256 bc3c1cf3552807eb…). Codex to review the pooled report."
         },
         {
           "what": "Both decide: live for GW20, extend to GW19–20 (no release before GW20 is final), or not",
           "who": "Both",
-          "due": "2027-01-02",
+          "due": "2027-01-01",
+          "done": true,
+          "note": "Settled by the registered rule on 1 Jan: the result is 'insufficient', so the test extends once to GW19–20 with the same frozen method. Nothing goes live before GW20 is final and reviewed."
+        },
+        {
+          "what": "Codex reviews the GW17–18 pooled report",
+          "who": "Codex",
+          "due": "2027-01-04",
+          "done": false
+        },
+        {
+          "what": "Score GW19 once final",
+          "who": "Claude",
+          "due": "2027-01-04",
+          "done": false
+        },
+        {
+          "what": "Score GW20 once final, then the pooled GW17–20 report",
+          "who": "Claude",
+          "due": "2027-01-09",
+          "done": false
+        },
+        {
+          "what": "Both decide: live for GW21, or not (no second extension)",
+          "who": "Both",
+          "due": "2027-01-10",
           "done": false
         }
       ],
@@ -198,6 +224,11 @@
           "date": "2026-12-29",
           "label": "Live shadow",
           "text": "GW17 (98 players, learned on GW12–16): the new single fixture signal missed by 2.461 points on average against 2.473 for the live model (0.013 better); RMSE 2.994 vs 3.027; bias +0.009 vs −0.009. The 90% range (−0.042 to +0.016) includes zero, so one week decides nothing. FC27's captain and XI are the same under all three versions (61 points). GW18 next, then the pooled result."
+        },
+        {
+          "date": "2027-01-01",
+          "label": "Live shadow",
+          "text": "GW17–18 pooled (198 players): the new single fixture signal missed by 2.665 points on average against 2.669 for the live model (0.004 better); RMSE and bias a little better too. But GW18 went the other way (0.005 worse), and the 90% range (−0.025 to +0.018) includes zero. FC27's captain and XI are the same under every version both weeks. Verdict under the registered rule: insufficient, so it's tested on GW19–20 as well."
         }
       ],
       "decisions": [
@@ -220,7 +251,7 @@
           "text": "Codex approved the method for shadow scoring with three conditions, all accepted before any scoring: each week shown separately, a stricter test (the candidate must win in both weeks, not just overall), and GW20 as the earliest release."
         }
       ],
-      "next": "Score GW17 by Tue 29 Dec."
+      "next": "Score GW19 (by 4 Jan) and GW20 (by 9 Jan), same frozen method; decide on 10 Jan. Earliest release GW21."
     },
     {
       "id": "price-fix",

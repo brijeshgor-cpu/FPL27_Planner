@@ -44,8 +44,9 @@ def cached(name, url, refresh=False):
         return json.loads(gzip.decompress(p.read_bytes()))
     data = get(url)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_bytes(gzip.compress(json.dumps(data, sort_keys=True).encode(), mtime=0))
-    return data
+    raw = json.dumps(data, sort_keys=True)
+    p.write_bytes(gzip.compress(raw.encode(), mtime=0))
+    return json.loads(raw)  # same key order as a re-run from the cache, so the bootstrap draws match
 
 
 def deserved(t, a):  # deservedPts() in 10-rivals-strategy-learning.js
@@ -199,14 +200,53 @@ def boot_ci(rows, a, b, draws=10000, seed=17):
     return [ds[int(0.05 * draws)], ds[int(0.95 * draws) - 1]]
 
 
+def pool(gws):
+    """Pooled report over scored weeks (amendment 23 Dec): player-level interval (conditional on the weeks), gameweek-block
+    bootstrap (sensitivity), per-week sign check and FC27 differences."""
+    weeks = [json.loads((OUT / f"gw{g}.json").read_text()) for g in gws]
+    rows = [dict(g=w["gw"], pts=r[2], des=r[3], A=r[4], B=r[5], C=r[6]) for w in weeks for r in w["rows_scored"]]
+    m = {k: {q: round(v, 4) for q, v in metrics(rows, k).items()} for k in "ABC"}
+    rng = random.Random(17)
+    blocks = []
+    for _ in range(10000):
+        pick = [rng.choice(gws) for _ in gws]
+        sel = [r for g in pick for r in rows if r["g"] == g]
+        blocks.append(sum(abs(r["C"] - r["pts"]) - abs(r["A"] - r["pts"]) for r in sel) / len(sel))
+    blocks.sort()
+    per = [dict(gw=w["gw"], rows=w["rows"], c_minus_a_mae=round(w["metrics"]["C"]["mae"] - w["metrics"]["A"]["mae"], 4),
+                c_minus_b_mae=round(w["metrics"]["C"]["mae"] - w["metrics"]["B"]["mae"], 4),
+                c_minus_a_rmse=round(w["metrics"]["C"]["rmse"] - w["metrics"]["A"]["rmse"], 4),
+                abs_bias=[abs(w["metrics"][k]["bias"]) for k in "AC"],
+                fc27_points_c_minus_a=w["fc27"]["C"]["points"] - w["fc27"]["A"]["points"],
+                captain_same=w["fc27"]["C"]["captain_effective"] == w["fc27"]["A"]["captain_effective"]) for w in weeks]
+    ci = [round(x, 4) for x in boot_ci(rows, "A", "C")]
+    res = dict(experiment="r13-ctx-calibration", gws=gws, rows=len(rows), metrics=m,
+               c_minus_a=dict(mae=round(m["C"]["mae"] - m["A"]["mae"], 4), ci90_players_conditional_on_weeks=ci,
+                              ci90_gameweek_blocks=[round(blocks[500], 4), round(blocks[9499], 4)],
+                              rmse=round(m["C"]["rmse"] - m["A"]["rmse"], 4), abs_bias=round(abs(m["C"]["bias"]) - abs(m["A"]["bias"]), 4)),
+               c_minus_b_mae=round(m["C"]["mae"] - m["B"]["mae"], 4), per_week=per,
+               sign_consistent=all(p["c_minus_a_mae"] < 0 for p in per),
+               fc27_points_per_gw=round(sum(p["fc27_points_c_minus_a"] for p in per) / len(per), 3))
+    res["verdict"] = ("pass" if ci[1] < 0 and res["c_minus_a"]["rmse"] <= 0 and res["c_minus_a"]["abs_bias"] <= 0.02
+                      and res["fc27_points_per_gw"] >= -0.1 and res["sign_consistent"] and res["c_minus_a"]["ci90_gameweek_blocks"][1] <= 0
+                      else "insufficient" if ci[0] < 0 <= ci[1] or not res["sign_consistent"] else "fail")
+    (OUT / f"pooled-gw{gws[0]}-{gws[-1]}.json").write_text(json.dumps(res, indent=1) + "\n")
+    print(json.dumps({k: res[k] for k in ("rows", "metrics", "c_minus_a", "c_minus_b_mae", "sign_consistent", "fc27_points_per_gw", "verdict")}, indent=1))
+    for p in per:
+        print(p)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--score", type=int, required=True)
+    ap.add_argument("--score", type=int)
+    ap.add_argument("--pool", type=int, nargs="+")
     ap.add_argument("--first", type=int, default=12)
     ap.add_argument("--calib", default="perf/registry/r13b_calib_live_2026-12-23.json")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--refresh", action="store_true")
     a = ap.parse_args()
+    if a.pool:
+        return pool(a.pool)
     g = a.score
     global INPUTS
     INPUTS = OUT / "inputs" / (f"gw{g}-dry" if a.dry_run else f"gw{g}")  # each scored week keeps its own inputs
@@ -244,6 +284,7 @@ def main():
         c_minus_b=dict(mae_ci90_conditional_on_weeks=[round(x, 4) for x in boot_ci(test, "B", "C")]),
         fc27={k: dict(points=v[0], captain_selected=v[1], captain_effective=v[2]) for k, v in fcv.items()},
         status_used={str(r["id"]): st.get(str(r["id"])) for r in train + test},
+        rows_scored=[[r["id"], r["t"], r["pts"], round(r["des"], 4), round(r["A"], 4), round(r["B"], 4), round(r["C"], 4)] for r in test],
     )
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"gw{g}{'-dry' if a.dry_run else ''}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n")

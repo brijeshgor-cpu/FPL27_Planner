@@ -1,0 +1,73 @@
+{
+ "experiment": "r13-ctx-calibration",
+ "gws": [
+  17,
+  18
+ ],
+ "rows": 198,
+ "metrics": {
+  "A": {
+   "n": 198,
+   "mae": 2.6685,
+   "rmse": 3.5646,
+   "bias": -0.2906
+  },
+  "B": {
+   "n": 198,
+   "mae": 2.6639,
+   "rmse": 3.5426,
+   "bias": -0.2649
+  },
+  "C": {
+   "n": 198,
+   "mae": 2.6648,
+   "rmse": 3.5485,
+   "bias": -0.2718
+  }
+ },
+ "c_minus_a": {
+  "mae": -0.0037,
+  "ci90_players_conditional_on_weeks": [
+   -0.0252,
+   0.018
+  ],
+  "ci90_gameweek_blocks": [
+   -0.0127,
+   0.0051
+  ],
+  "rmse": -0.0161,
+  "abs_bias": -0.0188
+ },
+ "c_minus_b_mae": 0.0009,
+ "per_week": [
+  {
+   "gw": 17,
+   "rows": 98,
+   "c_minus_a_mae": -0.0127,
+   "c_minus_b_mae": -0.0069,
+   "c_minus_a_rmse": -0.033,
+   "abs_bias": [
+    0.0086,
+    0.0093
+   ],
+   "fc27_points_c_minus_a": 0,
+   "captain_same": true
+  },
+  {
+   "gw": 18,
+   "rows": 100,
+   "c_minus_a_mae": 0.0051,
+   "c_minus_b_mae": 0.0086,
+   "c_minus_a_rmse": -0.004,
+   "abs_bias": [
+    0.5669,
+    0.5474
+   ],
+   "fc27_points_c_minus_a": 0,
+   "captain_same": true
+  }
+ ],
+ "sign_consistent": false,
+ "fc27_points_per_gw": 0.0,
+ "verdict": "insufficient"
+}
