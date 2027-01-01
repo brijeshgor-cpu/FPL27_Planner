@@ -678,6 +678,12 @@ bench order, transfers or chip before the deadline?*
   gameweek's. Looking ahead, "Optimise GW{m}" (`#gwOptWk`, `wkOptimal()`: best XI, bench by that week's xP, captain and vice)
   and taps or captain changes edit a per-week plan (`GWE.wk`, `store "gwWk:{n}"`, `wkPlan()`/`wkEnsure()`, valid only while the squad
   is unchanged; "Use GW{n} line-up" clears it). `gwSwap(a, b, t, f, save)` swaps in either. The GW{n} line-up is never changed by it.
+- **Free Hit week (owner, GW19; `chipNowName()` in `07-planner-predictions.js`, `B.fh` in `gwBuild()`):** a chip counts as played for
+  the open gameweek when FPL marks it pending or `status_for_entry: "active"` with `gwNext` in `played_by_entry` (a confirmed Free
+  Hit shows as active, not pending, so the site missed it). Then `gwBuys()` judges swaps on GW xP only (`gp1`, no rolling value, no
+  momentum holds, no 5-GW comparison; gain 0.3+, buy check still applies), headed "Free Hit is on" and titled "Free Hit punt";
+  "Transfers to make" shows only "Free Hit punts" (the other strategies and Money freed are hidden). The week after, `fhBack` uses
+  the official squad as the reference, so the returning squad isn't listed as a dozen transfers.
 - **Current gameweek tab:** `gwAdvice()` for the recommendations, `gwBuys()` for transfers,
   `gwChips()` for chips, `bestXI()`, `autoSub()` and `squadHealth()`.
 - **News tab:** `renderNews()` / `drawNews()` (`#news`, after Current gameweek), state in `NW`. It fetches the Worker's

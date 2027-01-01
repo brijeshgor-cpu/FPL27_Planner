@@ -37,12 +37,15 @@
     }
     picks.sort((a, b) => a[1] - b[1]);
     const tr = live && live.transfers;
-    const pending = live ? (live.chips || []).filter((c) => c.is_pending).map((c) => c.name) : [];
-    const oldIds = new Set(old.map((p) => p[0]));
+    const pending = live ? [chipNowName(live)].filter(Boolean) : [];
+    // The gameweek after a Free Hit: FPL's public picks are the Free Hit team, but the squad returns to the one before it,
+    // so comparing the two would list a dozen phantom transfers. Use the official squad itself as the reference.
+    const fhBack = !!live && gwNext > gwCur && (myM.chips || []).some(([n, ev]) => n === "freehit" && ev === gwCur);
+    const oldIds = new Set((fhBack ? picks : old).map((p) => p[0]));
     const sell = {}; picks.forEach((p) => (sell[p[0]] = p[5] != null ? p[5] : oldIds.has(p[0]) ? sellPrice(p[0]) : E[p[0]].now_cost));
     const unlimited = pending.includes("wildcard") || pending.includes("freehit");
     const baseFt = tr ? Math.max(0, (tr.limit || 0) - (tr.made || 0)) : freeTransfers(myM, D.entry.started_event || 1);
-    const outsOfficial = old.filter((p) => !picks.some((q) => q[0] === p[0])).map((p) => E[p[0]]);
+    const outsOfficial = (fhBack ? [] : old).filter((p) => !picks.some((q) => q[0] === p[0])).map((p) => E[p[0]]);
     const insOfficial = picks.filter((p) => !oldIds.has(p[0])).map((p) => E[p[0]]);
     const pairs = []; const insLeft = [...insOfficial];
     outsOfficial.forEach((o) => { const i = insLeft.findIndex((x) => x.element_type === o.element_type); pairs.push([o, i >= 0 ? insLeft.splice(i, 1)[0] : null]); });
@@ -50,7 +53,7 @@
     const base = {
       ids: picks.map((p) => p[0]), cap: (picks.find((p) => p[3]) || [])[0] || null, vc: (picks.find((p) => p[4]) || [])[0] || null,
       sell, bank: tr ? tr.bank : (myM.picks?.bank ?? lastHist(myM)[8]) + pairs.reduce((a, [o, i]) => a + (o ? sellPrice(o.id) : 0) - (i ? i.now_cost : 0), 0),
-      ft: baseFt, made: tr ? tr.made : pairs.length, cost: tr ? Math.max(0, (tr.made || 0) - (tr.limit || 0)) * (tr.cost || 4) : 0, unlimited: unlimited || !!(tr && tr.status === "unlimited"), pending, live: !!live, stale, mt, src, pairs, oldIds,
+      ft: baseFt, made: tr ? tr.made : pairs.length, cost: tr ? Math.max(0, (tr.made || 0) - (tr.limit || 0)) * (tr.cost || 4) : 0, unlimited: unlimited || !!(tr && tr.status === "unlimited"), fh: pending.includes("freehit"), pending, live: !!live, stale, mt, src, pairs, oldIds,
       value: tr && tr.value != null ? tr.value : picks.reduce((a, p) => a + E[p[0]].now_cost, 0),
     };
     base.sig = base.ids.join(",") + "|" + base.cap + "|" + base.vc + "|" + base.made + "|" + base.bank;
@@ -605,34 +608,38 @@
     const rollValue = (B.unlimited ? 0 : ftLeft >= 5 ? 0 : ftLeft === 4 ? 0.5 : 1.5) * stratRoll() * xferRollF(); // learned from past transfer advice
     const sh0 = squadHealth(st.ids).n;
     let bank = c.bank, cur = [...st.ids]; const tc = {}; cur.forEach((id) => (tc[E[id].team] = (tc[E[id].team] || 0) + 1));
-    const xi5 = (ids) => bestXI(ids, gp5).sum, xi1 = (ids) => bestXI(ids, gp1).sum;
+    // Free Hit week: the squad returns next gameweek, so every move is free and judged on this gameweek alone.
+    const FH = !!B.fh;
+    const xi5 = FH ? (ids) => bestXI(ids, gp1).sum : (ids) => bestXI(ids, gp5).sum, xi1 = (ids) => bestXI(ids, gp1).sum;
+    const cands = (type, budget, sq, tc2, team) => { const l = candidates(type, budget, sq, tc2, team, TO, new Set()); return FH ? l.sort((a, b) => gp1(b.e) - gp1(a.e)).slice(0, 8) : l.slice(0, 6); };
     let picks = [];
     const held = {}, noteHeld = new Set();
     const comparison = TRANSFER_SEARCH_ENABLED && !B.unlimited
       ? seqSearch(cur, bank, ftLeft, sellFor, 0, 2, true)
       : null;
     // With the comparison enabled, this legacy loop only supplies the Keep cards.
-    for (let round = 0; round <= Math.min(ftLeft, 4); round++) {
+    for (let round = 0; round <= (FH ? 8 : Math.min(ftLeft, 4)); round++) {
       const base5 = xi5(cur), sh = squadHealth(cur).n; let best = null;
       cur.forEach((id, slot) => {
         const e = E[id]; if (e.element_type === 1 && slot === 11 && availability(e) > 0) return; // backup keeper
         if (hasTag(id, "hold")) { if (round === 0) noteHeld.add(id); return; }
         const budget = bank + sellFor(id), mo = momentum(e);
         const tgt = Object.keys(NOTES).map(Number).filter((tid) => hasTag(tid, "target") && E[tid] && E[tid].element_type === e.element_type && !cur.includes(tid) && E[tid].now_cost <= budget && ((tc[E[tid].team] || 0) - (E[tid].team === e.team ? 1 : 0)) < 3 && buySecure(E[tid]).ok).map((tid) => ({ e: E[tid] }));
-        [...candidates(e.element_type, budget, new Set(cur), tc, e.team, TO, new Set()).slice(0, 6), ...tgt.filter((t) => !candidates(e.element_type, budget, new Set(cur), tc, e.team, TO, new Set()).slice(0, 6).some((c) => c.e.id === t.e.id))].forEach((cd) => {
+        const cl = cands(e.element_type, budget, new Set(cur), tc, e.team);
+        [...cl, ...tgt.filter((t) => !cl.some((c) => c.e.id === t.e.id))].forEach((cd) => {
           const nid = cur.map((x) => (x === id ? cd.e.id : x)), g = xi5(nid) - base5;
           // below 14 playable, restoring a reliable body is worth ~1 pt of cover
           const cover = sh < 14 && !minutesProfile(e).playable && minutesProfile(cd.e).playable ? stratCover() : 0;
           const tb = hasTag(cd.e.id, "target") ? 1.5 : 0; // your buy target gets a nudge
           const m70 = stratMins70() * (1 - minutesProfile(cd.e).p70); // your 70+ minutes priority
           const opt = { out: e, inn: cd.e, gain: g, cover, score: g + cover + tb - m70, budget, nid, slot, mo };
-          if (mo.hold && STR("history") < 4) { if (round === 0 && (!held[e.id] || opt.score > held[e.id].score)) held[e.id] = opt; return; }
+          if (!FH && mo.hold && STR("history") < 4) { if (round === 0 && (!held[e.id] || opt.score > held[e.id].score)) held[e.id] = opt; return; }
           if (!best || g + cover > best.score) best = opt;
         });
       });
       if (comparison || !best) break;
       const free = round < ftLeft;
-      if (free ? best.score < Math.max(3, rollValue + 1.5) : best.score - 4 < stratHit()) break;
+      if (FH ? best.score < 0.3 : free ? best.score < Math.max(3, rollValue + 1.5) : best.score - 4 < stratHit()) break;
       picks.push({ ...best, g1: xi1(best.nid) - xi1(cur), free, bankAfter: best.budget - best.inn.now_cost, sellP: sellFor(best.out.id) });
       bank = best.budget - best.inn.now_cost; tc[best.out.team]--; tc[best.inn.team] = (tc[best.inn.team] || 0) + 1; cur = best.nid;
       if (!free) break;
@@ -647,12 +654,12 @@
         : [];
     }
     const dl = Date.parse(D.events.find((x) => x.id === gwNext)?.deadline || 0), hoursLeft = (dl - Date.now()) / 36e5;
-    const horizon = comparison?.H ?? 5;
+    const horizon = FH ? 1 : comparison?.H ?? 5;
     const res = picks.map((x, i) => {
       const pmI = priceMove(x.inn), pmO = priceMove(x.out);
-      const timing = pmI.cls === "up" ? `${nm(x.inn)}'s price is rising (${pmI.txt.charAt(0).toLowerCase() + pmI.txt.slice(1)}): buy before the overnight update or pay £0.1m more.`
+      const timing = FH ? "Free Hit: your squad and its prices return next gameweek, so price changes don't matter." : pmI.cls === "up" ? `${nm(x.inn)}'s price is rising (${pmI.txt.charAt(0).toLowerCase() + pmI.txt.slice(1)}): buy before the overnight update or pay £0.1m more.`
         : pmO.cls === "down" ? `${nm(x.out)}'s price is falling (${pmO.txt.charAt(0).toLowerCase() + pmO.txt.slice(1)}): sell before it drops.`
-        : hoursLeft > 30 ? "No price change expected: you can wait for the press conferences before committing." : "Deadline is close: no reason to wait.";
+        : FH ? "Free Hit: your squad and its prices return next gameweek, so price changes don't matter." : hoursLeft > 30 ? "No price change expected: you can wait for the press conferences before committing." : "Deadline is close: no reason to wait.";
       const sh1 = squadHealth(x.nid).n;
       const sc = sellCase(x.out), why = sc.txt ? ` Why sell ${nm(x.out)}: ${sc.txt}.` : "";
       // League risk: selling a template player (most of the league owns him) loses ground if he hauls.
@@ -662,9 +669,9 @@
       return {
         sec: "buy", k: x.free ? "good" : "warn", lab: "Projection",
         kn: [[fmt1(x.free ? x.gain : x.gain - 4), `xP · ${horizon} GW${horizon === 1 ? "" : "s"}${x.free ? "" : " after −4"}`], [`£${price(x.bankAfter)}m`, "left"], pmI.cls === "up" ? ["Rising", "buy early"] : pmO.cls === "down" ? ["Falling", "sell early"] : null],
-        t: `${x.free ? "" : "Worth a −4: "}Sell ${nm(x.out)}, buy ${nm(x.inn)} (${tShort(x.inn.team)}, £${price(x.inn.now_cost)}m)`,
-        d: `${why ? why.trim() + " " : ""}Your best XI gains ${fmt1(x.gain)} xP over ${horizon} gameweek${horizon === 1 ? "" : "s"}${x.free ? "" : ` (${fmt1(x.gain - 4)} after the hit)`} and ${fmt1(x.g1)} in GW${gwNext}${x.slot > 10 ? ` (${nm(x.out)} is on your bench now)` : ""}.${i === 0 && x.free && !comparison ? ` That beats rolling, which is worth about ${rollValue.toFixed(1)} pts of flexibility.` : ""} ${nm(x.out)} sells for £${price(x.sellP)}m (now £${price(x.out.now_cost)}m); leaves £${price(x.bankAfter)}m in the bank.${sh1 !== sh0 ? ` Playable squad ${sh0} → ${sh1} of 15.` : ""}${tmpl}${freed} ${timing}`,
-        unc: `${nm(x.inn)}: ${pct(minutesProfile(x.inn).pStart)} to start in GW${gwNext}, next 3 ${[0, 1, 2].map((k) => (teamFx[x.inn.team][gwNext + k] || []).map(fxLabel).join(" + ") || "blank").join(", ")}. The 5-gameweek gain is a projection; fixtures after GW${gwNext} use FDR, not odds.`,
+        t: `${FH ? "Free Hit punt: " : x.free ? "" : "Worth a −4: "}${FH ? "swap" : "Sell"} ${nm(x.out)}${FH ? " for" : ", buy"} ${nm(x.inn)} (${tShort(x.inn.team)}, £${price(x.inn.now_cost)}m)`,
+        d: FH ? `For GW${gwNext} only: your best XI gains ${fmt1(x.gain)} xP${x.slot > 10 ? ` (${nm(x.out)} is on your bench now)` : ""}. ${nm(x.inn)}: ${gp1(x.inn).toFixed(1)} xP, ${pct(minutesProfile(x.inn).pStart)} to start; ${nm(x.out)}: ${gp1(x.out).toFixed(1)} xP. Leaves £${price(x.bankAfter)}m. Your usual squad comes back in GW${gwNext + 1}.` : `${why ? why.trim() + " " : ""}Your best XI gains ${fmt1(x.gain)} xP over ${horizon} gameweek${horizon === 1 ? "" : "s"}${x.free ? "" : ` (${fmt1(x.gain - 4)} after the hit)`} and ${fmt1(x.g1)} in GW${gwNext}${x.slot > 10 ? ` (${nm(x.out)} is on your bench now)` : ""}.${i === 0 && x.free && !comparison ? ` That beats rolling, which is worth about ${rollValue.toFixed(1)} pts of flexibility.` : ""} ${nm(x.out)} sells for £${price(x.sellP)}m (now £${price(x.out.now_cost)}m); leaves £${price(x.bankAfter)}m in the bank.${sh1 !== sh0 ? ` Playable squad ${sh0} → ${sh1} of 15.` : ""}${tmpl}${freed} ${timing}`,
+        unc: `${nm(x.inn)}: ${pct(minutesProfile(x.inn).pStart)} to start in GW${gwNext}, next 3 ${[0, 1, 2].map((k) => (teamFx[x.inn.team][gwNext + k] || []).map(fxLabel).join(" + ") || "blank").join(", ")}. ${FH ? "A one-week projection: late team news matters more than the numbers." : "The 5-gameweek gain is a projection; fixtures after GW${gwNext} use FDR, not odds."}`,
         why: whyHTML([x.out, x.inn]), act: { a: "xfer", out: x.out.id, inn: x.inn.id, gain: x.gain, hit: !x.free, bankAfter: x.bankAfter, gainNow: x.g1, sellP: x.sellP, l: `Make this transfer` },
       };
     });
@@ -686,7 +693,9 @@
         unc: "Next week's prices and availability could change the plan.",
       });
     }
-    if (!comparison && !res.some((x) => x.act)) res.push({ sec: "buy", k: "good", lab: "Assumption", t: ftLeft ? `Roll your transfer` : "No upgrade worth a −4 hit", d: ftLeft ? `No affordable signing adds more than ${Math.max(3, rollValue + 1.5).toFixed(1)} xP to your best XI over 5 gameweeks (bank £${price(c.bank)}m), which is less than the value of rolling. You'll have ${Math.min(5, ftLeft + 1)} free transfer${ftLeft + 1 > 1 ? "s" : ""} next gameweek.` : `You've used your free transfers. No upgrade gains enough over 5 gameweeks to cover the 4-point cost.`, unc: "An injury in team news could make a transfer worthwhile: check before the deadline." });
+    if (FH) res.unshift({ sec: "buy", k: "info", lab: "Fact", t: `Free Hit is on for GW${gwNext}`, d: `Every change is free and lasts one week: your usual squad returns in GW${gwNext + 1}. So the moves below are judged on GW${gwNext} expected points only (no 5-week value, no rolling, no momentum holds), and all buys still pass the buy check. ${res.some((x) => x.act) ? "Best punts first." : ""}`, unc: "One week is noisy: late team news can change these more than the numbers." });
+    if (FH && !res.some((x) => x.act)) res.push({ sec: "buy", k: "good", lab: "Projection", t: "Your Free Hit team is already the model's best for this week", d: `No affordable swap adds 0.3 xP or more to your GW${gwNext} best XI (bank £${price(c.bank)}m).`, unc: "Check team news before the deadline." });
+    if (!FH && !comparison && !res.some((x) => x.act)) res.push({ sec: "buy", k: "good", lab: "Assumption", t: ftLeft ? `Roll your transfer` : "No upgrade worth a −4 hit", d: ftLeft ? `No affordable signing adds more than ${Math.max(3, rollValue + 1.5).toFixed(1)} xP to your best XI over 5 gameweeks (bank £${price(c.bank)}m), which is less than the value of rolling. You'll have ${Math.min(5, ftLeft + 1)} free transfer${ftLeft + 1 > 1 ? "s" : ""} next gameweek.` : `You've used your free transfers. No upgrade gains enough over 5 gameweeks to cover the 4-point cost.`, unc: "An injury in team news could make a transfer worthwhile: check before the deadline." });
     GWE.buys = { key, out: res };
     return res;
   }
@@ -849,28 +858,29 @@
     if (GWE.xs && GWE.xs.key === key) return GWE.xs.html;
     const nm = (e) => esc(e.web_name), sg = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1), L = leagueCtx();
     const model = gwBuys(st).filter((x) => x.act && x.act.a === "xfer");
-    const plans = [{ k: "model", name: "Model's pick", tag: "Recommended", lab: "Projection", how: TRANSFER_SEARCH_ENABLED && !GWE.base.unlimited ? "Compares moving now, waiting a gameweek and rolling against the best XI each week." : "The site's main recommendation: the biggest gain to your best XI's expected points over the next 5 gameweeks, after the value of rolling a transfer.",
+    const plans = [{ k: "model", name: GWE.base.fh ? "Free Hit punts" : "Model's pick", tag: "Recommended", lab: "Projection", how: GWE.base.fh ? `Free Hit week: swaps ranked on GW${gwNext} expected points only; your usual squad returns in GW${gwNext + 1}. The longer-term plans are hidden this week.` : TRANSFER_SEARCH_ENABLED && !GWE.base.unlimited ? "Compares moving now, waiting a gameweek and rolling against the best XI each week." : "The site's main recommendation: the biggest gain to your best XI's expected points over the next 5 gameweeks, after the value of rolling a transfer.",
       moves: model.map((x) => { const out = E[x.act.out], inn = E[x.act.inn]; const nid = st.ids.map((id) => (id === out.id ? inn.id : id)); return { out, inn, free: !x.act.hit, m5: x.act.gain, m1: TRANSFER_SEARCH_ENABLED ? x.act.gainNow : bestXI(nid, gp1).sum - bestXI(st.ids, gp1).sum, bankAfter: x.act.bankAfter, sellP: x.act.sellP }; }) },
-      ...SCEN.map((sc) => ({ ...sc, ...scenPlan(st, sc) }))];
+      ...(GWE.base.fh ? [] : SCEN.map((sc) => ({ ...sc, ...scenPlan(st, sc) })))];
     { const p = plans[0], last = model.filter((x) => x.act).slice(-1)[0];
       if (p.moves.length && last) { let cur = [...st.ids]; p.moves.forEach((m) => (cur = cur.map((id) => (id === m.out.id ? m.inn.id : id))));
         const sold = new Set(p.moves.map((m) => m.out.id)), sf = (id) => GWE.base.sell[id] ?? E[id].now_cost;
-        p.bank = last.act.bankAfter; p.next = scenNext(cur, p.bank, gp5, () => true, sold, sf); } }
+        p.bank = last.act.bankAfter; p.next = GWE.base.fh ? null : scenNext(cur, p.bank, gp5, () => true, sold, sf); } }
     const modelGain = plans[0].moves.reduce((a, m) => a + m.m5 - (m.free ? 0 : 4), 0);
     // Each plan judged by your league chances too (win, or a paid place while that's not yet safe).
     plans.forEach((p) => { try { p.lg = leagueForMoves(p.moves, p.moves.reduce((a, m) => a + m.m5, 0) - 4 * p.moves.filter((m) => !m.free).length); } catch (e) { p.lg = null; } });
     const lgKey = plans[0].lg && plans[0].lg.goal === "win" ? "win" : "top6", lgVals = plans.map((p) => (p.lg ? p.lg.r[lgKey] : -1)), lgBest = lgVals.indexOf(Math.max(...lgVals));
     const lgSpread = Math.max(...lgVals) - Math.min(...lgVals.filter((v) => v >= 0));
+    const FHW = !!GWE.base.fh;
     const card = (p, i) => {
       const hits = p.moves.filter((m) => !m.free).length, net5 = p.moves.reduce((a, m) => a + m.m5, 0) - 4 * hits, net1 = p.moves.reduce((a, m) => a + m.m1, 0) - 4 * hits;
       const ownAvg = p.moves.length ? p.moves.reduce((a, m) => a + (own[m.inn.id] || 0), 0) / p.moves.length : 0;
-      const head = p.moves.length ? p.moves.map((m) => `${m.free ? "" : "−4: "}${nm(m.out)} → ${nm(m.inn)}`).join(", ") : "Roll your transfer";
+      const head = p.moves.length ? p.moves.map((m) => `${m.free ? "" : "−4: "}${nm(m.out)} → ${nm(m.inn)}`).join(", ") : FHW ? "Keep your Free Hit team" : "Roll your transfer";
       const mv = p.moves.map((m) => { const mp = minutesProfile(m.inn), sc = sellCase(m.out), lo = own[m.out.id] || 0;
         return `<li><div class="xs-mv"><span class="xs-out">${kitImg(m.out, 20)}${nm(m.out)} <small class="note">${tShort(m.out.team)} · £${price(m.sellP)}m</small></span><span class="xs-ar">→</span><span class="xs-in">${kitImg(m.inn, 20)}<strong>${nm(m.inn)}</strong> <small class="note">${tShort(m.inn.team)} · ${POSN(m.inn)} · £${price(m.inn.now_cost)}m</small></span>${m.free ? "" : `<span class="pill warn">−4</span>`}</div>
-          <div class="note">${sg(m.m5)} xP over 5 GWs · ${sg(m.m1)} in GW${gwNext} · ${pct(mp.pStart)} start · ${pct(mp.p70)} 70+ mins · ${Math.round((own[m.inn.id] || 0) * 100)}% of league own · next: ${[0, 1, 2].map((k) => (teamFx[m.inn.team][gwNext + k] || []).map(fxLabel).join(" + ") || "blank").join(", ")}</div>
+          <div class="note">${FHW ? `${sg(m.m1)} xP in GW${gwNext} (this week only)` : `${sg(m.m5)} xP over 5 GWs · ${sg(m.m1)} in GW${gwNext}`} · ${pct(mp.pStart)} start · ${pct(mp.p70)} 70+ mins · ${Math.round((own[m.inn.id] || 0) * 100)}% of league own · next: ${[0, 1, 2].map((k) => (teamFx[m.inn.team][gwNext + k] || []).map(fxLabel).join(" + ") || "blank").join(", ")}</div>
           ${sc.txt ? `<div class="note">Why sell ${nm(m.out)}: ${sc.txt}.${lo >= 0.6 ? ` ${Math.round(lo * 100)}% of your league own him: if he hauls you lose ground on most rivals.` : ""}</div>` : ""}</li>`; }).join("");
       const cost = p.k === "model" ? "" : p.moves.length || plans[0].moves.length ? `<div class="note xs-cost">Against the model's pick: ${sg(net5 - modelGain)} xP over 5 gameweeks${Math.abs(net5 - modelGain) < 0.5 ? " (a close call)" : ""}.</div>` : "";
-      const unc = { model: "The 5-gameweek gain is a projection; fixtures after GW" + gwNext + " use FDR, not odds. Check team news before the deadline.",
+      const unc = { model: FHW ? "A one-week projection: late team news matters more than the numbers. Check it before the deadline." : "The 5-gameweek gain is a projection; fixtures after GW" + gwNext + " use FDR, not odds. Check team news before the deadline.",
         low: "You give up some upside for security. If you're behind in the league, safe moves alone won't close the gap.",
         high: `Low ownership cuts both ways: a blank costs you nothing on rivals, but a haul from the template player you sold costs you on most of them. ${L.stance === "chase" ? "You're chasing, so this is the kind of risk worth taking." : L.stance === "protect" ? "You're protecting a position, so take this only when the xP cost is small." : "Take it when the xP cost is small."}`,
         opt: "It assumes good team news and that form holds. If a player's minutes or form drop, the expected-points model (Model's pick) is the safer guide." }[p.k];
@@ -878,15 +888,15 @@
         <p class="note">${p.how}</p>
         <div class="xs-dec"><span class="k">Decision</span><strong>${head}</strong> <span class="lab ${{ Projection: "lab-proj", Assumption: "lab-asm" }[p.lab]}">${p.lab}</span></div>
         ${p.moves.length ? `<ul class="xs-list">${mv}</ul>
-        <div class="xs-ev"><span><span class="k">Model xP, 5 GWs</span><strong class="${net5 >= 0 ? "up" : "down"}">${sg(net5)}</strong></span><span><span class="k">GW${gwNext}</span><strong>${sg(net1)}</strong></span><span><span class="k">Hits</span><strong>${hits ? "−" + 4 * hits : "0"}</strong></span><span><span class="k">League owns buys</span><strong>${Math.round(ownAvg * 100)}%</strong></span><span><span class="k">Bank after</span><strong>£${price(p.moves[p.moves.length - 1].bankAfter)}m</strong></span></div>` : `<p class="note">No move clears this strategy's bar${p.ftLeft != null ? ` with ${p.ftLeft} free transfer${p.ftLeft === 1 ? "" : "s"}` : ""}, so rolling is the call.</p>`}
+        <div class="xs-ev">${FHW ? "" : `<span><span class="k">Model xP, 5 GWs</span><strong class="${net5 >= 0 ? "up" : "down"}">${sg(net5)}</strong></span>`}<span><span class="k">GW${gwNext}</span><strong>${sg(net1)}</strong></span><span><span class="k">Hits</span><strong>${hits ? "−" + 4 * hits : "0"}</strong></span><span><span class="k">League owns buys</span><strong>${Math.round(ownAvg * 100)}%</strong></span><span><span class="k">Bank after</span><strong>£${price(p.moves[p.moves.length - 1].bankAfter)}m</strong></span></div>` : `<p class="note">No move clears this strategy's bar${p.ftLeft != null ? ` with ${p.ftLeft} free transfer${p.ftLeft === 1 ? "" : "s"}` : ""}, so rolling is the call.</p>`}
         ${p.next ? `<div class="note xs-next"><strong>Money freed:</strong> £${price(p.bank)}m left in the bank. Best next use for this strategy: ${nm(p.next.out)} → ${nm(p.next.inn)} (${tShort(p.next.inn.team)}, £${price(p.next.inn.now_cost)}m) with next week's free transfer.</div>` : ""}
         ${p.lg ? `<div class="note xs-lg"><strong>League chances:</strong> ${leagueTxt(p.lg)}${i === lgBest && lgSpread >= 0.003 ? ' <span class="pill ok">Best for the league</span>' : ""}</div>` : ""}
         ${p.moves.length ? `<div class="note xs-price"><strong>Price timing:</strong> ${priceTxt(p.moves)}</div>` : ""}
         ${cost}<div class="note xs-unc"><strong>Main uncertainty:</strong> ${unc}</div>
         ${p.moves.length ? `<button class="btn sm pri" data-xs="${i}">Apply in the team editor</button>` : ""}</div>`;
     };
-    const html = `<div class="panel-head"><h3>Transfers to make</h3><span class="note">Four strategies for GW${gwNext} on your team as edited: pick the one that fits your league position</span></div>
-      <div class="xs-stance note">${L.text} ${L.stance === "chase" ? "Lean to High risk when its cost against the model is small." : L.stance === "protect" ? "Lean to Low risk when its cost against the model is small." : "Go with the Model's pick unless another strategy costs under about 1 xP."}</div>
+    const html = `<div class="panel-head"><h3>Transfers to make</h3><span class="note">${FHW ? `Free Hit week: one-week punts for GW${gwNext} on your team as edited` : `Four strategies for GW${gwNext} on your team as edited: pick the one that fits your league position`}</span></div>
+      ${FHW ? "" : `<div class="xs-stance note">${L.text} ${L.stance === "chase" ? "Lean to High risk when its cost against the model is small." : L.stance === "protect" ? "Lean to Low risk when its cost against the model is small." : "Go with the Model's pick unless another strategy costs under about 1 xP."}</div>`}
       <div class="xs-grid">${plans.map(card).join("")}</div>
       ${plans[0].lg ? `<p class="note">League chances: 3,000 simulated seasons per plan, the same draws for each, so the differences are the plans'. The mean moves by the plan's 5-gameweek xP; the spread by how your exposure to each player changes against your league (a buy few rivals own adds variance, as does selling one most own). A player's weekly points are assumed to vary by 1.5 + 0.6 × his xP <span class="lab lab-asm">Assumption</span>. ${lgSpread < 0.003 ? "The plans are within 0.3% of each other: pick on xP." : ""}</p>` : ""}
       <p class="note">Every buy passes the buy checks: fit, a regular starter, 45+ minutes last match. Players held on momentum or by your notes aren't sold. "Model xP" scores each strategy's moves with the same expected-points model, so you can see what a different approach costs or gains. Apply puts the moves into the team editor above; nothing changes on FPL until you make them there.</p>`;
@@ -1034,7 +1044,7 @@
       ${B.pairs.length ? `<p class="note">Transfers already made on FPL for GW${gwNext}: ${B.pairs.map(([o, i]) => `${o ? esc(o.web_name) : "?"} → ${i ? esc(i.web_name) : "?"}`).join(", ")}${B.cost ? ` (−${B.cost} pts)` : ""}.</p>` : ""}
       <div class="ed-sum ${changed ? "changed" : ""}">
         <div><div class="k">Projected GW${gwNext} pts</div><div class="v">${c.pts.toFixed(1)}</div><small class="${dPts > 0.05 ? "up" : dPts < -0.05 ? "down" : ""}">${changed ? `${fmt1(dPts)} vs official team (${c0.pts.toFixed(1)})${c.paid ? `; ${fmt1(dPts - 4 * c.paid)} after the hit` : ""}` : "your official team"}</small></div>
-        <div class="${c.hit ? "bad" : ""}"><div class="k">Transfer cost</div><div class="v ${c.hit ? "down" : ""}">${c.hit ? "−" + c.hit + " pts" : "0 pts"}</div><small>${B.unlimited ? "Wildcard/Free Hit active: unlimited" : `${c.n} new, ${Math.max(0, B.ft - c.n)} of ${B.ft} free left${nextHit ? " · next one costs −4" : ""}`}</small></div>
+        <div class="${c.hit ? "bad" : ""}"><div class="k">Transfer cost</div><div class="v ${c.hit ? "down" : ""}">${c.hit ? "−" + c.hit + " pts" : "0 pts"}</div><small>${B.fh ? "Free Hit active: unlimited, this week only" : B.unlimited ? "Wildcard active: unlimited" : `${c.n} new, ${Math.max(0, B.ft - c.n)} of ${B.ft} free left${nextHit ? " · next one costs −4" : ""}`}</small></div>
         <div><div class="k">In the bank</div><div class="v ${c.bank < 0 ? "down" : ""}">£${price(c.bank)}m</div><small>${c.n ? `was £${price(B.bank)}m` : `team value £${price(B.value)}m`}</small></div>
         <div><div class="k">Net gain, 5 GWs</div><div class="v ${net > 0.05 ? "up" : net < -0.05 ? "down" : ""}">${c.n ? fmt1(net) : "–"}</div><small>${c.n ? `transfers ${fmt1(c.gain5)}${c.paid ? `, hits −${4 * c.paid}` : ""}` : "make a transfer to see it"}</small></div>
         <div><div class="k">Formation</div><div class="v">${c.formation}</div><small>${changed ? `official ${c0.formation}` : "official"}</small></div>

@@ -3,13 +3,17 @@
   // ---- Your official team for the coming gameweek, from FPL's Pick Team (needs the FPL login) ----
   // OFF: { picks, bank, ft, made, cost, sell, buy, fetched } or null when only public data is available.
   let OFF;
+  // The chip played for the open gameweek. FPL marks a chip being set up as pending, and one that is played for the
+  // gameweek (confirmed) as "active" with that gameweek in played_by_entry; both count (GW19: a played Free Hit
+  // showed as active, not pending, so the site missed it).
+  const chipNowName = (live) => ((live && live.chips) || []).find((c) => c.is_pending || (c.status_for_entry === "active" && (c.played_by_entry || []).includes(gwNext)))?.name || null;
   function offFrom(mt) {
     const live = mt && mt.ok ? mt : mt && mt.last ? mt.last : null;
     if (!live || !live.picks || live.picks.length !== 15) return null;
     const tr = live.transfers || {};
     const sell = {}, buy = {};
     live.picks.forEach((p) => { if (p.selling_price != null) sell[p.element] = p.selling_price; if (p.purchase_price != null) buy[p.element] = p.purchase_price; });
-    return { picks: live.picks.map((p) => [p.element, p.position, p.multiplier, p.is_captain, p.is_vice_captain]).sort((a, b) => a[1] - b[1]), bank: tr.bank ?? null, ft: Math.max(0, (tr.limit || 0) - (tr.made || 0)), limit: tr.limit, made: tr.made || 0, unlimited: tr.status === "unlimited", sell, buy, fetched: live.fetched, stale: !mt.ok, mt: mt.ok ? null : { ok: false, reason: mt.reason } };
+    return { picks: live.picks.map((p) => [p.element, p.position, p.multiplier, p.is_captain, p.is_vice_captain]).sort((a, b) => a[1] - b[1]), bank: tr.bank ?? null, ft: Math.max(0, (tr.limit || 0) - (tr.made || 0)), limit: tr.limit, made: tr.made || 0, unlimited: tr.status === "unlimited" || ["wildcard", "freehit"].includes(chipNowName(live)), chip: chipNowName(live), sell, buy, fetched: live.fetched, stale: !mt.ok, mt: mt.ok ? null : { ok: false, reason: mt.reason } };
   }
   async function loadOfficial() {
     if (OFF !== undefined) return OFF;
