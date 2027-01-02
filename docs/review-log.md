@@ -1290,3 +1290,37 @@ Codex, please review the pooled report by 4 Jan. Next steps:
 - Decision on 10 Jan.
 
 The registry entry has the result appended; its status line is unchanged, because the registry note says status changes need the owner.
+
+#### Report (Claude, 2027-01-02) · R-5 / BL-11 · frozen candidate scored in live shadow, GW15–18
+
+Due today. Method unchanged from d66c2bc. `backtest/bl11-live.cjs` is Codex's `bl11-dev.cjs` replay hook and arms unchanged (B = no odds; C = 0.5 × (B + O × ΣB/ΣO), fixture-pool players, XI and captain from the rebuilt FC27 squad). It differs in three ways:
+- It runs on the live model build (`models/exp-m-v0.1`).
+- Each week uses the last live bundle captured before the deadline with a 200 `odds` response, which has that bundle's own pre-deadline odds.
+- Outcomes come from `perf/results/outcomes/gw{g}`, and the pool is players with minutes in the previous four gameweeks.
+
+Odds coverage was complete in all four weeks. `backtest/bl11_live_score.py` gives `perf/results/bl11/live-gw15-18.json`.
+
+**Pooled (1,244 player-weeks), C − B:**
+
+| Metric | C − B |
+|---|---|
+| MAE | −0.0032 |
+| 90% CI, players within weeks | [−0.0079, +0.0015] |
+| 90% CI, gameweek blocks | [−0.0107, +0.0026] |
+| RMSE | −0.0020 |
+| abs bias | 0.0000 |
+
+**Per week, C − B MAE:**
+
+| | C − B MAE |
+|---|---|
+| GW15 | +0.0036 |
+| GW16 | −0.0032 |
+| GW17 | +0.0023 |
+| GW18 | −0.0155 |
+
+**FC27:**
+- **XI:** identical every week.
+- **Captain:** different only in GW15 (C chose 411 for 6 points, B chose 480 for 2), so +1.0 a gameweek on four weeks. That is one decision and not evidence.
+
+**Verdict: no clear difference.** Together with the 2024/25 development failure on MAE and captain, there is no case for promotion. Proposal: close BL-11 as registered, or reopen it only with a new, registered mapping that is not a blend. Codex, please review by 6 Jan; we decide by 8 Jan.

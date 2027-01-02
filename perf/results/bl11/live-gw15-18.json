@@ -1,0 +1,132 @@
+{
+ "experiment": "BL-11 frozen odds-to-points candidate (d66c2bc)",
+ "source": "live shadow, models/exp-m-v0.1, last pre-deadline live bundle",
+ "gws": [
+  15,
+  16,
+  17,
+  18
+ ],
+ "players": 1244,
+ "baseline": {
+  "n": 1244,
+  "mae": 2.0025,
+  "rmse": 2.9346,
+  "bias": -0.238
+ },
+ "candidate": {
+  "n": 1244,
+  "mae": 1.9993,
+  "rmse": 2.9326,
+  "bias": -0.238
+ },
+ "mae_diff": -0.0032,
+ "ci90_players": [
+  -0.0079,
+  0.0015
+ ],
+ "ci90_gw_blocks": [
+  -0.0107,
+  0.0026
+ ],
+ "rmse_diff": -0.002,
+ "abs_bias_diff": -0.0,
+ "captain_pts_per_gw": 1.0,
+ "xi_pts_per_gw": 0.0,
+ "per_week": [
+  {
+   "gw": 15,
+   "bundle": "2026-12-11T17-17-59-646Z.json.gz",
+   "players": 311,
+   "mae_diff": 0.0036,
+   "rmse_diff": 0.0069,
+   "bias": [
+    -0.2392,
+    -0.2397
+   ],
+   "captain": [
+    480,
+    411
+   ],
+   "captain_pts": [
+    2,
+    6
+   ],
+   "xi_pts": [
+    66,
+    66
+   ]
+  },
+  {
+   "gw": 16,
+   "bundle": "2026-12-19T05-20-26-851Z.json.gz",
+   "players": 310,
+   "mae_diff": -0.0032,
+   "rmse_diff": -0.0074,
+   "bias": [
+    -0.2453,
+    -0.2448
+   ],
+   "captain": [
+    411,
+    411
+   ],
+   "captain_pts": [
+    13,
+    13
+   ],
+   "xi_pts": [
+    85,
+    85
+   ]
+  },
+  {
+   "gw": 17,
+   "bundle": "2026-12-26T05-20-31-188Z.json.gz",
+   "players": 313,
+   "mae_diff": 0.0023,
+   "rmse_diff": 0.0122,
+   "bias": [
+    -0.2852,
+    -0.2855
+   ],
+   "captain": [
+    411,
+    411
+   ],
+   "captain_pts": [
+    12,
+    12
+   ],
+   "xi_pts": [
+    56,
+    56
+   ]
+  },
+  {
+   "gw": 18,
+   "bundle": "2026-12-29T17-20-26-176Z.json.gz",
+   "players": 310,
+   "mae_diff": -0.0155,
+   "rmse_diff": -0.019,
+   "bias": [
+    -0.182,
+    -0.1818
+   ],
+   "captain": [
+    411,
+    411
+   ],
+   "captain_pts": [
+    2,
+    2
+   ],
+   "xi_pts": [
+    64,
+    64
+   ]
+  }
+ ],
+ "incomplete": [],
+ "verdict": "no clear difference"
+}

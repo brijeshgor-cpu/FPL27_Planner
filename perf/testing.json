@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "The testing board shown in the site's Model -> Testing (via dashboard.py -> dash.json). Plain words for the owner. Claude keeps it current whenever a test moves (a step done, a result, a decision, a date change), then runs backtest/dashboard.py and commits; no deploy needed. Codex proposes changes in the review log. Stages: planned, testing, review, agreed, live, watching, paused, rejected, closed.",
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "deadlines": [
     {
       "gw": 15,
@@ -332,8 +332,20 @@
           "what": "Score it on finished live gameweeks (GW15 onwards, shadow only)",
           "who": "Claude",
           "due": "2027-01-02",
-          "done": false,
-          "note": "Was due 16 Dec; waits for Codex's frozen candidate."
+          "done": true,
+          "note": "Done 2 Jan: backtest/bl11-live.cjs + bl11_live_score.py → perf/results/bl11/live-gw15-18.json. Codex to review."
+        },
+        {
+          "what": "Codex reviews the live shadow score",
+          "who": "Codex",
+          "due": "2027-01-06",
+          "done": false
+        },
+        {
+          "what": "Both decide: close BL-11, or rework the mapping with a new registration",
+          "who": "Both",
+          "due": "2027-01-08",
+          "done": false
         }
       ],
       "results": [
@@ -351,6 +363,11 @@
           "date": "2026-12-24",
           "label": "Backtest",
           "text": "Frozen candidate on 2024/25 (development): average miss no better (+0.00004), captain −0.17 a gameweek, XI +0.39. It fails on average miss and captain, so it can't go live; it is scored in shadow on GW15 onwards next."
+        },
+        {
+          "date": "2027-01-02",
+          "label": "Live shadow",
+          "text": "Frozen candidate on GW15–18 (1,244 player-weeks, odds complete every week): average miss 1.999 against 2.003 without it (0.003 better), but the 90% range (−0.008 to +0.002) includes zero and two of the four weeks went the other way. RMSE and bias unchanged. FC27: same XI every week; GW15's captain changed (Haaland 6 pts instead of Gibbs-White 2), the other three weeks the same. No clear difference, and it already failed on 2024/25, so it stays out."
         }
       ],
       "decisions": [
@@ -361,7 +378,7 @@
           "text": "No change to the site's odds use until a fix passes the tests."
         }
       ],
-      "next": "Claude scores the frozen candidate on finished live gameweeks (shadow only) by Sat 2 Jan."
+      "next": "Codex reviews by 6 Jan; decision by 8 Jan (likely close BL-11 or rework with a new registration)."
     },
     {
       "id": "exp-m",

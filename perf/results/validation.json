@@ -5,7 +5,7 @@
   "outcome": 56,
   "snapshot": 428
  },
- "checked_at": "2027-01-02T05:24:36.776766Z",
+ "checked_at": "2027-01-02T08:44:00.693246Z",
  "checks": {
   "complete": {
    "fails": [],
@@ -41,10 +41,8 @@
    "fails": [],
    "name": "Snapshots unchanged since saved",
    "notes": [],
-   "status": "warn",
-   "warns": [
-    "2 data file(s) not committed yet (immutability checked once committed)"
-   ]
+   "status": "pass",
+   "warns": []
   },
   "leakage": {
    "fails": [],
@@ -1596,7 +1594,6 @@
  },
  "ok": true,
  "warnings": [
-  "[immutable] 2 data file(s) not committed yet (immutability checked once committed)",
   "[leakage] 10 original backtest bundles (GW5-14) use price, ownership, penalty order and FDR from after their deadline: labelled 'historical data limitations' and never used as evidence for a model"
  ]
 }
